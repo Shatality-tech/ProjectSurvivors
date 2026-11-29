@@ -1,9 +1,22 @@
 import Phaser from 'phaser';
+import type { RunOutcome } from '../logic/runOutcome';
 import { formatRunTime, type RunSummary } from '../logic/runSummary';
 
-/** Overlay shown over the frozen (paused) Game scene when the player dies. Restarts the run. */
+/** Title per way the run can end. */
+const OUTCOME_TITLES: Readonly<Record<RunOutcome, string>> = {
+  won: 'Victory',
+  timeUp: "Time's up",
+  died: 'Game Over',
+};
+
+/** Overlay shown over the frozen (paused) Game scene when the run ends (victory, time up or death). Restarts the run. */
 export class GameOverScene extends Phaser.Scene {
-  private summary: RunSummary = { timeMs: 0, kills: 0, level: 1 };
+  private summary: RunSummary = {
+    timeMs: 0,
+    kills: 0,
+    level: 1,
+    outcome: 'died',
+  };
   private restarting = false;
 
   constructor() {
@@ -31,7 +44,7 @@ export class GameOverScene extends Phaser.Scene {
         })
         .setOrigin(0.5);
     };
-    addLine(-90, 'Game Over', 48);
+    addLine(-90, OUTCOME_TITLES[this.summary.outcome], 48);
     addLine(-20, `Time ${formatRunTime(this.summary.timeMs)}`, 24);
     addLine(15, `Kills ${this.summary.kills}`, 24);
     addLine(50, `Level ${this.summary.level}`, 24);

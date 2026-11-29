@@ -1,8 +1,12 @@
+import type { RunOutcome } from './runOutcome';
+
 /** What the GameOver screen shows about the finished run. */
 export interface RunSummary {
   timeMs: number;
   kills: number;
   level: number;
+  /** How the run ended. */
+  outcome: RunOutcome;
 }
 
 /** Formats milliseconds as 'm:ss' with seconds floored (6000 -> '0:06'). RangeError on negative or non-finite. */

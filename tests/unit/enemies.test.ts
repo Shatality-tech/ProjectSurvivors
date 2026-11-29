@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ENEMIES, isEnemyId, type EnemyId } from '../../src/data/enemies';
-import { EARLY_WAVE } from '../../src/data/waves';
+import { WAVES } from '../../src/data/waves';
 import { WORLD } from '../../src/data/world';
 import { PLAYER } from '../../src/data/player';
 
@@ -51,8 +51,14 @@ describe('world and wave data', () => {
     expect(WORLD.benchEnemyPoolSize).toBe(300);
   });
 
-  it('AC-3: early wave is one walker per 1000 ms, max 20 alive', () => {
-    expect(EARLY_WAVE).toEqual({ spawnIntervalMs: 1000, maxAlive: 20, enemy: 'walker' });
+  it('AC-3: early wave is one walker per second, max 20 alive', () => {
+    // Slice 06: EARLY_WAVE became the WAVES table; same rule, new shape.
+    expect(WAVES[0]).toEqual({
+      startMs: 0,
+      spawnsPerSecond: 1,
+      maxAlive: 20,
+      mix: { walker: 100, swarmer: 0, brute: 0 },
+    });
   });
 
   it('AC-2: player invulnerability window is 500 ms', () => {

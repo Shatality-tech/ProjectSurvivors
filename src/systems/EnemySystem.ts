@@ -13,6 +13,14 @@ export class EnemySystem {
   readonly group: Phaser.Physics.Arcade.Group;
   /** Enemies moved back to the spawn ring for being beyond the recycle radius this run. */
   recycledCount = 0;
+  /** Times the boss was spawned this run (scheduled or by the test hook). */
+  bossSpawns = 0;
+  /** Times the boss was moved back to the spawn ring for being beyond the recycle radius. */
+  bossRecycledCount = 0;
+  /** The reserved extra pool member only the boss uses (regular spawns never take it). */
+  private readonly bossSlot: Enemy;
+  /** Number of regular slots: pool members 0..regularPoolSize-1. */
+  private readonly regularPoolSize: number;
   /** Life id given to the next spawn (starts at 1; 0 means never spawned). */
   private nextLifeId = 1;
   private readonly scratch: Vec2 = { x: 0, y: 0 };
@@ -22,23 +30,50 @@ export class EnemySystem {
     private readonly player: Player,
     poolSize: number,
   ) {
-    this.group = scene.physics.add.group({ classType: Enemy, maxSize: poolSize });
+    this.regularPoolSize = poolSize;
+    // One extra member after the regular slots is reserved for the boss, so the boss is never
+    // limited by (nor takes a slot from) the regular enemy cap.
+    this.group = scene.physics.add.group({ classType: Enemy, maxSize: poolSize + 1 });
     // Two loops on purpose: a get-then-release loop would hand back the same member every time.
-    for (let i = 0; i < poolSize; i++) {
+    for (let i = 0; i < poolSize + 1; i++) {
       this.group.create(0, 0, 'enemy-walker', undefined, false, false);
     }
     const members = this.group.getChildren() as Enemy[];
     for (let i = 0; i < members.length; i++) members[i]!.release();
+    this.bossSlot = members[poolSize]!;
     registerPool({
       name: 'enemies',
-      active: () => this.group.countActive(true),
-      total: () => this.group.getLength(),
+      active: () => this.activeCount(),
+      total: () => this.totalCount(),
+    });
+    registerPool({
+      name: 'boss',
+      active: () => (this.bossAlive() ? 1 : 0),
+      total: () => 1,
     });
   }
 
-  /** First inactive member spawned at (x, y) with `hp` (default the type's HP); null when the pool is full. */
+  /**
+   * Spawns an enemy of type `id` at (x, y) with `hp` (default the type's HP). The boss uses its
+   * reserved slot and returns null while it is alive; other types take the first inactive regular
+   * slot and return null when all are active.
+   */
   spawnAt(id: EnemyId, x: number, y: number, hp?: number): Enemy | null {
-    const enemy = this.group.getFirstDead(false) as Enemy | null;
+    let enemy: Enemy | null = null;
+    if (id === 'boss') {
+      if (this.bossSlot.active) return null;
+      enemy = this.bossSlot;
+      this.bossSpawns++;
+    } else {
+      // Own loop, not getFirstDead: that could hand out the boss slot.
+      const members = this.group.getChildren() as Enemy[];
+      for (let i = 0; i < this.regularPoolSize; i++) {
+        if (!members[i]!.active) {
+          enemy = members[i]!;
+          break;
+        }
+      }
+    }
     if (enemy === null) return null;
     enemy.spawn(ENEMIES[id], x, y, hp);
     enemy.lifeId = this.nextLifeId++;
@@ -73,8 +108,12 @@ export class EnemySystem {
         const angle = gameRng().float(0, Math.PI * 2);
         const point = pointOnRing(playerX, playerY, WORLD.spawnRingRadius, angle, this.scratch);
         enemy.body!.reset(point.x, point.y);
-        enemy.hp = enemy.def.hp; // a recycled enemy comes back with full HP
-        this.recycledCount++;
+        if (enemy === this.bossSlot) {
+          this.bossRecycledCount++; // the boss keeps its HP, or kiting would reset the fight
+        } else {
+          enemy.hp = enemy.def.hp; // a recycled enemy comes back with full HP
+          this.recycledCount++;
+        }
       }
       chaseVelocity(enemy.x, enemy.y, playerX, playerY, enemy.def.speed, this.scratch);
       enemy.setVelocity(this.scratch.x, this.scratch.y);
@@ -91,21 +130,49 @@ export class EnemySystem {
     return this.group.getChildren() as Enemy[];
   }
 
-  /** Number of enemies alive. */
+  /** Number of regular enemies alive (the boss slot is not counted). */
   activeCount(): number {
-    return this.group.countActive(true);
+    const members = this.group.getChildren() as Enemy[];
+    let count = 0;
+    for (let i = 0; i < this.regularPoolSize; i++) {
+      if (members[i]!.active) count++;
+    }
+    return count;
   }
 
-  /** Pool size. */
+  /** Number of regular slots (the boss slot is not counted). */
   totalCount(): number {
-    return this.group.getLength();
+    return this.regularPoolSize;
+  }
+
+  /** Regular enemies alive by type. Allocates: for `state()` only. */
+  countByType(): { walker: number; swarmer: number; brute: number } {
+    const counts = { walker: 0, swarmer: 0, brute: 0 };
+    const members = this.group.getChildren() as Enemy[];
+    for (let i = 0; i < this.regularPoolSize; i++) {
+      const enemy = members[i]!;
+      if (!enemy.active) continue;
+      const id = enemy.def.id;
+      if (id === 'walker' || id === 'swarmer' || id === 'brute') counts[id]++;
+    }
+    return counts;
+  }
+
+  /** True while the boss is alive. */
+  bossAlive(): boolean {
+    return this.bossSlot.active;
+  }
+
+  /** The boss's reserved pool member (inactive until it spawns). */
+  get boss(): Enemy {
+    return this.bossSlot;
   }
 
   /** Largest distance of an active enemy from the player; 0 when none. For `state()` only. */
   maxDistanceFromPlayer(): number {
     let maxDistance = 0;
     const members = this.group.getChildren() as Enemy[];
-    for (let i = 0; i < members.length; i++) {
+    for (let i = 0; i < this.regularPoolSize; i++) {
       const enemy = members[i]!;
       if (!enemy.active) continue;
       const distance = Math.hypot(enemy.x - this.player.x, enemy.y - this.player.y);

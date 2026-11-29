@@ -32,6 +32,21 @@ export interface TestState {
     invulnerable: boolean;
   } | null;
   enemies: { active: number; total: number; recycled: number; maxDistance: number } | null;
+  /** Active regular enemies by type; null before ready. */
+  enemyTypes: { walker: number; swarmer: number; brute: number } | null;
+  /**
+   * The boss (reserved slot, not counted in `enemies`); null before ready. hp, x, y are 0 while it
+   * is not alive. `spawns` counts hook spawns too, and killing ANY boss (also a hook-spawned one
+   * before 4:00) wins the run.
+   */
+  boss: {
+    alive: boolean;
+    hp: number;
+    x: number;
+    y: number;
+    spawns: number;
+    recycled: number;
+  } | null;
   projectiles: { active: number; total: number } | null;
   pools: { name: string; active: number; total: number }[];
   kills: number;
@@ -81,7 +96,7 @@ export interface TestApi {
   dropGem(x: number, y: number, xp: number): void;
   /**
    * Spawns `count` enemies of `type` at `at`, or on the ring (seeded angles) without `at`.
-   * Returns how many spawned (the pool may be full). TypeError on an unknown type, RangeError unless
+   * Returns how many spawned (the pool may be full; a second boss while one lives returns 0, and a hook-spawned boss counts in `boss.spawns` and wins when killed). TypeError on an unknown type, RangeError unless
    * count is a non-negative integer, TypeError unless `at.x` and `at.y` are finite numbers, Error before ready or once the run has ended.
    */
   spawn(type: string, count: number, at?: { x: number; y: number }): number;
@@ -239,6 +254,17 @@ export function installTestHooks(
               total: enemies.totalCount(),
               recycled: enemies.recycledCount,
               maxDistance: enemies.maxDistanceFromPlayer(),
+            }
+          : null,
+        enemyTypes: enemies ? enemies.countByType() : null,
+        boss: enemies
+          ? {
+              alive: enemies.bossAlive(),
+              hp: enemies.bossAlive() ? enemies.boss.hp : 0,
+              x: enemies.bossAlive() ? enemies.boss.x : 0,
+              y: enemies.bossAlive() ? enemies.boss.y : 0,
+              spawns: enemies.bossSpawns,
+              recycled: enemies.bossRecycledCount,
             }
           : null,
         projectiles: weapons

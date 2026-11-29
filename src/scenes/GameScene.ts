@@ -3,6 +3,8 @@ import type { Enemy } from '../entities/Enemy';
 import { Player } from '../entities/Player';
 import type { Projectile } from '../entities/Projectile';
 import { createPauseState, type PauseReason, type PauseState } from '../logic/pauseState';
+import { RUN_LENGTH_MS } from '../data/waves';
+import { decideOutcome, type RunOutcome } from '../logic/runOutcome';
 import { createRunClock, type RunClock } from '../logic/runClock';
 import type { RunSummary } from '../logic/runSummary';
 import { EnemySystem } from '../systems/EnemySystem';
@@ -34,6 +36,8 @@ export class GameScene extends Phaser.Scene {
   private bg!: Phaser.GameObjects.TileSprite;
   private skipNextUpdate = true;
   private runEnded = false;
+  /** True once any boss has been killed this run (the win condition). */
+  private bossKilled = false;
 
   constructor() {
     super('Game');
@@ -49,6 +53,7 @@ export class GameScene extends Phaser.Scene {
     this.kills = 0;
     this.runSummary = null;
     this.runEnded = false;
+    this.bossKilled = false;
     this.bg = this.add
       .tileSprite(0, 0, this.scale.width, this.scale.height, 'ground')
       .setOrigin(0)
@@ -118,7 +123,7 @@ export class GameScene extends Phaser.Scene {
     if (this.runEnded) return;
     const enemy = enemyObject as unknown as Enemy;
     this.player.tryDamage(enemy.def.contactDamage, this.clock.elapsedMs);
-    if (this.player.health.dead) this.endRun();
+    this.checkOutcome();
   };
 
   /**
@@ -142,9 +147,16 @@ export class GameScene extends Phaser.Scene {
       const deathX = enemy.x;
       const deathY = enemy.y;
       const xp = enemy.def.xp;
+      const isBoss = enemy.def.id === 'boss';
       this.enemies.kill(enemy);
-      this.gems.drop(deathX, deathY, xp);
       this.kills++;
+      if (isBoss) {
+        // The boss drops no gem and ends the run as a win.
+        this.bossKilled = true;
+        this.checkOutcome();
+      } else {
+        this.gems.drop(deathX, deathY, xp);
+      }
     }
   };
 
@@ -215,15 +227,34 @@ export class GameScene extends Phaser.Scene {
     this.pauseRun('menu');
   };
 
+  /** Ends the run if the player died, the boss was killed or time ran out (priority in decideOutcome). */
+  private checkOutcome(): void {
+    if (this.runEnded) return;
+    const outcome = decideOutcome(
+      this.player.health.dead,
+      this.bossKilled,
+      this.clock.elapsedMs,
+      RUN_LENGTH_MS,
+    );
+    if (outcome !== null) this.endRun(outcome);
+  }
+
   /**
    * Freezes the run and opens the GameOver overlay. pause() and launch() are queued until the next
    * game step, so this frame's update() still runs: it checks `runEnded`.
    */
-  private endRun(): void {
+  private endRun(outcome: RunOutcome): void {
     this.runEnded = true;
     this.pauseState.end();
-    this.runSummary = { timeMs: this.clock.elapsedMs, kills: this.kills, level: this.level };
+    this.runSummary = {
+      timeMs: this.clock.elapsedMs,
+      kills: this.kills,
+      level: this.level,
+      outcome,
+    };
     this.player.setVelocity(0, 0);
+    // update() returns early on the end frame, so refresh the frozen HUD here.
+    this.refreshHud();
     this.scene.launch('GameOver', this.runSummary);
     this.scene.pause();
   }
@@ -235,7 +266,10 @@ export class GameScene extends Phaser.Scene {
     }
     if (this.runEnded) return;
     const tickedFrames = this.clock.advance(delta);
-    this.spawner.update(tickedFrames);
+    this.checkOutcome();
+    // No spawns or pickups on the frame the run ended (time-up keeps elapsedMs at the limit).
+    if (this.runEnded) return;
+    this.spawner.update(tickedFrames, this.clock.frames, this.clock.elapsedMs);
     // After physics and the runEnded check: a death in the same frame wins over a level-up.
     this.gems.update(tickedFrames);
     const collectedXp = this.gems.collect();

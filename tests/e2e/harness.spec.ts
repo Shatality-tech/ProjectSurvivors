@@ -219,8 +219,15 @@ test('AC-1: step() rejects ms above 600000', async ({ page }) => {
   await page.evaluate(() => window.__test!.setInvincible(true));
   // Slice 05: gems collected by the idle player would level up and pause the run.
   await setPickupOff(page);
+  // Slice 06: spawning off, and the run now ends at 5:00 (time up), so the clock stops at
+  // 18000 frames instead of 36000.
+  await page.evaluate(() =>
+    (window.__test as unknown as { setSpawning(on: boolean): void }).setSpawning(false),
+  );
   await step(page, 600000);
-  expect((await state(page)).frames).toBe(36000);
+  const after = await state(page);
+  expect(after.frames).toBe(18000);
+  expect((after.gameOver as unknown as { outcome: string } | null)?.outcome).toBe('timeUp');
 });
 
 test('AC-1: state() before ready does not throw', async ({ page }) => {
