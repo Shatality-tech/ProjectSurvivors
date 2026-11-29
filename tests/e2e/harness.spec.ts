@@ -163,6 +163,8 @@ test('AC-7: step(60000) completes 3600 frames; time and renderer printed', async
   page,
 }, testInfo) => {
   await open(page);
+  // Precondition (slice 03): enemies now kill an idle player; this test is not about damage.
+  await page.evaluate(() => window.__test!.setInvincible(true));
   const renderer = await page.evaluate(() => {
     const c = document.createElement('canvas');
     const gl = c.getContext('webgl2') ?? c.getContext('webgl');
@@ -194,6 +196,8 @@ test('AC-1: step() rejects ms above 600000', async ({ page }) => {
   });
   expect(threw).toBe(true);
   expect((await state(page)).frames).toBe(0);
+  // Precondition (slice 03): enemies now kill an idle player; this test is not about damage.
+  await page.evaluate(() => window.__test!.setInvincible(true));
   await step(page, 600000);
   expect((await state(page)).frames).toBe(36000);
 });

@@ -1,13 +1,26 @@
 import Phaser from 'phaser';
 import { BootScene } from './scenes/BootScene';
 import { GameScene } from './scenes/GameScene';
+import { GameOverScene } from './scenes/GameOverScene';
+import { ENEMY_SEPARATION, WORLD } from './data/world';
+import { setRunOptions } from './systems/runOptions';
 import { DebugOverlayScene } from './debug/DebugOverlayScene';
 import { installTestHooks } from './debug/testHooks';
 import { parseLaunchParams } from './util/launchParams';
 import { setGameSeed } from './util/rng';
 
 const params = parseLaunchParams(window.location.search);
-setGameSeed(params.seed);
+// Production runs should differ from each other, but tests need the default seed 1, so a random
+// seed is picked only without a valid seed param and without test=1. Boot code, not game code.
+const seed =
+  params.seedProvided || params.test ? params.seed : crypto.getRandomValues(new Uint32Array(1))[0]!;
+setGameSeed(seed);
+if (params.test && params.bench) {
+  setRunOptions({
+    enemyPoolSize: WORLD.benchEnemyPoolSize,
+    separation: params.separation ?? ENEMY_SEPARATION,
+  });
+}
 const hooks = import.meta.env.DEV || params.test;
 
 const config: Phaser.Types.Core.GameConfig = {
@@ -24,11 +37,12 @@ const config: Phaser.Types.Core.GameConfig = {
     default: 'arcade',
     arcade: { fixedStep: true, fps: 60 },
   },
-  scene: [BootScene, GameScene, DebugOverlayScene],
+  // GameOver before the overlay so its backdrop does not cover the debug overlay.
+  scene: [BootScene, GameScene, GameOverScene, DebugOverlayScene],
   callbacks: {
     postBoot: (g) => {
       if (!hooks) return;
-      installTestHooks(g, { seed: params.seed, sleepOnReady: params.test });
+      installTestHooks(g, { seed, sleepOnReady: params.test });
       g.scene.start('DebugOverlay');
     },
   },

@@ -12,7 +12,7 @@ The only list of phases and their progress. Architecture and quality rules are i
   Done when: unit test for movement vector math; e2e `setMove(1, 0)` for `step(1000)` moves x by `speed ± 1px`; the Pages URL loads with no console errors.
 - [x] **D. Design numbers** ([doc](design-numbers.md), doc only, owner approves): `docs/design-numbers.md` with player speed and HP, base stats of the 3 enemies and the boss, XP curve formula, wave density targets per minute, recycle radius R, entity caps.
   Done when: owner approves the doc. Later specs take their numbers from it.
-- [ ] **2. Enemies + game over**: pooled enemies (`enableBody`/`disableBody`), spawn ring outside the camera, chase, recycling beyond radius R, separation strategy decided by benchmark, contact damage with invulnerability frames, player death → GameOver screen (time survived, kills, level) → restart. Benchmark mode `?test=1&bench=1` and `npm run bench`.
+- [x] **2. Enemies + game over** ([spec](slices/03-enemies-game-over.md)): pooled enemies (`enableBody`/`disableBody`), spawn ring outside the camera, chase, recycling beyond radius R, separation strategy decided by benchmark, contact damage with invulnerability frames, player death → GameOver screen (time survived, kills, level) → restart. Benchmark mode `?test=1&bench=1` and `npm run bench`.
   Done when: e2e idle player with spawned enemies dies and GameOver shows; e2e restart twice returns enemy count and active pool sizes to baseline with no console errors; enemies beyond R are recycled; `bench` p95 ≤ 12 ms logged in `docs/perf.md`.
 - [ ] **3. Weapons**: WeaponSystem reading `data/weapons.ts`, auto-targeted projectile (pooled), enemy HP and death, kill counter.
   Done when: unit tests for cooldown and damage math; e2e with `setInvincible(true)`, 10 enemies spawned at fixed positions within weapon range, `step(10000)`, all dead and `kills === 10`.
@@ -29,7 +29,7 @@ The only list of phases and their progress. Architecture and quality rules are i
 
 ## Next
 
-Phase 2 (enemies + game over), taking its numbers from `docs/design-numbers.md`. Still open from Phase 1 if not done yet: owner sets Settings → Pages → Source = "GitHub Actions", then check CI is green and the Pages URL loads with no console errors (manual).
+Phase 3 (weapons), taking its numbers from `docs/design-numbers.md` §7. Extend `bench` with projectiles. Still open from Phase 1 if not done yet: owner sets Settings → Pages → Source = "GitHub Actions", then check CI is green and the Pages URL loads with no console errors (manual).
 
 ## Post-MVP
 
@@ -39,3 +39,4 @@ More characters, meta upgrades with `localStorage`, more maps, gamepad, touch co
 
 Out-of-scope ideas noted during slices. Not implemented unless the user asks.
 - Favicon (or `<link rel="icon" href="data:,">`) to stop the `/favicon.ico` 404 console error (QA, slice 01).
+- GameOver overlay: hide or dim the frozen player sprite, which sits behind the "Time" line (QA, slice 03).

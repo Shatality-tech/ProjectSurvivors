@@ -31,7 +31,14 @@ async function player(page: Page): Promise<PlayerState> {
 
 test('AC-2: player starts at the origin with hp 100 and speed 160', async ({ page }) => {
   await open(page);
-  expect(await player(page)).toEqual({ x: 0, y: 0, hp: 100, maxHp: 100, speed: 160 });
+  expect(await player(page)).toEqual({
+    x: 0,
+    y: 0,
+    hp: 100,
+    maxHp: 100,
+    speed: 160,
+    invulnerable: false,
+  });
 });
 
 test('AC-2: setMove(1, 0) for 1000 ms moves 160 px along x', async ({ page }) => {

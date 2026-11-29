@@ -1,0 +1,15 @@
+/** What the GameOver screen shows about the finished run. */
+export interface RunSummary {
+  timeMs: number;
+  kills: number;
+  level: number;
+}
+
+/** Formats milliseconds as 'm:ss' with seconds floored (6000 -> '0:06'). RangeError on negative or non-finite. */
+export function formatRunTime(ms: number): string {
+  if (!Number.isFinite(ms) || ms < 0) throw new RangeError(`Invalid run time: ${ms}`);
+  const totalSeconds = Math.floor(ms / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+}

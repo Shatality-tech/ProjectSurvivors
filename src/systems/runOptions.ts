@@ -1,0 +1,26 @@
+import { ENEMY_SEPARATION, WORLD, type Separation } from '../data/world';
+
+/** Per page-load options of a run (set once in main.ts before the game is built). */
+export interface RunOptions {
+  enemyPoolSize: number;
+  separation: Separation;
+}
+
+const options: RunOptions = {
+  enemyPoolSize: WORLD.enemyPoolSize,
+  separation: ENEMY_SEPARATION,
+};
+
+/** Replaces the options. RangeError unless the pool size is a positive integer. */
+export function setRunOptions(next: RunOptions): void {
+  if (!Number.isInteger(next.enemyPoolSize) || next.enemyPoolSize <= 0) {
+    throw new RangeError(`Invalid enemy pool size: ${next.enemyPoolSize}`);
+  }
+  options.enemyPoolSize = next.enemyPoolSize;
+  options.separation = next.separation;
+}
+
+/** Live options object (no allocation). */
+export function getRunOptions(): Readonly<RunOptions> {
+  return options;
+}

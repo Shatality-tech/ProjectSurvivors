@@ -1,6 +1,15 @@
+import type { Separation } from '../data/world';
+
 export interface LaunchParams {
   test: boolean;
+  /** Seed from the URL, or 1 when absent or invalid. */
   seed: number;
+  /** True only when a valid seed param was parsed. */
+  seedProvided: boolean;
+  /** bench=1 (only acts together with test=1, see main.ts). */
+  bench: boolean;
+  /** sep=none|arcade, anything else null. */
+  separation: Separation | null;
 }
 
 /** `test` only for test=1. seed: decimal integer in [0, 4294967295], else 1. */
@@ -8,9 +17,21 @@ export function parseLaunchParams(search: string): LaunchParams {
   const p = new URLSearchParams(search);
   const raw = p.get('seed');
   let seed = 1;
+  let seedProvided = false;
   if (raw !== null && /^\d+$/.test(raw)) {
     const n = Number(raw);
-    if (n <= 4294967295) seed = n;
+    if (n <= 4294967295) {
+      seed = n;
+      seedProvided = true;
+    }
   }
-  return { test: p.get('test') === '1', seed };
+  const sep = p.get('sep');
+  const separation: Separation | null = sep === 'none' || sep === 'arcade' ? sep : null;
+  return {
+    test: p.get('test') === '1',
+    seed,
+    seedProvided,
+    bench: p.get('bench') === '1',
+    separation,
+  };
 }

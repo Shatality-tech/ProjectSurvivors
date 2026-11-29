@@ -1,2 +1,5 @@
-/** Provisional values until Phase D. radius: placeholder circle and body. */
-export const PLAYER = { speed: 160, maxHp: 100, radius: 14 } as const;
+/**
+ * Player constants (docs/design-numbers.md section 1). Speed px/s, radius px,
+ * invulnerabilityMs = window after a hit during which no further damage lands.
+ */
+export const PLAYER = { speed: 160, maxHp: 100, radius: 14, invulnerabilityMs: 500 } as const;

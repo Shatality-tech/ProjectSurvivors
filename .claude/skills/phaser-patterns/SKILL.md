@@ -4,9 +4,9 @@ description: Phaser 3.90 conventions for this project: scene lifecycle, object p
 ---
 
 - Version: Phaser 3.90.0. Check node_modules/phaser/types/phaser.d.ts before using an API you're unsure of. Do not use Phaser 4 APIs.
-- Scene lifecycle: init → preload → create → update(time, delta). Clean up listeners in `shutdown`.
-- Pooling: take with `group.get()` + `enableBody(true, x, y, true, true)`; release with `disableBody(true, true)`. `setActive(false)` alone leaves the arcade body colliding. <snippet filled in during Phase 2>
-- Overlaps: <physics.add.overlap(group, group, cb) pattern; no per-frame closures>
+- Scene lifecycle: init → preload → create → update(time, delta). Clean up listeners in `shutdown`. Restart (`scene.start` on a running/paused scene) reuses the **same instance**: class field initializers don't rerun, so reset every per-run field in `create()`.
+- Pooling: take with `group.get()` + `enableBody(true, x, y, true, true)`; release with `disableBody(true, true)`. `setActive(false)` alone leaves the arcade body colliding. Preallocate in two loops (see `systems/EnemySystem.ts`): `poolSize` × `group.create(0, 0, key, undefined, false, false)`, then `release()` every child. A get-then-release loop reuses one member and builds a pool of 1. Pooled sprite classes only call `super`: `Group.create` adds them to the scene and the physics group adds the body. On each spawn call `setCircle(r, 0, 0)` after `setTexture` (types differ in size). Register pools in `debug/debugStats` (replaces by name, so restarts don't duplicate).
+- Overlaps: `physics.add.overlap(player, enemies.group, this.onEnemyContact)` with the callback as an arrow-function class field; create overlaps/colliders in `create()` (the World is rebuilt on restart). Overlap callbacks fire during `UPDATE`, after bodies move, before `scene.update`. Enemy separation is `physics.add.collider(group, group)` (benchmarked, decisions.md).
 - Hot path rules: no `new`, no array spread/filter/map in update; reuse Vector2s.
 - RNG: import from util/rng.ts. Never Math.random, Phaser.Math.RND / Between / FloatBetween / RandomXY, Phaser.Utils.Array.Shuffle / GetRandom (lint bans them).
 - Test hooks (`src/debug/testHooks.ts`, rules in docs/dev-plan.md §3.1):
@@ -27,3 +27,8 @@ description: Phaser 3.90 conventions for this project: scene lifecycle, object p
   - Camera follow, `scrollX/Y`, `midPoint` and `FOLLOW_UPDATE` update in `Camera.preRender`, i.e. only on rendered frames. Under `step()` only the last frame renders; read camera values after `step()`, not mid-step.
   - Pass event callbacks as arrow-function class fields (bound once), not methods with a context arg: lint's `unbound-method` rejects the latter, and inline closures would allocate.
   - `vite base` is `'./'`: asset and loader paths must never start with `/` or they 404 on the GitHub Pages subpath.
+  - `scene.events` listeners survive a restart (`Systems.shutdown` only emits SHUTDOWN): `off()` each one in a SHUTDOWN handler.
+  - On shutdown the UpdateList destroys physics groups (with children) and the Arcade World is destroyed and rebuilt. Never cache `physics.world`, `physics.add` or a group across runs.
+  - `ScenePlugin.pause/launch/start/stop` are queued until the next game step, and nothing checks scene status mid-step: after pausing from an overlap callback, that frame's `update()` still runs (guard with a flag, see `GameScene.runEnded`).
+  - One-shot handlers (restart etc.) need a guard flag: keyboard events replay while the loop sleeps, so one Enter can fire twice.
+  - Bench/timing in the page: put the debug overlay to sleep first; its `Text.setText` every 15 frames lands in p95.

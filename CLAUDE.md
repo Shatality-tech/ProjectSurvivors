@@ -6,7 +6,7 @@ Guidance for Claude Code in this repository. Keep this file short (under ~100 li
 
 Project Survivors: a small Vampire Survivors-like browser game (auto-attacking hero, enemy waves, XP gems, level-up picks, 5-minute run with a boss). Built by vibe coding with a strict quality process. MVP scope is defined in `docs/dev-plan.md` §2. Don't add features outside it unless the user asks.
 
-**Status:** Phases 0a (tooling), 0b (test harness) and 1 (player + deploy) done: a placeholder player walks an endless tiled field (WASD/arrows, camera follow, `Scale.FIT`); `.github/workflows/ci.yml` runs `verify` and deploys `main` to GitHub Pages. Phase D (`docs/design-numbers.md`) approved. The next step is Phase 2. When something marked *planned* below starts to exist, update this file.
+**Status:** Phases 0a (tooling), 0b (test harness), 1 (player + deploy), D (design numbers) and 2 (enemies + game over) done: a placeholder player walks an endless tiled field; pooled walkers spawn on a ring, chase, get recycled beyond R and deal contact damage with invulnerability frames; death opens a GameOver overlay that restarts the run. `npm run bench` measures step time. `.github/workflows/ci.yml` runs `verify` and deploys `main` to GitHub Pages. The next step is Phase 3. When something marked *planned* below starts to exist, update this file.
 
 ## Docs (check before planning, deciding, or asking the user)
 
@@ -36,7 +36,7 @@ npm run build
 npm run verify:fast   # typecheck + lint + unit tests + asset check (Stop hook, pre-commit)
 npm run verify        # verify:fast + build + e2e. Must be green before a slice is done
 npm run test:soak     # full 5:00 soak run; at the end of each phase from Phase 5, and CI
-npm run bench         # (planned, Phase 2) fixed perf benchmark; log result in docs/perf.md
+npm run bench         # perf benchmark in headed Chromium (300 enemies, both separations); log result in docs/perf.md
 npm run format        # Prettier write (lint runs prettier --check)
 npm run test -- <file>          # single unit test file (use this, not bare `npx vitest`: see below)
 npx playwright test <file>      # single e2e spec (run `npm run build` first; it serves dist/)

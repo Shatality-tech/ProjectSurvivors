@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { ENEMIES } from '../data/enemies';
 import { PLAYER } from '../data/player';
 
 export class BootScene extends Phaser.Scene {
@@ -15,6 +16,16 @@ export class BootScene extends Phaser.Scene {
     g.strokeCircle(r, r, r - 1);
     g.generateTexture('player', 2 * r, 2 * r);
     g.clear();
+
+    // Enemy textures are exactly 2r x 2r so the circular body offset (0, 0) centres on the sprite.
+    for (const def of Object.values(ENEMIES)) {
+      g.fillStyle(def.color, 1);
+      g.fillCircle(def.radius, def.radius, def.radius - 1);
+      g.lineStyle(2, 0x000000, 0.5);
+      g.strokeCircle(def.radius, def.radius, def.radius - 1);
+      g.generateTexture(`enemy-${def.id}`, 2 * def.radius, 2 * def.radius);
+      g.clear();
+    }
 
     g.fillStyle(0x2b2f3a, 1);
     g.fillRect(0, 0, 64, 64);
