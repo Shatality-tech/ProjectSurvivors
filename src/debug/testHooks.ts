@@ -4,7 +4,10 @@ import { isEnemyId } from '../data/enemies';
 import type { RunSummary } from '../logic/runSummary';
 import { setInvincible } from '../systems/invincibility';
 import { setSpawningEnabled } from '../systems/spawnControl';
-import { setWeaponsEnabled } from '../systems/weaponControl';
+import { setWeaponEnabled, setWeaponsEnabled } from '../systems/weaponControl';
+import { setUpgradePool } from '../systems/upgradePoolControl';
+import { isUpgradeId } from '../data/upgrades';
+import { isWeaponId } from '../data/weapons';
 import { setPickupEnabled } from '../systems/pickupControl';
 import type { UpgradeChoice } from '../logic/upgradePicks';
 import type { WeaponDescription } from '../systems/WeaponSystem';
@@ -32,6 +35,14 @@ export interface TestState {
     invulnerable: boolean;
   } | null;
   enemies: { active: number; total: number; recycled: number; maxDistance: number } | null;
+  /** Gem magnet radius in px (Magnet passive); null before ready. */
+  pickupRadius: number | null;
+  /** Active regular enemies in slot order; empty before ready. */
+  enemyList: { type: string; x: number; y: number; hp: number }[];
+  /** Visible Orbit blades in blade order (empty when not owned or off). */
+  orbitBlades: { x: number; y: number }[];
+  /** Passive levels; null before ready. */
+  passives: { swiftness: number; might: number; haste: number; magnet: number } | null;
   /** Active regular enemies by type; null before ready. */
   enemyTypes: { walker: number; swarmer: number; brute: number } | null;
   /**
@@ -75,8 +86,18 @@ export interface TestApi {
   setInvincible(on: boolean): void;
   /** Turns the enemy Spawner on or off (default on; survives restarts). */
   setSpawning(on: boolean): void;
-  /** Turns weapon auto-fire on or off (default on; survives restarts). */
-  setWeapons(on: boolean): void;
+  /**
+   * Turns weapons on or off (default on; survives restarts). Without `id` it is the global flag;
+   * with `id` it switches that one weapon (a weapon acts only when both are on). TypeError on an
+   * unknown weapon id.
+   */
+  setWeapons(on: boolean, id?: string): void;
+  /**
+   * Restricts which catalog entries level-ups may offer (applied at the next roll; survives
+   * restarts). null restores the full catalog; [] leaves only Heal cards. TypeError unless null or
+   * an array of catalog ids.
+   */
+  setUpgradePool(ids: string[] | null): void;
   /** Turns gem magnet and collection on or off (default on; survives restarts). */
   setPickup(on: boolean): void;
   /**
@@ -144,8 +165,25 @@ export function installTestHooks(
     setSpawning(on: boolean): void {
       setSpawningEnabled(on);
     },
-    setWeapons(on: boolean): void {
-      setWeaponsEnabled(on);
+    setWeapons(on: boolean, id?: string): void {
+      if (id === undefined) {
+        setWeaponsEnabled(on);
+        return;
+      }
+      if (typeof id !== 'string' || !isWeaponId(id)) {
+        throw new TypeError(`Unknown weapon id: ${String(id)}`);
+      }
+      setWeaponEnabled(id, on);
+    },
+    setUpgradePool(ids: string[] | null): void {
+      if (ids === null) {
+        setUpgradePool(null);
+        return;
+      }
+      if (!Array.isArray(ids) || !ids.every((id) => typeof id === 'string' && isUpgradeId(id))) {
+        throw new TypeError(`Invalid upgrade pool: ${String(ids)}`);
+      }
+      setUpgradePool(ids);
     },
     setPickup(on: boolean): void {
       setPickupEnabled(on);
@@ -222,6 +260,9 @@ export function installTestHooks(
       const p = api.ready ? (scene.player as GameScene['player'] | undefined) : undefined;
       const enemies = api.ready ? (scene.enemies as GameScene['enemies'] | undefined) : undefined;
       const weapons = api.ready ? (scene.weapons as GameScene['weapons'] | undefined) : undefined;
+      const passives = api.ready
+        ? (scene.passives as GameScene['passives'] | undefined)
+        : undefined;
       const gems = api.ready ? (scene.gems as GameScene['gems'] | undefined) : undefined;
       const progression = api.ready
         ? (scene.progression as GameScene['progression'] | undefined)
@@ -256,6 +297,10 @@ export function installTestHooks(
               maxDistance: enemies.maxDistanceFromPlayer(),
             }
           : null,
+        pickupRadius: gems ? gems.pickupRadius : null,
+        enemyList: enemies ? enemies.activeList() : [],
+        orbitBlades: weapons ? weapons.orbitBladePositions() : [],
+        passives: passives ? passives.levels() : null,
         enemyTypes: enemies ? enemies.countByType() : null,
         boss: enemies
           ? {

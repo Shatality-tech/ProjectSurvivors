@@ -42,6 +42,7 @@ export interface ProgressionApi {
   setWeapons(on: boolean): void;
   setSpawning(on: boolean): void;
   setInvincible(on: boolean): void;
+  setUpgradePool(ids: string[] | null): void;
   setMove(x: number, y: number): void;
   spawn(type: string, count: number, at?: { x: number; y: number }): number;
 }
@@ -64,6 +65,9 @@ export const state = (page: Page): Promise<ProgressionState> =>
   page.evaluate(() => window.__test!.state() as unknown as ProgressionState);
 export const setWeapons = (page: Page, on: boolean) =>
   page.evaluate((v) => (window.__test as unknown as ProgressionApi).setWeapons(v), on);
+/** Restricts which catalog entries level-ups may offer (slice 07); null restores the full catalog. */
+export const setUpgradePool = (page: Page, ids: string[] | null) =>
+  page.evaluate((v) => (window.__test as unknown as ProgressionApi).setUpgradePool(v), ids);
 export const setPickup = (page: Page, on: boolean) =>
   page.evaluate((v) => (window.__test as unknown as ProgressionApi).setPickup(v), on);
 export const setInvincible = (page: Page, on: boolean) =>
@@ -115,6 +119,7 @@ export function collectErrors(page: Page): string[] {
  * step so the run resumes. Leaves the overlay closed.
  */
 export async function bringBoltToLevel5(page: Page): Promise<void> {
+  await setUpgradePool(page, ['bolt']);
   await grantXp(page, 58);
   await step(page, 100);
   for (let pick = 0; pick < 4; pick++) {

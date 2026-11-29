@@ -1,0 +1,136 @@
+import { expect, test } from '@playwright/test';
+import { dropGem, open, setMove, state, step } from './progressionHelpers';
+import { setWeaponOn, state07, takeUpgrade, weaponOf } from './slice07Helpers';
+
+// Slice 07 AC-5: passives. Every passive-derived value is compared with a tolerance.
+
+test('AC-5: Swiftness L1 gives speed 172.8 and moves the player 172.8 px in 1 s', async ({
+  page,
+}) => {
+  await open(page);
+  await takeUpgrade(page, 'swiftness');
+  let s = await state07(page);
+  expect(s.player!.speed).toBeCloseTo(172.8, 2);
+  expect(s.passives).toEqual({ swiftness: 1, might: 0, haste: 0, magnet: 0 });
+
+  await step(page, 100);
+  const startX = (await state07(page)).player!.x;
+  await setMove(page, 1, 0);
+  await step(page, 1000);
+  s = await state07(page);
+  expect(Math.abs(s.player!.x - startX - 172.8)).toBeLessThanOrEqual(1);
+});
+
+test('AC-5: Swiftness L5 gives speed 224', async ({ page }) => {
+  await open(page);
+  for (let i = 0; i < 5; i++) await takeUpgrade(page, 'swiftness');
+  const s = await state07(page);
+  expect(s.player!.speed).toBeCloseTo(224, 2);
+  expect(s.passives!.swiftness).toBe(5);
+});
+
+test('AC-5: Might L1 makes Bolt damage 11, and Orbit taken later 8.8', async ({ page }) => {
+  await open(page);
+  await takeUpgrade(page, 'might');
+  expect((await weaponOf(page, 'bolt')).damage).toBeCloseTo(11, 3);
+  await step(page, 100);
+  await takeUpgrade(page, 'orbit');
+  expect((await weaponOf(page, 'orbit')).damage).toBeCloseTo(8.8, 3);
+});
+
+test('AC-5: a second Might pick is level 2 and Bolt damage 12', async ({ page }) => {
+  await open(page);
+  await takeUpgrade(page, 'might');
+  await step(page, 100);
+  await takeUpgrade(page, 'might');
+  const s = await state07(page);
+  expect(s.passives!.might).toBe(2);
+  expect(s.weapons.find((w) => w.id === 'bolt')!.damage).toBeCloseTo(12, 3);
+});
+
+test('AC-5: Might applies on top of weapon levels (Bolt L3 damage 15 with Might L1 is 16.5)', async ({
+  page,
+}) => {
+  await open(page);
+  await takeUpgrade(page, 'might');
+  await step(page, 100);
+  await takeUpgrade(page, 'bolt');
+  await step(page, 100);
+  await takeUpgrade(page, 'bolt');
+  const bolt = await weaponOf(page, 'bolt');
+  expect(bolt.level).toBe(3);
+  expect(bolt.damage).toBeCloseTo(16.5, 3);
+});
+
+test('AC-5: Haste L1 makes Bolt cooldown 736 ms, and Pulse taken later 1840 ms', async ({
+  page,
+}) => {
+  await open(page);
+  await takeUpgrade(page, 'haste');
+  expect((await weaponOf(page, 'bolt')).cooldownMs).toBeCloseTo(736, 3);
+  await step(page, 100);
+  await takeUpgrade(page, 'pulse');
+  expect((await weaponOf(page, 'pulse')).cooldownMs).toBeCloseTo(1840, 3);
+});
+
+test('AC-5: Haste also shortens Orbit re-hit interval (500 ms becomes 460 ms)', async ({
+  page,
+}) => {
+  await open(page);
+  await takeUpgrade(page, 'haste');
+  await step(page, 100);
+  await takeUpgrade(page, 'orbit');
+  expect((await weaponOf(page, 'orbit')).cooldownMs).toBeCloseTo(460, 3);
+});
+
+test('AC-5: Haste applies to a weapon already owned when taken after it', async ({ page }) => {
+  await open(page);
+  await takeUpgrade(page, 'pulse');
+  expect((await weaponOf(page, 'pulse')).cooldownMs).toBeCloseTo(2000, 3);
+  await step(page, 100);
+  await takeUpgrade(page, 'haste');
+  expect((await weaponOf(page, 'pulse')).cooldownMs).toBeCloseTo(1840, 3);
+});
+
+test('AC-5: Magnet L1 gives pickup radius 62.4 and collects a gem 60 px away', async ({ page }) => {
+  await open(page);
+  await setWeaponOn(page, false, 'bolt');
+  await takeUpgrade(page, 'magnet');
+  expect((await state07(page)).pickupRadius).toBeCloseTo(62.4, 2);
+  await step(page, 100);
+  await dropGem(page, 60, 0, 1);
+  await step(page, 500);
+  expect((await state(page)).gems!.active).toBe(0);
+});
+
+test('AC-5: control without Magnet leaves a gem 60 px away on the ground', async ({ page }) => {
+  await open(page);
+  await setWeaponOn(page, false, 'bolt');
+  expect((await state07(page)).pickupRadius).toBeCloseTo(48, 2);
+  await dropGem(page, 60, 0, 1);
+  await step(page, 500);
+  expect((await state(page)).gems!.active).toBe(1);
+});
+
+test('AC-5: passive levels start at 0 and are reported in state().passives', async ({ page }) => {
+  await open(page);
+  expect((await state07(page)).passives).toEqual({ swiftness: 0, might: 0, haste: 0, magnet: 0 });
+  await takeUpgrade(page, 'magnet');
+  expect((await state07(page)).passives).toEqual({ swiftness: 0, might: 0, haste: 0, magnet: 1 });
+});
+
+test('AC-5: a passive at max level is not offered again', async ({ page }) => {
+  await open(page);
+  for (let i = 0; i < 5; i++) await takeUpgrade(page, 'might');
+  await step(page, 100);
+  expect((await state07(page)).passives!.might).toBe(5);
+  const s = await state07(page);
+  expect(s.weapons.find((w) => w.id === 'bolt')!.damage).toBeCloseTo(15, 3);
+  await page.evaluate(() => {
+    (window.__test as unknown as { setUpgradePool(ids: string[]): void }).setUpgradePool(['might']);
+    window.__test!.grantXp(window.__test!.state().xpToNext - window.__test!.state().xp);
+  });
+  await step(page, 100);
+  const choices = (await state07(page)).levelUp!.choices;
+  expect(choices.every((c) => c.id === 'heal')).toBe(true);
+});

@@ -29,11 +29,25 @@ export class BootScene extends Phaser.Scene {
       g.clear();
     }
 
-    // Projectile textures are 2r x 2r too, so a circular body at offset 0 centres on the sprite.
+    // Weapon textures are 2r x 2r, so a circular body at offset 0 (projectiles) centres on the sprite.
     for (const def of Object.values(WEAPONS)) {
-      g.fillStyle(def.color, 1);
-      g.fillCircle(def.radius, def.radius, def.radius);
-      g.generateTexture(`projectile-${def.id}`, 2 * def.radius, 2 * def.radius);
+      const size = 2 * def.radius;
+      if (def.kind === 'projectile') {
+        g.fillStyle(def.color, 1);
+        g.fillCircle(def.radius, def.radius, def.radius);
+        g.generateTexture(`projectile-${def.id}`, size, size);
+      } else if (def.kind === 'orbit') {
+        g.fillStyle(def.color, 1);
+        g.fillCircle(def.radius, def.radius, def.radius - 1);
+        g.lineStyle(1, 0x20242c, 1);
+        g.strokeCircle(def.radius, def.radius, def.radius - 1);
+        g.generateTexture('orbit-blade', size, size);
+      } else {
+        // Stroke inside the edge (r - 2, 3 px wide) so the ring is not clipped by the texture.
+        g.lineStyle(3, def.color, 1);
+        g.strokeCircle(def.radius, def.radius, def.radius - 2);
+        g.generateTexture('pulse-ring', size, size);
+      }
       g.clear();
     }
 

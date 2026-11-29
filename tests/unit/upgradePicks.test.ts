@@ -7,6 +7,7 @@ import {
 } from '../../src/logic/upgradePicks';
 import { UPGRADES, HEAL } from '../../src/data/upgrades';
 import { WEAPONS } from '../../src/data/weapons';
+import { PASSIVES } from '../../src/data/passives';
 import { createRng } from '../../src/util/rng';
 
 const OPTIONS: readonly UpgradeOption[] = ['a', 'b', 'c', 'd', 'e'].map((id) => ({
@@ -107,10 +108,13 @@ describe('pickUpgrades (synthetic 5-option catalog)', () => {
   });
 });
 
+/** Slice 07 decision 1: the Bolt entry of the real catalog (the other entries join the pool in slice 07). */
+const BOLT_ONLY = UPGRADES.filter((u) => u.id === 'bolt');
+
 describe('pickUpgrades (real catalog)', () => {
   it('AC-2: Bolt at L1 offers exactly one bolt level 2 and two Heals', () => {
     for (let seed = 1; seed <= 20; seed++) {
-      const choices = pickUpgrades(UPGRADES, { bolt: 1 }, createRng(seed), 3);
+      const choices = pickUpgrades(BOLT_ONLY, { bolt: 1 }, createRng(seed), 3);
       expect(choices).toHaveLength(3);
       expect(choices.filter((c) => c.id === 'bolt')).toEqual([{ id: 'bolt', level: 2 }]);
       expect(choices.filter((c) => c.id === HEAL_ID)).toEqual([
@@ -120,7 +124,7 @@ describe('pickUpgrades (real catalog)', () => {
     }
   });
   it('AC-2: Bolt at L5 offers 3 Heals', () => {
-    const choices = pickUpgrades(UPGRADES, { bolt: 5 }, createRng(1), 3);
+    const choices = pickUpgrades(BOLT_ONLY, { bolt: 5 }, createRng(1), 3);
     expect(choices).toEqual([
       { id: HEAL_ID, level: 0 },
       { id: HEAL_ID, level: 0 },
@@ -133,9 +137,12 @@ describe('upgrades data', () => {
   it('AC-2: every upgrade id refers to an existing weapon and maxLevel = upgrades.length + 1', () => {
     expect(UPGRADES.length).toBeGreaterThan(0);
     for (const upgrade of UPGRADES) {
-      expect(Object.keys(WEAPONS)).toContain(upgrade.id);
-      const weapon = WEAPONS[upgrade.id];
-      expect(upgrade.maxLevel).toBe(weapon.upgrades.length + 1);
+      if (upgrade.kind === 'weapon') {
+        expect(Object.keys(WEAPONS)).toContain(upgrade.id);
+        expect(upgrade.maxLevel).toBe(WEAPONS[upgrade.id].upgrades.length + 1);
+      } else {
+        expect(Object.keys(PASSIVES)).toContain(upgrade.id);
+      }
     }
   });
   it('AC-2: upgrade ids are unique and never equal the Heal id', () => {

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import {
+  MAX_ORBIT_BLADES,
   MAX_PROJECTILE_COUNT,
   STARTING_WEAPON,
   WEAPONS,
@@ -13,14 +14,21 @@ import { createCooldown, type Cooldown } from '../logic/cooldown';
 import { isBeyondRadius } from '../logic/enemyMotion';
 import type { Vec2 } from '../logic/movement';
 import { aimVelocity, findNearestInRange } from '../logic/targeting';
+import { scaledCooldown, scaledDamage } from '../logic/weaponMath';
 import { weaponStatsAt, type WeaponStats } from '../logic/weaponStats';
+import type { Enemy } from '../entities/Enemy';
 import type { EnemySystem } from './EnemySystem';
-import { areWeaponsEnabled } from './weaponControl';
+import { OrbitBlades } from './OrbitBlades';
+import { PulseEmitter } from './PulseEmitter';
+import { isWeaponEnabled } from './weaponControl';
 
 /** One weapon the player owns, with its current level and fire gate. */
 interface OwnedWeapon {
   readonly def: WeaponDef;
   level: number;
+  /** Stats of the level as the weapon data defines them (no passives). */
+  levelStats: WeaponStats;
+  /** `levelStats` with the Might and Haste modifiers applied; what the weapon actually uses. */
   stats: WeaponStats;
   readonly cooldown: Cooldown;
 }
@@ -33,12 +41,18 @@ export interface WeaponDescription {
   cooldownMs: number;
   count: number;
   pierce: number;
+  range: number;
+  speed: number;
 }
 
-/** Owns the projectile pool and the player's weapons (Phase 4: Bolt, levels 1..5). */
+/** Owns the projectile pool, the Orbit blades, the Pulse ring and the player's weapons (levels 1..5). */
 export class WeaponSystem {
   readonly group: Phaser.Physics.Arcade.Group;
   private readonly owned: OwnedWeapon[] = [];
+  private readonly orbit: OrbitBlades;
+  private readonly pulse: PulseEmitter;
+  private damageBonus = 0;
+  private cooldownReduction = 0;
   private readonly scratch: Vec2 = { x: 0, y: 0 };
   /** Target indices already used by the shot being fired (reused every frame, no allocation). */
   private readonly excludedIndices = new Array<number>(MAX_PROJECTILE_COUNT).fill(-1);
@@ -48,6 +62,8 @@ export class WeaponSystem {
     private readonly player: Player,
     private readonly enemies: EnemySystem,
     poolSize: number,
+    hitEnemy: (enemy: Enemy, damage: number) => void,
+    private readonly isRunEnded: () => boolean,
   ) {
     this.group = scene.physics.add.group({ classType: Projectile, maxSize: poolSize });
     // Two loops on purpose: a get-then-release loop would hand back the same member every time.
@@ -62,15 +78,93 @@ export class WeaponSystem {
       total: () => this.group.getLength(),
     });
 
-    const def = WEAPONS[STARTING_WEAPON];
-    const stats = weaponStatsAt(def.base, def.upgrades, 1);
-    this.owned.push({ def, level: 1, stats, cooldown: createCooldown(stats.cooldownMs) });
+    // Always created, so their objects are preallocated per run whether or not the weapons are taken.
+    this.orbit = new OrbitBlades(scene, player, enemies, hitEnemy, isRunEnded);
+    this.pulse = new PulseEmitter(scene, player, enemies, hitEnemy, isRunEnded);
+
+    this.addWeapon(STARTING_WEAPON);
+  }
+
+  /**
+   * Gives the player weapon `id` at level 1 with the current passive modifiers. Error if already
+   * owned. Owned order is the order taken.
+   */
+  addWeapon(id: WeaponId): void {
+    if (this.findOwned(id) !== null) throw new Error(`Weapon already owned: ${id}`);
+    const def = WEAPONS[id];
+    const levelStats = weaponStatsAt(def.base, def.upgrades, 1);
+    const weapon: OwnedWeapon = {
+      def,
+      level: 1,
+      levelStats,
+      stats: levelStats,
+      cooldown: createCooldown(levelStats.cooldownMs),
+    };
+    this.checkBladeCount(weapon);
+    this.refreshStats(weapon);
+    this.owned.push(weapon);
+    if (def.kind === 'orbit') this.orbit.activate();
+  }
+
+  /**
+   * Stores the passive modifiers (Might damage bonus, Haste cooldown reduction as fractions) and
+   * applies them to every owned weapon, and to weapons taken later.
+   */
+  setModifiers(damageBonus: number, cooldownReduction: number): void {
+    this.damageBonus = damageBonus;
+    this.cooldownReduction = cooldownReduction;
+    for (let i = 0; i < this.owned.length; i++) this.refreshStats(this.owned[i]!);
+  }
+
+  /** Recomputes `stats` from `levelStats` and the modifiers, and resizes the cooldown. */
+  private refreshStats(weapon: OwnedWeapon): void {
+    weapon.stats = {
+      ...weapon.levelStats,
+      damage: scaledDamage(weapon.levelStats.damage, this.damageBonus),
+      cooldownMs: scaledCooldown(weapon.levelStats.cooldownMs, this.cooldownReduction),
+    };
+    weapon.cooldown.setDuration(weapon.stats.cooldownMs);
+  }
+
+  /**
+   * Runs from GameScene.update() after physics (not on PRE_UPDATE): moves Orbit's blades and
+   * resolves Orbit and Pulse hits. `tickedFrames` = run-clock frames that just ticked. Orbit goes
+   * before Pulse; once the run has ended (an Orbit kill of the boss) Pulse does nothing.
+   * Dispatches on weapon kind, never on id.
+   */
+  updateAreaWeapons(tickedFrames: number, nowMs: number): void {
+    let orbitOwned = false;
+    for (let i = 0; i < this.owned.length; i++) {
+      const weapon = this.owned[i]!;
+      if (weapon.def.kind === 'orbit') {
+        orbitOwned = true;
+        this.orbit.update(weapon.stats, tickedFrames, nowMs, isWeaponEnabled(weapon.def.id));
+      }
+    }
+    if (!orbitOwned) this.orbit.hideAll();
+    for (let i = 0; i < this.owned.length; i++) {
+      const weapon = this.owned[i]!;
+      if (weapon.def.kind === 'pulse' && !this.isRunEnded()) {
+        this.pulse.update(
+          weapon.stats,
+          weapon.cooldown,
+          tickedFrames,
+          nowMs,
+          isWeaponEnabled(weapon.def.id),
+        );
+      }
+    }
+  }
+
+  /** Positions of the visible Orbit blades in blade order. Allocates: `state()` only. */
+  orbitBladePositions(): { x: number; y: number }[] {
+    return this.orbit.positions();
   }
 
   /**
    * Runs on PRE_UPDATE after EnemySystem.update; `nowMs` is run-clock time.
    * 1) Releases projectiles that travelled further than their range.
-   * 2) If weapons are enabled, each weapon whose cooldown is ready fires at the nearest enemy in
+   * 2) Each enabled projectile weapon whose cooldown is ready fires at the nearest enemy in
    *    range. A full pool skips the shot without consuming the cooldown.
    * A shot fires `count` bolts: the k-th at the k-th nearest enemy in range, extra bolts (fewer
    * enemies than bolts) at the nearest. The cooldown is consumed if at least one bolt flew.
@@ -93,10 +187,10 @@ export class WeaponSystem {
       }
     }
 
-    if (!areWeaponsEnabled()) return;
     const targets = this.enemies.members();
     for (let i = 0; i < this.owned.length; i++) {
       const weapon = this.owned[i]!;
+      if (weapon.def.kind !== 'projectile' || !isWeaponEnabled(weapon.def.id)) continue;
       if (!weapon.cooldown.isReady(nowMs)) continue;
       const nearestIndex = findNearestInRange(
         this.player.x,
@@ -137,6 +231,8 @@ export class WeaponSystem {
   fireAt(id: WeaponId, fromX: number, fromY: number, toX: number, toY: number): Projectile | null {
     const weapon = this.findOwned(id);
     if (weapon === null) throw new Error(`Weapon not owned: ${id}`);
+    if (weapon.def.kind !== 'projectile')
+      throw new Error(`Weapon is not a projectile weapon: ${id}`);
     const projectile = this.group.getFirstDead(false) as Projectile | null;
     if (projectile === null) return null;
     aimVelocity(fromX, fromY, toX, toY, weapon.stats.speed, this.scratch);
@@ -151,9 +247,25 @@ export class WeaponSystem {
   setLevel(id: WeaponId, level: number): void {
     const weapon = this.findOwned(id);
     if (weapon === null) throw new Error(`Weapon not owned: ${id}`);
-    weapon.stats = weaponStatsAt(weapon.def.base, weapon.def.upgrades, level);
+    const levelStats = weaponStatsAt(weapon.def.base, weapon.def.upgrades, level);
+    this.checkBladeCount(weapon, levelStats);
+    weapon.levelStats = levelStats;
     weapon.level = level;
-    weapon.cooldown.setDuration(weapon.stats.cooldownMs);
+    this.refreshStats(weapon);
+  }
+
+  /** Hides the Pulse ring (called when the run ends so a fading ring does not stay frozen). */
+  hideEffects(): void {
+    this.pulse.hideRing();
+  }
+
+  /** Fails at pick time, not mid-frame, if an Orbit level needs more blades than the pool has. */
+  private checkBladeCount(weapon: OwnedWeapon, stats: WeaponStats = weapon.levelStats): void {
+    if (weapon.def.kind === 'orbit' && stats.count > MAX_ORBIT_BLADES) {
+      throw new RangeError(
+        `${weapon.def.id} needs ${stats.count} blades, pool has ${MAX_ORBIT_BLADES}`,
+      );
+    }
   }
 
   /** Level of an owned weapon; 0 if not owned. */
@@ -179,6 +291,8 @@ export class WeaponSystem {
       cooldownMs: weapon.stats.cooldownMs,
       count: weapon.stats.count,
       pierce: weapon.stats.pierce,
+      range: weapon.stats.range,
+      speed: weapon.stats.speed,
     }));
   }
 
@@ -192,9 +306,11 @@ export class WeaponSystem {
     return this.group.getLength();
   }
 
-  /** Called from the scene's SHUTDOWN. Phaser already destroys the group; this is a harmless no-op guard. */
+  /** Called from the scene's SHUTDOWN. Phaser already destroys the projectile group; the blades and ring are plain objects that need destroying. */
   destroy(): void {
     this.group.destroy(false);
+    this.orbit.destroy();
+    this.pulse.destroy();
   }
 
   private findOwned(id: WeaponId): OwnedWeapon | null {

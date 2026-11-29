@@ -5,10 +5,11 @@ import {
   collectErrors,
   dropGem,
   grantXp,
-  open,
+  open as openQuiet,
   pickBolt,
   pickUpgrade,
   setInvincible,
+  setUpgradePool,
   setPickup,
   setWeapons,
   setMove,
@@ -16,6 +17,12 @@ import {
   state,
   step,
 } from './progressionHelpers';
+
+/** Slice 07 decision 1: Bolt-only level-up pool, so these Bolt/Heal tests keep their meaning. */
+async function open(page: Page, query?: string, quiet?: boolean): Promise<void> {
+  await openQuiet(page, query, quiet);
+  await setUpgradePool(page, ['bolt']);
+}
 
 /**
  * Name of the error thrown by `window.__test[hook](...args)`, or 'none'. Numbers that do not survive

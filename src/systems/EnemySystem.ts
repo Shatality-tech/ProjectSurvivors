@@ -145,6 +145,17 @@ export class EnemySystem {
     return this.regularPoolSize;
   }
 
+  /** Active regular enemies in slot order. Allocates: for `state()` only. */
+  activeList(): { type: string; x: number; y: number; hp: number }[] {
+    const list: { type: string; x: number; y: number; hp: number }[] = [];
+    const members = this.group.getChildren() as Enemy[];
+    for (let i = 0; i < this.regularPoolSize; i++) {
+      const enemy = members[i]!;
+      if (enemy.active) list.push({ type: enemy.def.id, x: enemy.x, y: enemy.y, hp: enemy.hp });
+    }
+    return list;
+  }
+
   /** Regular enemies alive by type. Allocates: for `state()` only. */
   countByType(): { walker: number; swarmer: number; brute: number } {
     const counts = { walker: 0, swarmer: 0, brute: 0 };

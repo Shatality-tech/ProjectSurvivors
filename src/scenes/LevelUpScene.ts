@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { HEAL, UPGRADES } from '../data/upgrades';
+import { PASSIVES } from '../data/passives';
+import { HEAL, findUpgrade } from '../data/upgrades';
 import { WEAPONS } from '../data/weapons';
 import { describeWeaponUpgrade } from '../logic/weaponStats';
 import { HEAL_ID, type UpgradeChoice } from '../logic/upgradePicks';
@@ -10,15 +11,25 @@ const CARD_WIDTH = 240;
 const CARD_HEIGHT = 160;
 const CARD_GAP = 30;
 
-/** Title and effect text for one card. Phase 5: offering an unowned weapon (new-weapon acquisition) needs handling here. */
+/**
+ * Title and effect text for one card. A weapon at level 1 is a new weapon ("Orbit (new)" + what it
+ * does); higher levels and passives read "Name Lv N" + the effect of that step.
+ */
 function describeChoice(choice: UpgradeChoice): { title: string; effect: string } {
   if (choice.id === HEAL_ID) return { title: HEAL.name, effect: `+${HEAL.amount} HP` };
-  const upgrade = UPGRADES.find((candidate) => candidate.id === choice.id);
+  const upgrade = findUpgrade(choice.id);
   if (upgrade === undefined) return { title: choice.id, effect: '' };
-  const steps = WEAPONS[upgrade.id].upgrades;
+  if (upgrade.kind === 'passive') {
+    return {
+      title: `${upgrade.name} Lv ${choice.level}`,
+      effect: PASSIVES[upgrade.id].effect,
+    };
+  }
+  const def = WEAPONS[upgrade.id];
+  if (choice.level === 1) return { title: `${def.name} (new)`, effect: def.description };
   return {
-    title: `${upgrade.name} Lv ${choice.level}`,
-    effect: describeWeaponUpgrade(steps[choice.level - 2]!),
+    title: `${def.name} Lv ${choice.level}`,
+    effect: describeWeaponUpgrade(def.upgrades[choice.level - 2]!, def.labels),
   };
 }
 

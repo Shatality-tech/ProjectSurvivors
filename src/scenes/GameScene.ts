@@ -9,6 +9,7 @@ import { createRunClock, type RunClock } from '../logic/runClock';
 import type { RunSummary } from '../logic/runSummary';
 import { EnemySystem } from '../systems/EnemySystem';
 import { GemSystem } from '../systems/GemSystem';
+import { PassiveSystem } from '../systems/PassiveSystem';
 import { ProgressionSystem } from '../systems/ProgressionSystem';
 import { WORLD } from '../data/world';
 import { PlayerController } from '../systems/PlayerController';
@@ -26,6 +27,7 @@ export class GameScene extends Phaser.Scene {
   kills = 0;
   gems!: GemSystem;
   progression!: ProgressionSystem;
+  passives!: PassiveSystem;
   /** The single pause mechanism: level-up, Esc and tab blur all go through it. */
   pauseState!: PauseState;
   /** Set when the run ends; null while it is running. */
@@ -70,7 +72,14 @@ export class GameScene extends Phaser.Scene {
     const options = getRunOptions();
     this.enemies = new EnemySystem(this, this.player, options.enemyPoolSize);
     this.spawner = new Spawner(this.enemies);
-    this.weapons = new WeaponSystem(this, this.player, this.enemies, getProjectilePoolSize());
+    this.weapons = new WeaponSystem(
+      this,
+      this.player,
+      this.enemies,
+      getProjectilePoolSize(),
+      this.damageEnemy,
+      () => this.runEnded,
+    );
     // Creation order is fixed for determinism: player-enemy overlap, enemy self-collider, then
     // projectile-enemy overlap.
     this.physics.add.overlap(this.player, this.enemies.group, this.onEnemyContact);
@@ -79,7 +88,8 @@ export class GameScene extends Phaser.Scene {
     }
     this.physics.add.overlap(this.weapons.group, this.enemies.group, this.onProjectileHit);
     this.gems = new GemSystem(this, this.player, WORLD.gemPoolSize);
-    this.progression = new ProgressionSystem(this.weapons, this.player);
+    this.passives = new PassiveSystem(this.player, this.weapons, this.gems);
+    this.progression = new ProgressionSystem(this.weapons, this.passives, this.player);
     this.pauseState = createPauseState();
     this.hud = new Hud(this);
 
@@ -143,7 +153,16 @@ export class GameScene extends Phaser.Scene {
     // A bolt hits each enemy life once; a pooled enemy gets a new life id on every spawn.
     if (projectile.hasHit(enemy.lifeId)) return;
     projectile.registerHit(enemy.lifeId);
-    if (enemy.takeDamage(projectile.damage)) {
+    this.damageEnemy(enemy, projectile.damage);
+  };
+
+  /**
+   * The one kill path for every weapon (Bolt, Orbit, Pulse): applies damage, and on a kill releases
+   * the enemy, counts it, and either drops its gem or (boss) wins the run. Ignored after the run ended.
+   */
+  private readonly damageEnemy = (enemy: Enemy, amount: number): void => {
+    if (this.runEnded || !enemy.active) return;
+    if (enemy.takeDamage(amount)) {
       const deathX = enemy.x;
       const deathY = enemy.y;
       const xp = enemy.def.xp;
@@ -253,6 +272,7 @@ export class GameScene extends Phaser.Scene {
       outcome,
     };
     this.player.setVelocity(0, 0);
+    this.weapons.hideEffects();
     // update() returns early on the end frame, so refresh the frozen HUD here.
     this.refreshHud();
     this.scene.launch('GameOver', this.runSummary);
@@ -268,6 +288,9 @@ export class GameScene extends Phaser.Scene {
     const tickedFrames = this.clock.advance(delta);
     this.checkOutcome();
     // No spawns or pickups on the frame the run ended (time-up keeps elapsedMs at the limit).
+    if (this.runEnded) return;
+    this.weapons.updateAreaWeapons(tickedFrames, this.clock.elapsedMs);
+    // A boss kill by Orbit or Pulse ends the run.
     if (this.runEnded) return;
     this.spawner.update(tickedFrames, this.clock.frames, this.clock.elapsedMs);
     // After physics and the runEnded check: a death in the same frame wins over a level-up.

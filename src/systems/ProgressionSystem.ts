@@ -1,9 +1,10 @@
-import { HEAL, UPGRADES } from '../data/upgrades';
-import type { WeaponId } from '../data/weapons';
+import { HEAL, UPGRADES, findUpgrade } from '../data/upgrades';
 import type { Player } from '../entities/Player';
 import { createProgression } from '../logic/progression';
 import { HEAL_ID, pickUpgrades, type UpgradeChoice } from '../logic/upgradePicks';
 import { gameRng } from '../util/rng';
+import type { PassiveSystem } from './PassiveSystem';
+import { getUpgradePool } from './upgradePoolControl';
 import type { WeaponSystem } from './WeaponSystem';
 
 const CHOICES_PER_LEVEL_UP = 3;
@@ -18,6 +19,7 @@ export class ProgressionSystem {
 
   constructor(
     private readonly weapons: WeaponSystem,
+    private readonly passives: PassiveSystem,
     private readonly player: Player,
   ) {}
 
@@ -38,11 +40,10 @@ export class ProgressionSystem {
       throw new RangeError(`Invalid choice index: ${index}`);
     }
     const choice = this.choices[index]!;
-    // Phase 5: new-weapon acquisition arrives then; setLevel throws for a weapon not yet owned.
     if (choice.id === HEAL_ID) {
       this.player.health.heal(HEAL.amount);
     } else {
-      this.weapons.setLevel(choice.id as WeaponId, choice.level);
+      this.applyUpgrade(choice);
     }
     this.pendingLevelUps--;
     if (this.pendingLevelUps > 0) {
@@ -53,12 +54,26 @@ export class ProgressionSystem {
     return false;
   }
 
+  /** Weapon at level 1 = acquire it, higher = level it up; passive = set its level. */
+  private applyUpgrade(choice: UpgradeChoice): void {
+    const upgrade = findUpgrade(choice.id);
+    if (upgrade === undefined) throw new Error(`Unknown upgrade: ${choice.id}`);
+    if (upgrade.kind === 'weapon') {
+      if (choice.level === 1) this.weapons.addWeapon(upgrade.id);
+      else this.weapons.setLevel(upgrade.id, choice.level);
+    } else {
+      this.passives.setLevel(upgrade.id, choice.level);
+    }
+  }
+
+  /**
+   * Rolls 3 cards over the catalog, restricted to the test pool if one is set. Filtering does not
+   * touch the RNG, so a Bolt-only pool consumes it exactly like the Phase 4 catalog did.
+   */
   private roll(): void {
-    this.choices = pickUpgrades(
-      UPGRADES,
-      this.weapons.ownedLevels(),
-      gameRng(),
-      CHOICES_PER_LEVEL_UP,
-    );
+    const pool = getUpgradePool();
+    const catalog = pool === null ? UPGRADES : UPGRADES.filter((upgrade) => pool.has(upgrade.id));
+    const levels = { ...this.weapons.ownedLevels(), ...this.passives.levels() };
+    this.choices = pickUpgrades(catalog, levels, gameRng(), CHOICES_PER_LEVEL_UP);
   }
 }

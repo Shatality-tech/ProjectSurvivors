@@ -10,7 +10,6 @@ import { findOldestActive } from '../logic/pooling';
 import { FRAME_MS } from '../logic/runClock';
 import { isPickupEnabled } from './pickupControl';
 
-const PICKUP_RADIUS_SQUARED = PLAYER.gemPickupRadius * PLAYER.gemPickupRadius;
 const COLLECT_RADIUS = PLAYER.radius + GEM.radius;
 const COLLECT_RADIUS_SQUARED = COLLECT_RADIUS * COLLECT_RADIUS;
 
@@ -18,6 +17,8 @@ const COLLECT_RADIUS_SQUARED = COLLECT_RADIUS * COLLECT_RADIUS;
 export class GemSystem {
   readonly group: Phaser.GameObjects.Group;
   private nextSpawnOrder = 0;
+  private radius: number = PLAYER.gemPickupRadius;
+  private radiusSquared = PLAYER.gemPickupRadius * PLAYER.gemPickupRadius;
   private readonly scratch: Vec2 = { x: 0, y: 0 };
 
   constructor(
@@ -74,7 +75,7 @@ export class GemSystem {
         const dx = playerX - gem.x;
         const dy = playerY - gem.y;
         const distanceSquared = dx * dx + dy * dy;
-        if (!gem.attracted && distanceSquared <= PICKUP_RADIUS_SQUARED) gem.attracted = true;
+        if (!gem.attracted && distanceSquared <= this.radiusSquared) gem.attracted = true;
         if (!gem.attracted) continue;
         if (distanceSquared <= stepLength * stepLength) {
           gem.setPosition(playerX, playerY);
@@ -105,6 +106,20 @@ export class GemSystem {
       }
     }
     return xp;
+  }
+
+  /** Distance in px within which gems start flying to the player. */
+  get pickupRadius(): number {
+    return this.radius;
+  }
+
+  /** Sets the magnet radius in px (Magnet passive). RangeError unless finite and > 0. */
+  setPickupRadius(pixels: number): void {
+    if (!Number.isFinite(pixels) || pixels <= 0) {
+      throw new RangeError(`Invalid pickup radius: ${pixels}`);
+    }
+    this.radius = pixels;
+    this.radiusSquared = pixels * pixels;
   }
 
   /** Gems on the ground. */

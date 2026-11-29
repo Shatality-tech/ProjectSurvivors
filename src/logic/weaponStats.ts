@@ -17,7 +17,20 @@ export interface WeaponUpgrade {
   readonly countAdd?: number;
   readonly pierceAdd?: number;
   readonly cooldownPercent?: number;
+  /** px added to range (Bolt travel, Orbit radius, Pulse radius). */
+  readonly rangeAdd?: number;
+  /** Speed change in percent: +25 = 25% faster (Orbit turn speed). */
+  readonly speedPercent?: number;
 }
+
+/** Nouns used in card text for one weapon (the thing `countAdd`, `rangeAdd` and `speedPercent` change). */
+export interface UpgradeLabels {
+  readonly count: string;
+  readonly range: string;
+  readonly speed: string;
+}
+
+const DEFAULT_LABELS: UpgradeLabels = { count: 'bolt', range: 'range', speed: 'speed' };
 
 /**
  * Stats at `level`: 1 = base; level n applies upgrades[0..n-2] in order. Returns a new object
@@ -35,22 +48,39 @@ export function weaponStatsAt(
   let cooldownMs = base.cooldownMs;
   let count = base.count;
   let pierce = base.pierce;
+  let speed = base.speed;
+  let range = base.range;
   for (let i = 0; i < level - 1; i++) {
     const upgrade = upgrades[i]!;
     damage += upgrade.damageAdd ?? 0;
     count += upgrade.countAdd ?? 0;
     pierce += upgrade.pierceAdd ?? 0;
     cooldownMs = (cooldownMs * (100 + (upgrade.cooldownPercent ?? 0))) / 100;
+    range += upgrade.rangeAdd ?? 0;
+    speed = (speed * (100 + (upgrade.speedPercent ?? 0))) / 100;
   }
-  return { damage, cooldownMs, count, pierce, speed: base.speed, range: base.range };
+  return { damage, cooldownMs, count, pierce, speed, range };
 }
 
-/** Card text for one level step, e.g. "+1 bolt", "+5 damage", "-20% cooldown", "+1 bolt, +1 pierce". */
-export function describeWeaponUpgrade(upgrade: WeaponUpgrade): string {
+/** "+5" for positive values, "-5" for negative ones. */
+function signed(value: number): string {
+  return value > 0 ? `+${value}` : `${value}`;
+}
+
+/**
+ * Card text for one level step, parts in the order count, range, damage, pierce, cooldown, speed,
+ * e.g. "+1 bolt", "+5 damage", "-20% cooldown", "+20 px radius, +25% turn speed".
+ */
+export function describeWeaponUpgrade(
+  upgrade: WeaponUpgrade,
+  labels: UpgradeLabels = DEFAULT_LABELS,
+): string {
   const parts: string[] = [];
-  if (upgrade.countAdd) parts.push(`+${upgrade.countAdd} bolt`);
+  if (upgrade.countAdd) parts.push(`+${upgrade.countAdd} ${labels.count}`);
+  if (upgrade.rangeAdd) parts.push(`${signed(upgrade.rangeAdd)} px ${labels.range}`);
   if (upgrade.damageAdd) parts.push(`+${upgrade.damageAdd} damage`);
   if (upgrade.pierceAdd) parts.push(`+${upgrade.pierceAdd} pierce`);
   if (upgrade.cooldownPercent) parts.push(`${upgrade.cooldownPercent}% cooldown`);
+  if (upgrade.speedPercent) parts.push(`${signed(upgrade.speedPercent)}% ${labels.speed}`);
   return parts.join(', ');
 }

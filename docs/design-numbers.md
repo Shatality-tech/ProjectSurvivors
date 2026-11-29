@@ -78,8 +78,8 @@ Each weapon and passive has 5 levels. Taking a new weapon counts as its L1.
 | Weapon | L1 | L2 | L3 | L4 | L5 |
 |---|---|---|---|---|---|
 | **Bolt**: projectile at the nearest enemy; speed 400 px/s, range 400 px, pierce 1 (= hits 1 enemy), body radius 4 px, cyan `0x5ad1ff` | 10 dmg, 800 ms cooldown, 1 bolt | +1 bolt | +5 dmg | −20% cooldown | +1 bolt, +1 pierce |
-| **Orbit**: blades circle the player at 70 px, 1 turn / 2 s; each enemy is hit at most once per 500 ms per blade | 1 blade, 8 dmg | +1 blade | +4 dmg | +1 blade | +20 px radius, +25% turn speed |
-| **Pulse**: damages every enemy within the radius | 12 dmg, 90 px, 2000 ms cooldown | +15 px | +6 dmg | −20% cooldown | +15 px, +6 dmg |
+| **Orbit**: blades circle the player at 70 px, 1 turn / 2 s (clockwise, first blade at +x when taken); each enemy is hit at most once per 500 ms per blade (Haste shortens this); blade radius 8 px, silver `0xe0e6f0` | 1 blade, 8 dmg | +1 blade | +4 dmg | +1 blade | +20 px radius, +25% turn speed |
+| **Pulse**: damages every enemy whose centre is within the radius; fires only with an enemy in range; orange ring `0xff9f43` shown 250 ms | 12 dmg, 90 px, 2000 ms cooldown | +15 px | +6 dmg | −20% cooldown | +15 px, +6 dmg |
 
 | Passive | Per level (additive) | At L5 |
 |---|---|---|
