@@ -1,0 +1,73 @@
+# CLAUDE.md
+
+Guidance for Claude Code in this repository. Keep this file short (under ~100 lines). Put detail in `docs/` or skills, and link to it from here.
+
+## Project
+
+Project Survivors: a small Vampire Survivors-like browser game (auto-attacking hero, enemy waves, XP gems, level-up picks, 5-minute run with a boss). Built by vibe coding with a strict quality process. MVP scope is defined in `docs/dev-plan.md` §2. Don't add features outside it unless the user asks.
+
+**Status:** Claude setup done (agents, skills, Stop hook, Playwright MCP), no game code or `package.json` yet. The next step is Phase 0 via `/slice`. When something marked *planned* below starts to exist, update this file.
+
+## Docs (check before planning, deciding, or asking the user)
+
+- `docs/dev-plan.md`: stack decisions and why, MVP scope, architecture, quality system, assets, roadmap phases.
+- `docs/claude-setup.md`: agents, skills, hooks, MCP, the `/slice` workflow, best practices, file templates.
+- `docs/roadmap.md`: progress and the next item.
+- `docs/decisions.md`: one line per decision (date, decision, reason). Read it before revisiting a choice, and append when you make one.
+- `docs/slices/NN-name.md`: approved slice specs with acceptance criteria (AC-1..n).
+
+If a doc conflicts with this file or with the user's request, ask. Update the relevant doc in the same change that alters a decision.
+
+## Stack
+
+TypeScript (strict, `noUncheckedIndexedAccess`) · Vite · **Phaser 3.90.0, exact version pinned** (arcade physics) · Vitest · Playwright · ESLint + Prettier. Browser only, no backend.
+
+- **Phaser 3, not Phaser 4.** Don't use Phaser 4 APIs or the `@phaserjs/game` create tool. If you're unsure an API exists, check `node_modules/phaser/types/phaser.d.ts` before using it.
+- Ask before adding any dependency.
+
+## Commands *(planned, defined in Phase 0)*
+
+```
+npm run dev           # dev server; open with ?test=1 to enable window.__test hooks
+npm run build
+npm run verify:fast   # typecheck + lint + unit tests + asset check (Stop hook, pre-commit)
+npm run verify        # verify:fast + build + e2e. Must be green before a slice is done
+npm run test -- <file>          # single unit test file
+npx playwright test <file>      # single e2e spec
+```
+
+## Architecture rules
+
+Layout: `scenes/ entities/ systems/` (Phaser) → `logic/` (pure TS) + `data/` (typed constants), with `util/` and `debug/`. Details in `docs/dev-plan.md` §3.
+
+1. **`src/logic/` never imports Phaser.** Game rules (damage, cooldowns, XP curve, upgrade picks, waves) live there and get unit tests. Scenes and entities stay thin.
+2. **Data-driven content.** Weapons, enemies, upgrades and waves are entries in `src/data/`. Adding content should not require rewriting systems.
+3. **Pool everything that spawns** (enemies, projectiles, gems, damage numbers). Never create or destroy per spawn or kill.
+4. **No allocations in `update()` hot paths:** no `new`, closures, spread/map/filter.
+5. **Seeded RNG only** (`src/util/rng.ts`). Never `Math.random()` or `Phaser.Math.Between` in game code.
+6. **Test hooks** (`window.__test`: `step`, `seed`, `spawn`, `grantXp`, `setInvincible`, `pickUpgrade`, `state`) exist only in dev or `?test=1`, never in production behaviour. No `if (test)` branches in game logic.
+7. Measure before optimizing. Performance budget: 300 enemies at 60 FPS locally.
+
+## Testing rules
+
+- Every acceptance criterion gets a test named after its id (`AC-2: ...`), or is marked "manual / QA" in the spec.
+- Unit tests (Vitest) for `logic/` and `data/`. E2E tests (Playwright) use `?test=1`, a fixed seed and `__test.step(ms)`. Assert on `__test.state()`, never on pixels, never with real-time waits.
+- **Never weaken, skip or delete a test to make it pass.** If a test looks wrong, explain why and ask.
+- Bug fix = a failing test that reproduces it, then the fix.
+
+## Workflow
+
+- Features go through the `/slice` skill: spec → **user approval** → implementation plan (main session, Opus) → `test-author` agent → `implementer` agent (both Sonnet) → `npm run verify` → `qa-playtester` agent → `/code-review` → update docs → propose a commit.
+- Use plan mode for changes touching more than ~3 files or adding a system.
+- Don't claim something works without evidence (test output, QA report). Say plainly what was not verified.
+- Note out-of-scope ideas in `docs/roadmap.md` under "Ideas". Don't implement them.
+
+**Definition of Done:** ACs covered by tests · `verify` green · no BLOCKER/MAJOR QA findings open · review findings handled · docs updated (roadmap, decisions, this file if commands/architecture changed, ASSETS.md) · one commit per slice.
+
+## Git
+
+Commit only when `verify` passes, and only when the user approves. Never use `--no-verify`, force-push or `reset --hard`.
+
+## Assets
+
+All art, SFX and music must be AI-generated or freely licensed (prefer CC0). Every file in `public/assets/` gets a row in `ASSETS.md` (file, source URL, author, license, date, modifications). `npm run check:assets` enforces this. Never add assets of unknown or restrictive license. Use sources the user specified. Don't go searching for your own.

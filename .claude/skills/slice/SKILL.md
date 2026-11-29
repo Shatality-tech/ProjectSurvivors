@@ -1,0 +1,67 @@
+---
+name: slice
+description: Run one vertical slice of the roadmap end to end: spec, tests, implementation, verification, QA, review, docs, commit proposal.
+disable-model-invocation: true
+---
+
+Run one slice. Argument (optional): the topic. Otherwise take the next unchecked item in docs/roadmap.md.
+
+Model split: you (the main session, Opus) do the thinking: spec, implementation plan, judging
+reports, review, docs, hand-off. Writing tests and code is delegated to agents that run on
+Sonnet: test-author and implementer. Don't write src/ or tests/ code yourself in this skill,
+except a trivial one-line fix after review.
+
+1. **Spec.** Read docs/roadmap.md, docs/decisions.md, CLAUDE.md and the latest files in docs/slices/.
+   Write docs/slices/NN-<kebab-name>.md with: Goal (1-2 lines), Acceptance criteria
+   (AC-1..n, Given/When/Then, concrete numbers, max ~6), Test plan (unit vs e2e vs manual per AC),
+   Out of scope, Open questions.
+   **STOP. Show the spec and wait for the user's approval or edits.**
+2. **Plan.** Add an "Implementation plan" section to the spec: files to create or change, the
+   interfaces between logic/ and scenes/, data entries, pooling, and the order of work. If the
+   change touches more than ~3 files or adds a system, enter plan mode and get the user's
+   approval first. The implementer works from this section, so make it concrete.
+   **Critic (only for big or risky slices):** if the slice adds a system, touches more than ~3
+   files, or the user asks for it, invoke the critic agent on the spec (with its plan) before
+   asking for plan approval. Fix the findings you agree with. Show the user the verdict, what
+   you changed, and the findings you rejected and why. Skip this for small slices.
+3. **Tests.** Invoke the test-author agent with the spec path. Read its report. Resolve spec
+   ambiguities it raises (ask the user if needed). Check its "Needed interfaces" match the plan.
+4. **Implement.** Invoke the implementer agent with the spec path. Read its report. If it stops
+   on a blocker, a plan deviation or a suspect test, decide (or ask the user), update the spec,
+   and invoke it again. Never let it change test assertions.
+5. **Verify.** Run `npm run verify` yourself to confirm the implementer's result. If red, send
+   the failure back to the implementer.
+6. **QA.** Invoke the qa-playtester agent with the spec path. For each BLOCKER and MAJOR finding,
+   have test-author add a regression test, then send the findings to the implementer. Re-run
+   verify. List MINOR findings for the user.
+7. **Review.** Run /code-review on the changes. Send real findings to the implementer (via
+   test-author first if a finding is a behaviour bug), then re-run verify.
+8. **Docs.** Update docs/roadmap.md (check the item), docs/decisions.md (any decision made),
+   CLAUDE.md (if commands/architecture changed), ASSETS.md (if assets added).
+9. **Report.** Append a `## Report` section to the spec file (format below).
+10. **Hand-off.** Summarize: ACs and their tests, QA verdict, review outcome, remaining MINOR
+   issues, what the user should try by hand. Propose a commit message. Do not commit unless
+   the user says so.
+
+**If the slice stops early** (blocked, user stops it, context running out, verify stuck), write
+the Report anyway with status PARTIAL or BLOCKED and a concrete "Resume from" line, and mark the
+roadmap item `[~]` with a link to the spec. A fresh session must be able to continue from the
+spec file alone.
+
+Report format: short, max ~30 lines, facts only, no praise. Write from the agents' reports and
+the verify/QA/review output; don't claim anything without that evidence.
+
+```markdown
+## Report
+**Status:** DONE | PARTIAL | BLOCKED · **Date:** YYYY-MM-DD
+
+| AC | Test | Result |
+|---|---|---|
+| AC-1 | tests/unit/xp.test.ts "AC-1: ..." | pass / fail / manual: not checked |
+
+**Done vs plan:** what differs from the Implementation plan and why (or "as planned").
+**Problems:** each problem hit (agent blocker, verify failure, QA/review finding, spec gap)
+and how it was resolved, one line each.
+**Open:** MINOR findings, deferred items, ideas added to the roadmap, things not verified.
+**Resume from:** (PARTIAL/BLOCKED only) the exact next step.
+```
