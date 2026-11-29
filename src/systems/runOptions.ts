@@ -11,6 +11,9 @@ const options: RunOptions = {
   separation: ENEMY_SEPARATION,
 };
 
+// Kept outside `options` on purpose: tests assert the exact shape of getRunOptions().
+let projectilePoolSize: number = WORLD.projectilePoolSize;
+
 /** Replaces the options. RangeError unless the pool size is a positive integer. */
 export function setRunOptions(next: RunOptions): void {
   if (!Number.isInteger(next.enemyPoolSize) || next.enemyPoolSize <= 0) {
@@ -23,4 +26,17 @@ export function setRunOptions(next: RunOptions): void {
 /** Live options object (no allocation). */
 export function getRunOptions(): Readonly<RunOptions> {
   return options;
+}
+
+/** Sets the projectile pool size for this page load. RangeError unless a positive integer. */
+export function setProjectilePoolSize(size: number): void {
+  if (!Number.isInteger(size) || size <= 0) {
+    throw new RangeError(`Invalid projectile pool size: ${size}`);
+  }
+  projectilePoolSize = size;
+}
+
+/** Projectile pool size for this page load (100; 200 in bench mode). */
+export function getProjectilePoolSize(): number {
+  return projectilePoolSize;
 }

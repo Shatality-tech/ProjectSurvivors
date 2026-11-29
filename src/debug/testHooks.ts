@@ -3,6 +3,8 @@ import { FRAME_MS } from '../logic/runClock';
 import { isEnemyId } from '../data/enemies';
 import type { RunSummary } from '../logic/runSummary';
 import { setInvincible } from '../systems/invincibility';
+import { setSpawningEnabled } from '../systems/spawnControl';
+import { setWeaponsEnabled } from '../systems/weaponControl';
 import { getMoveOverride, setMoveOverride } from '../systems/moveInput';
 import { runBench, type BenchOptions, type BenchResult } from './bench';
 import { getPools } from './debugStats';
@@ -27,6 +29,7 @@ export interface TestState {
     invulnerable: boolean;
   } | null;
   enemies: { active: number; total: number; recycled: number; maxDistance: number } | null;
+  projectiles: { active: number; total: number } | null;
   pools: { name: string; active: number; total: number }[];
   kills: number;
   level: number;
@@ -40,6 +43,10 @@ export interface TestApi {
   step(ms: number): void;
   setMove(x: number, y: number): void;
   setInvincible(on: boolean): void;
+  /** Turns the enemy Spawner on or off (default on; survives restarts). */
+  setSpawning(on: boolean): void;
+  /** Turns weapon auto-fire on or off (default on; survives restarts). */
+  setWeapons(on: boolean): void;
   /**
    * Spawns `count` enemies of `type` at `at`, or on the ring (seeded angles) without `at`.
    * Returns how many spawned (the pool may be full). TypeError on an unknown type, RangeError unless
@@ -87,6 +94,12 @@ export function installTestHooks(
     setInvincible(on: boolean): void {
       setInvincible(on);
     },
+    setSpawning(on: boolean): void {
+      setSpawningEnabled(on);
+    },
+    setWeapons(on: boolean): void {
+      setWeaponsEnabled(on);
+    },
     spawn(type: string, count: number, at?: { x: number; y: number }): number {
       if (!api.ready) throw new Error('__test.spawn called before ready');
       if (!isEnemyId(type)) throw new TypeError(`Unknown enemy type: ${type}`);
@@ -132,6 +145,7 @@ export function installTestHooks(
         (game.scene.getScene('DebugOverlay') as DebugOverlayScene).overlayVisible;
       const p = api.ready ? (scene.player as GameScene['player'] | undefined) : undefined;
       const enemies = api.ready ? (scene.enemies as GameScene['enemies'] | undefined) : undefined;
+      const weapons = api.ready ? (scene.weapons as GameScene['weapons'] | undefined) : undefined;
       const mid = p ? scene.cameras.main.midPoint : undefined;
       return {
         scene: game.scene.isActive('GameOver') ? 'GameOver' : 'Game',
@@ -158,6 +172,9 @@ export function installTestHooks(
               recycled: enemies.recycledCount,
               maxDistance: enemies.maxDistanceFromPlayer(),
             }
+          : null,
+        projectiles: weapons
+          ? { active: weapons.activeCount(), total: weapons.totalCount() }
           : null,
         pools: getPools().map((pool) => ({
           name: pool.name,

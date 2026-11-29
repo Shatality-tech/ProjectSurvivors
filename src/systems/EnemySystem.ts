@@ -34,11 +34,11 @@ export class EnemySystem {
     });
   }
 
-  /** First inactive member spawned at (x, y); null when the pool is full. */
-  spawnAt(id: EnemyId, x: number, y: number): Enemy | null {
+  /** First inactive member spawned at (x, y) with `hp` (default the type's HP); null when the pool is full. */
+  spawnAt(id: EnemyId, x: number, y: number, hp?: number): Enemy | null {
     const enemy = this.group.getFirstDead(false) as Enemy | null;
     if (enemy === null) return null;
-    enemy.spawn(ENEMIES[id], x, y);
+    enemy.spawn(ENEMIES[id], x, y, hp);
     return enemy;
   }
 
@@ -70,11 +70,22 @@ export class EnemySystem {
         const angle = gameRng().float(0, Math.PI * 2);
         const point = pointOnRing(playerX, playerY, WORLD.spawnRingRadius, angle, this.scratch);
         enemy.body!.reset(point.x, point.y);
+        enemy.hp = enemy.def.hp; // a recycled enemy comes back with full HP
         this.recycledCount++;
       }
       chaseVelocity(enemy.x, enemy.y, playerX, playerY, enemy.def.speed, this.scratch);
       enemy.setVelocity(this.scratch.x, this.scratch.y);
     }
+  }
+
+  /** Removes a killed enemy from play. A separate method so Phase 4 can drop a gem here. */
+  kill(enemy: Enemy): void {
+    enemy.release();
+  }
+
+  /** The pool members (live array, no copy): targeting reads it every frame. */
+  members(): readonly Enemy[] {
+    return this.group.getChildren() as Enemy[];
   }
 
   /** Number of enemies alive. */

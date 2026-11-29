@@ -1,3 +1,4 @@
+import type Phaser from 'phaser';
 import type { Separation } from '../data/world';
 import type { Vec2 } from '../logic/movement';
 import type { GameScene } from '../scenes/GameScene';
@@ -17,6 +18,8 @@ export interface BenchOptions {
 export interface BenchResult {
   frames: number;
   enemies: number;
+  /** Minimum projectiles in flight, read after each timed step. */
+  projectiles: number;
   p50Ms: number;
   p95Ms: number;
   maxMs: number;
@@ -28,6 +31,12 @@ const DEFAULT_WARMUP = 60;
 const ENEMIES_PER_RING = 30;
 const FIRST_RING_RADIUS = 150;
 const RING_SPACING = 60;
+/** Bench enemies cannot be killed, so all 300 stay alive for the whole run. */
+const BENCH_ENEMY_HP = 1e9;
+/** Bench bolts pierce everything and fly their full range. */
+const BENCH_PROJECTILE_HITS = 1e9;
+/** Bolt start offsets are spread over this many frames of travel so expiries do not coincide. */
+const STAGGER_STEPS = 60;
 
 /**
  * Offset of formation slot `index` from the formation centre: ring = floor(index / 30),
@@ -43,6 +52,39 @@ export function benchFormationPoint(index: number, out: Vec2): Vec2 {
   return out;
 }
 
+/**
+ * Tops the projectile pool up with bolts fired from the player at formation slots. Each new bolt
+ * pierces everything and starts (slot % 60) / 60 of its range along its path (startX/startY stay
+ * at the player), so the bolts expire spread over about 60 frames. Untimed: called between frames.
+ * Returns the updated running slot counter.
+ */
+function topUpProjectiles(scene: GameScene, point: Vec2, nextSlot: number): number {
+  const weapons = scene.weapons;
+  const playerX = scene.player.x;
+  const playerY = scene.player.y;
+  const poolSize = weapons.totalCount();
+  let slot = nextSlot;
+  while (weapons.activeCount() < poolSize) {
+    benchFormationPoint(slot % poolSize, point);
+    const bolt = weapons.fireAt('bolt', playerX, playerY, playerX + point.x, playerY + point.y);
+    if (bolt === null) break;
+    bolt.hitsLeft = BENCH_PROJECTILE_HITS;
+    const body = bolt.body as Phaser.Physics.Arcade.Body;
+    const velocityX = body.velocity.x;
+    const velocityY = body.velocity.y;
+    const speed = Math.hypot(velocityX, velocityY);
+    const travelled = ((slot % STAGGER_STEPS) / STAGGER_STEPS) * bolt.range;
+    // body.reset zeroes the velocity, so it is set again afterwards.
+    body.reset(
+      playerX + (velocityX / speed) * travelled,
+      playerY + (velocityY / speed) * travelled,
+    );
+    bolt.setVelocity(velocityX, velocityY);
+    slot++;
+  }
+  return slot;
+}
+
 function checkCount(name: string, value: number, minimum: number): void {
   if (!Number.isInteger(value) || value < minimum) {
     throw new RangeError(`Invalid bench ${name}: ${value}`);
@@ -51,7 +93,8 @@ function checkCount(name: string, value: number, minimum: number): void {
 
 /**
  * Fills the enemy pool with walkers in a formation centred on the player's current position
- * (so nothing is recycled), turns invincibility on, runs `warmup`
+ * (so nothing is recycled) with an HP override so none dies, turns invincibility on, tops the
+ * projectile pool up before every frame (see topUpProjectiles), runs `warmup`
  * untimed frames then `frames` timed frames through `stepFrame` (each a rendering game step) and
  * returns step-time percentiles. The debug overlay sleeps meanwhile: its text update would sit
  * right in p95. `enemies` is the active count after timing. Timing is CPU side (async GPU work
@@ -84,16 +127,23 @@ export function runBench(
     benchFormationPoint(slot, point);
     point.x += centreX;
     point.y += centreY;
-    if (scene.enemies.spawnAt('walker', point.x, point.y) === null) break;
+    if (scene.enemies.spawnAt('walker', point.x, point.y, BENCH_ENEMY_HP) === null) break;
   }
 
   const timings: number[] = new Array<number>(frames);
+  let nextSlot = 0;
+  let minProjectiles = Infinity;
   try {
-    for (let i = 0; i < warmup; i++) stepFrame();
+    for (let i = 0; i < warmup; i++) {
+      nextSlot = topUpProjectiles(scene, point, nextSlot);
+      stepFrame();
+    }
     for (let i = 0; i < frames; i++) {
+      nextSlot = topUpProjectiles(scene, point, nextSlot);
       const startMs = performance.now();
       stepFrame();
       timings[i] = performance.now() - startMs;
+      minProjectiles = Math.min(minProjectiles, scene.weapons.activeCount());
     }
   } finally {
     setInvincible(wasInvincible);
@@ -104,6 +154,7 @@ export function runBench(
   return {
     frames,
     enemies: scene.enemies.activeCount(),
+    projectiles: minProjectiles,
     p50Ms: percentile(timings, 50),
     p95Ms: percentile(timings, 95),
     maxMs: percentile(timings, 100),

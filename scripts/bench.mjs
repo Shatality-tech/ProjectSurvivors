@@ -7,6 +7,7 @@ import { preview } from 'vite';
 const PORT = 4174;
 const FRAMES = 600;
 const EXPECTED_ENEMIES = 300;
+const MIN_PROJECTILES = 180;
 const SEPARATIONS = ['none', 'arcade'];
 
 /** @param {import('@playwright/test').Page} page */
@@ -54,7 +55,7 @@ let failed = false;
 try {
   const commit = execSync('git rev-parse --short HEAD').toString().trim();
   console.log(`commit ${commit}, ${FRAMES} timed frames, pool ${EXPECTED_ENEMIES}`);
-  console.log('separation  enemies  p50(ms)  p95(ms)  max(ms)');
+  console.log('separation  enemies  projectiles  p50(ms)  p95(ms)  max(ms)');
   let renderer = 'unknown';
   for (const separation of SEPARATIONS) {
     const run = await runOne(browser, separation);
@@ -64,6 +65,7 @@ try {
       [
         result.separation.padEnd(11),
         String(result.enemies).padEnd(8),
+        String(result.projectiles).padEnd(12),
         result.p50Ms.toFixed(2).padEnd(8),
         result.p95Ms.toFixed(2).padEnd(8),
         result.maxMs.toFixed(2),
@@ -75,6 +77,10 @@ try {
     }
     if (result.enemies !== EXPECTED_ENEMIES) {
       console.error(`expected ${EXPECTED_ENEMIES} enemies, got ${result.enemies}`);
+      failed = true;
+    }
+    if (result.projectiles < MIN_PROJECTILES) {
+      console.error(`expected at least ${MIN_PROJECTILES} projectiles, got ${result.projectiles}`);
       failed = true;
     }
   }

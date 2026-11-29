@@ -1,18 +1,21 @@
 import Phaser from 'phaser';
 import type { Enemy } from '../entities/Enemy';
 import { Player } from '../entities/Player';
+import type { Projectile } from '../entities/Projectile';
 import { createRunClock, type RunClock } from '../logic/runClock';
 import type { RunSummary } from '../logic/runSummary';
 import { EnemySystem } from '../systems/EnemySystem';
 import { PlayerController } from '../systems/PlayerController';
-import { getRunOptions } from '../systems/runOptions';
+import { getProjectilePoolSize, getRunOptions } from '../systems/runOptions';
 import { Spawner } from '../systems/Spawner';
+import { WeaponSystem } from '../systems/WeaponSystem';
 
 export class GameScene extends Phaser.Scene {
   clock!: RunClock;
   player!: Player;
   enemies!: EnemySystem;
-  /** Enemies killed this run (Phase 3 increments). */
+  weapons!: WeaponSystem;
+  /** Enemies killed this run. */
   kills = 0;
   /** Player level (Phase 4 changes). */
   level = 1;
@@ -55,10 +58,14 @@ export class GameScene extends Phaser.Scene {
     const options = getRunOptions();
     this.enemies = new EnemySystem(this, this.player, options.enemyPoolSize);
     this.spawner = new Spawner(this.enemies);
+    this.weapons = new WeaponSystem(this, this.player, this.enemies, getProjectilePoolSize());
+    // Creation order is fixed for determinism: player-enemy overlap, enemy self-collider, then
+    // projectile-enemy overlap.
     this.physics.add.overlap(this.player, this.enemies.group, this.onEnemyContact);
     if (options.separation === 'arcade') {
       this.physics.add.collider(this.enemies.group, this.enemies.group);
     }
+    this.physics.add.overlap(this.weapons.group, this.enemies.group, this.onProjectileHit);
 
     this.events.on(Phaser.Scenes.Events.PRE_UPDATE, this.onPreUpdate);
     // Phaser does not clear listeners on scene.events at shutdown, so remove ours.
@@ -66,6 +73,7 @@ export class GameScene extends Phaser.Scene {
       cam.off(Phaser.Cameras.Scene2D.Events.FOLLOW_UPDATE, this.syncBackground);
       this.events.off(Phaser.Scenes.Events.PRE_UPDATE, this.onPreUpdate);
       this.enemies.destroy();
+      this.weapons.destroy();
     });
   }
 
@@ -79,6 +87,7 @@ export class GameScene extends Phaser.Scene {
   private readonly onPreUpdate = (): void => {
     this.controller.update();
     this.enemies.update();
+    this.weapons.update(this.clock.elapsedMs);
     this.player.setAlpha(this.player.isInvulnerable(this.clock.elapsedMs) ? 0.5 : 1);
   };
 
@@ -91,6 +100,27 @@ export class GameScene extends Phaser.Scene {
     const enemy = enemyObject as unknown as Enemy;
     this.player.tryDamage(enemy.def.contactDamage, this.clock.elapsedMs);
     if (this.player.health.dead) this.endRun();
+  };
+
+  /**
+   * Projectile-enemy overlap (fires during UPDATE). Phaser's collideGroupVsGroup passes the first
+   * group's child, then the second group's (World.collideSpriteVsGroup: bodyA.gameObject,
+   * bodyB.gameObject), so the arguments are (projectile, enemy). Releasing either body here is safe:
+   * separate() skips pairs with a disabled body. Hits on the frame the player dies are dropped.
+   */
+  private readonly onProjectileHit: Phaser.Types.Physics.Arcade.ArcadePhysicsCallback = (
+    projectileObject,
+    enemyObject,
+  ): void => {
+    if (this.runEnded) return;
+    const projectile = projectileObject as unknown as Projectile;
+    const enemy = enemyObject as unknown as Enemy;
+    if (!projectile.active || !enemy.active) return;
+    projectile.registerHit();
+    if (enemy.takeDamage(projectile.damage)) {
+      this.enemies.kill(enemy);
+      this.kills++;
+    }
   };
 
   /**

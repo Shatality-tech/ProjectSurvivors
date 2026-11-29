@@ -3,7 +3,7 @@ import { BootScene } from './scenes/BootScene';
 import { GameScene } from './scenes/GameScene';
 import { GameOverScene } from './scenes/GameOverScene';
 import { ENEMY_SEPARATION, WORLD } from './data/world';
-import { setRunOptions } from './systems/runOptions';
+import { setProjectilePoolSize, setRunOptions } from './systems/runOptions';
 import { DebugOverlayScene } from './debug/DebugOverlayScene';
 import { installTestHooks } from './debug/testHooks';
 import { parseLaunchParams } from './util/launchParams';
@@ -20,6 +20,7 @@ if (params.test && params.bench) {
     enemyPoolSize: WORLD.benchEnemyPoolSize,
     separation: params.separation ?? ENEMY_SEPARATION,
   });
+  setProjectilePoolSize(WORLD.benchProjectilePoolSize);
 }
 const hooks = import.meta.env.DEV || params.test;
 

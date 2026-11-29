@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 interface BenchResult {
   frames: number;
   enemies: number;
+  projectiles: number;
   p50Ms: number;
   p95Ms: number;
   maxMs: number;
@@ -11,6 +12,7 @@ interface BenchResult {
 interface SliceState {
   overlayVisible: boolean;
   enemies: { active: number; total: number } | null;
+  projectiles: { active: number; total: number } | null;
   pools: { name: string; active: number; total: number }[];
 }
 interface BenchApi {
@@ -31,6 +33,11 @@ test('AC-7: bench=1 gives an enemy pool of 300', async ({ page }) => {
   expect(s.pools.find((pool) => pool.name === 'enemies')!.total).toBe(300);
 });
 
+test('AC-6: bench=1 gives a projectile pool of 200', async ({ page }) => {
+  await open(page, '?test=1&bench=1&seed=1');
+  expect((await state(page)).projectiles!.total).toBe(200);
+});
+
 test('AC-7: without bench=1 the pool stays 150', async ({ page }) => {
   await open(page, '?test=1&seed=1');
   expect((await state(page)).enemies!.total).toBe(150);
@@ -45,6 +52,7 @@ test('AC-7: bench({ frames: 30 }) returns finite timings for 300 enemies and wak
   );
   expect(result.frames).toBe(30);
   expect(result.enemies).toBe(300);
+  expect(result.projectiles).toBeGreaterThanOrEqual(190);
   for (const n of [result.p50Ms, result.p95Ms, result.maxMs]) {
     expect(Number.isFinite(n)).toBe(true);
     expect(n).toBeGreaterThanOrEqual(0);
@@ -83,8 +91,10 @@ test('AC-7: bench after the run has ended throws an Error', async ({ page }) => 
   await open(page, '?test=1&seed=1');
   await page.evaluate(() => {
     const api = window.__test as unknown as {
+      setWeapons(on: boolean): void;
       spawn(type: string, count: number, at: { x: number; y: number }): number;
     };
+    api.setWeapons(false);
     api.spawn('walker', 1, { x: 0, y: 0 });
     window.__test!.step(7000);
   });

@@ -15,6 +15,10 @@ interface SliceApi {
 async function open(page: Page): Promise<void> {
   await page.goto('/?test=1&seed=1');
   await page.waitForFunction(() => window.__test?.ready === true);
+  // Phase 3 (slice 04, Decision 8): the auto-firing Bolt would kill the enemies these tests rely on.
+  await page.evaluate(() =>
+    (window.__test as unknown as { setWeapons(on: boolean): void }).setWeapons(false),
+  );
 }
 const step = (page: Page, ms: number) => page.evaluate((m) => window.__test!.step(m), ms);
 const state = (page: Page): Promise<SliceState> =>

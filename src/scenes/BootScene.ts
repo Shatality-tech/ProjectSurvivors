@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { ENEMIES } from '../data/enemies';
-import { PLAYER } from '../data/player';
+import { PLAYER, PLAYER_COLOR } from '../data/player';
+import { WEAPONS } from '../data/weapons';
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -10,7 +11,7 @@ export class BootScene extends Phaser.Scene {
   create(): void {
     const g = this.make.graphics({}, false);
     const r = PLAYER.radius;
-    g.fillStyle(0xe8d36a, 1);
+    g.fillStyle(PLAYER_COLOR, 1);
     g.fillCircle(r, r, r - 1);
     g.lineStyle(2, 0x8a7a2a, 1);
     g.strokeCircle(r, r, r - 1);
@@ -24,6 +25,14 @@ export class BootScene extends Phaser.Scene {
       g.lineStyle(2, 0x000000, 0.5);
       g.strokeCircle(def.radius, def.radius, def.radius - 1);
       g.generateTexture(`enemy-${def.id}`, 2 * def.radius, 2 * def.radius);
+      g.clear();
+    }
+
+    // Projectile textures are 2r x 2r too, so a circular body at offset 0 centres on the sprite.
+    for (const def of Object.values(WEAPONS)) {
+      g.fillStyle(def.color, 1);
+      g.fillCircle(def.radius, def.radius, def.radius);
+      g.generateTexture(`projectile-${def.id}`, 2 * def.radius, 2 * def.radius);
       g.clear();
     }
 

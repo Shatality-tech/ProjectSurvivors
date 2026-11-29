@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { ENEMIES, type EnemyDef } from '../data/enemies';
+import { applyDamage } from '../logic/weaponMath';
 
 /**
  * Pooled enemy: an Arcade sprite with a circular body. Used as the `classType` of the enemy
@@ -8,19 +9,28 @@ import { ENEMIES, type EnemyDef } from '../data/enemies';
 export class Enemy extends Phaser.Physics.Arcade.Sprite {
   /** Type of the current life; walker until the first spawn. */
   def: EnemyDef = ENEMIES.walker;
+  /** Current HP; set on spawn (def.hp or an override) and on recycle. */
+  hp: number = ENEMIES.walker.hp;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, 'enemy-walker');
   }
 
-  /** Brings this pooled enemy to life at (x, y) as the given type. */
-  spawn(def: EnemyDef, x: number, y: number): void {
+  /** Brings this pooled enemy to life at (x, y) as the given type, with `hp` (default the type's HP). */
+  spawn(def: EnemyDef, x: number, y: number, hp: number = def.hp): void {
     this.def = def;
+    this.hp = hp;
     this.setTexture(`enemy-${def.id}`);
     this.enableBody(true, x, y, true, true);
     // After setTexture: textures are exactly 2r x 2r, so offset 0 centres the circle on the sprite.
     (this.body as Phaser.Physics.Arcade.Body).setCircle(def.radius, 0, 0);
     this.setVelocity(0, 0);
+  }
+
+  /** Applies damage; returns true if this hit took HP to 0. */
+  takeDamage(amount: number): boolean {
+    this.hp = applyDamage(this.hp, amount);
+    return this.hp === 0;
   }
 
   /** Returns this enemy to the pool. disableBody (not just setActive) stops the body colliding. */
