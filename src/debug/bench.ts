@@ -3,6 +3,7 @@ import type { Separation } from '../data/world';
 import type { Vec2 } from '../logic/movement';
 import type { GameScene } from '../scenes/GameScene';
 import { getRunOptions } from '../systems/runOptions';
+import { isPickupEnabled, setPickupEnabled } from '../systems/pickupControl';
 import { isInvincible, setInvincible } from '../systems/invincibility';
 import { percentile } from '../util/stats';
 
@@ -20,6 +21,8 @@ export interface BenchResult {
   enemies: number;
   /** Minimum projectiles in flight, read after each timed step. */
   projectiles: number;
+  /** Minimum gems on the ground, read after each timed step. */
+  gems: number;
   p50Ms: number;
   p95Ms: number;
   maxMs: number;
@@ -112,11 +115,16 @@ export function runBench(
   checkCount('warmup', warmup, 0);
 
   if (scene.runSummary !== null) throw new Error('__test.bench called after the run ended');
+  // A paused scene would bench nothing and report a near-zero p95.
+  if (scene.pauseState.reason !== null) throw new Error('__test.bench called while paused');
 
   const manager = scene.game.scene;
   const overlayWasActive = manager.isActive('DebugOverlay');
   if (overlayWasActive) manager.sleep('DebugOverlay');
   const wasInvincible = isInvincible();
+  const wasPickupEnabled = isPickupEnabled();
+  // Gems collected mid-bench could open a level-up and pause the timed frames.
+  setPickupEnabled(false);
   setInvincible(true);
 
   const centreX = scene.player.x;
@@ -130,9 +138,18 @@ export function runBench(
     if (scene.enemies.spawnAt('walker', point.x, point.y, BENCH_ENEMY_HP) === null) break;
   }
 
+  // Stationary gems outside the pickup radius (formation radius >= 150 px): never collected, so
+  // no level-up happens during the run.
+  const gemCount = scene.gems.totalCount();
+  for (let slot = 0; slot < gemCount; slot++) {
+    benchFormationPoint(slot, point);
+    scene.gems.drop(centreX + point.x, centreY + point.y, 1);
+  }
+
   const timings: number[] = new Array<number>(frames);
   let nextSlot = 0;
   let minProjectiles = Infinity;
+  let minGems = Infinity;
   try {
     for (let i = 0; i < warmup; i++) {
       nextSlot = topUpProjectiles(scene, point, nextSlot);
@@ -144,9 +161,11 @@ export function runBench(
       stepFrame();
       timings[i] = performance.now() - startMs;
       minProjectiles = Math.min(minProjectiles, scene.weapons.activeCount());
+      minGems = Math.min(minGems, scene.gems.activeCount());
     }
   } finally {
     setInvincible(wasInvincible);
+    setPickupEnabled(wasPickupEnabled);
     if (overlayWasActive) manager.wake('DebugOverlay');
   }
   timings.sort((a, b) => a - b);
@@ -155,6 +174,7 @@ export function runBench(
     frames,
     enemies: scene.enemies.activeCount(),
     projectiles: minProjectiles,
+    gems: minGems,
     p50Ms: percentile(timings, 50),
     p95Ms: percentile(timings, 95),
     maxMs: percentile(timings, 100),

@@ -1,8 +1,15 @@
 /**
  * Player constants (docs/design-numbers.md section 1). Speed px/s, radius px,
- * invulnerabilityMs = window after a hit during which no further damage lands.
+ * invulnerabilityMs = window after a hit during which no further damage lands,
+ * gemPickupRadius = px within which XP gems start flying to the player.
  */
-export const PLAYER = { speed: 160, maxHp: 100, radius: 14, invulnerabilityMs: 500 } as const;
+export const PLAYER = {
+  speed: 160,
+  maxHp: 100,
+  radius: 14,
+  invulnerabilityMs: 500,
+  gemPickupRadius: 48,
+} as const;
 
 /** Placeholder fill colour of the player; weapons and enemies must differ from it. */
 export const PLAYER_COLOR = 0xe8d36a;

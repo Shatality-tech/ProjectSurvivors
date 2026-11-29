@@ -13,6 +13,8 @@ export class EnemySystem {
   readonly group: Phaser.Physics.Arcade.Group;
   /** Enemies moved back to the spawn ring for being beyond the recycle radius this run. */
   recycledCount = 0;
+  /** Life id given to the next spawn (starts at 1; 0 means never spawned). */
+  private nextLifeId = 1;
   private readonly scratch: Vec2 = { x: 0, y: 0 };
 
   constructor(
@@ -39,6 +41,7 @@ export class EnemySystem {
     const enemy = this.group.getFirstDead(false) as Enemy | null;
     if (enemy === null) return null;
     enemy.spawn(ENEMIES[id], x, y, hp);
+    enemy.lifeId = this.nextLifeId++;
     return enemy;
   }
 
@@ -78,7 +81,7 @@ export class EnemySystem {
     }
   }
 
-  /** Removes a killed enemy from play. A separate method so Phase 4 can drop a gem here. */
+  /** Removes a killed enemy from play. */
   kill(enemy: Enemy): void {
     enemy.release();
   }

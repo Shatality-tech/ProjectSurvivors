@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import type { WeaponDef } from '../data/weapons';
+import { MAX_PIERCE } from '../data/weapons';
+import { createHitList } from '../logic/hitList';
 import type { WeaponStats } from '../logic/weaponStats';
 
 /**
@@ -18,6 +20,8 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite {
   /** Travel distance in px after which it is released. */
   range = 0;
 
+  private readonly hits = createHitList(MAX_PIERCE);
+
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, 'projectile-bolt');
   }
@@ -31,14 +35,24 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite {
     this.setDepth(2); // above enemies (player is 1)
     this.damage = stats.damage;
     this.hitsLeft = stats.pierce;
+    this.hits.clear();
     this.startX = x;
     this.startY = y;
     this.range = stats.range;
     this.setVelocity(vx, vy);
   }
 
-  /** Counts one hit; releases itself when no hits are left. */
-  registerHit(): void {
+  /** True if this projectile already hit the enemy life `lifeId` (a bolt hits each enemy once). */
+  hasHit(lifeId: number): boolean {
+    return this.hits.has(lifeId);
+  }
+
+  /**
+   * Records a hit on enemy life `lifeId` and counts it against the pierce; releases itself when no
+   * hits are left. The list can only fill for bench bolts (1e9 hits), which are never real hits.
+   */
+  registerHit(lifeId: number): void {
+    if (!this.hits.isFull()) this.hits.add(lifeId);
     this.hitsLeft--;
     if (this.hitsLeft <= 0) this.release();
   }

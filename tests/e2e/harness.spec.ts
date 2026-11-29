@@ -8,6 +8,12 @@ async function open(page: Page, query = '?test=1&seed=1'): Promise<void> {
 const step = (page: Page, ms: number) => page.evaluate((m) => window.__test!.step(m), ms);
 const state = (page: Page): Promise<TestState> => page.evaluate(() => window.__test!.state());
 
+/** Slice 05 hook: gems stop being collected, so long runs cannot be paused by a level-up. */
+const setPickupOff = (page: Page) =>
+  page.evaluate(() =>
+    (window.__test as unknown as { setPickup(on: boolean): void }).setPickup(false),
+  );
+
 function collectErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on('console', (m) => {
@@ -66,6 +72,9 @@ test('AC-2: same seed, same run', async ({ page, context }) => {
   await open(page2, '?test=1&seed=7');
   await step(page2, 5000);
   const b = await state(page2);
+  // A focus change between the pages would pause one of them (blur): fail clearly, not as a diff.
+  expect((a as unknown as { paused: boolean }).paused).toBe(false);
+  expect((b as unknown as { paused: boolean }).paused).toBe(false);
   expect(a).toEqual(b);
   expect(a.seed).toBe(7);
   expect(a.frames).toBe(300);
@@ -95,7 +104,15 @@ test('AC-3: focus and visibility changes do not move time', async ({ page }) => 
     setHidden(false);
     await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
   });
+  // The events alone do not wake the sleeping loop.
   expect((await state(page)).frames).toBe(60);
+  // Slice 05 (Decision 2): blur / hidden now pause the run, so the next step opens the pause
+  // overlay instead of advancing; Escape resumes and the following step runs exactly 60 frames.
+  await step(page, 100);
+  const paused = await state(page);
+  expect((paused as unknown as { overlay: string | null }).overlay).toBe('pause');
+  expect(paused.frames).toBe(60);
+  await page.keyboard.press('Escape');
   await step(page, 1000);
   expect((await state(page)).frames).toBe(120);
 });
@@ -165,6 +182,8 @@ test('AC-7: step(60000) completes 3600 frames; time and renderer printed', async
   await open(page);
   // Precondition (slice 03): enemies now kill an idle player; this test is not about damage.
   await page.evaluate(() => window.__test!.setInvincible(true));
+  // Slice 05: gems collected by the idle player would level up and pause the run.
+  await setPickupOff(page);
   const renderer = await page.evaluate(() => {
     const c = document.createElement('canvas');
     const gl = c.getContext('webgl2') ?? c.getContext('webgl');
@@ -198,6 +217,8 @@ test('AC-1: step() rejects ms above 600000', async ({ page }) => {
   expect((await state(page)).frames).toBe(0);
   // Precondition (slice 03): enemies now kill an idle player; this test is not about damage.
   await page.evaluate(() => window.__test!.setInvincible(true));
+  // Slice 05: gems collected by the idle player would level up and pause the run.
+  await setPickupOff(page);
   await step(page, 600000);
   expect((await state(page)).frames).toBe(36000);
 });

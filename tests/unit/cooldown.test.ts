@@ -35,6 +35,29 @@ describe('cooldown gate', () => {
     gate.tryFire(500);
     expect(gate.tryFire(800)).toBe(true);
   });
+  it('AC-2: setDuration(640) after a fire at 0 keeps the last fire: 639 false, 640 true', () => {
+    const gate = createCooldown(800);
+    expect(gate.tryFire(0)).toBe(true);
+    gate.setDuration(640);
+    expect(gate.tryFire(639)).toBe(false);
+    expect(gate.tryFire(640)).toBe(true);
+  });
+  it('AC-2: setDuration to a longer time delays the next fire', () => {
+    const gate = createCooldown(400);
+    gate.tryFire(0);
+    gate.setDuration(1000);
+    expect(gate.isReady(999)).toBe(false);
+    expect(gate.isReady(1000)).toBe(true);
+  });
+  it('AC-2: setDuration must be finite and > 0, else RangeError', () => {
+    const gate = createCooldown(800);
+    for (const bad of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() => gate.setDuration(bad)).toThrow(RangeError);
+    }
+    gate.tryFire(0);
+    expect(gate.tryFire(799)).toBe(false);
+    expect(gate.tryFire(800)).toBe(true);
+  });
   it('AC-1: cooldownMs must be finite and > 0, else RangeError', () => {
     for (const bad of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
       expect(() => createCooldown(bad)).toThrow(RangeError);

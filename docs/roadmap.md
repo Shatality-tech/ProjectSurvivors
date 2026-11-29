@@ -16,7 +16,7 @@ The only list of phases and their progress. Architecture and quality rules are i
   Done when: e2e idle player with spawned enemies dies and GameOver shows; e2e restart twice returns enemy count and active pool sizes to baseline with no console errors; enemies beyond R are recycled; `bench` p95 ≤ 12 ms logged in `docs/perf.md`.
 - [x] **3. Weapons** ([spec](slices/04-weapons.md)): WeaponSystem reading `data/weapons.ts`, auto-targeted projectile (pooled), enemy HP and death, kill counter.
   Done when: unit tests for cooldown and damage math; e2e with `setInvincible(true)`, 10 enemies spawned at fixed positions within weapon range, `step(10000)`, all dead and `kills === 10`.
-- [ ] **4. Progression + pause**: XP gems (pooled), magnet, XP curve, one pause mechanism (dev-plan §3 rule 9) used by the level-up overlay, Esc pause and tab-blur pause, 3 seeded unique choices, upgrades applied. Bolt `count > 1` targeting and pierce > 1 with one hit per enemy per bolt (code review, slice 04: today a pierce-2 bolt would hit the same enemy on consecutive overlap frames).
+- [x] **4. Progression + pause** ([spec](slices/05-progression-pause.md)): XP gems (pooled), magnet, XP curve, one pause mechanism (dev-plan §3 rule 9) used by the level-up overlay, Esc pause and tab-blur pause, 3 seeded unique choices, upgrades applied. Bolt `count > 1` targeting and pierce > 1 with one hit per enemy per bolt (code review, slice 04: today a pierce-2 bolt would hit the same enemy on consecutive overlap frames).
   Done when: unit tests for XP curve and `pickUpgrades` (no dupes, max level, deterministic); e2e `grantXp` opens the overlay and `elapsedMs` stops advancing, `pickUpgrade(0)` changes the stat and the game resumes; e2e Esc pauses and resumes.
 - [ ] **5. Content, win/lose, menu**: 3 weapons, 3 enemies, 4 passives, `waves.ts` schedule, boss at 4:00, win screen on boss kill, loss when the timer reaches 5:00, minimal menu (Start button, unlocks audio), HUD complete. Soak spec in `tests/soak`.
   Done when: unit tests for `waveAt(t)`, win/lose rules and data validation; e2e killing the boss wins; e2e reaching 5:00 with the boss alive loses; `test:soak` green (5:00 with invincibility, no errors, entity caps, boss spawns); `bench` re-run and logged.
@@ -29,7 +29,7 @@ The only list of phases and their progress. Architecture and quality rules are i
 
 ## Next
 
-Phase 4 (progression + pause). Extend `bench` with 200 gems. Still open from Phase 1 if not done yet: owner sets Settings → Pages → Source = "GitHub Actions", then check CI is green and the Pages URL loads with no console errors (manual).
+Phase 5 (content, win/lose, menu). New-weapon acquisition on level-up (an unowned weapon offered at level 1) must be built with Orbit/Pulse: `LevelUpScene.describeChoice` and `WeaponSystem.setLevel` assume an owned weapon today (code review, slice 05). Still open from Phase 1 if not done yet: owner sets Settings → Pages → Source = "GitHub Actions", then check CI is green and the Pages URL loads with no console errors (manual).
 
 ## Post-MVP
 
@@ -42,3 +42,5 @@ Out-of-scope ideas noted during slices. Not implemented unless the user asks.
 - GameOver overlay: hide or dim the frozen player sprite, which sits behind the "Time" line (QA, slice 03).
 - Debug overlay text doesn't refresh while `?test=1` sleeps the loop between `step()` calls (only the last stepped frame renders) (QA, slice 04).
 - GameOver hint says "Enter or click" but Space also restarts (QA, slice 04).
+- Pause title overlaps the player sprite at screen centre; HUD "Lv N" text is faint and small; at 400 px width the level-up cards touch (QA, slice 05).
+- 48 px pickup radius leaves many gems behind a moving player; revisit in 5b with Magnet (QA, slice 05).

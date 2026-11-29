@@ -15,12 +15,15 @@ interface SliceApi {
   spawn(type: string, count: number, at?: { x: number; y: number }): number;
   setInvincible(on: boolean): void;
   setSpawning(on: boolean): void;
+  setPickup(on: boolean): void;
 }
 
 /** Opens the game; weapons stay on, invincible and spawning off unless `quiet` is false. */
 async function open(page: Page, query = '?test=1&seed=1', quiet = true): Promise<void> {
   await page.goto('/' + query);
   await page.waitForFunction(() => window.__test?.ready === true);
+  // Slice 05: kills drop gems; collecting 5 XP would open a level-up and pause the run mid-test.
+  await page.evaluate(() => (window.__test as unknown as SliceApi).setPickup(false));
   if (quiet) {
     await page.evaluate(() => {
       const api = window.__test as unknown as SliceApi;
@@ -156,7 +159,11 @@ test('AC-4: two pages with seed 1 have identical state after step(5000)', async 
   const first = await state(page);
   const second = await context.newPage();
   await setup(second);
-  expect(await state(second)).toEqual(first);
+  const other = await state(second);
+  // A focus change between the pages would pause one of them (blur): fail clearly, not as a diff.
+  expect((first as unknown as { paused: boolean }).paused).toBe(false);
+  expect((other as unknown as { paused: boolean }).paused).toBe(false);
+  expect(other).toEqual(first);
 });
 
 test('AC-5: projectile pool is 100 at ready and never grows; exactly one projectiles pool entry', async ({

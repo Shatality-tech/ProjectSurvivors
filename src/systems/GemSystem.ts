@@ -1,0 +1,138 @@
+import Phaser from 'phaser';
+import { GEM } from '../data/gems';
+import { PLAYER } from '../data/player';
+import { registerPool } from '../debug/debugStats';
+import { Gem } from '../entities/Gem';
+import type { Player } from '../entities/Player';
+import { chaseVelocity } from '../logic/enemyMotion';
+import type { Vec2 } from '../logic/movement';
+import { findOldestActive } from '../logic/pooling';
+import { FRAME_MS } from '../logic/runClock';
+import { isPickupEnabled } from './pickupControl';
+
+const PICKUP_RADIUS_SQUARED = PLAYER.gemPickupRadius * PLAYER.gemPickupRadius;
+const COLLECT_RADIUS = PLAYER.radius + GEM.radius;
+const COLLECT_RADIUS_SQUARED = COLLECT_RADIUS * COLLECT_RADIUS;
+
+/** Owns the XP gem pool: drops, magnet movement and collection. Gems have no physics bodies. */
+export class GemSystem {
+  readonly group: Phaser.GameObjects.Group;
+  private nextSpawnOrder = 0;
+  private readonly scratch: Vec2 = { x: 0, y: 0 };
+
+  constructor(
+    scene: Phaser.Scene,
+    private readonly player: Player,
+    poolSize: number,
+  ) {
+    this.group = scene.add.group({ classType: Gem, maxSize: poolSize });
+    // Two loops on purpose: a get-then-release loop would hand back the same member every time.
+    for (let i = 0; i < poolSize; i++) {
+      this.group.create(0, 0, 'gem', undefined, false, false);
+    }
+    const members = this.members();
+    for (let i = 0; i < members.length; i++) members[i]!.release();
+    registerPool({
+      name: 'gems',
+      active: () => this.group.countActive(true),
+      total: () => this.group.getLength(),
+    });
+  }
+
+  /**
+   * Drops a gem worth `xp` at (x, y). xp <= 0 drops nothing. With a full pool the XP is added to
+   * the oldest active gem instead, so no XP is lost.
+   */
+  drop(x: number, y: number, xp: number): void {
+    if (xp <= 0) return;
+    const gem = this.group.getFirstDead(false) as Gem | null;
+    if (gem !== null) {
+      gem.drop(x, y, xp, this.nextSpawnOrder++);
+      return;
+    }
+    const members = this.members();
+    const oldestIndex = findOldestActive(members);
+    if (oldestIndex !== -1) members[oldestIndex]!.xp += xp;
+  }
+
+  /**
+   * Runs from GameScene.update() with the number of run-clock frames that just ticked, so gem
+   * speed follows game time and not the display refresh rate. Per tick, gems within the pickup
+   * radius become attracted, and attracted gems fly toward the player at GEM.speed (clamped so a
+   * gem never overshoots the player). Does nothing while pickup is disabled. No allocation.
+   */
+  update(tickedFrames: number): void {
+    if (!isPickupEnabled()) return;
+    const playerX = this.player.x;
+    const playerY = this.player.y;
+    const members = this.members();
+    const stepLength = (GEM.speed * FRAME_MS) / 1000;
+    for (let tick = 0; tick < tickedFrames; tick++) {
+      for (let i = 0; i < members.length; i++) {
+        const gem = members[i]!;
+        if (!gem.active) continue;
+        const dx = playerX - gem.x;
+        const dy = playerY - gem.y;
+        const distanceSquared = dx * dx + dy * dy;
+        if (!gem.attracted && distanceSquared <= PICKUP_RADIUS_SQUARED) gem.attracted = true;
+        if (!gem.attracted) continue;
+        if (distanceSquared <= stepLength * stepLength) {
+          gem.setPosition(playerX, playerY);
+        } else {
+          chaseVelocity(gem.x, gem.y, playerX, playerY, stepLength, this.scratch);
+          gem.x += this.scratch.x;
+          gem.y += this.scratch.y;
+        }
+      }
+    }
+  }
+
+  /** Releases every gem touching the player and returns their total XP. Call after physics. */
+  collect(): number {
+    if (!isPickupEnabled()) return 0;
+    const playerX = this.player.x;
+    const playerY = this.player.y;
+    const members = this.members();
+    let xp = 0;
+    for (let i = 0; i < members.length; i++) {
+      const gem = members[i]!;
+      if (!gem.active) continue;
+      const dx = gem.x - playerX;
+      const dy = gem.y - playerY;
+      if (dx * dx + dy * dy <= COLLECT_RADIUS_SQUARED) {
+        xp += gem.xp;
+        gem.release();
+      }
+    }
+    return xp;
+  }
+
+  /** Gems on the ground. */
+  activeCount(): number {
+    return this.group.countActive(true);
+  }
+
+  /** Pool size. */
+  totalCount(): number {
+    return this.group.getLength();
+  }
+
+  /** Sum of the XP of all active gems. For `state()` only. */
+  xpTotal(): number {
+    const members = this.members();
+    let total = 0;
+    for (let i = 0; i < members.length; i++) {
+      if (members[i]!.active) total += members[i]!.xp;
+    }
+    return total;
+  }
+
+  /** Called from the scene's SHUTDOWN. Destroys the pool (a plain group does not destroy its children on its own). */
+  destroy(): void {
+    this.group.destroy(true);
+  }
+
+  private members(): Gem[] {
+    return this.group.getChildren() as Gem[];
+  }
+}

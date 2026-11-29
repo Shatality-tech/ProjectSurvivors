@@ -12,6 +12,7 @@ interface PlayerState {
 interface SliceState {
   player: PlayerState | null;
   camera: { centerX: number; centerY: number } | null;
+  paused: boolean;
 }
 
 async function open(page: Page): Promise<void> {
@@ -19,6 +20,10 @@ async function open(page: Page): Promise<void> {
   await page.waitForFunction(() => window.__test?.ready === true);
 }
 const step = (page: Page, ms: number) => page.evaluate((m) => window.__test!.step(m), ms);
+const setPickupOff = (page: Page) =>
+  page.evaluate(() =>
+    (window.__test as unknown as { setPickup(on: boolean): void }).setPickup(false),
+  );
 const setMove = (page: Page, x: number, y: number) =>
   page.evaluate(({ x, y }) => window.__test!.setMove(x, y), { x, y });
 const state = (page: Page): Promise<SliceState> =>
@@ -79,6 +84,9 @@ test('AC-2: same seed and inputs give the same position (deterministic)', async 
   await open(page2);
   await setMove(page2, 1, 1);
   await step(page2, 2500);
+  // A focus change between the pages would pause one of them (blur): fail clearly, not as a diff.
+  expect((await state(page)).paused).toBe(false);
+  expect((await state(page2)).paused).toBe(false);
   expect(await player(page2)).toEqual(a);
 });
 
@@ -182,6 +190,8 @@ test('AC-3: S and A move down and left', async ({ page }) => {
 test('AC-4: camera is centred on the player after walking 10 s', async ({ page }) => {
   await open(page);
   expect((await state(page)).camera).not.toBeNull();
+  // Slice 05: collected gems would level up and pause the run during the walk.
+  await setPickupOff(page);
   await setMove(page, 1, 0);
   await step(page, 10000);
   const s = await state(page);
@@ -192,6 +202,8 @@ test('AC-4: camera is centred on the player after walking 10 s', async ({ page }
 
 test('AC-4: camera follows a diagonal walk too (no world bounds)', async ({ page }) => {
   await open(page);
+  // Slice 05: collected gems would level up and pause the run during the walk.
+  await setPickupOff(page);
   await setMove(page, -1, -1);
   await step(page, 8000);
   const s = await state(page);

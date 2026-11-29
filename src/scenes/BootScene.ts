@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { ENEMIES } from '../data/enemies';
+import { GEM } from '../data/gems';
 import { PLAYER, PLAYER_COLOR } from '../data/player';
 import { WEAPONS } from '../data/weapons';
 
@@ -35,6 +36,11 @@ export class BootScene extends Phaser.Scene {
       g.generateTexture(`projectile-${def.id}`, 2 * def.radius, 2 * def.radius);
       g.clear();
     }
+
+    g.fillStyle(GEM.color, 1);
+    g.fillCircle(GEM.radius, GEM.radius, GEM.radius);
+    g.generateTexture('gem', 2 * GEM.radius, 2 * GEM.radius);
+    g.clear();
 
     g.fillStyle(0x2b2f3a, 1);
     g.fillRect(0, 0, 64, 64);

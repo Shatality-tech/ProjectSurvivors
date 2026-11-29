@@ -7,15 +7,25 @@ export interface TargetCandidate {
   readonly active: boolean;
 }
 
+function isExcluded(index: number, excluded: readonly number[], excludedCount: number): boolean {
+  for (let i = 0; i < excludedCount; i++) {
+    if (excluded[i] === index) return true;
+  }
+  return false;
+}
+
 /**
  * Index of the closest active candidate within `range` (inclusive) of the origin; ties go to the
- * lowest index; -1 if none. Squared distances, no allocation.
+ * lowest index; -1 if none. Squared distances, no allocation. Candidate indices in
+ * `excluded[0..excludedCount)` are skipped (used to pick the 2nd, 3rd... nearest).
  */
 export function findNearestInRange(
   originX: number,
   originY: number,
   candidates: readonly TargetCandidate[],
   range: number,
+  excluded?: readonly number[],
+  excludedCount = 0,
 ): number {
   const rangeSquared = range * range;
   let bestIndex = -1;
@@ -23,6 +33,7 @@ export function findNearestInRange(
   for (let i = 0; i < candidates.length; i++) {
     const candidate = candidates[i]!;
     if (!candidate.active) continue;
+    if (excluded !== undefined && isExcluded(i, excluded, excludedCount)) continue;
     const dx = candidate.x - originX;
     const dy = candidate.y - originY;
     const distanceSquared = dx * dx + dy * dy;

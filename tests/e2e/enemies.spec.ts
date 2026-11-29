@@ -178,7 +178,11 @@ test('AC-3: two pages with seed 1 have identical state after step(5000)', async 
   await open(second);
   await setInvincible(second, true);
   await step(second, 5000);
-  expect(await state(second)).toEqual(first);
+  const other = await state(second);
+  // A focus change between the pages would pause one of them (blur): fail clearly, not as a diff.
+  expect((first as unknown as { paused: boolean }).paused).toBe(false);
+  expect((other as unknown as { paused: boolean }).paused).toBe(false);
+  expect(other).toEqual(first);
 });
 
 test('AC-4: a walker beyond R is recycled onto the ring in one frame', async ({ page }) => {

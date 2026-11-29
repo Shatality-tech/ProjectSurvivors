@@ -1,5 +1,11 @@
 import Phaser from 'phaser';
-import { STARTING_WEAPON, WEAPONS, type WeaponDef, type WeaponId } from '../data/weapons';
+import {
+  MAX_PROJECTILE_COUNT,
+  STARTING_WEAPON,
+  WEAPONS,
+  type WeaponDef,
+  type WeaponId,
+} from '../data/weapons';
 import { registerPool } from '../debug/debugStats';
 import { Projectile } from '../entities/Projectile';
 import type { Player } from '../entities/Player';
@@ -19,11 +25,23 @@ interface OwnedWeapon {
   readonly cooldown: Cooldown;
 }
 
-/** Owns the projectile pool and the player's weapons (Phase 3: Bolt at level 1 only). */
+/** What `state()` reports about one owned weapon. */
+export interface WeaponDescription {
+  id: WeaponId;
+  level: number;
+  damage: number;
+  cooldownMs: number;
+  count: number;
+  pierce: number;
+}
+
+/** Owns the projectile pool and the player's weapons (Phase 4: Bolt, levels 1..5). */
 export class WeaponSystem {
   readonly group: Phaser.Physics.Arcade.Group;
   private readonly owned: OwnedWeapon[] = [];
   private readonly scratch: Vec2 = { x: 0, y: 0 };
+  /** Target indices already used by the shot being fired (reused every frame, no allocation). */
+  private readonly excludedIndices = new Array<number>(MAX_PROJECTILE_COUNT).fill(-1);
 
   constructor(
     scene: Phaser.Scene,
@@ -54,7 +72,8 @@ export class WeaponSystem {
    * 1) Releases projectiles that travelled further than their range.
    * 2) If weapons are enabled, each weapon whose cooldown is ready fires at the nearest enemy in
    *    range. A full pool skips the shot without consuming the cooldown.
-   * Fires one projectile per shot for now; `count` > 1 arrives with upgrades in Phase 4.
+   * A shot fires `count` bolts: the k-th at the k-th nearest enemy in range, extra bolts (fewer
+   * enemies than bolts) at the nearest. The cooldown is consumed if at least one bolt flew.
    */
   update(nowMs: number): void {
     const projectiles = this.group.getChildren() as Projectile[];
@@ -79,16 +98,34 @@ export class WeaponSystem {
     for (let i = 0; i < this.owned.length; i++) {
       const weapon = this.owned[i]!;
       if (!weapon.cooldown.isReady(nowMs)) continue;
-      const targetIndex = findNearestInRange(
+      const nearestIndex = findNearestInRange(
         this.player.x,
         this.player.y,
         targets,
         weapon.stats.range,
       );
-      if (targetIndex === -1) continue;
-      const target = targets[targetIndex]!;
-      const fired = this.fireAt(weapon.def.id, this.player.x, this.player.y, target.x, target.y);
-      if (fired !== null) weapon.cooldown.tryFire(nowMs);
+      if (nearestIndex === -1) continue;
+      let firedAny = false;
+      for (let boltNumber = 0; boltNumber < weapon.stats.count; boltNumber++) {
+        let targetIndex = nearestIndex;
+        if (boltNumber > 0) {
+          targetIndex = findNearestInRange(
+            this.player.x,
+            this.player.y,
+            targets,
+            weapon.stats.range,
+            this.excludedIndices,
+            boltNumber,
+          );
+          if (targetIndex === -1) targetIndex = nearestIndex;
+        }
+        this.excludedIndices[boltNumber] = targetIndex;
+        const target = targets[targetIndex]!;
+        const fired = this.fireAt(weapon.def.id, this.player.x, this.player.y, target.x, target.y);
+        if (fired === null) break; // pool full
+        firedAny = true;
+      }
+      if (firedAny) weapon.cooldown.tryFire(nowMs);
     }
   }
 
@@ -105,6 +142,44 @@ export class WeaponSystem {
     aimVelocity(fromX, fromY, toX, toY, weapon.stats.speed, this.scratch);
     projectile.launch(weapon.def, weapon.stats, fromX, fromY, this.scratch.x, this.scratch.y);
     return projectile;
+  }
+
+  /**
+   * Sets an owned weapon to `level` (stats and cooldown length follow). Error if not owned;
+   * RangeError for a level outside the weapon's range.
+   */
+  setLevel(id: WeaponId, level: number): void {
+    const weapon = this.findOwned(id);
+    if (weapon === null) throw new Error(`Weapon not owned: ${id}`);
+    weapon.stats = weaponStatsAt(weapon.def.base, weapon.def.upgrades, level);
+    weapon.level = level;
+    weapon.cooldown.setDuration(weapon.stats.cooldownMs);
+  }
+
+  /** Level of an owned weapon; 0 if not owned. */
+  levelOf(id: WeaponId): number {
+    return this.findOwned(id)?.level ?? 0;
+  }
+
+  /** Levels of all owned weapons by id. Allocates: level-up time only. */
+  ownedLevels(): Record<string, number> {
+    const levels: Record<string, number> = {};
+    for (let i = 0; i < this.owned.length; i++) {
+      levels[this.owned[i]!.def.id] = this.owned[i]!.level;
+    }
+    return levels;
+  }
+
+  /** Current stats of every owned weapon. Allocates: `state()` only. */
+  describe(): WeaponDescription[] {
+    return this.owned.map((weapon) => ({
+      id: weapon.def.id,
+      level: weapon.level,
+      damage: weapon.stats.damage,
+      cooldownMs: weapon.stats.cooldownMs,
+      count: weapon.stats.count,
+      pierce: weapon.stats.pierce,
+    }));
   }
 
   /** Projectiles in flight. */

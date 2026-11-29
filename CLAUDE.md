@@ -6,7 +6,7 @@ Guidance for Claude Code in this repository. Keep this file short (under ~100 li
 
 Project Survivors: a small Vampire Survivors-like browser game (auto-attacking hero, enemy waves, XP gems, level-up picks, 5-minute run with a boss). Built by vibe coding with a strict quality process. MVP scope is defined in `docs/dev-plan.md` §2. Don't add features outside it unless the user asks.
 
-**Status:** Phases 0a (tooling), 0b (test harness), 1 (player + deploy), D (design numbers), 2 (enemies + game over) and 3 (weapons) done: a placeholder player walks an endless tiled field; pooled walkers spawn on a ring, chase, get recycled beyond R and deal contact damage with invulnerability frames; the player auto-fires pooled Bolts at the nearest enemy in range, enemies have HP and die, kills are counted; death opens a GameOver overlay that restarts the run. `npm run bench` measures step time. `.github/workflows/ci.yml` runs `verify` and deploys `main` to GitHub Pages. The next step is Phase 4. When something marked *planned* below starts to exist, update this file.
+**Status:** Phases 0a (tooling), 0b (test harness), 1 (player + deploy), D (design numbers), 2 (enemies + game over), 3 (weapons) and 4 (progression + pause) done: a placeholder player walks an endless tiled field; pooled walkers spawn on a ring, chase, get recycled beyond R and deal contact damage with invulnerability frames; the player auto-fires pooled Bolts at the nearest enemy in range, enemies have HP and die, kills are counted; kills drop pooled XP gems (magnet within 48 px), levels open a level-up overlay with 3 seeded choices (Bolt L2–L5, Heal); Esc, tab blur and level-up share one pause; death opens a GameOver overlay that restarts the run. `npm run bench` measures step time. `.github/workflows/ci.yml` runs `verify` and deploys `main` to GitHub Pages. The next step is Phase 5. When something marked *planned* below starts to exist, update this file.
 
 ## Docs (check before planning, deciding, or asking the user)
 
@@ -53,7 +53,7 @@ Layout: `scenes/ entities/ systems/` (Phaser) → `logic/` (pure TS) + `data/` (
 3. **Pool everything that spawns** (enemies, projectiles, gems, damage numbers). Never create or destroy per spawn or kill. Release with `disableBody(true, true)`, not just `setActive(false)`.
 4. **No allocations in `update()` hot paths:** no `new`, closures, spread/map/filter.
 5. **Seeded RNG only** (`src/util/rng.ts`). Never `Math.random()`, `Phaser.Math.RND`/`Between`/`FloatBetween`/`RandomXY` or `Phaser.Utils.Array.Shuffle`/`GetRandom` in game code.
-6. **Test hooks** (`window.__test`: `ready`, `step`, `seed`, `spawn`, `grantXp`, `setInvincible`, `setSpawning`, `setWeapons`, `setMove`, `pickUpgrade`, `state`) exist only in dev or `?test=1`, never in production behaviour. No `if (test)` branches in game logic. Stepping rules: `docs/dev-plan.md` §3.1.
+6. **Test hooks** (`window.__test`: `ready`, `step`, `seed`, `spawn`, `grantXp`, `setInvincible`, `setSpawning`, `setWeapons`, `setPickup`, `setMove`, `dropGem`, `pickUpgrade`, `state`) exist only in dev or `?test=1`, never in production behaviour. No `if (test)` branches in game logic. Stepping rules: `docs/dev-plan.md` §3.1.
 7. **Game time** comes from the run clock in `logic/` (advanced by fixed frame delta), never `time.now` or wall clock. One pause mechanism for level-up, Esc and tab blur.
 8. Measure before optimizing. Performance budget: benchmark p95 step time ≤ 12 ms (dev-plan §4.2).
 

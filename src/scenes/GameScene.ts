@@ -2,13 +2,18 @@ import Phaser from 'phaser';
 import type { Enemy } from '../entities/Enemy';
 import { Player } from '../entities/Player';
 import type { Projectile } from '../entities/Projectile';
+import { createPauseState, type PauseReason, type PauseState } from '../logic/pauseState';
 import { createRunClock, type RunClock } from '../logic/runClock';
 import type { RunSummary } from '../logic/runSummary';
 import { EnemySystem } from '../systems/EnemySystem';
+import { GemSystem } from '../systems/GemSystem';
+import { ProgressionSystem } from '../systems/ProgressionSystem';
+import { WORLD } from '../data/world';
 import { PlayerController } from '../systems/PlayerController';
 import { getProjectilePoolSize, getRunOptions } from '../systems/runOptions';
 import { Spawner } from '../systems/Spawner';
 import { WeaponSystem } from '../systems/WeaponSystem';
+import { Hud } from './Hud';
 
 export class GameScene extends Phaser.Scene {
   clock!: RunClock;
@@ -17,12 +22,15 @@ export class GameScene extends Phaser.Scene {
   weapons!: WeaponSystem;
   /** Enemies killed this run. */
   kills = 0;
-  /** Player level (Phase 4 changes). */
-  level = 1;
+  gems!: GemSystem;
+  progression!: ProgressionSystem;
+  /** The single pause mechanism: level-up, Esc and tab blur all go through it. */
+  pauseState!: PauseState;
   /** Set when the run ends; null while it is running. */
   runSummary: RunSummary | null = null;
   private controller!: PlayerController;
   private spawner!: Spawner;
+  private hud!: Hud;
   private bg!: Phaser.GameObjects.TileSprite;
   private skipNextUpdate = true;
   private runEnded = false;
@@ -39,7 +47,6 @@ export class GameScene extends Phaser.Scene {
     this.clock = createRunClock();
     this.skipNextUpdate = true;
     this.kills = 0;
-    this.level = 1;
     this.runSummary = null;
     this.runEnded = false;
     this.bg = this.add
@@ -66,14 +73,26 @@ export class GameScene extends Phaser.Scene {
       this.physics.add.collider(this.enemies.group, this.enemies.group);
     }
     this.physics.add.overlap(this.weapons.group, this.enemies.group, this.onProjectileHit);
+    this.gems = new GemSystem(this, this.player, WORLD.gemPoolSize);
+    this.progression = new ProgressionSystem(this.weapons, this.player);
+    this.pauseState = createPauseState();
+    this.hud = new Hud(this);
+
+    this.input.keyboard!.on('keydown-ESC', this.onEscape);
+    // The game-level emitter outlives this scene, so these two are removed on SHUTDOWN below.
+    this.game.events.on(Phaser.Core.Events.BLUR, this.onBlur);
+    this.game.events.on(Phaser.Core.Events.HIDDEN, this.onBlur);
 
     this.events.on(Phaser.Scenes.Events.PRE_UPDATE, this.onPreUpdate);
     // Phaser does not clear listeners on scene.events at shutdown, so remove ours.
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       cam.off(Phaser.Cameras.Scene2D.Events.FOLLOW_UPDATE, this.syncBackground);
       this.events.off(Phaser.Scenes.Events.PRE_UPDATE, this.onPreUpdate);
+      this.game.events.off(Phaser.Core.Events.BLUR, this.onBlur);
+      this.game.events.off(Phaser.Core.Events.HIDDEN, this.onBlur);
       this.enemies.destroy();
       this.weapons.destroy();
+      this.gems.destroy();
     });
   }
 
@@ -116,11 +135,84 @@ export class GameScene extends Phaser.Scene {
     const projectile = projectileObject as unknown as Projectile;
     const enemy = enemyObject as unknown as Enemy;
     if (!projectile.active || !enemy.active) return;
-    projectile.registerHit();
+    // A bolt hits each enemy life once; a pooled enemy gets a new life id on every spawn.
+    if (projectile.hasHit(enemy.lifeId)) return;
+    projectile.registerHit(enemy.lifeId);
     if (enemy.takeDamage(projectile.damage)) {
+      const deathX = enemy.x;
+      const deathY = enemy.y;
+      const xp = enemy.def.xp;
       this.enemies.kill(enemy);
+      this.gems.drop(deathX, deathY, xp);
       this.kills++;
     }
+  };
+
+  /** Current player level. */
+  get level(): number {
+    return this.progression.progression.level;
+  }
+
+  /**
+   * Adds XP and opens the level-up overlay if that gained a level. Called for collected gems and
+   * by the `__test.grantXp` hook.
+   */
+  grantXp(amount: number): void {
+    const levelUpPending = this.progression.addXp(amount);
+    // Game may pause before its update() runs again, so refresh the HUD now.
+    this.refreshHud();
+    if (levelUpPending) this.pauseRun('levelUp');
+  }
+
+  /**
+   * The only pause path (dev-plan rule 9). Ignored after the run ended or while already paused.
+   * scene.pause() and launch() are queued, so no extra Game frame runs after the request.
+   */
+  private pauseRun(reason: PauseReason): void {
+    if (this.runEnded || !this.pauseState.pause(reason)) return;
+    this.scene.launch(reason === 'levelUp' ? 'LevelUp' : 'Pause');
+    this.scene.pause();
+  }
+
+  /**
+   * The only resume path. Called by the overlays. XP granted while the Esc pause was open can
+   * leave level-ups pending, so those re-open the level-up overlay straight away.
+   */
+  resumeRun(reason: PauseReason): void {
+    if (!this.pauseState.resume(reason)) return;
+    this.scene.stop(reason === 'levelUp' ? 'LevelUp' : 'Pause');
+    this.scene.resume();
+    if (this.progression.pendingLevelUps > 0) this.pauseRun('levelUp');
+  }
+
+  /**
+   * Applies level-up card `index` (from the LevelUp scene or `__test.pickUpgrade`). Error unless a
+   * level-up is open; RangeError for a bad index. More pending level-ups keep the overlay open with
+   * new cards; otherwise the run resumes.
+   */
+  chooseUpgrade(index: number): void {
+    if (this.pauseState.reason !== 'levelUp') throw new Error('No level-up is open');
+    const moreToPick = this.progression.choose(index);
+    if (moreToPick) this.events.emit('choices-changed');
+    else this.resumeRun('levelUp');
+    // Game is paused, so its update() will not refresh the HUD.
+    this.refreshHud();
+  }
+
+  private refreshHud(): void {
+    const { level, xp, xpToNext } = this.progression.progression;
+    this.hud.update(level, xp, xpToNext);
+  }
+
+  /** Ignores key auto-repeat: holding Esc must not toggle the pause overlay. */
+  private readonly onEscape = (event: KeyboardEvent): void => {
+    if (event.repeat) return;
+    this.pauseRun('menu');
+  };
+
+  /** Window blur or tab hidden: same Pause overlay as Esc; stays paused until Esc. */
+  private readonly onBlur = (): void => {
+    this.pauseRun('menu');
   };
 
   /**
@@ -129,6 +221,7 @@ export class GameScene extends Phaser.Scene {
    */
   private endRun(): void {
     this.runEnded = true;
+    this.pauseState.end();
     this.runSummary = { timeMs: this.clock.elapsedMs, kills: this.kills, level: this.level };
     this.player.setVelocity(0, 0);
     this.scene.launch('GameOver', this.runSummary);
@@ -143,5 +236,10 @@ export class GameScene extends Phaser.Scene {
     if (this.runEnded) return;
     const tickedFrames = this.clock.advance(delta);
     this.spawner.update(tickedFrames);
+    // After physics and the runEnded check: a death in the same frame wins over a level-up.
+    this.gems.update(tickedFrames);
+    const collectedXp = this.gems.collect();
+    if (collectedXp > 0) this.grantXp(collectedXp);
+    this.refreshHud();
   }
 }

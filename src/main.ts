@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { BootScene } from './scenes/BootScene';
 import { GameScene } from './scenes/GameScene';
 import { GameOverScene } from './scenes/GameOverScene';
+import { LevelUpScene } from './scenes/LevelUpScene';
+import { PauseScene } from './scenes/PauseScene';
 import { ENEMY_SEPARATION, WORLD } from './data/world';
 import { setProjectilePoolSize, setRunOptions } from './systems/runOptions';
 import { DebugOverlayScene } from './debug/DebugOverlayScene';
@@ -38,8 +40,8 @@ const config: Phaser.Types.Core.GameConfig = {
     default: 'arcade',
     arcade: { fixedStep: true, fps: 60 },
   },
-  // GameOver before the overlay so its backdrop does not cover the debug overlay.
-  scene: [BootScene, GameScene, GameOverScene, DebugOverlayScene],
+  // Overlays before the debug overlay so their backdrops do not cover it.
+  scene: [BootScene, GameScene, LevelUpScene, PauseScene, GameOverScene, DebugOverlayScene],
   callbacks: {
     postBoot: (g) => {
       if (!hooks) return;

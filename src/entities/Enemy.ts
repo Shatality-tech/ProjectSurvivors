@@ -12,6 +12,9 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   /** Current HP; set on spawn (def.hp or an override) and on recycle. */
   hp: number = ENEMIES.walker.hp;
 
+  /** Id of the current life; a new one per spawn (not per recycle), so projectiles can tell lives apart. 0 until the first spawn. */
+  lifeId = 0;
+
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, 'enemy-walker');
   }

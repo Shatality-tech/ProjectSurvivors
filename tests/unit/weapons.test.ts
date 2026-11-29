@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { STARTING_WEAPON, WEAPONS, type WeaponId } from '../../src/data/weapons';
+import {
+  MAX_PIERCE,
+  MAX_PROJECTILE_COUNT,
+  STARTING_WEAPON,
+  WEAPONS,
+  type WeaponId,
+} from '../../src/data/weapons';
+import { weaponStatsAt } from '../../src/logic/weaponStats';
+import { GEM } from '../../src/data/gems';
 import { ENEMIES } from '../../src/data/enemies';
-import { PLAYER_COLOR } from '../../src/data/player';
+import { PLAYER, PLAYER_COLOR } from '../../src/data/player';
 import { WORLD } from '../../src/data/world';
 
 describe('weapon data', () => {
@@ -41,6 +49,37 @@ describe('weapon data', () => {
       expect(enemyColors).not.toContain(def.color);
       expect(def.color).not.toBe(PLAYER_COLOR);
     }
+  });
+  it('AC-2: gem colour is 0x5cff8a and distinct from player, enemies and weapons', () => {
+    expect(GEM.color).toBe(0x5cff8a);
+    expect(GEM.color).not.toBe(PLAYER_COLOR);
+    expect(Object.values(ENEMIES).map((enemy) => enemy.color)).not.toContain(GEM.color);
+    expect(Object.values(WEAPONS).map((def) => def.color)).not.toContain(GEM.color);
+  });
+  it('AC-2: gem radius 5 px and speed 300 px/s; pickup radius 48 px; gem pool 200', () => {
+    expect(GEM.radius).toBe(5);
+    expect(GEM.speed).toBe(300);
+    expect(PLAYER.gemPickupRadius).toBe(48);
+    expect(WORLD.gemPoolSize).toBe(200);
+  });
+  it('AC-2: every weapon stays within MAX_PIERCE and MAX_PROJECTILE_COUNT at its max level', () => {
+    expect(MAX_PIERCE).toBe(8);
+    expect(MAX_PROJECTILE_COUNT).toBe(8);
+    for (const def of Object.values(WEAPONS)) {
+      const maxLevel = def.upgrades.length + 1;
+      const stats = weaponStatsAt(def.base, def.upgrades, maxLevel);
+      expect(stats.pierce).toBeLessThanOrEqual(MAX_PIERCE);
+      expect(stats.count).toBeLessThanOrEqual(MAX_PROJECTILE_COUNT);
+    }
+  });
+  it('AC-6: bolt at level 5 has count 3 and pierce 2; level 2 has count 2', () => {
+    const upgrades = WEAPONS.bolt.upgrades;
+    expect(weaponStatsAt(WEAPONS.bolt.base, upgrades, 2).count).toBe(2);
+    const top = weaponStatsAt(WEAPONS.bolt.base, upgrades, 5);
+    expect(top.count).toBe(3);
+    expect(top.pierce).toBe(2);
+    expect(top.damage).toBe(15);
+    expect(top.cooldownMs).toBeCloseTo(640);
   });
   it('AC-1: player colour is 0xe8d36a', () => {
     expect(PLAYER_COLOR).toBe(0xe8d36a);

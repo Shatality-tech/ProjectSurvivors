@@ -32,6 +32,33 @@ describe('findNearestInRange', () => {
   });
 });
 
+describe('findNearestInRange with an exclusion list', () => {
+  // Distances from the origin: index 0 = 400 (out of range for 300), 1 = 100, 2 = 200, 3 = 300, 4 = 250.
+  const candidates = [point(400, 0), point(100, 0), point(200, 0), point(300, 0), point(250, 0)];
+
+  it('AC-2: excluding the nearest returns the 2nd nearest', () => {
+    expect(findNearestInRange(0, 0, candidates, 300, [1], 1)).toBe(2);
+  });
+  it('AC-2: excluding the nearest and 2nd nearest returns the 3rd nearest, in order', () => {
+    expect(findNearestInRange(0, 0, candidates, 300, [1, 2], 2)).toBe(4);
+    expect(findNearestInRange(0, 0, candidates, 300, [1, 2, 4], 3)).toBe(3);
+  });
+  it('AC-2: all in-range targets excluded returns -1', () => {
+    expect(findNearestInRange(0, 0, candidates, 300, [1, 2, 3, 4], 4)).toBe(-1);
+  });
+  it('AC-2: only the first excludedCount entries count; stale entries beyond it are ignored', () => {
+    expect(findNearestInRange(0, 0, candidates, 300, [1, 2, 4], 1)).toBe(2);
+    expect(findNearestInRange(0, 0, candidates, 300, [1, 2], 0)).toBe(1);
+  });
+  it('AC-2: an exclusion list with count 0 behaves like no list', () => {
+    expect(findNearestInRange(0, 0, candidates, 300, [], 0)).toBe(1);
+    expect(findNearestInRange(0, 0, candidates, 300)).toBe(1);
+  });
+  it('AC-2: excluding an index that is not a candidate in range changes nothing', () => {
+    expect(findNearestInRange(0, 0, candidates, 300, [0], 1)).toBe(1);
+  });
+});
+
 describe('aimVelocity', () => {
   it('AC-1: (0,0) to (3,4) at speed 10 gives (6, 8) and returns out', () => {
     const out = { x: 0, y: 0 };

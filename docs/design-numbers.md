@@ -12,7 +12,7 @@ Balance numbers that slice specs and `src/data/` take their values from. **Statu
 | Max HP | 100 | No regen. Unchanged from Phase 1. |
 | Body radius | 14 px | |
 | Invulnerability after a hit | 500 ms | All damage ignored during it. No knockback. |
-| Gem pickup radius | 48 px | Gems inside fly to the player at 300 px/s. Magnet passive raises it. |
+| Gem pickup radius | 48 px | Gems inside fly to the player at 300 px/s and keep flying until collected (within player radius + gem radius = 19 px). Magnet passive raises it. Gem: radius 5 px, green `0x5cff8a`. |
 | Starting weapon | Bolt L1 | |
 
 ## 2. Enemies

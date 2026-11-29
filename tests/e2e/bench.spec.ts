@@ -4,6 +4,7 @@ interface BenchResult {
   frames: number;
   enemies: number;
   projectiles: number;
+  gems: number;
   p50Ms: number;
   p95Ms: number;
   maxMs: number;
@@ -53,6 +54,7 @@ test('AC-7: bench({ frames: 30 }) returns finite timings for 300 enemies and wak
   expect(result.frames).toBe(30);
   expect(result.enemies).toBe(300);
   expect(result.projectiles).toBeGreaterThanOrEqual(190);
+  expect(result.gems).toBe(200);
   for (const n of [result.p50Ms, result.p95Ms, result.maxMs]) {
     expect(Number.isFinite(n)).toBe(true);
     expect(n).toBeGreaterThanOrEqual(0);
@@ -121,7 +123,10 @@ test('AC-7: bench builds its formation around the player, so nothing is recycled
     const api = window.__test as unknown as {
       setInvincible(on: boolean): void;
       setMove(x: number, y: number): void;
+      setPickup(on: boolean): void;
     };
+    // Slice 05: collected gems would level up and pause the walk (bench() throws while paused).
+    api.setPickup(false);
     api.setInvincible(true);
     api.setMove(1, 0);
     window.__test!.step(10000);

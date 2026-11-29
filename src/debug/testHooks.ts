@@ -5,6 +5,9 @@ import type { RunSummary } from '../logic/runSummary';
 import { setInvincible } from '../systems/invincibility';
 import { setSpawningEnabled } from '../systems/spawnControl';
 import { setWeaponsEnabled } from '../systems/weaponControl';
+import { setPickupEnabled } from '../systems/pickupControl';
+import type { UpgradeChoice } from '../logic/upgradePicks';
+import type { WeaponDescription } from '../systems/WeaponSystem';
 import { getMoveOverride, setMoveOverride } from '../systems/moveInput';
 import { runBench, type BenchOptions, type BenchResult } from './bench';
 import { getPools } from './debugStats';
@@ -33,6 +36,18 @@ export interface TestState {
   pools: { name: string; active: number; total: number }[];
   kills: number;
   level: number;
+  /** XP into the current level. */
+  xp: number;
+  /** XP needed to finish the current level. */
+  xpToNext: number;
+  /** True while any overlay pauses the run (level-up or Esc/blur). */
+  paused: boolean;
+  /** Which pause overlay is open, if any. */
+  overlay: 'levelUp' | 'pause' | null;
+  /** The open level-up cards; null unless the level-up overlay is open. */
+  levelUp: { choices: UpgradeChoice[] } | null;
+  gems: { active: number; total: number; xpTotal: number } | null;
+  weapons: WeaponDescription[];
   /** Run summary once the run has ended, else null. */
   gameOver: RunSummary | null;
   camera: { centerX: number; centerY: number } | null;
@@ -47,6 +62,23 @@ export interface TestApi {
   setSpawning(on: boolean): void;
   /** Turns weapon auto-fire on or off (default on; survives restarts). */
   setWeapons(on: boolean): void;
+  /** Turns gem magnet and collection on or off (default on; survives restarts). */
+  setPickup(on: boolean): void;
+  /**
+   * Grants XP as if collected (may open the level-up overlay on the next step). Error before ready
+   * or after the run ended; RangeError unless a non-negative integer.
+   */
+  grantXp(amount: number): void;
+  /**
+   * Picks card `index` of the open level-up. Error before ready or when no level-up is open;
+   * RangeError unless an integer in 0..2.
+   */
+  pickUpgrade(index: number): void;
+  /**
+   * Drops an XP gem at (x, y) worth `xp`, through the same path as a kill. Error before ready or
+   * after the run ended; TypeError unless x and y are finite; RangeError unless xp is a positive integer.
+   */
+  dropGem(x: number, y: number, xp: number): void;
   /**
    * Spawns `count` enemies of `type` at `at`, or on the ring (seeded angles) without `at`.
    * Returns how many spawned (the pool may be full). TypeError on an unknown type, RangeError unless
@@ -100,6 +132,35 @@ export function installTestHooks(
     setWeapons(on: boolean): void {
       setWeaponsEnabled(on);
     },
+    setPickup(on: boolean): void {
+      setPickupEnabled(on);
+    },
+    grantXp(amount: number): void {
+      if (!api.ready) throw new Error('__test.grantXp called before ready');
+      if (!Number.isInteger(amount) || amount < 0) throw new RangeError(`Invalid XP: ${amount}`);
+      const scene = game.scene.getScene('Game') as GameScene;
+      if (scene.runSummary !== null) throw new Error('__test.grantXp called after the run ended');
+      scene.grantXp(amount);
+    },
+    pickUpgrade(index: number): void {
+      if (!api.ready) throw new Error('__test.pickUpgrade called before ready');
+      const scene = game.scene.getScene('Game') as GameScene;
+      if (scene.pauseState.reason !== 'levelUp') throw new Error('No level-up is open');
+      if (!Number.isInteger(index) || index < 0 || index > 2) {
+        throw new RangeError(`Invalid choice index: ${index}`);
+      }
+      scene.chooseUpgrade(index);
+    },
+    dropGem(x: number, y: number, xp: number): void {
+      if (!api.ready) throw new Error('__test.dropGem called before ready');
+      if (!(Number.isFinite(x) && Number.isFinite(y))) {
+        throw new TypeError(`Invalid gem position: ${String(x)}, ${String(y)}`);
+      }
+      if (!Number.isInteger(xp) || xp <= 0) throw new RangeError(`Invalid gem XP: ${xp}`);
+      const scene = game.scene.getScene('Game') as GameScene;
+      if (scene.runSummary !== null) throw new Error('__test.dropGem called after the run ended');
+      scene.gems.drop(x, y, xp);
+    },
     spawn(type: string, count: number, at?: { x: number; y: number }): number {
       if (!api.ready) throw new Error('__test.spawn called before ready');
       if (!isEnemyId(type)) throw new TypeError(`Unknown enemy type: ${type}`);
@@ -146,6 +207,13 @@ export function installTestHooks(
       const p = api.ready ? (scene.player as GameScene['player'] | undefined) : undefined;
       const enemies = api.ready ? (scene.enemies as GameScene['enemies'] | undefined) : undefined;
       const weapons = api.ready ? (scene.weapons as GameScene['weapons'] | undefined) : undefined;
+      const gems = api.ready ? (scene.gems as GameScene['gems'] | undefined) : undefined;
+      const progression = api.ready
+        ? (scene.progression as GameScene['progression'] | undefined)
+        : undefined;
+      const pauseReason = api.ready
+        ? ((scene.pauseState as GameScene['pauseState'] | undefined)?.reason ?? null)
+        : null;
       const mid = p ? scene.cameras.main.midPoint : undefined;
       return {
         scene: game.scene.isActive('GameOver') ? 'GameOver' : 'Game',
@@ -182,7 +250,17 @@ export function installTestHooks(
           total: pool.total(),
         })),
         kills: api.ready ? scene.kills : 0,
-        level: api.ready ? scene.level : 1,
+        level: progression ? scene.level : 1,
+        xp: progression ? progression.progression.xp : 0,
+        xpToNext: progression ? progression.progression.xpToNext : 5,
+        paused: pauseReason !== null,
+        overlay: pauseReason === 'levelUp' ? 'levelUp' : pauseReason === 'menu' ? 'pause' : null,
+        levelUp:
+          pauseReason === 'levelUp' && progression ? { choices: [...progression.choices] } : null,
+        gems: gems
+          ? { active: gems.activeCount(), total: gems.totalCount(), xpTotal: gems.xpTotal() }
+          : null,
+        weapons: weapons ? weapons.describe() : [],
         gameOver: api.ready ? scene.runSummary : null,
         camera: mid ? { centerX: mid.x, centerY: mid.y } : null,
       };

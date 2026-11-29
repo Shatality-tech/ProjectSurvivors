@@ -44,3 +44,13 @@ export function weaponStatsAt(
   }
   return { damage, cooldownMs, count, pierce, speed: base.speed, range: base.range };
 }
+
+/** Card text for one level step, e.g. "+1 bolt", "+5 damage", "-20% cooldown", "+1 bolt, +1 pierce". */
+export function describeWeaponUpgrade(upgrade: WeaponUpgrade): string {
+  const parts: string[] = [];
+  if (upgrade.countAdd) parts.push(`+${upgrade.countAdd} bolt`);
+  if (upgrade.damageAdd) parts.push(`+${upgrade.damageAdd} damage`);
+  if (upgrade.pierceAdd) parts.push(`+${upgrade.pierceAdd} pierce`);
+  if (upgrade.cooldownPercent) parts.push(`${upgrade.cooldownPercent}% cooldown`);
+  return parts.join(', ');
+}
