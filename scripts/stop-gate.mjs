@@ -3,6 +3,12 @@
 // Written in Node (not bash) so it runs on Windows.
 import { execSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// The hook's cwd is whatever directory the session last cd'd into (e.g. node_modules/phaser),
+// so anchor everything below (package.json check, git status, npm run) to the repo root.
+process.chdir(resolve(dirname(fileURLToPath(import.meta.url)), '..'));
 
 function readStdin() {
   try {
