@@ -3,3 +3,6 @@ dist/
 test-results/
 playwright-report/
 .claude/settings.local.json
+coverage/
+blob-report/
+playwright/.cache/

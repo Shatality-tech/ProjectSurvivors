@@ -1,0 +1,25 @@
+import { defineConfig, devices } from '@playwright/test';
+
+const PORT = 4173;
+
+export default defineConfig({
+  forbidOnly: !!process.env.CI,
+  // Flaky tests must fail loudly, not hide behind retries.
+  retries: 0,
+  reporter: process.env.CI ? 'github' : 'list',
+  use: {
+    baseURL: `http://localhost:${PORT}`,
+    ...devices['Desktop Chrome'],
+  },
+  projects: [
+    { name: 'e2e', testDir: 'tests/e2e' },
+    // Full 5:00 runs. Run with `npm run test:soak` at phase ends, not in `verify`.
+    { name: 'soak', testDir: 'tests/soak', timeout: 15 * 60 * 1000 },
+  ],
+  webServer: {
+    // The npm scripts build first; this only serves dist/.
+    command: 'npm run preview',
+    url: `http://localhost:${PORT}`,
+    reuseExistingServer: !process.env.CI,
+  },
+});

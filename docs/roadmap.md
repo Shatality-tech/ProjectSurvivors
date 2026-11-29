@@ -4,7 +4,7 @@ The only list of phases and their progress. Architecture and quality rules are i
 
 ## Phases
 
-- [ ] **0a. Tooling** *(main session, plan mode, not `/slice`)*: Vite + TS strict, Phaser 3.90.0 pinned, ESLint (`logic/` import ban, banned RNG APIs) + Prettier, Vitest and Playwright configs (`tests/e2e`, `tests/soak` as separate projects), scripts (`verify:fast`, `verify`, `test:soak`), `check-assets.mjs`, `ASSETS.md`, `simple-git-hooks` pre-commit, `.gitignore`. Record the Node and Vite versions in decisions.md.
+- [x] **0a. Tooling** *(main session, plan mode, not `/slice`)*: Vite + TS strict, Phaser 3.90.0 pinned, ESLint (`logic/` import ban, banned RNG APIs) + Prettier, Vitest and Playwright configs (`tests/e2e`, `tests/soak` as separate projects), scripts (`verify:fast`, `verify`, `test:soak`), `check-assets.mjs`, `ASSETS.md`, `simple-git-hooks` pre-commit, `.gitignore`. Record the Node and Vite versions in decisions.md.
   Done when: `npm run verify` is green with one trivial unit test and one e2e test that boots the page with no console errors; the pre-commit hook runs `verify:fast`.
 - [ ] **0b. Test harness**: debug overlay (FPS, entity counts, pool sizes), `window.__test` per dev-plan §3.1 (URL seed, `ready`, deterministic `step()`, `setMove`, `state()`), run clock in `logic/`, phaser-patterns skill "Test hooks" section filled in, CLAUDE.md commands updated.
   Done when: e2e boots `?test=1&seed=1`, waits for `ready`, `step(1000)` gives `state().frames === 60` and `elapsedMs === 1000`; two runs with the same seed give identical `state()` after `step(5000)`; a blur/visibility event does not advance `frames`; without `?test=1` the production build has no `window.__test`; `step(60000)` cost on an empty scene measured and logged in `docs/perf.md`.
@@ -29,7 +29,7 @@ The only list of phases and their progress. Architecture and quality rules are i
 
 ## Next
 
-Phase 0a in the main session with plan mode (see dev-plan §8). Then 0b through `/slice`.
+Phase 0b (test harness) through `/slice`.
 
 ## Post-MVP
 

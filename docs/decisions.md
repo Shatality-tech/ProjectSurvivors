@@ -15,3 +15,9 @@ One line per decision: `YYYY-MM-DD: decision. Reason.` Read before revisiting a 
 2026-11-29: Perf budget is p95 step time ≤ 12 ms in a fixed benchmark (300 enemies, 200 projectiles, 200 gems), logged in `docs/perf.md` at the end of Phases 2, 5, 6. "60 FPS" is capped by monitor refresh and measured nothing.
 2026-11-29: Phases reordered: game over + restart in Phase 2, shared pause in Phase 4, minimal menu in Phase 5, deploy + CI in Phase 1; volume settings dropped from MVP. Game playable end to end early; restart leaks surface early.
 2026-11-29: Stop hook runs `verify:fast` on any change outside `docs/` and `*.md` files, not only `src/` and `tests/`. Phase 0 changes mostly config files.
+2026-11-29: Phase 0a versions (all pinned exactly): phaser 3.90.0, vite 8.4.0, typescript 6.0.3, vitest 5.1.2, @playwright/test 1.65.1, eslint 10.16.0, typescript-eslint 8.74.0, prettier 3.10.1, simple-git-hooks 2.14.0; Node 22.22.0. Latest at setup time, except TypeScript.
+2026-11-29: TypeScript 6.0.3, not 7.0.2 (npm latest). typescript-eslint 8.74 supports only `typescript <6.1.0`; revisit when it supports 7.
+2026-11-29: Scaffold written by hand instead of `npm create vite`. The repo wasn't empty and the template's demo files would have been deleted anyway.
+2026-11-29: Playwright `retries: 0`. Flaky tests must fail and get fixed, not pass on retry.
+2026-11-29: `npm run test` goes through `scripts/run-vitest.mjs`, which starts Vitest from an uppercase drive cwd. On Windows a lowercase `d:\` cwd makes Vitest load its runner twice and fail every suite; setting `root` in the config didn't help.
+2026-11-29: `build.chunkSizeWarningLimit` 1400 kB. Phaser alone is ~1.2 MB minified; code-splitting it buys nothing for a single-page game.

@@ -13,12 +13,15 @@ function readStdin() {
 }
 
 // 1. Avoid an endless loop: if this stop was already triggered by the hook, let it go.
-let input = {};
-try {
-  input = JSON.parse(readStdin() || '{}');
-} catch {
-  input = {};
+/** @returns {{ stop_hook_active?: boolean }} */
+function readInput() {
+  try {
+    return JSON.parse(readStdin() || '{}');
+  } catch {
+    return {};
+  }
 }
+const input = readInput();
 if (input.stop_hook_active) process.exit(0);
 
 // 2. Nothing to check before scaffolding, or when only docs / Markdown changed.
@@ -32,6 +35,7 @@ try {
 } catch {
   process.exit(0); // not a git repo or git unavailable: don't block
 }
+/** @param {string} path */
 const isDocsOnly = (path) => path.startsWith('docs/') || path.toLowerCase().endsWith('.md');
 const codeChanges = status
   .split(/\r?\n/)
@@ -39,7 +43,7 @@ const codeChanges = status
   .map((line) => {
     // Porcelain v1: "XY path" or "XY old -> new" for renames; paths may be quoted.
     const rest = line.slice(3);
-    const path = rest.includes(' -> ') ? rest.split(' -> ').pop() : rest;
+    const path = rest.includes(' -> ') ? (rest.split(' -> ').pop() ?? rest) : rest;
     return path.replace(/^"|"$/g, '');
   })
   .filter((path) => !isDocsOnly(path));

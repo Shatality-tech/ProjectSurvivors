@@ -6,7 +6,7 @@ Guidance for Claude Code in this repository. Keep this file short (under ~100 li
 
 Project Survivors: a small Vampire Survivors-like browser game (auto-attacking hero, enemy waves, XP gems, level-up picks, 5-minute run with a boss). Built by vibe coding with a strict quality process. MVP scope is defined in `docs/dev-plan.md` §2. Don't add features outside it unless the user asks.
 
-**Status:** Claude setup done (agents, skills, Stop hook, Playwright MCP), no game code or `package.json` yet. The next step is Phase 0a (tooling) in the main session with plan mode, then Phase 0b (test harness) via `/slice`. When something marked *planned* below starts to exist, update this file.
+**Status:** Claude setup and Phase 0a tooling done (Vite, TS, Phaser, ESLint/Prettier, Vitest, Playwright, pre-commit). The game is an empty Boot scene. The next step is Phase 0b (test harness) via `/slice`. When something marked *planned* below starts to exist, update this file.
 
 ## Docs (check before planning, deciding, or asking the user)
 
@@ -27,18 +27,21 @@ TypeScript (strict, `noUncheckedIndexedAccess`) · Vite · **Phaser 3.90.0, exac
 - **Phaser 3, not Phaser 4.** Don't use Phaser 4 APIs or the `@phaserjs/game` create tool. If you're unsure an API exists, check `node_modules/phaser/types/phaser.d.ts` before using it.
 - Ask before adding any dependency.
 
-## Commands *(planned, defined in Phase 0)*
+## Commands
 
 ```
-npm run dev           # dev server; open with ?test=1 to enable window.__test hooks
+npm run dev           # dev server on :5173; ?test=1 enables window.__test hooks (from Phase 0b)
 npm run build
 npm run verify:fast   # typecheck + lint + unit tests + asset check (Stop hook, pre-commit)
 npm run verify        # verify:fast + build + e2e. Must be green before a slice is done
 npm run test:soak     # full 5:00 soak run; at the end of each phase from Phase 5, and CI
-npm run bench         # fixed perf benchmark; log result in docs/perf.md
-npm run test -- <file>          # single unit test file
-npx playwright test <file>      # single e2e spec
+npm run bench         # (planned, Phase 2) fixed perf benchmark; log result in docs/perf.md
+npm run format        # Prettier write (lint runs prettier --check)
+npm run test -- <file>          # single unit test file (use this, not bare `npx vitest`: see below)
+npx playwright test <file>      # single e2e spec (run `npm run build` first; it serves dist/)
 ```
+
+On Windows, Vitest fails every suite if started from a lowercase drive cwd (`d:\`). `scripts/run-vitest.mjs` works around it, so run unit tests through `npm run test`.
 
 ## Architecture rules
 

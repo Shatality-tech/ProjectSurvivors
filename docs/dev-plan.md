@@ -104,7 +104,7 @@ The main technical risk. Proven in Phase 0b before gameplay is built on it.
 |---|---|---|
 | `typecheck` | `tsc --noEmit` | inside `verify:fast` |
 | `lint` | `eslint .` | inside `verify:fast` |
-| `test` | `vitest run` | inside `verify:fast` |
+| `test` | `vitest run` via `scripts/run-vitest.mjs` (Windows drive-letter workaround) | inside `verify:fast` |
 | `check:assets` | every file under `public/assets` has a row in `ASSETS.md`, and every row points to an existing file | inside `verify:fast` |
 | `verify:fast` | typecheck + lint + test + `check:assets` (target: under 15 s) | Stop hook, pre-commit |
 | `test:e2e` | `playwright test` on `tests/e2e` (builds and serves the app, uses `__test` hooks) | inside `verify` |
