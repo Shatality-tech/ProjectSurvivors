@@ -6,7 +6,7 @@ The only list of phases and their progress. Architecture and quality rules are i
 
 - [x] **0a. Tooling** *(main session, plan mode, not `/slice`)*: Vite + TS strict, Phaser 3.90.0 pinned, ESLint (`logic/` import ban, banned RNG APIs) + Prettier, Vitest and Playwright configs (`tests/e2e`, `tests/soak` as separate projects), scripts (`verify:fast`, `verify`, `test:soak`), `check-assets.mjs`, `ASSETS.md`, `simple-git-hooks` pre-commit, `.gitignore`. Record the Node and Vite versions in decisions.md.
   Done when: `npm run verify` is green with one trivial unit test and one e2e test that boots the page with no console errors; the pre-commit hook runs `verify:fast`.
-- [ ] **0b. Test harness**: debug overlay (FPS, entity counts, pool sizes), `window.__test` per dev-plan §3.1 (URL seed, `ready`, deterministic `step()`, `setMove`, `state()`), run clock in `logic/`, phaser-patterns skill "Test hooks" section filled in, CLAUDE.md commands updated.
+- [x] **0b. Test harness** ([spec](slices/01-test-harness.md)): debug overlay (FPS, entity counts, pool sizes), `window.__test` per dev-plan §3.1 (URL seed, `ready`, deterministic `step()`, `setMove`, `state()`), run clock in `logic/`, phaser-patterns skill "Test hooks" section filled in, CLAUDE.md commands updated.
   Done when: e2e boots `?test=1&seed=1`, waits for `ready`, `step(1000)` gives `state().frames === 60` and `elapsedMs === 1000`; two runs with the same seed give identical `state()` after `step(5000)`; a blur/visibility event does not advance `frames`; without `?test=1` the production build has no `window.__test`; `step(60000)` cost on an empty scene measured and logged in `docs/perf.md`.
 - [ ] **1. Player + deploy**: movement with WASD/arrows (normalized diagonals), camera follow, tiling background, HP model, placeholder art, `Scale.FIT`. GitHub Actions workflow running `verify`, `vite base` set, deploy to GitHub Pages.
   Done when: unit test for movement vector math; e2e `setMove(1, 0)` for `step(1000)` moves x by `speed ± 1px`; the Pages URL loads with no console errors.
@@ -29,7 +29,7 @@ The only list of phases and their progress. Architecture and quality rules are i
 
 ## Next
 
-Phase 0b (test harness) through `/slice`.
+Phase 1 (player + deploy) through `/slice`.
 
 ## Post-MVP
 
@@ -38,3 +38,4 @@ More characters, meta upgrades with `localStorage`, more maps, gamepad, touch co
 ## Ideas
 
 Out-of-scope ideas noted during slices. Not implemented unless the user asks.
+- Favicon (or `<link rel="icon" href="data:,">`) to stop the `/favicon.ico` 404 console error (QA, slice 01).

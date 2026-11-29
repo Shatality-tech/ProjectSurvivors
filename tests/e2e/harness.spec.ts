@@ -1,0 +1,230 @@
+import { expect, test, type Page } from '@playwright/test';
+import type { TestState } from '../../src/debug/testHooks';
+
+async function open(page: Page, query = '?test=1&seed=1'): Promise<void> {
+  await page.goto('/' + query);
+  await page.waitForFunction(() => window.__test?.ready === true);
+}
+const step = (page: Page, ms: number) => page.evaluate((m) => window.__test!.step(m), ms);
+const state = (page: Page): Promise<TestState> => page.evaluate(() => window.__test!.state());
+
+function collectErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  page.on('pageerror', (e) => errors.push(e.message));
+  return errors;
+}
+
+test('AC-1: whole-frame stepping', async ({ page }) => {
+  await open(page);
+  let s = await state(page);
+  expect(s.frames).toBe(0);
+  expect(s.elapsedMs).toBe(0);
+  await step(page, 1000);
+  s = await state(page);
+  expect([s.frames, s.elapsedMs]).toEqual([60, 1000]);
+  await step(page, 500);
+  s = await state(page);
+  expect([s.frames, s.elapsedMs]).toEqual([90, 1500]);
+  await step(page, 10);
+  s = await state(page);
+  expect([s.frames, s.elapsedMs]).toEqual([91, 1517]);
+});
+
+test('AC-1: step(0) advances nothing; invalid step input throws', async ({ page }) => {
+  await open(page);
+  await step(page, 0);
+  expect((await state(page)).frames).toBe(0);
+  for (const bad of [-1, NaN, Infinity]) {
+    const threw = await page.evaluate((b) => {
+      try {
+        window.__test!.step(b);
+        return false;
+      } catch {
+        return true;
+      }
+    }, bad);
+    expect(threw).toBe(true);
+  }
+  expect((await state(page)).frames).toBe(0);
+});
+
+test('AC-1: ready state reports scene Game and ready true', async ({ page }) => {
+  await open(page);
+  const s = await state(page);
+  expect(s.scene).toBe('Game');
+  expect(s.ready).toBe(true);
+});
+
+test('AC-2: same seed, same run', async ({ page, context }) => {
+  await open(page, '?test=1&seed=7');
+  await step(page, 5000);
+  const a = await state(page);
+  const page2 = await context.newPage();
+  await open(page2, '?test=1&seed=7');
+  await step(page2, 5000);
+  const b = await state(page2);
+  expect(a).toEqual(b);
+  expect(a.seed).toBe(7);
+  expect(a.frames).toBe(300);
+});
+
+test('AC-2: invalid seed in URL falls back to 1', async ({ page }) => {
+  await open(page, '?test=1&seed=abc');
+  expect((await state(page)).seed).toBe(1);
+});
+
+test('AC-3: focus and visibility changes do not move time', async ({ page }) => {
+  await open(page);
+  await step(page, 1000);
+  expect((await state(page)).frames).toBe(60);
+  await page.evaluate(async () => {
+    const setHidden = (h: boolean) => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => h });
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        get: () => (h ? 'hidden' : 'visible'),
+      });
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+    window.dispatchEvent(new Event('blur'));
+    window.dispatchEvent(new Event('focus'));
+    setHidden(true);
+    setHidden(false);
+    await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+  });
+  expect((await state(page)).frames).toBe(60);
+  await step(page, 1000);
+  expect((await state(page)).frames).toBe(120);
+});
+
+test('AC-4: no hooks without ?test=1 and no console errors', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/');
+  await expect(page.locator('#game canvas')).toBeVisible();
+  expect(await page.evaluate(() => window.__test)).toBeUndefined();
+  expect(errors).toEqual([]);
+});
+
+test('AC-4: ?test=1 defines hooks, becomes ready, no console errors', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/?test=1');
+  await page.waitForFunction(() => window.__test?.ready === true);
+  expect(await page.evaluate(() => typeof window.__test)).toBe('object');
+  expect(errors).toEqual([]);
+});
+
+test('AC-4: test=0 and test=true do not expose hooks', async ({ page }) => {
+  for (const q of ['?test=0', '?test=true']) {
+    await page.goto('/' + q);
+    await expect(page.locator('#game canvas')).toBeVisible();
+    expect(await page.evaluate(() => window.__test)).toBeUndefined();
+  }
+});
+
+test('AC-5: setMove sets and clears the move override', async ({ page }) => {
+  await open(page);
+  expect((await state(page)).move).toEqual({ x: 0, y: 0 });
+  await page.evaluate(() => window.__test!.setMove(1, 0));
+  expect((await state(page)).move).toEqual({ x: 1, y: 0 });
+  await page.evaluate(() => window.__test!.setMove(0, 0));
+  expect((await state(page)).move).toEqual({ x: 0, y: 0 });
+});
+
+test('AC-5: setMove(NaN, 0) throws and leaves move unchanged', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => window.__test!.setMove(1, 0));
+  const threw = await page.evaluate(() => {
+    try {
+      window.__test!.setMove(NaN, 0);
+      return false;
+    } catch {
+      return true;
+    }
+  });
+  expect(threw).toBe(true);
+  expect((await state(page)).move).toEqual({ x: 1, y: 0 });
+});
+
+test('AC-6: backtick toggles the debug overlay', async ({ page }) => {
+  await open(page);
+  expect((await state(page)).overlayVisible).toBe(true);
+  await page.keyboard.press('Backquote');
+  await step(page, 17);
+  expect((await state(page)).overlayVisible).toBe(false);
+  await page.keyboard.press('Backquote');
+  await step(page, 17);
+  expect((await state(page)).overlayVisible).toBe(true);
+});
+
+test('AC-7: step(60000) completes 3600 frames; time and renderer printed', async ({
+  page,
+}, testInfo) => {
+  await open(page);
+  const renderer = await page.evaluate(() => {
+    const c = document.createElement('canvas');
+    const gl = c.getContext('webgl2') ?? c.getContext('webgl');
+    if (!gl) return 'canvas';
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : 'webgl (unknown)';
+  });
+  // Wall time in the test process: in-page performance.now() only sees command
+  // submission, the GPU drain shows up in the following evaluate.
+  const t0 = Date.now();
+  await page.evaluate(() => window.__test!.step(60000));
+  const finalState = await state(page);
+  const ms = Date.now() - t0;
+  expect(finalState.frames).toBe(3600);
+  const line = `AC-7 step(60000) took ${ms.toFixed(0)} ms; renderer: ${renderer}`;
+  console.log(line);
+  testInfo.annotations.push({ type: 'perf', description: line });
+});
+
+test('AC-1: step() rejects ms above 600000', async ({ page }) => {
+  await open(page);
+  const threw = await page.evaluate(() => {
+    try {
+      window.__test!.step(600001);
+      return false;
+    } catch (e) {
+      return e instanceof RangeError;
+    }
+  });
+  expect(threw).toBe(true);
+  expect((await state(page)).frames).toBe(0);
+  await step(page, 600000);
+  expect((await state(page)).frames).toBe(36000);
+});
+
+test('AC-1: state() before ready does not throw', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as Record<string, unknown>;
+    let held: unknown;
+    Object.defineProperty(window, '__test', {
+      configurable: true,
+      get: () => held,
+      set: (v: { state: () => unknown }) => {
+        held = v;
+        try {
+          w.__early = v.state();
+        } catch (e) {
+          w.__earlyError = String(e);
+        }
+      },
+    });
+  });
+  await open(page);
+  const early = await page.evaluate(() => {
+    const w = window as unknown as Record<string, unknown>;
+    return { state: w.__early as TestState | undefined, error: w.__earlyError };
+  });
+  expect(early.error).toBeUndefined();
+  expect(early.state?.ready).toBe(false);
+  expect(early.state?.frames).toBe(0);
+  expect(early.state?.elapsedMs).toBe(0);
+  expect((await state(page)).ready).toBe(true);
+  await step(page, 1000);
+  expect((await state(page)).frames).toBe(60);
+});

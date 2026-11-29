@@ -6,7 +6,7 @@ Guidance for Claude Code in this repository. Keep this file short (under ~100 li
 
 Project Survivors: a small Vampire Survivors-like browser game (auto-attacking hero, enemy waves, XP gems, level-up picks, 5-minute run with a boss). Built by vibe coding with a strict quality process. MVP scope is defined in `docs/dev-plan.md` §2. Don't add features outside it unless the user asks.
 
-**Status:** Claude setup and Phase 0a tooling done (Vite, TS, Phaser, ESLint/Prettier, Vitest, Playwright, pre-commit). The game is an empty Boot scene. The next step is Phase 0b (test harness) via `/slice`. When something marked *planned* below starts to exist, update this file.
+**Status:** Phases 0a (tooling) and 0b (test harness: run clock, `window.__test`, seeded RNG, debug overlay) done. The game is an empty Game scene. The next step is Phase 1 (player + deploy) via `/slice`. When something marked *planned* below starts to exist, update this file.
 
 ## Docs (check before planning, deciding, or asking the user)
 
@@ -14,7 +14,7 @@ Project Survivors: a small Vampire Survivors-like browser game (auto-attacking h
 - `docs/claude-setup.md`: agents, skills, hooks, MCP, the `/slice` workflow, best practices, file templates.
 - `docs/roadmap.md`: the only list of phases; progress and the next item.
 - `docs/design-numbers.md` *(planned, before Phase 2)*: balance numbers specs take their values from.
-- `docs/perf.md` *(planned, Phase 0b)*: benchmark log.
+- `docs/perf.md`: benchmark and step-cost log.
 - `docs/decisions.md`: one line per decision (date, decision, reason). Read it before revisiting a choice, and append when you make one.
 - `docs/slices/NN-name.md`: approved slice specs with acceptance criteria (AC-1..n).
 
@@ -30,7 +30,7 @@ TypeScript (strict, `noUncheckedIndexedAccess`) · Vite · **Phaser 3.90.0, exac
 ## Commands
 
 ```
-npm run dev           # dev server on :5173; ?test=1 enables window.__test hooks (from Phase 0b)
+npm run dev           # dev server on :5173; ?test=1&seed=N sleeps the loop at ready for __test.step(); backtick toggles the debug overlay
 npm run build
 npm run verify:fast   # typecheck + lint + unit tests + asset check (Stop hook, pre-commit)
 npm run verify        # verify:fast + build + e2e. Must be green before a slice is done

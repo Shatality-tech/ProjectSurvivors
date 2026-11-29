@@ -6,3 +6,4 @@ playwright-report/
 coverage/
 blob-report/
 playwright/.cache/
+.playwright-mcp/

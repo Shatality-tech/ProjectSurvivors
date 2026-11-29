@@ -21,3 +21,10 @@ One line per decision: `YYYY-MM-DD: decision. Reason.` Read before revisiting a 
 2026-11-29: Playwright `retries: 0`. Flaky tests must fail and get fixed, not pass on retry.
 2026-11-29: `npm run test` goes through `scripts/run-vitest.mjs`, which starts Vitest from an uppercase drive cwd. On Windows a lowercase `d:\` cwd makes Vitest load its runner twice and fail every suite; setting `root` in the config didn't help.
 2026-11-29: `build.chunkSizeWarningLimit` 1400 kB. Phaser alone is ~1.2 MB minified; code-splitting it buys nothing for a single-page game.
+2026-11-29: Run clock skips the Game scene's first `update` (same Phaser step as `create`). With `?test=1` the hooks sleep the RAF loop on the first PRE_STEP and drive boot with synthetic `FRAME_MS` steps until `ready`, so the Game creation step (physics included) never sees a wall-clock delta. Sleeping only at `create` left physics nondeterministic (code review).
+2026-11-29: Dev server without `?test=1` exposes `__test` but keeps the loop running until the first `step()`, which sleeps it. Sleeping at `ready` would freeze normal dev play.
+2026-11-29: Debug overlay shown by default in dev and `?test=1`, not created in production without `?test=1`; backtick toggles it.
+2026-11-29: `__test.step(ms)` runs `game.headlessStep` for all frames but the last, which uses `game.step` (renders). Rendering every frame made `step(60000)` take ~6 s on headless SwiftShader; now ~20 ms. Measure step cost from Playwright incl. a following round trip: in-page timers miss async WebGL work.
+2026-11-29: Seeded RNG is mulberry32 (`src/util/rng.ts`); URL seed must be a decimal integer in [0, 2^32-1], else 1. Small, fast, deterministic; no dependency.
+2026-11-29: Tweens are cosmetic only; no game state or `state()` field may depend on one. Phaser 3.90 tweens run on `Date.now()`, so `step()` can't control them.
+2026-11-29: Debug overlay is started from `main.ts` `postBoot`, not from GameScene. Keeps dev/test branches out of game scenes (CLAUDE.md rule 6) and survives Game restarts.
