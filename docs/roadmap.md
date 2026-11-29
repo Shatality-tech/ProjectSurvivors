@@ -8,7 +8,7 @@ The only list of phases and their progress. Architecture and quality rules are i
   Done when: `npm run verify` is green with one trivial unit test and one e2e test that boots the page with no console errors; the pre-commit hook runs `verify:fast`.
 - [x] **0b. Test harness** ([spec](slices/01-test-harness.md)): debug overlay (FPS, entity counts, pool sizes), `window.__test` per dev-plan §3.1 (URL seed, `ready`, deterministic `step()`, `setMove`, `state()`), run clock in `logic/`, phaser-patterns skill "Test hooks" section filled in, CLAUDE.md commands updated.
   Done when: e2e boots `?test=1&seed=1`, waits for `ready`, `step(1000)` gives `state().frames === 60` and `elapsedMs === 1000`; two runs with the same seed give identical `state()` after `step(5000)`; a blur/visibility event does not advance `frames`; without `?test=1` the production build has no `window.__test`; `step(60000)` cost on an empty scene measured and logged in `docs/perf.md`.
-- [ ] **1. Player + deploy**: movement with WASD/arrows (normalized diagonals), camera follow, tiling background, HP model, placeholder art, `Scale.FIT`. GitHub Actions workflow running `verify`, `vite base` set, deploy to GitHub Pages.
+- [x] **1. Player + deploy** ([spec](slices/02-player-deploy.md)): movement with WASD/arrows (normalized diagonals), camera follow, tiling background, HP model, placeholder art, `Scale.FIT`. GitHub Actions workflow running `verify`, `vite base` set, deploy to GitHub Pages.
   Done when: unit test for movement vector math; e2e `setMove(1, 0)` for `step(1000)` moves x by `speed ± 1px`; the Pages URL loads with no console errors.
 - [ ] **D. Design numbers** *(doc only, owner approves)*: `docs/design-numbers.md` with player speed and HP, base stats of the 3 enemies and the boss, XP curve formula, wave density targets per minute, recycle radius R, entity caps.
   Done when: owner approves the doc. Later specs take their numbers from it.
@@ -29,7 +29,7 @@ The only list of phases and their progress. Architecture and quality rules are i
 
 ## Next
 
-Phase 1 (player + deploy) through `/slice`.
+After pushing Phase 1: owner sets Settings → Pages → Source = "GitHub Actions", then check CI is green and the Pages URL loads with no console errors (the last Phase 1 "done when" item, manual). Then Phase D (design numbers doc).
 
 ## Post-MVP
 

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { PLAYER } from '../data/player';
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -6,6 +7,27 @@ export class BootScene extends Phaser.Scene {
   }
 
   create(): void {
+    const g = this.make.graphics({}, false);
+    const r = PLAYER.radius;
+    g.fillStyle(0xe8d36a, 1);
+    g.fillCircle(r, r, r - 1);
+    g.lineStyle(2, 0x8a7a2a, 1);
+    g.strokeCircle(r, r, r - 1);
+    g.generateTexture('player', 2 * r, 2 * r);
+    g.clear();
+
+    g.fillStyle(0x2b2f3a, 1);
+    g.fillRect(0, 0, 64, 64);
+    g.fillStyle(0x1f222b, 1);
+    g.fillRect(0, 0, 64, 1);
+    g.fillRect(0, 0, 1, 64);
+    g.fillStyle(0x3a3f4d, 1);
+    g.fillRect(14, 22, 2, 2);
+    g.fillRect(40, 10, 2, 2);
+    g.fillRect(48, 46, 3, 3);
+    g.generateTexture('ground', 64, 64);
+    g.destroy();
+
     this.scene.start('Game');
   }
 }

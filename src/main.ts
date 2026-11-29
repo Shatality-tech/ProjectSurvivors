@@ -13,8 +13,12 @@ const hooks = import.meta.env.DEV || params.test;
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
   parent: 'game',
-  width: 960,
-  height: 540,
+  scale: {
+    mode: Phaser.Scale.FIT,
+    autoCenter: Phaser.Scale.CENTER_BOTH,
+    width: 960,
+    height: 540,
+  },
   backgroundColor: '#1a1a24',
   physics: {
     default: 'arcade',

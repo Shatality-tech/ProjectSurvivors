@@ -28,3 +28,8 @@ One line per decision: `YYYY-MM-DD: decision. Reason.` Read before revisiting a 
 2026-11-29: Seeded RNG is mulberry32 (`src/util/rng.ts`); URL seed must be a decimal integer in [0, 2^32-1], else 1. Small, fast, deterministic; no dependency.
 2026-11-29: Tweens are cosmetic only; no game state or `state()` field may depend on one. Phaser 3.90 tweens run on `Date.now()`, so `step()` can't control them.
 2026-11-29: Debug overlay is started from `main.ts` `postBoot`, not from GameScene. Keeps dev/test branches out of game scenes (CLAUDE.md rule 6) and survives Game restarts.
+2026-11-29: Player speed 160 px/s and max HP 100 are provisional (`src/data/player.ts`) until Phase D. Phase 1 needs numbers before design-numbers.md exists.
+2026-11-29: `vite base: './'` (relative), not `'/ProjectSurvivors/'`. Works on Pages, `vite preview` and any host without knowing the repo name.
+2026-11-29: `setMove` / override vectors are clamped to length 1, shorter ones kept. Keeps the door open for analog input.
+2026-11-29: Player velocity is set on the Game scene's `PRE_UPDATE` event, not in `update()`. Arcade integrates on `UPDATE` before `scene.update`, so `update()` loses the first frame (AC-2 would read 157.3 px, not 160).
+2026-11-29: CI runs `verify` on push to main and on PRs; Pages deploys the `dist/` built inside `verify` (the bundle e2e tested). No `configure-pages` (needs `pages` permission; unused with a relative base). Runs on main are never cancelled. Action majors: checkout@v7, setup-node@v7, upload-pages-artifact@v5, deploy-pages@v5 (latest on 2026-11-29).

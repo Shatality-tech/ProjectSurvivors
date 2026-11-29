@@ -22,3 +22,8 @@ description: Phaser 3.90 conventions for this project: scene lifecycle, object p
   - Step cost must be timed from outside the page (incl. a following round trip): WebGL work drains asynchronously, so in-page `performance.now()` around `step()` under-reports.
   - Tweens run on `Date.now()` (TweenManager.getDelta), not the step delta: `step()` can't control them. Tweens are cosmetic only; never put game state in a tween or assert on one.
   - Overlay FPS (`loop.actualFps`) freezes under `?test=1`: manual stepping bypasses TimeStep. Expected.
+  - Set body velocity on the scene `PRE_UPDATE` event, not in `update()`: Arcade integrates on `UPDATE`, which fires before `scene.update`, so velocity set in `update()` moves the body one frame late (see `systems/PlayerController.ts`).
+  - Keyboard queue replays every queued event on each new key event until POST_STEP: harmless for `isDown`, but don't count key events or rely on `JustDown` between steps.
+  - Camera follow, `scrollX/Y`, `midPoint` and `FOLLOW_UPDATE` update in `Camera.preRender`, i.e. only on rendered frames. Under `step()` only the last frame renders; read camera values after `step()`, not mid-step.
+  - Pass event callbacks as arrow-function class fields (bound once), not methods with a context arg: lint's `unbound-method` rejects the latter, and inline closures would allocate.
+  - `vite base` is `'./'`: asset and loader paths must never start with `/` or they 404 on the GitHub Pages subpath.

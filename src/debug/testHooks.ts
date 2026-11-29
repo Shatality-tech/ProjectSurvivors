@@ -12,6 +12,8 @@ export interface TestState {
   elapsedMs: number;
   move: { x: number; y: number };
   overlayVisible: boolean;
+  player: { x: number; y: number; hp: number; maxHp: number; speed: number } | null;
+  camera: { centerX: number; centerY: number } | null;
 }
 
 export interface TestApi {
@@ -61,6 +63,8 @@ export function installTestHooks(
       const overlay =
         game.scene.isActive('DebugOverlay') &&
         (game.scene.getScene('DebugOverlay') as DebugOverlayScene).overlayVisible;
+      const p = api.ready ? (scene.player as GameScene['player'] | undefined) : undefined;
+      const mid = p ? scene.cameras.main.midPoint : undefined;
       return {
         scene: 'Game',
         ready: api.ready && clock !== undefined,
@@ -69,6 +73,10 @@ export function installTestHooks(
         elapsedMs: clock ? clock.elapsedMs : 0,
         move: { x: m.x, y: m.y },
         overlayVisible: overlay,
+        player: p
+          ? { x: p.x, y: p.y, hp: p.health.hp, maxHp: p.health.maxHp, speed: p.speed }
+          : null,
+        camera: mid ? { centerX: mid.x, centerY: mid.y } : null,
       };
     },
   };
