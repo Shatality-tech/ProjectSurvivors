@@ -1,8 +1,10 @@
 # Project Survivors: Development Plan
 
-Plan for building a Vampire Survivors-like game by vibe coding with Claude Code. It covers the tech stack, architecture, the quality system (tests, gates, review, playtesting), Claude Code setup, assets, and a phased roadmap.
+Plan for building a Vampire Survivors-like game by vibe coding with Claude Code. It covers the tech stack, architecture, the quality system (tests, gates, review, playtesting), assets, and points to the roadmap.
 
-Revised 2026-11-29 after a critical review. What changed and why is listed in [Revision notes](#revision-notes) at the end.
+Revised 2026-11-29 twice after critical reviews. What changed and why is listed in [Revision notes](#revision-notes) at the end.
+
+**Single sources of truth:** phases and progress live only in [roadmap.md](roadmap.md). Claude setup (agents, skills, hooks, `/slice`) lives only in [claude-setup.md](claude-setup.md). Decisions are logged in [decisions.md](decisions.md). Game balance numbers will live in `docs/design-numbers.md` (written before Phase 2).
 
 ---
 
@@ -11,16 +13,17 @@ Revised 2026-11-29 after a critical review. What changed and why is listed in [R
 | Decision | Choice | Why |
 |---|---|---|
 | Language | **TypeScript, `strict` + `noUncheckedIndexedAccess`** | Compiler errors are the cheapest, fastest feedback Claude gets. Loose TS throws that away. |
-| Engine | **Phaser 3.90.0, pinned exactly** (arcade physics) | Much more training data and tutorials than Phaser 4, so less API hallucination. Phaser 3 no longer gets features, which doesn't matter for a small hobby game. Matches README and CLAUDE.md. |
-| Tooling | **Vite** (`npm create vite@latest -- --template vanilla-ts`, then `npm i -E phaser@3.90.0`) | You control every version. The official create-game tool now defaults to Phaser 4. |
+| Engine | **Phaser 3.90.0, pinned exactly** (arcade physics) | Much more training data and tutorials than Phaser 4, so less API hallucination. Phaser 3 no longer gets features, which doesn't matter for a small hobby game. |
+| Tooling | **Vite** (`npm create vite@latest -- --template vanilla-ts`, then `npm i -E phaser@3.90.0`) | You control every version. The official create-game tool now defaults to Phaser 4. Record the Vite version the scaffold produced in decisions.md. |
 | Unit tests | **Vitest** | Game rules (damage, XP curve, upgrade picks, waves) live in pure TS and are tested without a browser. |
 | E2E / smoke tests | **Playwright test runner (CLI)** driving the game through deterministic test hooks | Repeatable regression checks that cost no LLM tokens. Assertions check game state, not pixels. |
-| Exploratory QA | **Playwright MCP**, used by a QA subagent | Lets Claude actually look at and play the game. Too slow and token-heavy to be the test suite. |
-| Lint/format | **ESLint (typescript-eslint) + Prettier** | Catches the sloppy patterns vibe-coded TS tends to pick up: unused vars, floating promises, `any`. |
-| Claude setup | CLAUDE.md, 1 MCP, 2 subagents, 2 skills, 1 Stop hook, built-in `/code-review` | Each piece covers one quality gap. See section 5. |
+| Exploratory QA | **Playwright MCP**, used by the `qa-playtester` agent | Lets Claude actually look at and play the game. Too slow and token-heavy to be the test suite. |
+| Lint/format | **ESLint (typescript-eslint) + Prettier** | Catches the sloppy patterns vibe-coded TS tends to pick up: unused vars, floating promises, `any`, banned RNG APIs. |
+| Claude setup | CLAUDE.md, Playwright MCP, 4 agents (`qa-playtester`, `test-author`, `implementer`, `critic`), 2 skills (`slice`, `phaser-patterns`), Stop hook, built-in `/code-review` | See [claude-setup.md](claude-setup.md) and [decisions.md](decisions.md). |
+| Hosting / CI | **GitHub Pages + GitHub Actions** running `verify`, set up in Phase 1 | Catches `vite base` path problems early, gives a URL for playtesting, and runs e2e on commits made by hand. |
 | Assets | Kenney (CC0) art, jsfxr SFX, CC0 or AI music, all logged in `ASSETS.md` and checked by a script | No licensing risk, and the rule is enforced by a script rather than relying on memory. |
 
-**Alternatives considered.** *Phaser 4*: newer renderer, but Claude will often write Phaser 3-style code for it. Switching later is mostly mechanical if you ever need to. *Godot*: fine for native games, but agents misjudge scene and signal wiring and there is no easy way to screenshot and test the game. Neither alternative is worth it for this project.
+**Alternatives considered.** *Phaser 4*: newer renderer, but Claude will often write Phaser 3-style code for it. *Godot*: fine for native games, but agents misjudge scene and signal wiring and there is no easy way to screenshot and test the game. Neither is worth it for this project.
 
 ---
 
@@ -29,51 +32,67 @@ Revised 2026-11-29 after a critical review. What changed and why is listed in [R
 The goal is a fun 5-minute run.
 
 - 1 character, 1 map (a tiled background that repeats, so the world feels infinite)
-- 3 enemy types plus 1 boss at 5:00. Killing the boss wins the run.
+- **Input:** WASD and arrow keys (keyboard only), mouse for menus
+- 3 enemy types plus 1 boss that spawns at 4:00 (exact time in `data/waves.ts`)
+- **Win:** kill the boss before the timer reaches 5:00. **Lose:** the player dies, or the timer reaches 5:00 with the boss alive.
 - 3 weapons (orbiting blade, auto-targeted projectile, area pulse), up to 5 levels each
 - 4 passives (move speed, damage, cooldown, magnet radius)
 - XP gems, a level-up overlay with 3 random choices
-- Pause, game over (time survived, kills, level), restart. HUD shows timer, level, XP bar, HP, kills.
+- Minimal menu (Start button; its click also unlocks audio), pause (Esc, and automatically on tab blur), win and game-over screens (time survived, kills, level), restart
+- HUD: timer, level, XP bar, HP, kills
+- Fixed internal resolution, scaled to the window with Phaser `Scale.FIT`
 
-**Out of scope for MVP:** extra characters, meta progression, saves, gold, chests, evolutions, gamepad, mobile.
+**Out of scope for MVP:** extra characters, meta progression, saves, gold, chests, evolutions, gamepad, touch/mobile, volume settings.
 
 ---
 
 ## 3. Architecture
 
-The core rule: **game rules are plain TypeScript; Phaser is the rendering and input layer.** This is what makes the game testable. A rule that only exists inside a Phaser scene can only be tested by playing.
+The core rule: **game rules are plain TypeScript; Phaser is the rendering and input layer.** A rule that only exists inside a Phaser scene can only be tested by playing.
 
 ```
 src/
   main.ts              # Phaser config, boot, test-mode wiring
-  scenes/              # Boot, Menu, Game, LevelUp (overlay), GameOver: thin, delegate to systems
+  scenes/              # Boot, Menu, Game, LevelUp (overlay), Pause, GameOver: thin, delegate to systems
   entities/            # Player, Enemy, Projectile, XpGem: Phaser sprites, thin
   systems/             # Spawner, WeaponSystem, Progression, Difficulty: call into logic/
-  logic/               # PURE TS, no Phaser imports: damage, cooldowns, xpCurve, pickUpgrades, waveAt(t)
+  logic/               # PURE TS, no Phaser imports: damage, cooldowns, xpCurve, pickUpgrades, waveAt(t), runClock
   data/                # enemies.ts, weapons.ts, upgrades.ts, waves.ts (typed constant objects)
   util/                # pool.ts, rng.ts (seeded)
-  debug/               # overlay (FPS, entity counts, pool sizes), testHooks.ts
+  debug/               # overlay (FPS, entity counts, pool sizes), testHooks.ts, bench.ts
 public/assets/         # art/, audio/ (see ASSETS.md)
 tests/unit/            # Vitest, mostly logic/ and data validation
-tests/e2e/             # Playwright specs
-scripts/               # check-assets.mjs
-docs/                  # this plan, roadmap status, slice specs, decisions log
+tests/e2e/             # Playwright specs (fast suite)
+tests/soak/            # Playwright soak specs, run by `test:soak` at phase ends
+scripts/               # check-assets.mjs, stop-gate.mjs
+docs/                  # this plan, roadmap, slice specs, decisions, perf log, design numbers
 ```
 
-Rules (also go into CLAUDE.md):
+Rules (summarised in CLAUDE.md):
 
 1. **`logic/` never imports Phaser.** ESLint `no-restricted-imports` enforces it.
-2. **Object pooling** for enemies, projectiles, gems and damage numbers. Use Phaser groups with `get()` / `setActive(false)`. The debug overlay shows pool sizes, so leaks are visible.
-3. **No allocations in per-frame hot paths** (no `new`, no closures or array spreads inside `update`).
-4. **Data-driven content.** Adding a weapon or enemy means a data entry plus, at most, one behaviour function. A Vitest test validates all data (ids are unique, upgrade references exist, numbers are in range).
-5. **Seeded RNG** (`util/rng.ts`) for all gameplay randomness. Never call `Math.random()` or `Phaser.Math.Between` in game code (lint rule).
-6. **Collision:** use Arcade group overlaps. Enemy-to-enemy separation is the real performance trap in this genre: a group colliding with itself costs O(n²). Use a cheap custom push-apart over a coarse grid, or tolerate overlap. Decide this in Phase 2 by measurement. Don't build a spatial hash before you need one.
-7. **Test hooks**, only when the page is opened with `?test=1` or in dev builds, on `window.__test`:
-   - `step(ms)`: advance the game deterministically. Stop the RAF loop (`game.loop.sleep()`) and call `game.step()` in fixed 16.67 ms increments. Arcade physics `fixedStep: true`.
-   - `seed(n)`, `spawn(type, count, at?)`, `grantXp(n)`, `setInvincible(bool)`, `pickUpgrade(index)`
-   - `state()`: a plain JSON snapshot (player pos/hp/level, enemy count, pool sizes, elapsed time, scene)
+2. **Object pooling** for enemies, projectiles, gems and damage numbers, using Phaser groups. Take objects with `group.get()` + `enableBody(true, x, y, true, true)` and return them with `disableBody(true, true)`. `setActive(false)` alone leaves the arcade body colliding. The debug overlay shows pool sizes, so leaks are visible.
+3. **Recycle far-away enemies.** An enemy further than radius R from the player (R from design numbers) is returned to the pool and may respawn on the spawn ring. Keeps counts bounded and the fight on screen.
+4. **No allocations in per-frame hot paths** (no `new`, no closures or array spreads inside `update`).
+5. **Data-driven content.** Adding a weapon or enemy means a data entry plus, at most, one behaviour function. A Vitest test validates all data (ids are unique, upgrade references exist, numbers are in range).
+6. **Seeded RNG** (`util/rng.ts`) for all gameplay randomness. ESLint bans `Math.random`, `Phaser.Math.RND`, `Phaser.Math.Between`, `Phaser.Math.FloatBetween`, `Phaser.Math.RandomXY`, `Phaser.Utils.Array.Shuffle` and `Phaser.Utils.Array.GetRandom` in `src/`.
+7. **Collision:** Arcade group overlaps. Enemy-to-enemy separation is the real performance trap in this genre: a group colliding with itself costs O(n²). Use a cheap custom push-apart over a coarse grid, or tolerate overlap. Decide in Phase 2 by benchmark. Don't build a spatial hash before you need one.
+8. **Run clock in `logic/`.** Game time (`elapsedMs`, used for the timer, waves, boss and the 5:00 loss) is a logic-owned counter advanced by the fixed frame delta, never Phaser's `time.now` or wall clock. Pausing stops it.
+9. **One pause mechanism.** Level-up overlay, Esc pause and tab-blur pause all go through the same pause/resume function, which stops the Game scene and the run clock.
 
-   **This is the main technical risk. Prove it in Phase 0** before building gameplay on top of it.
+### 3.1 Test hooks and deterministic stepping
+
+The main technical risk. Proven in Phase 0b before gameplay is built on it.
+
+- **Exposure:** `window.__test` exists in dev builds and when the page is opened with `?test=1`. It ships in the production bundle behind `?test=1` (accepted for now, see decisions.md). No `if (test)` branches in game logic.
+- **Seed:** taken from the URL (`?test=1&seed=42`, default 1) before boot, so it applies before any RNG use. `__test.seed(n)` at runtime reseeds and restarts the Game scene.
+- **Ready:** `__test.ready` becomes `true` at the end of the Game scene's `create`. Tests wait for it (`page.waitForFunction`), then the hooks put the RAF loop to sleep (`game.loop.sleep()`). From then on time only moves through `step()`.
+- **Step:** `step(ms)` runs `Math.round(ms / (1000 / 60))` frames. Each frame calls `game.step(t, 1000 / 60)` with a synthetic time `t` that advances by exactly `1000 / 60`. Arcade physics uses `fixedStep: true, fps: 60`, so one frame equals one physics step.
+- **Elapsed:** `state().frames` is an integer frame count. `state().elapsedMs` is `Math.round(frames * 1000 / 60)`. Tests assert on these with exact equality, never on accumulated floats.
+- **Focus:** while the loop sleeps, blur/focus/visibility events must not wake it (Phaser's `autoFocus` and visibility handlers). Covered by an AC in 0b.
+- **Hooks:** `step(ms)`, `seed(n)`, `spawn(type, count, at?)`, `grantXp(n)`, `setInvincible(bool)`, `setMove(x, y)` (overrides keyboard input with a direction vector, cleared with `setMove(0, 0)`), `pickUpgrade(index)`, `state()`.
+- **State:** `state()` returns plain JSON: scene, frames, elapsedMs, player pos/hp/level/xp, enemy count, pool sizes (total and active), kills, paused, run result.
+- **Step cost:** each `step` renders. 0b measures `step(60000)` on an empty scene and records it in `docs/perf.md`. If it is too slow for the e2e suite, test mode switches to the Canvas renderer or skips rendering (check the API exists in 3.90 first).
 
 ---
 
@@ -86,17 +105,21 @@ Rules (also go into CLAUDE.md):
 | `typecheck` | `tsc --noEmit` | inside `verify:fast` |
 | `lint` | `eslint .` | inside `verify:fast` |
 | `test` | `vitest run` | inside `verify:fast` |
-| `verify:fast` | typecheck + lint + test + `check:assets` (target: under 15 s) | Stop hook, pre-commit |
-| `test:e2e` | `playwright test` (builds and serves the app, uses `__test` hooks) | before each commit of a slice |
-| `verify` | `verify:fast` + `build` + `test:e2e` | end of every slice, CI |
 | `check:assets` | every file under `public/assets` has a row in `ASSETS.md`, and every row points to an existing file | inside `verify:fast` |
+| `verify:fast` | typecheck + lint + test + `check:assets` (target: under 15 s) | Stop hook, pre-commit |
+| `test:e2e` | `playwright test` on `tests/e2e` (builds and serves the app, uses `__test` hooks) | inside `verify` |
+| `verify` | `verify:fast` + `build` + `test:e2e` | end of every slice, CI |
+| `test:soak` | `playwright test` on `tests/soak` (full 5:00 run) | end of each phase from Phase 5 on, CI on main |
+| `bench` | opens `?test=1&bench=1`, runs the fixed benchmark, prints p50/p95 step time | end of Phases 2, 5, 6; result goes in `docs/perf.md` |
 
 ### 4.2 What to test, and what not to
 
-- **Unit (most tests):** everything in `logic/` and `data/`, e.g. XP curve, upgrade choice generation (no duplicates, respects max level, same output for the same seed), damage and cooldown math, the wave schedule.
-- **E2E (a few, high value):** boot with no console errors; movement; the level-up loop; death leads to the game-over screen and restart works; a **soak test** that runs `step()` through 5 minutes with invincibility on and asserts no errors, capped entity counts and pool sizes that stop growing.
-- **Do not** write pixel-snapshot tests. WebGL output differs between machines and they fail randomly. Screenshots are for the QA agent to look at, not to assert on.
-- **Performance:** measured locally, not a CI gate (headless GPU numbers mean nothing). Use a dev-only `__test.spawn('enemy', 300)` and record the average `update` time and `game.loop.actualFps` from the debug overlay. Budget: 300 enemies at 60 FPS on your machine.
+- **Unit (most tests):** everything in `logic/` and `data/`: XP curve, upgrade choice generation (no duplicates, respects max level, same output for the same seed), damage and cooldown math, the wave schedule, the run clock and win/lose rules.
+- **E2E (a few, high value):** boot with no console errors; movement via `setMove`; death → game over → restart (twice, checking pool sizes and enemy count return to baseline); the level-up loop; win by killing the boss; loss at 5:00.
+- **Soak (`test:soak`):** `step()` through 5:00 with invincibility on, asserting no console errors, entity counts within caps and pool sizes that stop growing after warmup. Too slow for every `verify`, so it runs at phase ends.
+- **E2E hygiene:** always `setInvincible` when a test isn't about damage, spawn at explicit positions, fixed seed. No real-time waits.
+- **Do not** write pixel-snapshot tests. WebGL output differs between machines. Screenshots are for the QA agent to look at, not to assert on.
+- **Performance:** measured locally, not a CI gate (headless GPU numbers mean nothing). FPS is capped by the monitor's refresh rate, so the budget is on step time instead. The benchmark (`?test=1&bench=1`) uses a fixed seed and spawns 300 enemies, 200 projectiles and 200 gems at fixed positions, then times 600 `game.step()` calls (update + render) with `performance.now()`. **Budget: p95 step time ≤ 12 ms on the owner's machine.** Each run is logged in `docs/perf.md` (date, commit, machine, p50, p95).
 
 ### 4.3 Definition of Done (every slice)
 
@@ -104,57 +127,18 @@ Rules (also go into CLAUDE.md):
 2. `npm run verify` is green.
 3. The QA playtester report has no open blocker or major issue.
 4. `/code-review` findings are fixed or explicitly dismissed.
-5. CLAUDE.md is updated if commands or architecture changed. ASSETS.md is updated if assets were added.
-6. One commit per slice. `docs/roadmap.md` status is updated.
+5. Docs updated: `docs/roadmap.md`, `docs/decisions.md`, CLAUDE.md if commands or architecture changed, ASSETS.md if assets were added, `docs/perf.md` if a benchmark ran.
+6. The spec has its `## Report`. One commit per slice.
+
+**At the end of a phase** also: `npm run test:soak` green (from Phase 5), and `npm run bench` logged where the roadmap asks for it.
 
 ---
 
 ## 5. Claude Code setup
 
-> Step-by-step setup, file templates, daily workflow and best practices: see [claude-setup.md](claude-setup.md).
+See [claude-setup.md](claude-setup.md) for agents, skills, hooks, MCP and the `/slice` workflow. Model choices and later additions are in [decisions.md](decisions.md).
 
-Subagents start with an empty context and cost tokens, so add one only when it brings **context isolation** (screenshot-heavy QA) or **independence** (tests and review not written by whoever wrote the code). Planning and implementation stay in the main session, where you can steer.
-
-### 5.1 CLAUDE.md
-Exact commands, Phaser version and "check `node_modules/phaser/types` before using an API you're unsure of", the architecture rules from section 3, the Definition of Done, and the asset rule. Keep it under ~100 lines. Detailed Phaser patterns go in a skill (5.4).
-
-### 5.2 MCP
-```bash
-claude mcp add playwright --scope project -- npx -y @playwright/mcp@<pinned-version>
-```
-This writes `.mcp.json` into the repo. Page content and console output it reads are sent to the model, which is fine for a local game.
-
-### 5.3 Subagents (`.claude/agents/`)
-
-| Agent | Purpose | Tools | Model |
-|---|---|---|---|
-| `qa-playtester` | Given a slice spec, starts the dev server, plays through Playwright MCP and `__test` hooks, checks each AC, console errors and the FPS overlay, tries edge cases (resizing, tab blur, spamming input, dying during level-up). Returns a bug report ranked blocker/major/minor with repro steps and screenshots. **Never edits code.** | Playwright MCP, Read, Grep, Bash (dev server only) | Sonnet (screenshots make it expensive) |
-| `test-author` | Given the slice spec and the public interfaces, writes Vitest and Playwright tests for every AC plus edge cases. It does not see the implementer's reasoning, so its tests check the spec, not the implementer's assumptions. Writes only under `tests/`. | Read, Grep, Glob, Write/Edit (limited to tests/), Bash (test runners) | inherit |
-
-**Review:** use the built-in `/code-review` (it checks CLAUDE.md rules) and `/simplify`. A custom reviewer agent would duplicate them.
-
-**Don't create** planner, manager, architect or "game studio" agents. Planning needs your input, and a subagent can't hold a conversation with you. A skill plus plan mode does the job better.
-
-**Your installed `calude` plugin** (spec → tech design → plan → implement) is a reasonable general workflow, but the full flow is heavy for slices this size. Try the `/slice` skill below first. If you prefer calude, use `calude:quick-task` for small slices and keep the gates and agents above.
-
-### 5.4 Skills (`.claude/skills/`)
-
-| Skill | Type | What it does |
-|---|---|---|
-| `slice` | user-invoked workflow (the "manager") | 1) Read `docs/roadmap.md` and pick the next item. 2) Write `docs/slices/NN-name.md`: goal, acceptance criteria in Given/When/Then with concrete numbers (AC-1, AC-2...), test plan, out of scope. **Stop for your approval.** 3) Run `test-author`. 4) Implement (plan mode if the change touches more than ~3 files). 5) `npm run verify`. 6) Run `qa-playtester`. 7) `/code-review`. 8) Fix, update docs, commit, mark the roadmap item done. |
-| `phaser-patterns` | reference, Claude loads it on demand | Phaser 3.90 specifics: scene lifecycle, group pooling snippet, arcade overlap patterns, avoiding per-frame allocations, using `__test` hooks, common Phaser 3 vs 4 confusions. Keeps CLAUDE.md short. |
-| `add-weapon`, `add-enemy`, `add-asset` | later | Create these only after you've done each task by hand twice. `add-asset` = fetch, place, add the ASSETS.md row, run `check:assets`. |
-
-### 5.5 Hooks (`.claude/settings.json`)
-- **Stop hook → `npm run verify:fast`.** If it fails, exit code 2 so Claude keeps fixing. Check `stop_hook_active` to avoid looping, and skip when `git status --porcelain` shows no changes under `src/` or `tests/`. Use this **instead of** a typecheck on every edit: mid-refactor states fail typechecks all the time, which only adds noise.
-- **Git pre-commit** (`simple-git-hooks`) → `verify:fast`. It also catches commits you make by hand.
-- **Optional PreToolUse** on Bash: block `--no-verify` and `push --force`.
-
-### 5.6 Working style
-- One slice per session, then `/clear`. State that has to survive a `/clear` goes in `docs/roadmap.md`, `docs/slices/`, and `docs/decisions.md` (one line per decision: date, decision, reason).
-- Never one-shot features. Spec, tests, implementation, verification, commit.
-- Commit only on green, so you can always roll back.
-- Keep ownership of the design: approve every slice spec. Specs are cheap to fix; code built on a vague spec is not.
+Phase 0a is plain tooling with nothing meaningful to test, so it runs in the main session in plan mode, not through `/slice`. Every later item goes through `/slice`.
 
 ---
 
@@ -191,46 +175,46 @@ Prototype with colored shapes until Phase 6 so art never blocks gameplay.
 
 ## 7. Roadmap
 
-Every phase is one or more slices and must meet the Definition of Done (4.3). "Done when" items must be testable.
-
-| Phase | Goal | Done when |
-|---|---|---|
-| 0. Foundation | `git init`, Vite + TS strict, Phaser 3.90.0 pinned, ESLint/Prettier, Vitest, Playwright, `verify` scripts, `check-assets.mjs`, `ASSETS.md`, debug overlay, **`__test` hooks with deterministic `step()`**, Stop hook, pre-commit, agents and skills, CLAUDE.md updated | `npm run verify` is green, including one e2e test that boots `?test=1`, calls `step(1000)` and asserts `state().elapsed === 1000` with no console errors |
-| 1. Player | Movement (normalized diagonals), camera follow, tiling background, HP model, placeholder art | Unit: movement vector math. E2E: holding right for `step(1000)` moves x by `speed ± 1px` |
-| 2. Enemies | Pooled enemies, spawn ring outside the camera, chase, separation strategy decided by measurement, contact damage with invulnerability frames, player death leading to a GameOver stub | Perf: 300 enemies at 60 FPS locally. Pool size doesn't grow after warmup. E2E: idle player with spawned enemies dies, GameOver scene shows |
-| 3. Weapons | WeaponSystem reading `data/weapons.ts`, auto-targeted projectile, enemy HP and death | Unit: cooldown and damage math. E2E: `spawn` 10 enemies, `step(10000)`, all dead |
-| 4. Progression | XP gems (pooled), magnet, XP curve, level-up overlay pauses the game, 3 seeded unique choices, upgrades applied | Unit: XP curve, `pickUpgrades` (no dupes, max level, deterministic). E2E: `grantXp` opens the overlay, `pickUpgrade(0)` changes the stat, game resumes |
-| 5. Content & difficulty | 3 weapons, 3 enemies, 4 passives, `waves.ts` schedule, boss at 5:00, timer, win and lose | Unit: `waveAt(t)`, data validation. E2E soak: 5:00 with invincibility, no errors, entity caps respected, boss spawns |
-| 6. Art, audio, game feel | Kenney/AI art, SFX, music, hit flash, screen shake, damage numbers (pooled) | `check:assets` green. QA playtest has no major issues. Perf budget still met |
-| 7. Polish & ship | Menu, pause, volume settings, game-over stats, restart, `vite base` set for GitHub Pages, deploy | A public URL. A full run plays from menu to win or lose to restart with no console errors |
-
-Post-MVP: more characters, meta upgrades with `localStorage`, more maps, gamepad, touch controls, GitHub Actions CI running `verify`.
+Phases, "done when" criteria and progress: [roadmap.md](roadmap.md). Every phase is one or more slices and must meet the Definition of Done (4.3).
 
 ---
 
-## 8. First session checklist
+## 8. Starting Phase 0a
 
-1. `node --version` (20+). `git init`, add a `.gitignore` (`node_modules`, `dist`, `test-results`, `playwright-report`).
-2. Plan mode: "Do Phase 0 from docs/dev-plan.md." Approve the plan, then let it implement.
-3. Check by hand: `npm run dev` shows a scene with the debug overlay, and `npm run verify` is green.
-4. Commit. Create `docs/roadmap.md` from section 7. Start Phase 1 with `/slice`.
+1. `node --version`. Check the `engines` field of the Vite version you install (recent Vite needs Node 20.19+ or 22.12+).
+2. Plan mode: "Do Phase 0a from docs/roadmap.md." Approve the plan, then let it implement.
+3. Check by hand: `npm run dev` shows an empty scene, `npm run verify` is green, a commit triggers the pre-commit hook.
+4. Commit. Start Phase 0b with `/slice`.
 
 ---
 
 ## Revision notes
 
-Changes from the first draft (2026-11-29 review):
+**Second review (2026-11-29, `critic` agent):**
 
-- **Phaser 4 → Phaser 3.90.0.** The draft's own reasoning (more training data, fewer hallucinated APIs) argued for 3. It also contradicted README and CLAUDE.md.
-- **Added a real test suite.** The draft treated Playwright MCP as the testing strategy. MCP is exploratory and costs tokens, not a regression suite. Added Vitest and the Playwright CLI.
-- **Pure `logic/` layer, enforced by lint.** "Separate logic where cheap" was too weak to make the game testable.
-- **Deterministic stepping identified as the main risk** and moved into Phase 0 with a concrete approach.
-- **Typecheck-on-every-edit hook → Stop hook running `verify:fast`.** Typechecks fail constantly mid-refactor, so the old hook mostly added noise.
-- **Measurable "done when" criteria.** "No FPS drop" or "feels good" can't be verified. Perf is now a local measurement with a budget, not a CI gate.
-- **Enemy-to-enemy separation** flagged as the real O(n²) cost. The spatial hash was dropped until measurement shows a need.
-- **Removed** the Phaser AE suggestion (requires signing in, unverified) and the pixel screenshot testing idea. **Moved** damage numbers to Phase 6.
-- **Claude setup expanded** from "no subagents" to a minimal quality pipeline: 2 agents, 2 skills, hooks, Definition of Done. Agents are limited to the cases where isolation or independence adds something.
-- **Asset rule enforced by a script** instead of an asset-auditor agent: a deterministic check is cheaper and more reliable.
+- **Phase 0 split** into 0a (tooling, plan mode) and 0b (test harness, `/slice`). `test-author` can't write tests before the runners exist, and config has no meaningful ACs.
+- **Deterministic stepping specified** (3.1): whole frames, integer frame counter, URL seed, `ready` flag, focus handling, step-cost measurement. The old check `elapsed === 1000` after 16.67 ms steps could never pass exactly.
+- **Win/lose defined:** boss at 4:00, timer reaching 5:00 is a loss (owner decision).
+- **Phases reordered** so the game is playable end to end early: game over + restart in Phase 2, one shared pause in Phase 4, minimal menu in Phase 5. Volume settings dropped from MVP.
+- **Perf budget changed** from "300 enemies at 60 FPS" (capped by monitor refresh, measured once) to a fixed benchmark with p95 step time, logged in `docs/perf.md` and re-run in Phases 2, 5, 6. Enemy recycling added.
+- **Soak test moved** to `test:soak`, run at phase ends (owner decision), so `verify` stays fast.
+- **Design numbers and a balance pass** added: `docs/design-numbers.md` before Phase 2, Phase 5b balance slice.
+- **Deploy and CI moved** from Phase 7/post-MVP to Phase 1.
+- **Input** (WASD/arrows, `setMove` hook), scale mode, tab-blur pause and audio unlock added to scope.
+- **Pooling and RNG rules tightened** (`disableBody`, full list of banned random APIs).
+- **Doc drift removed:** phases live only in roadmap.md, Claude setup only in claude-setup.md.
+
+**First review (2026-11-29):**
+
+- **Phaser 4 → Phaser 3.90.0.** More training data, fewer hallucinated APIs.
+- **Added a real test suite** (Vitest + Playwright CLI). Playwright MCP is exploratory, not a regression suite.
+- **Pure `logic/` layer, enforced by lint.**
+- **Deterministic stepping identified as the main risk** and moved into Phase 0.
+- **Typecheck-on-every-edit hook → Stop hook running `verify:fast`.**
+- **Measurable "done when" criteria.** Perf is a local measurement with a budget, not a CI gate.
+- **Enemy-to-enemy separation** flagged as the real O(n²) cost. Spatial hash dropped until measurement shows a need.
+- **Removed** the Phaser AE suggestion and pixel screenshot testing. **Moved** damage numbers to Phase 6.
+- **Asset rule enforced by a script** instead of an agent.
 
 ## Sources
 

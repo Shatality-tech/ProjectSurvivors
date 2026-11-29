@@ -6,13 +6,15 @@ Guidance for Claude Code in this repository. Keep this file short (under ~100 li
 
 Project Survivors: a small Vampire Survivors-like browser game (auto-attacking hero, enemy waves, XP gems, level-up picks, 5-minute run with a boss). Built by vibe coding with a strict quality process. MVP scope is defined in `docs/dev-plan.md` §2. Don't add features outside it unless the user asks.
 
-**Status:** Claude setup done (agents, skills, Stop hook, Playwright MCP), no game code or `package.json` yet. The next step is Phase 0 via `/slice`. When something marked *planned* below starts to exist, update this file.
+**Status:** Claude setup done (agents, skills, Stop hook, Playwright MCP), no game code or `package.json` yet. The next step is Phase 0a (tooling) in the main session with plan mode, then Phase 0b (test harness) via `/slice`. When something marked *planned* below starts to exist, update this file.
 
 ## Docs (check before planning, deciding, or asking the user)
 
 - `docs/dev-plan.md`: stack decisions and why, MVP scope, architecture, quality system, assets, roadmap phases.
 - `docs/claude-setup.md`: agents, skills, hooks, MCP, the `/slice` workflow, best practices, file templates.
-- `docs/roadmap.md`: progress and the next item.
+- `docs/roadmap.md`: the only list of phases; progress and the next item.
+- `docs/design-numbers.md` *(planned, before Phase 2)*: balance numbers specs take their values from.
+- `docs/perf.md` *(planned, Phase 0b)*: benchmark log.
 - `docs/decisions.md`: one line per decision (date, decision, reason). Read it before revisiting a choice, and append when you make one.
 - `docs/slices/NN-name.md`: approved slice specs with acceptance criteria (AC-1..n).
 
@@ -32,6 +34,8 @@ npm run dev           # dev server; open with ?test=1 to enable window.__test ho
 npm run build
 npm run verify:fast   # typecheck + lint + unit tests + asset check (Stop hook, pre-commit)
 npm run verify        # verify:fast + build + e2e. Must be green before a slice is done
+npm run test:soak     # full 5:00 soak run; at the end of each phase from Phase 5, and CI
+npm run bench         # fixed perf benchmark; log result in docs/perf.md
 npm run test -- <file>          # single unit test file
 npx playwright test <file>      # single e2e spec
 ```
@@ -42,11 +46,12 @@ Layout: `scenes/ entities/ systems/` (Phaser) → `logic/` (pure TS) + `data/` (
 
 1. **`src/logic/` never imports Phaser.** Game rules (damage, cooldowns, XP curve, upgrade picks, waves) live there and get unit tests. Scenes and entities stay thin.
 2. **Data-driven content.** Weapons, enemies, upgrades and waves are entries in `src/data/`. Adding content should not require rewriting systems.
-3. **Pool everything that spawns** (enemies, projectiles, gems, damage numbers). Never create or destroy per spawn or kill.
+3. **Pool everything that spawns** (enemies, projectiles, gems, damage numbers). Never create or destroy per spawn or kill. Release with `disableBody(true, true)`, not just `setActive(false)`.
 4. **No allocations in `update()` hot paths:** no `new`, closures, spread/map/filter.
-5. **Seeded RNG only** (`src/util/rng.ts`). Never `Math.random()` or `Phaser.Math.Between` in game code.
-6. **Test hooks** (`window.__test`: `step`, `seed`, `spawn`, `grantXp`, `setInvincible`, `pickUpgrade`, `state`) exist only in dev or `?test=1`, never in production behaviour. No `if (test)` branches in game logic.
-7. Measure before optimizing. Performance budget: 300 enemies at 60 FPS locally.
+5. **Seeded RNG only** (`src/util/rng.ts`). Never `Math.random()`, `Phaser.Math.RND`/`Between`/`FloatBetween`/`RandomXY` or `Phaser.Utils.Array.Shuffle`/`GetRandom` in game code.
+6. **Test hooks** (`window.__test`: `ready`, `step`, `seed`, `spawn`, `grantXp`, `setInvincible`, `setMove`, `pickUpgrade`, `state`) exist only in dev or `?test=1`, never in production behaviour. No `if (test)` branches in game logic. Stepping rules: `docs/dev-plan.md` §3.1.
+7. **Game time** comes from the run clock in `logic/` (advanced by fixed frame delta), never `time.now` or wall clock. One pause mechanism for level-up, Esc and tab blur.
+8. Measure before optimizing. Performance budget: benchmark p95 step time ≤ 12 ms (dev-plan §4.2).
 
 ## Testing rules
 
@@ -62,7 +67,7 @@ Layout: `scenes/ entities/ systems/` (Phaser) → `logic/` (pure TS) + `data/` (
 - Don't claim something works without evidence (test output, QA report). Say plainly what was not verified.
 - Note out-of-scope ideas in `docs/roadmap.md` under "Ideas". Don't implement them.
 
-**Definition of Done:** ACs covered by tests · `verify` green · no BLOCKER/MAJOR QA findings open · review findings handled · docs updated (roadmap, decisions, this file if commands/architecture changed, ASSETS.md) · one commit per slice.
+**Definition of Done:** ACs covered by tests · `verify` green · no BLOCKER/MAJOR QA findings open · review findings handled · docs updated (roadmap, decisions, this file if commands/architecture changed, ASSETS.md, perf.md) · one commit per slice. At phase end also `test:soak` (from Phase 5) and `bench` where the roadmap asks.
 
 ## Git
 

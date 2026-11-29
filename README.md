@@ -1,13 +1,13 @@
 # Project Survivors
 
-A simple Vampire Survivors-like game: auto-attacking hero, endless waves of enemies, XP gems, level-up upgrade choices, and a survive-as-long-as-you-can loop. Built by vibe coding with Claude Code.
+A simple Vampire Survivors-like game: auto-attacking hero, escalating waves of enemies, XP gems, level-up upgrade choices, and a 5-minute run that ends with a boss. Built by vibe coding with Claude Code.
 
 ## Core gameplay
 
 - Move with WASD / arrow keys; weapons fire automatically.
 - Enemies spawn in escalating waves from outside the screen and chase the player.
 - Killed enemies drop XP gems; collecting enough XP triggers a level-up with a choice of 3 random upgrades (new weapon, weapon upgrade, passive stat).
-- Run ends on death; the score is survival time and kills.
+- A boss arrives at 4:00. Kill it before the timer reaches 5:00 to win; dying or running out of time loses. The end screen shows time survived, kills and level.
 
 ## Tech stack (planned)
 
@@ -35,12 +35,7 @@ All art, sound, and music must be either AI-generated or free to use. Track ever
 
 ## Roadmap
 
-1. Scaffold project, player movement, camera
-2. Enemy spawner and chase AI
-3. Auto-attack weapons and projectiles
-4. XP gems, leveling, upgrade selection UI
-5. Waves/difficulty scaling, bosses
-6. Audio, polish, menus, game over screen
+See [`docs/roadmap.md`](docs/roadmap.md). The full plan is in [`docs/dev-plan.md`](docs/dev-plan.md).
 
 ## License
 

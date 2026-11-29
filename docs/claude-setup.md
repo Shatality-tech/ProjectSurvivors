@@ -60,7 +60,7 @@ How Claude Code is set up for this project and how to work with it. The reasonin
 
 ## 3. Setup steps (before any game code)
 
-Do these in order. After step 6 you have a working Claude setup with an empty project, ready for Phase 0.
+Do these in order. After step 6 you have a working Claude setup with an empty project, ready for Phase 0a.
 
 ### Step 1: Prerequisites
 ```powershell
@@ -112,7 +112,7 @@ git commit -m "Claude Code setup"
 ```
 
 ### Step 7: First real run
-Run Phase 0 (scaffolding, quality checks, test hooks) **through `/slice` itself**. This tests the workflow on a low-risk task. Afterwards, fix anything in the skill or agents that felt clumsy, and update `CLAUDE.md` with the real commands.
+Run Phase 0a (scaffolding and quality checks) in the main session with **plan mode**: there are no test runners yet for `test-author` to use, and config has no meaningful acceptance criteria. Then run Phase 0b (test hooks and deterministic stepping) **through `/slice` itself**. This tests the workflow on a low-risk task. Afterwards, fix anything in the skill or agents that felt clumsy, and update `CLAUDE.md` with the real commands.
 
 ---
 
@@ -262,7 +262,7 @@ These are the starting versions. Adjust them as you learn (see section 5, Teachi
 
 Node, not bash, so it runs on Windows. It:
 1. Reads the hook JSON from stdin. If `stop_hook_active` is true, exits 0 (prevents an endless loop).
-2. Exits 0 if there's no `package.json` yet, or if `git status --porcelain -- src tests data` shows no changes.
+2. Exits 0 if there's no `package.json` yet, or if `git status --porcelain` shows changes only under `docs/` or in `*.md` files. Config files count as code.
 3. Runs `npm run verify:fast`. On failure, writes the last ~40 lines of output to stderr and **exits 2**, which makes Claude keep working to fix it.
 
 ### 7.3 `.mcp.json`
@@ -418,10 +418,10 @@ description: Phaser 3.90 conventions for this project: scene lifecycle, object p
 
 - Version: Phaser 3.90.0. Check node_modules/phaser/types/phaser.d.ts before using an API you're unsure of. Do not use Phaser 4 APIs.
 - Scene lifecycle: init → preload → create → update(time, delta). Clean up listeners in `shutdown`.
-- Pooling: <group.get() / setActive / setVisible / body.enable snippet>
+- Pooling: take with `group.get()` + `enableBody(true, x, y, true, true)`; release with `disableBody(true, true)`. `setActive(false)` alone leaves the arcade body colliding. <snippet filled in during Phase 2>
 - Overlaps: <physics.add.overlap(group, group, cb) pattern; no per-frame closures>
 - Hot path rules: no `new`, no array spread/filter/map in update; reuse Vector2s.
-- RNG: import from util/rng.ts; never Math.random / Phaser.Math.Between.
-- Test hooks: <API of window.__test and how step() works>
+- RNG: import from util/rng.ts. Never Math.random, Phaser.Math.RND / Between / FloatBetween / RandomXY, Phaser.Utils.Array.Shuffle / GetRandom (lint bans them).
+- Test hooks: rules in docs/dev-plan.md §3.1 (URL seed, `ready`, whole-frame `step()`, integer `frames`). <API details filled in during Phase 0b>
 - Known pitfalls: <add here every time Claude gets something wrong>
 ```

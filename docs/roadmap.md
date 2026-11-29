@@ -1,33 +1,39 @@
 # Roadmap
 
-Progress tracker, built from `docs/dev-plan.md` §7. Each phase is one or more slices (`/slice`) and must meet the Definition of Done (dev-plan §4.3). Check an item when its slice is committed. `[~]` = started but unfinished; the linked spec's `## Report` says where to resume.
+The only list of phases and their progress. Architecture and quality rules are in `docs/dev-plan.md`. Each item is one or more slices (`/slice`, except 0a and D) and must meet the Definition of Done (dev-plan §4.3). Check an item when its slice is committed. `[~]` = started but unfinished; the linked spec's `## Report` says where to resume.
 
 ## Phases
 
-- [ ] **0. Foundation**: Vite + TS strict, Phaser 3.90.0 pinned, ESLint/Prettier, Vitest, Playwright, `verify` scripts, `check-assets.mjs`, `ASSETS.md`, debug overlay, `__test` hooks with deterministic `step()`, pre-commit, phaser-patterns skill filled in, CLAUDE.md updated.
-  Done when: `npm run verify` is green, including one e2e test that boots `?test=1`, calls `step(1000)` and asserts `state().elapsed === 1000` with no console errors.
-- [ ] **1. Player**: movement (normalized diagonals), camera follow, tiling background, HP model, placeholder art.
-  Done when: unit test for movement vector math; e2e holding right for `step(1000)` moves x by `speed ± 1px`.
-- [ ] **2. Enemies**: pooled enemies, spawn ring outside the camera, chase, separation strategy decided by measurement, contact damage with invulnerability frames, player death leading to a GameOver stub.
-  Done when: 300 enemies at 60 FPS locally; pool size doesn't grow after warmup; e2e idle player with spawned enemies dies and GameOver shows.
-- [ ] **3. Weapons**: WeaponSystem reading `data/weapons.ts`, auto-targeted projectile, enemy HP and death.
-  Done when: unit tests for cooldown and damage math; e2e `spawn` 10 enemies, `step(10000)`, all dead.
-- [ ] **4. Progression**: XP gems (pooled), magnet, XP curve, level-up overlay pauses the game, 3 seeded unique choices, upgrades applied.
-  Done when: unit tests for XP curve and `pickUpgrades` (no dupes, max level, deterministic); e2e `grantXp` opens the overlay, `pickUpgrade(0)` changes the stat, game resumes.
-- [ ] **5. Content & difficulty**: 3 weapons, 3 enemies, 4 passives, `waves.ts` schedule, boss at 5:00, timer, win and lose.
-  Done when: unit tests for `waveAt(t)` and data validation; e2e soak of 5:00 with invincibility, no errors, entity caps respected, boss spawns.
+- [ ] **0a. Tooling** *(main session, plan mode, not `/slice`)*: Vite + TS strict, Phaser 3.90.0 pinned, ESLint (`logic/` import ban, banned RNG APIs) + Prettier, Vitest and Playwright configs (`tests/e2e`, `tests/soak` as separate projects), scripts (`verify:fast`, `verify`, `test:soak`), `check-assets.mjs`, `ASSETS.md`, `simple-git-hooks` pre-commit, `.gitignore`. Record the Node and Vite versions in decisions.md.
+  Done when: `npm run verify` is green with one trivial unit test and one e2e test that boots the page with no console errors; the pre-commit hook runs `verify:fast`.
+- [ ] **0b. Test harness**: debug overlay (FPS, entity counts, pool sizes), `window.__test` per dev-plan §3.1 (URL seed, `ready`, deterministic `step()`, `setMove`, `state()`), run clock in `logic/`, phaser-patterns skill "Test hooks" section filled in, CLAUDE.md commands updated.
+  Done when: e2e boots `?test=1&seed=1`, waits for `ready`, `step(1000)` gives `state().frames === 60` and `elapsedMs === 1000`; two runs with the same seed give identical `state()` after `step(5000)`; a blur/visibility event does not advance `frames`; without `?test=1` the production build has no `window.__test`; `step(60000)` cost on an empty scene measured and logged in `docs/perf.md`.
+- [ ] **1. Player + deploy**: movement with WASD/arrows (normalized diagonals), camera follow, tiling background, HP model, placeholder art, `Scale.FIT`. GitHub Actions workflow running `verify`, `vite base` set, deploy to GitHub Pages.
+  Done when: unit test for movement vector math; e2e `setMove(1, 0)` for `step(1000)` moves x by `speed ± 1px`; the Pages URL loads with no console errors.
+- [ ] **D. Design numbers** *(doc only, owner approves)*: `docs/design-numbers.md` with player speed and HP, base stats of the 3 enemies and the boss, XP curve formula, wave density targets per minute, recycle radius R, entity caps.
+  Done when: owner approves the doc. Later specs take their numbers from it.
+- [ ] **2. Enemies + game over**: pooled enemies (`enableBody`/`disableBody`), spawn ring outside the camera, chase, recycling beyond radius R, separation strategy decided by benchmark, contact damage with invulnerability frames, player death → GameOver screen (time survived, kills, level) → restart. Benchmark mode `?test=1&bench=1` and `npm run bench`.
+  Done when: e2e idle player with spawned enemies dies and GameOver shows; e2e restart twice returns enemy count and active pool sizes to baseline with no console errors; enemies beyond R are recycled; `bench` p95 ≤ 12 ms logged in `docs/perf.md`.
+- [ ] **3. Weapons**: WeaponSystem reading `data/weapons.ts`, auto-targeted projectile (pooled), enemy HP and death, kill counter.
+  Done when: unit tests for cooldown and damage math; e2e with `setInvincible(true)`, 10 enemies spawned at fixed positions within weapon range, `step(10000)`, all dead and `kills === 10`.
+- [ ] **4. Progression + pause**: XP gems (pooled), magnet, XP curve, one pause mechanism (dev-plan §3 rule 9) used by the level-up overlay, Esc pause and tab-blur pause, 3 seeded unique choices, upgrades applied.
+  Done when: unit tests for XP curve and `pickUpgrades` (no dupes, max level, deterministic); e2e `grantXp` opens the overlay and `elapsedMs` stops advancing, `pickUpgrade(0)` changes the stat and the game resumes; e2e Esc pauses and resumes.
+- [ ] **5. Content, win/lose, menu**: 3 weapons, 3 enemies, 4 passives, `waves.ts` schedule, boss at 4:00, win screen on boss kill, loss when the timer reaches 5:00, minimal menu (Start button, unlocks audio), HUD complete. Soak spec in `tests/soak`.
+  Done when: unit tests for `waveAt(t)`, win/lose rules and data validation; e2e killing the boss wins; e2e reaching 5:00 with the boss alive loses; `test:soak` green (5:00 with invincibility, no errors, entity caps, boss spawns); `bench` re-run and logged.
+- [ ] **5b. Balance pass**: tune `data/` and `design-numbers.md` against real play.
+  Done when (manual / QA): owner plays 3 runs with at least 1 win and at least 1 death, no gap between level-ups longer than 45 s. Seeded e2e: a scripted run with a fixed `setMove` pattern reaches the level range set in the spec by 2:30.
 - [ ] **6. Art, audio, game feel**: Kenney/AI art, SFX, music, hit flash, screen shake, damage numbers (pooled).
-  Done when: `check:assets` green; QA playtest has no major issues; perf budget still met.
-- [ ] **7. Polish & ship**: menu, pause, volume settings, game-over stats, restart, `vite base` set for GitHub Pages, deploy.
-  Done when: a public URL; a full run plays from menu to win or lose to restart with no console errors.
+  Done when: `check:assets` green; QA playtest has no major issues; `test:soak` green; `bench` re-run and p95 ≤ 12 ms.
+- [ ] **7. Ship**: README updated, final QA pass on the deployed build, fix-up of anything open.
+  Done when: on the public URL, a full run plays from menu to win or loss to restart with no console errors; `verify` and `test:soak` green.
 
 ## Next
 
-Phase 0, run through `/slice` (see `docs/claude-setup.md` Step 7).
+Phase 0a in the main session with plan mode (see dev-plan §8). Then 0b through `/slice`.
 
 ## Post-MVP
 
-More characters, meta upgrades with `localStorage`, more maps, gamepad, touch controls, GitHub Actions CI running `verify`.
+More characters, meta upgrades with `localStorage`, more maps, gamepad, touch controls, volume settings, stripping `__test` hooks from the production build.
 
 ## Ideas
 

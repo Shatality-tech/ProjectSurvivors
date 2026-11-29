@@ -21,16 +21,29 @@ try {
 }
 if (input.stop_hook_active) process.exit(0);
 
-// 2. Nothing to check before scaffolding, or when no game code / tests changed.
+// 2. Nothing to check before scaffolding, or when only docs / Markdown changed.
+//    Config files (package.json, tsconfig, eslint/vite/playwright configs, scripts/, public/assets)
+//    count as code: they can break verify:fast just as well as src/ can.
 if (!existsSync('package.json')) process.exit(0);
 
-let changes = '';
+let status = '';
 try {
-  changes = execSync('git status --porcelain -- src tests data', { encoding: 'utf8' });
+  status = execSync('git status --porcelain', { encoding: 'utf8' });
 } catch {
   process.exit(0); // not a git repo or git unavailable: don't block
 }
-if (changes.trim() === '') process.exit(0);
+const isDocsOnly = (path) => path.startsWith('docs/') || path.toLowerCase().endsWith('.md');
+const codeChanges = status
+  .split(/\r?\n/)
+  .filter((line) => line.trim() !== '')
+  .map((line) => {
+    // Porcelain v1: "XY path" or "XY old -> new" for renames; paths may be quoted.
+    const rest = line.slice(3);
+    const path = rest.includes(' -> ') ? rest.split(' -> ').pop() : rest;
+    return path.replace(/^"|"$/g, '');
+  })
+  .filter((path) => !isDocsOnly(path));
+if (codeChanges.length === 0) process.exit(0);
 
 // 3. Run the fast gate.
 const result = spawnSync('npm run verify:fast', {
