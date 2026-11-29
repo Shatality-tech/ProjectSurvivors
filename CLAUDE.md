@@ -10,6 +10,7 @@ Project Survivors: a small Vampire Survivors-like browser game (auto-attacking h
 
 ## Docs (check before planning, deciding, or asking the user)
 
+- `docs/code-overview.md`: short guide to the code (structure, modules, entities, key mechanisms, technologies). Read it before working in an unfamiliar area.
 - `docs/dev-plan.md`: stack decisions and why, MVP scope, architecture, quality system, assets, roadmap phases.
 - `docs/claude-setup.md`: agents, skills, hooks, MCP, the `/slice` workflow, best practices, file templates.
 - `docs/roadmap.md`: the only list of phases; progress and the next item.
@@ -56,6 +57,11 @@ Layout: `scenes/ entities/ systems/` (Phaser) → `logic/` (pure TS) + `data/` (
 7. **Game time** comes from the run clock in `logic/` (advanced by fixed frame delta), never `time.now` or wall clock. One pause mechanism for level-up, Esc and tab blur.
 8. Measure before optimizing. Performance budget: benchmark p95 step time ≤ 12 ms (dev-plan §4.2).
 
+## Code style
+
+- Write code a human can read and maintain. **Prefer readable over compact:** descriptive names (no one-letter names outside tiny loops and math), small functions, no clever one-liners.
+- Document it: a short doc comment on every exported function, class and type (what it does, units, edge cases). Comment the *why* of anything non-obvious (Phaser quirks, ordering, determinism, performance). Don't comment what the code already says.
+
 ## Testing rules
 
 - Every acceptance criterion gets a test named after its id (`AC-2: ...`), or is marked "manual / QA" in the spec.
@@ -70,7 +76,7 @@ Layout: `scenes/ entities/ systems/` (Phaser) → `logic/` (pure TS) + `data/` (
 - Don't claim something works without evidence (test output, QA report). Say plainly what was not verified.
 - Note out-of-scope ideas in `docs/roadmap.md` under "Ideas". Don't implement them.
 
-**Definition of Done:** ACs covered by tests · `verify` green · no BLOCKER/MAJOR QA findings open · review findings handled · docs updated (roadmap, decisions, this file if commands/architecture changed, ASSETS.md, perf.md) · one commit per slice. At phase end also `test:soak` (from Phase 5) and `bench` where the roadmap asks.
+**Definition of Done:** ACs covered by tests · `verify` green · no BLOCKER/MAJOR QA findings open · review findings handled · docs updated (roadmap, decisions, `code-overview.md` if structure/modules/entities changed, this file if commands/architecture changed, ASSETS.md, perf.md) · one commit per slice. At phase end also `test:soak` (from Phase 5) and `bench` where the roadmap asks.
 
 ## Git
 

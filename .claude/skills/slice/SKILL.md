@@ -37,6 +37,7 @@ except a trivial one-line fix after review.
 7. **Review.** Run /code-review on the changes. Send real findings to the implementer (via
    test-author first if a finding is a behaviour bug), then re-run verify.
 8. **Docs.** Update docs/roadmap.md (check the item), docs/decisions.md (any decision made),
+   docs/code-overview.md (if modules, entities or key mechanisms changed),
    CLAUDE.md (if commands/architecture changed), ASSETS.md (if assets added).
 9. **Report.** Append a `## Report` section to the spec file (format below).
 10. **Hand-off.** Summarize: ACs and their tests, QA verdict, review outcome, remaining MINOR

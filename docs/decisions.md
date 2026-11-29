@@ -36,3 +36,5 @@ One line per decision: `YYYY-MM-DD: decision. Reason.` Read before revisiting a 
 2026-11-29: `docs/design-numbers.md` approved (Phase D): player 160 px/s / 100 HP kept, 3 enemies + boss (2000 HP), `xpToNext(L) = 5 + 4(L−1) + (L−1)²`, wave table, spawn ring 600 px, recycle R 900 px, pool caps 150/100/200. First guesses from sanity math; Phase 5b tunes them.
 2026-11-29: Boss is a plain chaser in the MVP, no special attacks. Keeps Phase 5 small; revisit in 5b if the fight is dull.
 2026-11-29: Level-up slots with no upgrade left offer Heal +30 HP. Overlay always shows 3 choices, so the UI and `pickUpgrade(index)` never deal with fewer.
+2026-11-29: Code style rule in CLAUDE.md: readable over compact, descriptive names, doc comments on exports, comments for the non-obvious why. Owner wants code a human can read and maintain. Existing code is not refactored for it now; touched code follows it.
+2026-11-29: Added `docs/code-overview.md` (structure, modules, entities, key mechanisms, technologies), updated in the same commit as code that changes them; part of the Definition of Done and /slice step 8. Owner wants a short human-readable map of the code.

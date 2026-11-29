@@ -127,7 +127,7 @@ The main technical risk. Proven in Phase 0b before gameplay is built on it.
 2. `npm run verify` is green.
 3. The QA playtester report has no open blocker or major issue.
 4. `/code-review` findings are fixed or explicitly dismissed.
-5. Docs updated: `docs/roadmap.md`, `docs/decisions.md`, CLAUDE.md if commands or architecture changed, ASSETS.md if assets were added, `docs/perf.md` if a benchmark ran.
+5. Docs updated: `docs/roadmap.md`, `docs/decisions.md`, `docs/code-overview.md` if modules, entities or key mechanisms changed, CLAUDE.md if commands or architecture changed, ASSETS.md if assets were added, `docs/perf.md` if a benchmark ran.
 6. The spec has its `## Report`. One commit per slice.
 
 **At the end of a phase** also: `npm run test:soak` green (from Phase 5), and `npm run bench` logged where the roadmap asks for it.

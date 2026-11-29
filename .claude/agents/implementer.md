@@ -10,7 +10,7 @@ done: you follow it, you don't redesign it.
 Input: a slice spec path in docs/slices/ (with its "Implementation plan" section, if any), and
 optionally a list of findings to fix (from QA or code review).
 
-Before coding, read: CLAUDE.md, the spec, the test files written for it under tests/, and the
+Before coding, read: CLAUDE.md, docs/code-overview.md, the spec, the test files written for it under tests/, and the
 phaser-patterns skill when touching src/scenes, src/entities, src/systems or src/debug.
 
 Rules:
@@ -21,6 +21,8 @@ Rules:
   under tests/.** If a test looks wrong, stop and report it with your reasoning.
 - If you need to deviate from the plan, or you hit a decision the spec doesn't settle, stop and
   report it. Don't guess.
+- Follow the CLAUDE.md code style: readable over compact, descriptive names, doc comments on
+  exports, comments for the non-obvious *why*.
 - Don't add dependencies. Don't add features outside the spec. Note ideas for the report instead.
 - Phaser 3 only. Check node_modules/phaser/types/phaser.d.ts if unsure an API exists.
 - For each fix from QA or review, the regression test must already exist (written by
