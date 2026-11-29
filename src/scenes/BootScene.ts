@@ -3,6 +3,7 @@ import { ENEMIES } from '../data/enemies';
 import { GEM } from '../data/gems';
 import { PLAYER, PLAYER_COLOR } from '../data/player';
 import { WEAPONS } from '../data/weapons';
+import { getStartWithMenu } from '../systems/runOptions';
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -68,6 +69,6 @@ export class BootScene extends Phaser.Scene {
     g.generateTexture('ground', 64, 64);
     g.destroy();
 
-    this.scene.start('Game');
+    this.scene.start(getStartWithMenu() ? 'Menu' : 'Game');
   }
 }

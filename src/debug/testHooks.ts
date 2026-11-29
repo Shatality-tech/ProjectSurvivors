@@ -15,10 +15,11 @@ import { getMoveOverride, setMoveOverride } from '../systems/moveInput';
 import { runBench, type BenchOptions, type BenchResult } from './bench';
 import { getPools } from './debugStats';
 import type { GameScene } from '../scenes/GameScene';
+import type { HudSnapshot } from '../scenes/Hud';
 import type { DebugOverlayScene } from './DebugOverlayScene';
 
 export interface TestState {
-  scene: 'Game' | 'GameOver';
+  scene: 'Menu' | 'Game' | 'GameOver';
   ready: boolean;
   seed: number;
   frames: number;
@@ -77,6 +78,10 @@ export interface TestState {
   /** Run summary once the run has ended, else null. */
   gameOver: RunSummary | null;
   camera: { centerX: number; centerY: number } | null;
+  /** Copy of what the HUD shows; null before ready. */
+  hud: HudSnapshot | null;
+  /** True while the browser still blocks audio (no user gesture has unlocked it yet). */
+  audioLocked: boolean;
 }
 
 export interface TestApi {
@@ -133,6 +138,16 @@ declare global {
 }
 
 const MAX_STEP_MS = 600000;
+
+/**
+ * True until a user gesture has unlocked audio. `sound.locked` alone only flips on the next
+ * PRE_STEP (BaseSoundManager.update), which never comes while the test loop sleeps, so `unlocked`
+ * (set as soon as AudioContext.resume() resolves; missing from phaser.d.ts) is checked too.
+ */
+function isAudioLocked(game: Phaser.Game): boolean {
+  const sound = game.sound as Phaser.Sound.BaseSoundManager & { unlocked?: boolean };
+  return sound.locked && !sound.unlocked;
+}
 
 export function installTestHooks(
   game: Phaser.Game,
@@ -272,7 +287,11 @@ export function installTestHooks(
         : null;
       const mid = p ? scene.cameras.main.midPoint : undefined;
       return {
-        scene: game.scene.isActive('GameOver') ? 'GameOver' : 'Game',
+        scene: game.scene.isActive('Menu')
+          ? 'Menu'
+          : game.scene.isActive('GameOver')
+            ? 'GameOver'
+            : 'Game',
         ready: api.ready && clock !== undefined,
         seed: opts.seed,
         frames: clock ? clock.frames : 0,
@@ -334,6 +353,8 @@ export function installTestHooks(
         weapons: weapons ? weapons.describe() : [],
         gameOver: api.ready ? scene.runSummary : null,
         camera: mid ? { centerX: mid.x, centerY: mid.y } : null,
+        hud: api.ready && scene.hud ? { ...scene.hud.shown } : null,
+        audioLocked: isAudioLocked(game),
       };
     },
   };

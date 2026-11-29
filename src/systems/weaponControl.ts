@@ -18,6 +18,11 @@ export function setWeaponEnabled(id: WeaponId, on: boolean): void {
   weaponEnabledById[id] = on;
 }
 
+/** True if weapon `id`'s own flag is on, ignoring the global flag. Lets callers save and restore it. */
+export function isWeaponFlagOn(id: WeaponId): boolean {
+  return weaponEnabledById[id];
+}
+
 /** True if weapon `id` may act: the global flag AND its own flag. The only check any weapon uses. */
 export function isWeaponEnabled(id: WeaponId): boolean {
   return weaponsEnabled && weaponEnabledById[id];

@@ -27,6 +27,8 @@ export class OrbitBlades {
   private readonly bladeY = new Float64Array(MAX_ORBIT_BLADES);
   private phase = 0;
   private visibleCount = 0;
+  /** Blade hits that dealt damage this run (the pool is rebuilt per run). */
+  hitCount = 0;
 
   constructor(
     scene: Phaser.Scene,
@@ -101,10 +103,16 @@ export class OrbitBlades {
         const dy = enemy.y - this.bladeY[k]!;
         if (dx * dx + dy * dy > reach * reach) continue;
         if (this.gates[k]!.tryHit(slot, enemy.lifeId, nowMs, stats.cooldownMs)) {
+          this.hitCount++;
           this.hitEnemy(enemy, stats.damage);
         }
       }
     }
+  }
+
+  /** Blades currently shown (0 when Orbit is off or not owned). */
+  get shownCount(): number {
+    return this.visibleCount;
   }
 
   /** Hides every blade (Orbit disabled or not owned). */

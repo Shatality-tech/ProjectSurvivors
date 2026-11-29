@@ -1,14 +1,15 @@
 import Phaser from 'phaser';
 import { BootScene } from './scenes/BootScene';
+import { MenuScene } from './scenes/MenuScene';
 import { GameScene } from './scenes/GameScene';
 import { GameOverScene } from './scenes/GameOverScene';
 import { LevelUpScene } from './scenes/LevelUpScene';
 import { PauseScene } from './scenes/PauseScene';
 import { ENEMY_SEPARATION, WORLD } from './data/world';
-import { setProjectilePoolSize, setRunOptions } from './systems/runOptions';
+import { setProjectilePoolSize, setRunOptions, setStartWithMenu } from './systems/runOptions';
 import { DebugOverlayScene } from './debug/DebugOverlayScene';
 import { installTestHooks } from './debug/testHooks';
-import { parseLaunchParams } from './util/launchParams';
+import { parseLaunchParams, wantsMenu } from './util/launchParams';
 import { setGameSeed } from './util/rng';
 
 const params = parseLaunchParams(window.location.search);
@@ -17,6 +18,7 @@ const params = parseLaunchParams(window.location.search);
 const seed =
   params.seedProvided || params.test ? params.seed : crypto.getRandomValues(new Uint32Array(1))[0]!;
 setGameSeed(seed);
+setStartWithMenu(wantsMenu(window.location.search));
 if (params.test && params.bench) {
   setRunOptions({
     enemyPoolSize: WORLD.benchEnemyPoolSize,
@@ -41,7 +43,15 @@ const config: Phaser.Types.Core.GameConfig = {
     arcade: { fixedStep: true, fps: 60 },
   },
   // Overlays before the debug overlay so their backdrops do not cover it.
-  scene: [BootScene, GameScene, LevelUpScene, PauseScene, GameOverScene, DebugOverlayScene],
+  scene: [
+    BootScene,
+    MenuScene,
+    GameScene,
+    LevelUpScene,
+    PauseScene,
+    GameOverScene,
+    DebugOverlayScene,
+  ],
   callbacks: {
     postBoot: (g) => {
       if (!hooks) return;

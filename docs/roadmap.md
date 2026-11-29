@@ -18,7 +18,7 @@ The only list of phases and their progress. Architecture and quality rules are i
   Done when: unit tests for cooldown and damage math; e2e with `setInvincible(true)`, 10 enemies spawned at fixed positions within weapon range, `step(10000)`, all dead and `kills === 10`.
 - [x] **4. Progression + pause** ([spec](slices/05-progression-pause.md)): XP gems (pooled), magnet, XP curve, one pause mechanism (dev-plan §3 rule 9) used by the level-up overlay, Esc pause and tab-blur pause, 3 seeded unique choices, upgrades applied. Bolt `count > 1` targeting and pierce > 1 with one hit per enemy per bolt (code review, slice 04: today a pierce-2 bolt would hit the same enemy on consecutive overlap frames).
   Done when: unit tests for XP curve and `pickUpgrades` (no dupes, max level, deterministic); e2e `grantXp` opens the overlay and `elapsedMs` stops advancing, `pickUpgrade(0)` changes the stat and the game resumes; e2e Esc pauses and resumes.
-- [~] **5. Content, win/lose, menu** (slices [06](slices/06-waves-boss-win-lose.md) and [07](slices/07-orbit-pulse-passives.md) done, 08 menu/HUD/soak/bench): 3 weapons, 3 enemies, 4 passives, `waves.ts` schedule, boss at 4:00, win screen on boss kill, loss when the timer reaches 5:00, minimal menu (Start button, unlocks audio), HUD complete. Soak spec in `tests/soak`.
+- [x] **5. Content, win/lose, menu** (slices [06](slices/06-waves-boss-win-lose.md), [07](slices/07-orbit-pulse-passives.md), [08](slices/08-menu-hud-soak-bench.md)): 3 weapons, 3 enemies, 4 passives, `waves.ts` schedule, boss at 4:00, win screen on boss kill, loss when the timer reaches 5:00, minimal menu (Start button, unlocks audio), HUD complete. Soak spec in `tests/soak`.
   Done when: unit tests for `waveAt(t)`, win/lose rules and data validation; e2e killing the boss wins; e2e reaching 5:00 with the boss alive loses; `test:soak` green (5:00 with invincibility, no errors, entity caps, boss spawns); `bench` re-run and logged.
 - [ ] **5b. Balance pass**: tune `data/` and `design-numbers.md` against real play.
   Done when (manual / QA): owner plays 3 runs with at least 1 win and at least 1 death, no gap between level-ups longer than 45 s. Seeded e2e: a scripted run with a fixed `setMove` pattern reaches the level range set in the spec by 2:30.
@@ -29,7 +29,7 @@ The only list of phases and their progress. Architecture and quality rules are i
 
 ## Next
 
-Phase 5, slice 08 (menu with Start button and audio unlock, complete HUD incl. owned weapons/passives, soak spec, bench re-run with Orbit/Pulse considered, phase close). Slices 06 and 07 are done. Still open from Phase 1 if not done yet: owner sets Settings → Pages → Source = "GitHub Actions", then check CI is green and the Pages URL loads with no console errors (manual).
+Phase 5b, balance pass (tune `data/` and `design-numbers.md` against real play). Still open from Phase 1 if not done yet: owner sets Settings → Pages → Source = "GitHub Actions", then check CI (now incl. the soak step on `main`) is green and the Pages URL loads with no console errors (manual).
 
 ## Post-MVP
 

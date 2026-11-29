@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseLaunchParams } from '../../src/util/launchParams';
+import { parseLaunchParams, wantsMenu } from '../../src/util/launchParams';
 
 describe('launch params', () => {
   it('AC-2: seed=42 gives 42', () => {
@@ -88,5 +88,32 @@ describe('launch params (slice 03)', () => {
       expect(params.seedProvided).toBe(false);
       expect(params.seed).toBe(1);
     }
+  });
+});
+
+describe('wantsMenu (slice 08)', () => {
+  it('AC-3: production URLs (no test=1) show the menu', () => {
+    for (const s of ['', '?', '?seed=5', '?bench=1', '?test=0', '?test=true']) {
+      expect(wantsMenu(s)).toBe(true);
+    }
+  });
+
+  it('AC-3: test=1 boots straight into the game', () => {
+    for (const s of ['?test=1', '?test=1&seed=1', '?test=1&bench=1&seed=1', 'test=1']) {
+      expect(wantsMenu(s)).toBe(false);
+    }
+  });
+
+  it('AC-3: test=1&menu=1 shows the menu; menu=0 and menu=true do not', () => {
+    expect(wantsMenu('?test=1&seed=1&menu=1')).toBe(true);
+    expect(wantsMenu('?menu=1&test=1')).toBe(true);
+    expect(wantsMenu('?test=1&menu=0')).toBe(false);
+    expect(wantsMenu('?test=1&menu=true')).toBe(false);
+  });
+
+  it('AC-3: wantsMenu is not a LaunchParams field', () => {
+    expect(Object.keys(parseLaunchParams('?test=1&menu=1')).sort()).toEqual(
+      ['bench', 'seed', 'seedProvided', 'separation', 'test'].sort(),
+    );
   });
 });

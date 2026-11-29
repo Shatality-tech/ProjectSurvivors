@@ -9,6 +9,9 @@ interface BenchResult {
   p95Ms: number;
   maxMs: number;
   separation: string;
+  orbitBlades: number;
+  pulses: number;
+  orbitHits: number;
 }
 interface SliceState {
   overlayVisible: boolean;
@@ -63,6 +66,28 @@ test('AC-7: bench({ frames: 30 }) returns finite timings for 300 enemies and wak
   expect(result.p95Ms).toBeLessThanOrEqual(result.maxMs);
   expect(['none', 'arcade']).toContain(result.separation);
   expect((await state(page)).overlayVisible).toBe(true);
+});
+
+test('AC-5: bench({ frames: 30 }) runs with 3 Orbit blades, Pulse firing and Orbit hitting', async ({
+  page,
+}) => {
+  await open(page, '?test=1&bench=1&seed=1');
+  const result = await page.evaluate(() =>
+    (window.__test as unknown as BenchApi).bench({ frames: 30 }),
+  );
+  expect(result.orbitBlades).toBe(3);
+  expect(result.pulses).toBeGreaterThanOrEqual(1);
+  expect(result.orbitHits).toBeGreaterThanOrEqual(1);
+});
+
+test('AC-5: after the bench the HUD loadout lists Orbit and Pulse at level 5', async ({ page }) => {
+  await open(page, '?test=1&bench=1&seed=1');
+  await page.evaluate(() => (window.__test as unknown as BenchApi).bench({ frames: 10 }));
+  const hud = await page.evaluate(
+    () => (window.__test!.state() as unknown as { hud: { weapons: string } }).hud,
+  );
+  expect(hud.weapons).toContain('Orbit 5');
+  expect(hud.weapons).toContain('Pulse 5');
 });
 
 test('AC-7: sep=arcade is reported in the bench result', async ({ page }) => {

@@ -40,3 +40,16 @@ export function setProjectilePoolSize(size: number): void {
 export function getProjectilePoolSize(): number {
   return projectilePoolSize;
 }
+
+// Separate from `options` for the same exact-shape reason as the projectile pool size.
+let startWithMenu = true;
+
+/** Sets whether Boot continues to the Menu scene (true) or straight into Game (false). */
+export function setStartWithMenu(on: boolean): void {
+  startWithMenu = on;
+}
+
+/** True when Boot should open the menu (default). */
+export function getStartWithMenu(): boolean {
+  return startWithMenu;
+}

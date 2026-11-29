@@ -35,3 +35,12 @@ export function parseLaunchParams(search: string): LaunchParams {
     separation,
   };
 }
+
+/**
+ * Whether the run starts on the menu: always in production (no test=1), and in test mode only
+ * with menu=1. Separate from `LaunchParams` on purpose (tests assert that object's exact shape).
+ */
+export function wantsMenu(search: string): boolean {
+  const params = new URLSearchParams(search);
+  return params.get('test') !== '1' || params.get('menu') === '1';
+}

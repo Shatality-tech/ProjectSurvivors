@@ -9,6 +9,7 @@ const FRAMES = 600;
 const EXPECTED_ENEMIES = 300;
 const MIN_PROJECTILES = 180;
 const EXPECTED_GEMS = 200;
+const EXPECTED_BLADES = 3;
 const SEPARATIONS = ['none', 'arcade'];
 
 /** @param {import('@playwright/test').Page} page */
@@ -56,7 +57,9 @@ let failed = false;
 try {
   const commit = execSync('git rev-parse --short HEAD').toString().trim();
   console.log(`commit ${commit}, ${FRAMES} timed frames, pool ${EXPECTED_ENEMIES}`);
-  console.log('separation  enemies  projectiles  gems  p50(ms)  p95(ms)  max(ms)');
+  console.log(
+    'separation  enemies  projectiles  gems  blades  pulses  orbitHits  p50(ms)  p95(ms)  max(ms)',
+  );
   let renderer = 'unknown';
   for (const separation of SEPARATIONS) {
     const run = await runOne(browser, separation);
@@ -68,6 +71,9 @@ try {
         String(result.enemies).padEnd(8),
         String(result.projectiles).padEnd(12),
         String(result.gems).padEnd(5),
+        String(result.orbitBlades).padEnd(7),
+        String(result.pulses).padEnd(7),
+        String(result.orbitHits).padEnd(10),
         result.p50Ms.toFixed(2).padEnd(8),
         result.p95Ms.toFixed(2).padEnd(8),
         result.maxMs.toFixed(2),
@@ -87,6 +93,18 @@ try {
     }
     if (result.gems !== EXPECTED_GEMS) {
       console.error(`expected ${EXPECTED_GEMS} gems, got ${result.gems}`);
+      failed = true;
+    }
+    if (result.orbitBlades !== EXPECTED_BLADES) {
+      console.error(`expected ${EXPECTED_BLADES} orbit blades, got ${result.orbitBlades}`);
+      failed = true;
+    }
+    if (result.pulses < 1) {
+      console.error(`expected at least 1 pulse, got ${result.pulses}`);
+      failed = true;
+    }
+    if (result.orbitHits < 1) {
+      console.error(`expected at least 1 orbit hit, got ${result.orbitHits}`);
       failed = true;
     }
   }

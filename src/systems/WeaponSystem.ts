@@ -156,6 +156,21 @@ export class WeaponSystem {
     }
   }
 
+  /** Pulses fired this run. */
+  pulseCount(): number {
+    return this.pulse.firedCount;
+  }
+
+  /** Orbit blade hits this run. */
+  orbitHitCount(): number {
+    return this.orbit.hitCount;
+  }
+
+  /** Orbit blades currently visible (no allocation). */
+  visibleBladeCount(): number {
+    return this.orbit.shownCount;
+  }
+
   /** Positions of the visible Orbit blades in blade order. Allocates: `state()` only. */
   orbitBladePositions(): { x: number; y: number }[] {
     return this.orbit.positions();

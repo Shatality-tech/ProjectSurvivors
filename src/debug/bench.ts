@@ -5,6 +5,12 @@ import type { GameScene } from '../scenes/GameScene';
 import { getRunOptions } from '../systems/runOptions';
 import { isPickupEnabled, setPickupEnabled } from '../systems/pickupControl';
 import { isInvincible, setInvincible } from '../systems/invincibility';
+import {
+  areWeaponsEnabled,
+  isWeaponFlagOn,
+  setWeaponEnabled,
+  setWeaponsEnabled,
+} from '../systems/weaponControl';
 import { percentile } from '../util/stats';
 
 /** Frame counts for a benchmark run. */
@@ -23,6 +29,12 @@ export interface BenchResult {
   projectiles: number;
   /** Minimum gems on the ground, read after each timed step. */
   gems: number;
+  /** Minimum visible Orbit blades, read after each timed step (3 at Orbit L5). */
+  orbitBlades: number;
+  /** Pulses fired during warm-up and timed frames. */
+  pulses: number;
+  /** Orbit blade hits during warm-up and timed frames. */
+  orbitHits: number;
   p50Ms: number;
   p95Ms: number;
   maxMs: number;
@@ -38,6 +50,9 @@ const RING_SPACING = 60;
 const BENCH_ENEMY_HP = 1e9;
 /** Bench bolts pierce everything and fly their full range. */
 const BENCH_PROJECTILE_HITS = 1e9;
+/** Walkers placed on the inner ring, inside the reach of Pulse L5 (120 px) and Orbit L5 (112 px). */
+const INNER_RING_ENEMIES = 12;
+const INNER_RING_RADIUS = 100;
 /** Bolt start offsets are spread over this many frames of travel so expiries do not coincide. */
 const STAGGER_STEPS = 60;
 
@@ -88,6 +103,14 @@ function topUpProjectiles(scene: GameScene, point: Vec2, nextSlot: number): numb
   return slot;
 }
 
+/** Offset of inner-ring slot `index` (of INNER_RING_ENEMIES) from the formation centre. No RNG. */
+function innerRingPoint(index: number, out: Vec2): Vec2 {
+  const angle = (2 * Math.PI * index) / INNER_RING_ENEMIES;
+  out.x = INNER_RING_RADIUS * Math.cos(angle);
+  out.y = INNER_RING_RADIUS * Math.sin(angle);
+  return out;
+}
+
 function checkCount(name: string, value: number, minimum: number): void {
   if (!Number.isInteger(value) || value < minimum) {
     throw new RangeError(`Invalid bench ${name}: ${value}`);
@@ -95,14 +118,16 @@ function checkCount(name: string, value: number, minimum: number): void {
 }
 
 /**
- * Fills the enemy pool with walkers in a formation centred on the player's current position
- * (so nothing is recycled) with an HP override so none dies, turns invincibility on, tops the
- * projectile pool up before every frame (see topUpProjectiles), runs `warmup`
+ * Fills the enemy pool with walkers with an HP override so none dies: 12 on an inner ring at 100 px
+ * so Orbit and Pulse have targets, the rest in a formation centred on the player's current
+ * position so nothing is recycled. Turns invincibility on, tops the projectile pool up before
+ * every frame (see topUpProjectiles) and forces the global weapons flag plus the Orbit and Pulse
+ * flags on. Gives the player Orbit L5 and Pulse L5, which stay owned afterwards. Runs `warmup`
  * untimed frames then `frames` timed frames through `stepFrame` (each a rendering game step) and
  * returns step-time percentiles. The debug overlay sleeps meanwhile: its text update would sit
  * right in p95. `enemies` is the active count after timing. Timing is CPU side (async GPU work
- * is not counted). Throws Error if the run has ended. Invincibility and the overlay are restored
- * even if a step throws.
+ * is not counted). Throws Error if the run has ended. Invincibility, pickup, the weapon flags and
+ * the overlay are restored even if a step throws.
  */
 export function runBench(
   scene: GameScene,
@@ -126,13 +151,21 @@ export function runBench(
   // Gems collected mid-bench could open a level-up and pause the timed frames.
   setPickupEnabled(false);
   setInvincible(true);
+  // The run requires Orbit and Pulse activity, so force them on and restore afterwards.
+  const weaponsWereEnabled = areWeaponsEnabled();
+  const orbitFlagWasOn = isWeaponFlagOn('orbit');
+  const pulseFlagWasOn = isWeaponFlagOn('pulse');
+  setWeaponsEnabled(true);
+  setWeaponEnabled('orbit', true);
+  setWeaponEnabled('pulse', true);
 
   const centreX = scene.player.x;
   const centreY = scene.player.y;
   const point: Vec2 = { x: 0, y: 0 };
   const poolSize = scene.enemies.totalCount();
   for (let slot = 0; slot < poolSize; slot++) {
-    benchFormationPoint(slot, point);
+    if (slot < INNER_RING_ENEMIES) innerRingPoint(slot, point);
+    else benchFormationPoint(slot - INNER_RING_ENEMIES, point);
     point.x += centreX;
     point.y += centreY;
     if (scene.enemies.spawnAt('walker', point.x, point.y, BENCH_ENEMY_HP) === null) break;
@@ -146,10 +179,20 @@ export function runBench(
     scene.gems.drop(centreX + point.x, centreY + point.y, 1);
   }
 
+  // Worst case for the area weapons: 3 blades and a 120 px pulse among 300 enemies.
+  for (const id of ['orbit', 'pulse'] as const) {
+    if (scene.weapons.levelOf(id) === 0) scene.weapons.addWeapon(id);
+    scene.weapons.setLevel(id, 5);
+  }
+  scene.refreshLoadout();
+  const pulsesBefore = scene.weapons.pulseCount();
+  const orbitHitsBefore = scene.weapons.orbitHitCount();
+
   const timings: number[] = new Array<number>(frames);
   let nextSlot = 0;
   let minProjectiles = Infinity;
   let minGems = Infinity;
+  let minBlades = Infinity;
   try {
     for (let i = 0; i < warmup; i++) {
       nextSlot = topUpProjectiles(scene, point, nextSlot);
@@ -162,10 +205,14 @@ export function runBench(
       timings[i] = performance.now() - startMs;
       minProjectiles = Math.min(minProjectiles, scene.weapons.activeCount());
       minGems = Math.min(minGems, scene.gems.activeCount());
+      minBlades = Math.min(minBlades, scene.weapons.visibleBladeCount());
     }
   } finally {
     setInvincible(wasInvincible);
     setPickupEnabled(wasPickupEnabled);
+    setWeaponsEnabled(weaponsWereEnabled);
+    setWeaponEnabled('orbit', orbitFlagWasOn);
+    setWeaponEnabled('pulse', pulseFlagWasOn);
     if (overlayWasActive) manager.wake('DebugOverlay');
   }
   timings.sort((a, b) => a - b);
@@ -175,6 +222,9 @@ export function runBench(
     enemies: scene.enemies.activeCount(),
     projectiles: minProjectiles,
     gems: minGems,
+    orbitBlades: minBlades,
+    pulses: scene.weapons.pulseCount() - pulsesBefore,
+    orbitHits: scene.weapons.orbitHitCount() - orbitHitsBefore,
     p50Ms: percentile(timings, 50),
     p95Ms: percentile(timings, 95),
     maxMs: percentile(timings, 100),

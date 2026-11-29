@@ -10,6 +10,8 @@ import type { EnemySystem } from './EnemySystem';
 export class PulseEmitter {
   private readonly ring: Phaser.GameObjects.Image;
   private visibleUntilMs = 0;
+  /** Pulses fired this run (the emitter is rebuilt per run). */
+  firedCount = 0;
 
   constructor(
     scene: Phaser.Scene,
@@ -61,6 +63,7 @@ export class PulseEmitter {
     }
     if (!anyInRange) return;
     cooldown.tryFire(nowMs);
+    this.firedCount++;
     for (let i = 0; i < targets.length; i++) {
       if (this.isRunEnded()) break;
       const enemy = targets[i]!;

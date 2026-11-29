@@ -2,7 +2,7 @@
 
 A short guide to how the code is built: what each part does, the main entities, and the decisions that shape it. Read it before working in an area you don't know. **Keep it current:** any change that adds, moves, renames or removes a module, entity or key mechanism updates this file in the same commit. Keep it short and link to other docs for the details.
 
-Last updated: 2026-11-29 (after slice 07: Orbit, Pulse, passives, new-weapon acquisition).
+Last updated: 2026-11-29 (after slice 08: menu, complete HUD, soak, bench with Orbit/Pulse).
 
 ## Technologies
 
@@ -12,9 +12,9 @@ Last updated: 2026-11-29 (after slice 07: Orbit, Pulse, passives, new-weapon acq
 | Phaser 3.90.0 (exact pin) | Rendering, input, scenes, Arcade physics (`fixedStep`, 60 fps). Phaser 3, not 4. |
 | Vite | Dev server and build. `base: './'` so the build works on any host path. |
 | Vitest | Unit tests for `logic/`, `data/`, `util/` (`tests/unit`). |
-| Playwright | E2E tests that drive the built game through `window.__test` (`tests/e2e`); soak tests later (`tests/soak`). |
+| Playwright | E2E tests that drive the built game through `window.__test` (`tests/e2e`); the 5:00 soak run (`tests/soak`, `npm run test:soak`, CI on `main`). |
 | ESLint + Prettier | Lint bans Phaser imports in `logic/` and all non-seeded random APIs. |
-| GitHub Actions + Pages | `.github/workflows/ci.yml` runs `verify` and deploys `main`. |
+| GitHub Actions + Pages | `.github/workflows/ci.yml` runs `verify`, then the soak on `main`, and deploys `main`. |
 
 ## Layers
 
@@ -30,12 +30,13 @@ The core rule: **game rules are plain TypeScript in `logic/` and never import Ph
 
 | Path | What it is |
 |---|---|
-| `src/main.ts` | Builds the Phaser game config (960×540, `Scale.FIT`, Arcade physics), reads URL params, seeds the RNG, installs test hooks and the debug overlay in dev or `?test=1`. |
-| `scenes/BootScene.ts` | Generates placeholder textures (player, one circle per enemy type, per weapon kind: projectile circle, `orbit-blade`, `pulse-ring`; gem, ground tile) with Graphics, then starts Game. |
+| `src/main.ts` | Builds the Phaser game config (960×540, `Scale.FIT`, Arcade physics), reads URL params, seeds the RNG, decides whether Boot opens the Menu (`wantsMenu`: always in production, with `?test=1` only if `&menu=1`), installs test hooks and the debug overlay in dev or `?test=1`. |
+| `scenes/BootScene.ts` | Generates placeholder textures (player, one circle per enemy type, per weapon kind: projectile circle, `orbit-blade`, `pulse-ring`; gem, ground tile) with Graphics, then starts Menu or Game (`getStartWithMenu`). |
+| `scenes/MenuScene.ts` | Start menu: title, Start button (`data/ui.ts`), hint line; click on the button, Enter or Space starts Game once. Audio unlocks on that first gesture (Phaser's own WebAudio unlock). |
 | `scenes/GameScene.ts` | The run: run clock, player, controller, enemies, weapons, gems, progression, pause state, HUD, spawner, background, camera. `pauseRun(reason)` / `resumeRun(reason)` are the only pause path (level-up, Esc, window blur / tab hidden); `grantXp`, `chooseUpgrade`. One `PRE_UPDATE` handler (player velocity, enemy chase/recycle, weapon fire); player–enemy overlap → damage → `endRun` (pauses itself, launches GameOver); projectile–enemy overlap → enemy damage (once per enemy life per bolt) → `damageEnemy`, the one kill path for every weapon (kill + gem drop + `kills++`, boss → win). After physics, `update()` runs Orbit and Pulse via `WeaponSystem.updateAreaWeapons`. Resets every per-run field in `create()`. |
 | `scenes/LevelUpScene.ts` | Overlay over the paused run: "Level N" and 3 cards (new weapon: "Name (new)" + description; weapon level: step text with the weapon's nouns; passive: "Name Lv N" + effect); keys 1/2/3 or click call `GameScene.chooseUpgrade`. Ignores key repeats, one pick per frame. |
 | `scenes/PauseScene.ts` | Esc/blur pause overlay; Esc resumes (key repeats ignored). |
-| `scenes/Hud.ts` | Plain class owned by GameScene: XP bar + "Lv N", redrawn only when values change. |
+| `scenes/Hud.ts` | Plain class owned by GameScene: HP bar + text (top-left), XP bar + "Lv N" (top-centre), timer counting up + kills (top-right), owned weapons and passives (bottom-left). `update(values)` per frame rebuilds a text only when its input changed; `setLoadout` at run start and after each pick (`GameScene.refreshLoadout`, catalog order); `shown` is what `state().hud` returns. |
 | `scenes/GameOverScene.ts` | End overlay over the paused run for every outcome: title (Victory / Time's up / Game Over), time (`m:ss`), kills, level; Enter, Space or click restarts Game. |
 | `entities/Player.ts` | Arcade sprite with a circular body, a move speed (`setMoveSpeed`, Swiftness), a `Health` model, a hit gate (500 ms invulnerability) and `tryDamage`. |
 | `entities/Enemy.ts` | Pooled arcade sprite with `hp` and a `lifeId` (new on every spawn); `spawn(def, x, y, hp?)` sets texture, body, position and HP; `takeDamage` returns true on death; `release()` disables it. |
@@ -51,13 +52,14 @@ The core rule: **game rules are plain TypeScript in `logic/` and never import Ph
 | `systems/ProgressionSystem.ts` | XP and level (`logic/progression`), pending level-ups, the current 3 choices (`pickUpgrades` over the 7-entry `data/upgrades` catalog, optionally narrowed by `setUpgradePool`), applying a pick (new weapon, weapon level, passive level or Heal). |
 | `systems/Spawner.ts` | Follows the wave table (`data/waves.ts`): spawn rate and max alive of the row the frame started in, type by weighted mix (rolled only when the row has several types), angle on the ring. Spawns the boss once at 4:00 of run-clock time, even with spawning off. |
 | `systems/moveInput.ts`, `systems/invincibility.ts`, `systems/spawnControl.ts`, `systems/weaponControl.ts`, `systems/pickupControl.ts`, `systems/upgradePoolControl.ts` | Module-level flags set by `__test.setMove` / `setInvincible` / `setSpawning` / `setWeapons` (global and per weapon) / `setPickup` / `setUpgradePool`; they survive restarts. |
-| `systems/runOptions.ts` | Enemy and projectile pool sizes and separation for this page load (bench mode overrides them). |
+| `systems/runOptions.ts` | Enemy and projectile pool sizes, separation and start-with-menu for this page load (bench mode overrides the pools). |
 | `logic/runClock.ts` | Game time: integer `frames` and `elapsedMs`, advanced by frame deltas. The only source of game time. |
 | `logic/movement.ts` | Turns key states or an override vector into a normalised direction (no allocation). |
 | `logic/health.ts` | HP model: damage, heal, dead. |
 | `logic/hitGate.ts` | Invulnerability window after a hit. |
 | `logic/enemyMotion.ts` | Chase velocity, beyond-radius test, point on a ring (no allocation). |
 | `logic/runSummary.ts` | `RunSummary` (outcome, time, kills, level) and `formatRunTime`. |
+| `logic/hudText.ts` | HUD strings: `formatHp` (rounded up), `hpFraction`, `formatKills`, `formatLoadout`. |
 | `logic/waveSchedule.ts`, `logic/spawnAccumulator.ts` | `waveAt(rows, t)`, `pickWeighted(mix, roll)`, `soleType(mix)`; spawn credit at a rate that can change every frame. |
 | `logic/runOutcome.ts` | `decideOutcome`: died beats won beats timeUp (5:00). |
 | `logic/weaponStats.ts`, `logic/weaponMath.ts` | Weapon stats per level (base + upgrades incl. range/speed steps), card text with per-weapon nouns, damage/cooldown scaling (Might/Haste), `applyDamage`. Types live here so `logic/` never imports `data/`. |
@@ -68,12 +70,12 @@ The core rule: **game rules are plain TypeScript in `logic/` and never import Ph
 | `logic/pauseState.ts` | Pause reason (`levelUp` / `menu`) and run end: which pause/resume requests are allowed. |
 | `logic/upgradePicks.ts` | `pickUpgrades`: seeded distinct choices below max level, Heal fillers. |
 | `logic/hitList.ts`, `logic/pooling.ts` | Fixed-size id set (pierce once per enemy); oldest active pool item (full gem pool). |
-| `data/player.ts`, `data/enemies.ts`, `data/weapons.ts`, `data/passives.ts`, `data/gems.ts`, `data/upgrades.ts`, `data/world.ts`, `data/waves.ts` | Constants from design-numbers: player (incl. colour, pickup radius), the 4 enemy types, weapons (Bolt, Orbit, Pulse: kind, stats with per-kind meaning, 4 upgrades, colour, radius, card nouns; pierce/count/blade limits), passives (% per level, card effect), gem (radius, colour, speed), upgrade catalog (7 entries, fixed order) + Heal, ring/R/pool sizes/separation, wave table + boss time (4:00) + run length (5:00). |
+| `data/player.ts`, `data/enemies.ts`, `data/weapons.ts`, `data/passives.ts`, `data/gems.ts`, `data/upgrades.ts`, `data/world.ts`, `data/waves.ts` | Constants from design-numbers: player (incl. colour, pickup radius), the 4 enemy types, weapons (Bolt, Orbit, Pulse: kind, stats with per-kind meaning, 4 upgrades, colour, radius, card nouns; pierce/count/blade limits), passives (% per level, card effect), gem (radius, colour, speed), upgrade catalog (7 entries, fixed order) + Heal, ring/R/pool sizes/separation, wave table + boss time (4:00) + run length (5:00). `data/ui.ts`: menu button rectangle and HUD colours. |
 | `util/rng.ts` | Seeded RNG (mulberry32). `gameRng()` is the only randomness game code may use. |
-| `util/launchParams.ts` | Parses `?test=1&seed=N&bench=1&sep=…`. |
+| `util/launchParams.ts` | Parses `?test=1&seed=N&bench=1&sep=…`; `wantsMenu` for `menu=1`. |
 | `util/stats.ts` | Percentiles for the bench. |
-| `debug/testHooks.ts` | `window.__test`: `ready`, `step(ms)`, `setMove`, `setInvincible`, `setSpawning`, `setWeapons(on, id?)`, `setPickup`, `setUpgradePool`, `spawn`, `dropGem`, `grantXp`, `pickUpgrade`, `bench`, `state()` (incl. `enemyTypes`, `boss`, `gameOver.outcome`, `pickupRadius`, `passives`, `orbitBlades`, `enemyList`). Deterministic stepping. |
-| `debug/bench.ts`, `scripts/bench.mjs` | Benchmark: 300 immortal walkers in a fixed formation around the player plus ~200 pierce-everything bolts topped up between frames and 200 stationary gems (pickup off; throws if paused), timed rendered steps; the script runs it in headed Chromium for both separations. |
+| `debug/testHooks.ts` | `window.__test`: `ready`, `step(ms)`, `setMove`, `setInvincible`, `setSpawning`, `setWeapons(on, id?)`, `setPickup`, `setUpgradePool`, `spawn`, `dropGem`, `grantXp`, `pickUpgrade`, `bench`, `state()` (incl. `enemyTypes`, `boss`, `gameOver.outcome`, `pickupRadius`, `passives`, `orbitBlades`, `enemyList`, `hud`, `audioLocked`; `scene` can be `Menu`). Deterministic stepping; before `ready` (menu) it drives synthetic frames in real time. |
+| `debug/bench.ts`, `scripts/bench.mjs` | Benchmark: 300 immortal walkers (12 on a 100 px inner ring, the rest in a fixed formation) around the player, ~200 pierce-everything bolts topped up between frames, 200 stationary gems (pickup off; throws if paused), Orbit L5 + Pulse L5; timed rendered steps; reports blades, pulses, Orbit hits. The script runs it in headed Chromium for both separations and fails without area-weapon activity. |
 | `debug/DebugOverlayScene.ts`, `debug/debugStats.ts` | Overlay with FPS, frame count, entity count and pool sizes (backtick toggles). Pools register themselves in `debugStats`. |
 | `scripts/` | `check-assets.mjs` (ASSETS.md check), `run-vitest.mjs` (Windows drive-letter workaround), `stop-gate.mjs` (Stop hook). |
 
@@ -92,7 +94,7 @@ The core rule: **game rules are plain TypeScript in `logic/` and never import Ph
 
 ## Planned (not built yet)
 
-Menu, complete HUD, soak test (slice 08). The architecture for these is in [dev-plan.md §3](dev-plan.md); their numbers are in [design-numbers.md](design-numbers.md).
+Art, audio and game feel (Phase 6): music/SFX, hit flash, screen shake, pooled damage numbers. Numbers in [design-numbers.md](design-numbers.md).
 
 ## Where decisions live
 

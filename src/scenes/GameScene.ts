@@ -16,7 +16,9 @@ import { PlayerController } from '../systems/PlayerController';
 import { getProjectilePoolSize, getRunOptions } from '../systems/runOptions';
 import { Spawner } from '../systems/Spawner';
 import { WeaponSystem } from '../systems/WeaponSystem';
-import { Hud } from './Hud';
+import { UPGRADES } from '../data/upgrades';
+import { formatLoadout, type LoadoutEntry } from '../logic/hudText';
+import { Hud, type HudValues } from './Hud';
 
 export class GameScene extends Phaser.Scene {
   clock!: RunClock;
@@ -34,7 +36,18 @@ export class GameScene extends Phaser.Scene {
   runSummary: RunSummary | null = null;
   private controller!: PlayerController;
   private spawner!: Spawner;
-  private hud!: Hud;
+  /** The HUD; public so `state().hud` can read what it shows. */
+  hud!: Hud;
+  /** Reused every frame by refreshHud (no allocation in update). */
+  private readonly hudValues: HudValues = {
+    elapsedMs: 0,
+    hp: 0,
+    maxHp: 1,
+    level: 1,
+    xp: 0,
+    xpToNext: 1,
+    kills: 0,
+  };
   private bg!: Phaser.GameObjects.TileSprite;
   private skipNextUpdate = true;
   private runEnded = false;
@@ -92,6 +105,9 @@ export class GameScene extends Phaser.Scene {
     this.progression = new ProgressionSystem(this.weapons, this.passives, this.player);
     this.pauseState = createPauseState();
     this.hud = new Hud(this);
+    // The first update() is skipped and tests read the HUD before any step, so fill it now.
+    this.refreshLoadout();
+    this.refreshHud();
 
     this.input.keyboard!.on('keydown-ESC', this.onEscape);
     // The game-level emitter outlives this scene, so these two are removed on SHUTDOWN below.
@@ -227,12 +243,40 @@ export class GameScene extends Phaser.Scene {
     if (moreToPick) this.events.emit('choices-changed');
     else this.resumeRun('levelUp');
     // Game is paused, so its update() will not refresh the HUD.
+    this.refreshLoadout();
     this.refreshHud();
   }
 
   private refreshHud(): void {
     const { level, xp, xpToNext } = this.progression.progression;
-    this.hud.update(level, xp, xpToNext);
+    const values = this.hudValues;
+    values.elapsedMs = this.clock.elapsedMs;
+    values.hp = this.player.health.hp;
+    values.maxHp = this.player.health.maxHp;
+    values.level = level;
+    values.xp = xp;
+    values.xpToNext = xpToNext;
+    values.kills = this.kills;
+    this.hud.update(values);
+  }
+
+  /**
+   * Rewrites the HUD's weapons and passives lines from the owned levels, in catalog order.
+   * Allocates (strings, entry lists): call at run start and after picks, not per frame.
+   */
+  refreshLoadout(): void {
+    const weaponLevels = this.weapons.ownedLevels();
+    const passiveLevels = this.passives.levels() as Record<string, number>;
+    const weaponEntries: LoadoutEntry[] = [];
+    const passiveEntries: LoadoutEntry[] = [];
+    for (const upgrade of UPGRADES) {
+      if (upgrade.kind === 'weapon') {
+        weaponEntries.push({ name: upgrade.name, level: weaponLevels[upgrade.id] ?? 0 });
+      } else {
+        passiveEntries.push({ name: upgrade.name, level: passiveLevels[upgrade.id] ?? 0 });
+      }
+    }
+    this.hud.setLoadout(formatLoadout(weaponEntries), formatLoadout(passiveEntries));
   }
 
   /** Ignores key auto-repeat: holding Esc must not toggle the pause overlay. */
