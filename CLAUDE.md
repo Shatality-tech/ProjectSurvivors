@@ -6,14 +6,14 @@ Guidance for Claude Code in this repository. Keep this file short (under ~100 li
 
 Project Survivors: a small Vampire Survivors-like browser game (auto-attacking hero, enemy waves, XP gems, level-up picks, 5-minute run with a boss). Built by vibe coding with a strict quality process. MVP scope is defined in `docs/dev-plan.md` §2. Don't add features outside it unless the user asks.
 
-**Status:** Phases 0a (tooling), 0b (test harness) and 1 (player + deploy) done: a placeholder player walks an endless tiled field (WASD/arrows, camera follow, `Scale.FIT`); `.github/workflows/ci.yml` runs `verify` and deploys `main` to GitHub Pages. The next step is Phase D (`docs/design-numbers.md`, owner-approved doc), then Phase 2. When something marked *planned* below starts to exist, update this file.
+**Status:** Phases 0a (tooling), 0b (test harness) and 1 (player + deploy) done: a placeholder player walks an endless tiled field (WASD/arrows, camera follow, `Scale.FIT`); `.github/workflows/ci.yml` runs `verify` and deploys `main` to GitHub Pages. Phase D (`docs/design-numbers.md`) approved. The next step is Phase 2. When something marked *planned* below starts to exist, update this file.
 
 ## Docs (check before planning, deciding, or asking the user)
 
 - `docs/dev-plan.md`: stack decisions and why, MVP scope, architecture, quality system, assets, roadmap phases.
 - `docs/claude-setup.md`: agents, skills, hooks, MCP, the `/slice` workflow, best practices, file templates.
 - `docs/roadmap.md`: the only list of phases; progress and the next item.
-- `docs/design-numbers.md` *(planned, before Phase 2)*: balance numbers specs take their values from.
+- `docs/design-numbers.md`: balance numbers specs and `src/data/` take their values from.
 - `docs/perf.md`: benchmark and step-cost log.
 - `docs/decisions.md`: one line per decision (date, decision, reason). Read it before revisiting a choice, and append when you make one.
 - `docs/slices/NN-name.md`: approved slice specs with acceptance criteria (AC-1..n).

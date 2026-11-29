@@ -33,3 +33,6 @@ One line per decision: `YYYY-MM-DD: decision. Reason.` Read before revisiting a 
 2026-11-29: `setMove` / override vectors are clamped to length 1, shorter ones kept. Keeps the door open for analog input.
 2026-11-29: Player velocity is set on the Game scene's `PRE_UPDATE` event, not in `update()`. Arcade integrates on `UPDATE` before `scene.update`, so `update()` loses the first frame (AC-2 would read 157.3 px, not 160).
 2026-11-29: CI runs `verify` on push to main and on PRs; Pages deploys the `dist/` built inside `verify` (the bundle e2e tested). No `configure-pages` (needs `pages` permission; unused with a relative base). Runs on main are never cancelled. Action majors: checkout@v7, setup-node@v7, upload-pages-artifact@v5, deploy-pages@v5 (latest on 2026-11-29).
+2026-11-29: `docs/design-numbers.md` approved (Phase D): player 160 px/s / 100 HP kept, 3 enemies + boss (2000 HP), `xpToNext(L) = 5 + 4(L−1) + (L−1)²`, wave table, spawn ring 600 px, recycle R 900 px, pool caps 150/100/200. First guesses from sanity math; Phase 5b tunes them.
+2026-11-29: Boss is a plain chaser in the MVP, no special attacks. Keeps Phase 5 small; revisit in 5b if the fight is dull.
+2026-11-29: Level-up slots with no upgrade left offer Heal +30 HP. Overlay always shows 3 choices, so the UI and `pickUpgrade(index)` never deal with fewer.
