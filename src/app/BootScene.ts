@@ -1,6 +1,5 @@
 import Phaser from 'phaser';
 import {
-  ART_SOURCE_FRAMES_KEY,
   ENEMY_ART,
   FIREBALL_ART,
   GEM_ART,
@@ -13,14 +12,21 @@ import { ENEMIES } from '../data/enemies';
 import { GEM } from '../data/gems';
 import { WEAPONS } from '../data/weapons';
 import { FEEL } from '../data/feel';
-import { DAMAGE_LETTER_SPACING_KEY } from '../feel/DamageNumber';
+import { REGISTRY_KEYS } from '../shared/registryKeys';
 import { SFX, SFX_KEYS, SOUND_BUTTON, VOLUME_LEVELS } from '../data/audio';
 import { AudioDirector, setAudio } from '../audio/AudioDirector';
 import { getStartWithClickToBegin, getStartWithMenu } from './runOptions';
+import { SCENE_KEYS } from '../shared/sceneKeys';
+import {
+  TEXTURE_KEYS,
+  ENEMY_TEXTURE_KEYS,
+  PROJECTILE_TEXTURE_KEYS,
+  SOUND_ICON_KEYS,
+} from '../shared/textureKeys';
 
 export class BootScene extends Phaser.Scene {
   constructor() {
-    super('Boot');
+    super(SCENE_KEYS.boot);
   }
 
   preload(): void {
@@ -34,13 +40,18 @@ export class BootScene extends Phaser.Scene {
 
   create(): void {
     const sourceFrames: Record<string, number> = {};
-    this.registry.set(ART_SOURCE_FRAMES_KEY, sourceFrames);
-    this.makeArtTexture('player', PLAYER_ART.frame, PLAYER_ART.size, sourceFrames);
+    this.registry.set(REGISTRY_KEYS.artSourceFrames, sourceFrames);
+    this.makeArtTexture(TEXTURE_KEYS.player, PLAYER_ART.frame, PLAYER_ART.size, sourceFrames);
     for (const def of Object.values(ENEMIES)) {
       const art = ENEMY_ART[def.id];
-      this.makeArtTexture(`enemy-${def.id}`, art.frame, art.size, sourceFrames);
+      this.makeArtTexture(ENEMY_TEXTURE_KEYS[def.id], art.frame, art.size, sourceFrames);
     }
-    this.makeArtTexture('orbit-blade', ORBIT_BLADE_ART.frame, ORBIT_BLADE_ART.size, sourceFrames);
+    this.makeArtTexture(
+      TEXTURE_KEYS.orbitBlade,
+      ORBIT_BLADE_ART.frame,
+      ORBIT_BLADE_ART.size,
+      sourceFrames,
+    );
     this.makeGroundTexture();
 
     const g = this.make.graphics({}, false);
@@ -53,12 +64,12 @@ export class BootScene extends Phaser.Scene {
       } else if (def.kind === 'projectile') {
         g.fillStyle(def.color, 1);
         g.fillCircle(def.radius, def.radius, def.radius);
-        g.generateTexture(`projectile-${def.id}`, size, size);
+        g.generateTexture(PROJECTILE_TEXTURE_KEYS[def.id], size, size);
       } else if (def.kind === 'pulse') {
         // Stroke inside the edge (r - 2, 3 px wide) so the ring is not clipped by the texture.
         g.lineStyle(3, def.color, 1);
         g.strokeCircle(def.radius, def.radius, def.radius - 2);
-        g.generateTexture('pulse-ring', size, size);
+        g.generateTexture(TEXTURE_KEYS.pulseRing, size, size);
       }
       g.clear();
     }
@@ -71,12 +82,12 @@ export class BootScene extends Phaser.Scene {
     this.makeSoundIcons();
     setAudio(new AudioDirector(this.game));
     // Runs for the whole session, above every other scene (it is last in the scene list).
-    this.scene.launch('SoundButton');
+    this.scene.launch(SCENE_KEYS.soundButton);
 
     if (getStartWithMenu()) {
-      this.scene.start(getStartWithClickToBegin() ? 'Begin' : 'Menu');
+      this.scene.start(getStartWithClickToBegin() ? SCENE_KEYS.begin : SCENE_KEYS.menu);
     } else {
-      this.scene.start('Game');
+      this.scene.start(SCENE_KEYS.game);
     }
   }
 
@@ -109,7 +120,7 @@ export class BootScene extends Phaser.Scene {
         g.lineBetween(20, 11, 28, 21);
         g.lineBetween(28, 11, 20, 21);
       }
-      g.generateTexture(`sound-icon-${frame}`, size, size);
+      g.generateTexture(SOUND_ICON_KEYS[frame]!, size, size);
     }
     g.destroy();
   }
@@ -178,7 +189,7 @@ export class BootScene extends Phaser.Scene {
   private makeGroundTexture(): void {
     const tileSize = GROUND_ART.drawnTileSize;
     const side = GROUND_ART.layout.length * tileSize;
-    const texture = this.textures.createCanvas('ground', side, side);
+    const texture = this.textures.createCanvas(TEXTURE_KEYS.ground, side, side);
     if (texture === null) throw new Error('Could not create the ground texture');
     const ctx = texture.getContext();
     ctx.imageSmoothingEnabled = false;
@@ -217,7 +228,7 @@ export class BootScene extends Phaser.Scene {
    */
   private makeGemTexture(): void {
     const size = 2 * GEM.radius;
-    const texture = this.textures.createCanvas('gem', size, size);
+    const texture = this.textures.createCanvas(TEXTURE_KEYS.gem, size, size);
     if (texture === null) throw new Error('Could not create the gem texture');
     const ctx = texture.getContext();
     const toCss = (color: number): string => `#${color.toString(16).padStart(6, '0')}`;
@@ -251,10 +262,10 @@ export class BootScene extends Phaser.Scene {
     const glyphWidth = measureContext.measureText('0').width;
     const cellWidth = Math.ceil(glyphWidth + strokeWidth + 2);
     // Pull cells together by exactly what was added around the glyph (stroke + gutter + rounding).
-    this.registry.set(DAMAGE_LETTER_SPACING_KEY, -(cellWidth - glyphWidth));
+    this.registry.set(REGISTRY_KEYS.damageLetterSpacing, -(cellWidth - glyphWidth));
     const cellHeight = FEEL.damageNumberFontPx + strokeWidth + 3;
     const texture = this.textures.createCanvas(
-      'damage-digits',
+      TEXTURE_KEYS.damageDigits,
       digits.length * cellWidth,
       cellHeight,
     );
@@ -275,7 +286,7 @@ export class BootScene extends Phaser.Scene {
     }
     texture.refresh();
     const fontData = Phaser.GameObjects.RetroFont.Parse(this, {
-      image: 'damage-digits',
+      image: TEXTURE_KEYS.damageDigits,
       'offset.x': 0,
       'offset.y': 0,
       width: cellWidth,
@@ -286,6 +297,6 @@ export class BootScene extends Phaser.Scene {
       'spacing.y': 0,
       lineSpacing: 0,
     });
-    this.cache.bitmapFont.add('damage', fontData);
+    this.cache.bitmapFont.add(TEXTURE_KEYS.damageFont, fontData);
   }
 }

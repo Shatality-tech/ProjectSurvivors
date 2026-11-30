@@ -92,8 +92,5 @@ export const FIREBALL_ART = {
 /** Gem diamond: the fill stays `GEM.color`, with a 1 px outline in this colour. */
 export const GEM_ART = { outline: 0x143a5a, fill: GEM.color } as const;
 
-/** Registry key: `Record<textureKey, sheetFrame>` written by Boot, read by `state()`. */
-export const ART_SOURCE_FRAMES_KEY = 'artSourceFrames';
-
 /** Re-exported so art data and its tests find the dead zone next to the other art numbers. */
 export { FACING_DEAD_ZONE_PX } from '../player/rules/facing';

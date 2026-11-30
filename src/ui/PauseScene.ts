@@ -1,12 +1,13 @@
 import Phaser from 'phaser';
 import type { GameScene } from '../run/GameScene';
+import { SCENE_KEYS } from '../shared/sceneKeys';
 
 /** Overlay shown while the run is paused by Esc or by the tab/window losing focus. */
 export class PauseScene extends Phaser.Scene {
   private hasUpdated = false;
 
   constructor() {
-    super('Pause');
+    super(SCENE_KEYS.pause);
   }
 
   create(): void {
@@ -47,7 +48,7 @@ export class PauseScene extends Phaser.Scene {
   private readonly resume = (event: KeyboardEvent): void => {
     // Auto-repeat from holding Esc must not toggle the overlay.
     if (event.repeat || !this.hasUpdated) return;
-    const game = this.scene.get('Game') as GameScene;
+    const game = this.scene.get(SCENE_KEYS.game) as GameScene;
     if (game.pauseState.reason !== 'menu') return;
     game.resumeRun('menu');
   };

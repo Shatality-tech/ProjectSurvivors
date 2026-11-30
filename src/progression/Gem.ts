@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { TEXTURE_KEYS } from '../shared/textureKeys';
 
 /**
  * Pooled XP gem: a plain Image with no physics body. Arcade loads every body (disabled ones too)
@@ -14,7 +15,7 @@ export class Gem extends Phaser.GameObjects.Image {
   attracted = false;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
-    super(scene, x, y, 'gem');
+    super(scene, x, y, TEXTURE_KEYS.gem);
   }
 
   /** Brings this pooled gem to life at (x, y) worth `xp`. Depth 0.5: above the ground, under enemies. */

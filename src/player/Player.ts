@@ -4,6 +4,7 @@ import { PLAYER } from '../data/player';
 import { createHealth, type Health } from './rules/health';
 import { createHitGate, type HitGate } from './rules/hitGate';
 import { isInvincible } from '../run/runOverrides';
+import { TEXTURE_KEYS } from '../shared/textureKeys';
 
 export class Player extends Phaser.Physics.Arcade.Sprite {
   readonly health: Health;
@@ -11,7 +12,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private readonly hitGate: HitGate = createHitGate(PLAYER.invulnerabilityMs);
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
-    super(scene, x, y, 'player');
+    super(scene, x, y, TEXTURE_KEYS.player);
     scene.add.existing(this);
     scene.physics.add.existing(this);
     // The texture is PLAYER_ART.size wide, so offset the circle to keep it centred on the sprite.

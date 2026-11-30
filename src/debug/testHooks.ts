@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import { FRAME_MS } from '../run/rules/runClock';
 import { isEnemyId, type EnemyId } from '../data/enemies';
-import { ART_SOURCE_FRAMES_KEY, ENEMY_ART, PLAYER_ART, SHEET } from '../data/art';
+import { ENEMY_ART, PLAYER_ART, SHEET } from '../data/art';
+import { REGISTRY_KEYS } from '../shared/registryKeys';
 import { facingOf } from '../player/rules/facing';
 import type { RunSummary } from '../run/rules/runSummary';
 import { isUpgradeId } from '../data/upgrades';
@@ -25,6 +26,8 @@ import type { HudSnapshot } from '../ui/Hud';
 import type { SoundButtonScene } from '../ui/SoundButtonScene';
 import { getAudio, type AudioSnapshot } from '../audio/AudioDirector';
 import type { DebugOverlayScene } from './DebugOverlayScene';
+import { SCENE_KEYS } from '../shared/sceneKeys';
+import { TEXTURE_KEYS, ENEMY_TEXTURE_KEYS, PROJECTILE_TEXTURE_KEYS } from '../shared/textureKeys';
 
 export interface TestState {
   scene: 'Begin' | 'Menu' | 'Game' | 'GameOver';
@@ -157,12 +160,12 @@ export interface ArtState {
 
 /** Texture keys whose NEAREST filter `state().art.nearest` checks. */
 const ART_TEXTURE_KEYS = [
-  'player',
-  ...Object.keys(ENEMY_ART).map((id) => `enemy-${id}`),
-  'orbit-blade',
-  'projectile-bolt',
-  'ground',
-  'gem',
+  TEXTURE_KEYS.player,
+  ...Object.values(ENEMY_TEXTURE_KEYS),
+  TEXTURE_KEYS.orbitBlade,
+  PROJECTILE_TEXTURE_KEYS.bolt,
+  TEXTURE_KEYS.ground,
+  TEXTURE_KEYS.gem,
 ];
 
 /** True if every art texture uses NEAREST (the WebGL texture's magFilter, or scaleMode on Canvas). */
@@ -183,14 +186,14 @@ function allArtTexturesNearest(game: Phaser.Game): boolean {
 
 /** RGB int of the ground canvas texture's pixel (0, 0). */
 function readGroundSample(game: Phaser.Game): number {
-  const texture = game.textures.get('ground') as Phaser.Textures.CanvasTexture;
+  const texture = game.textures.get(TEXTURE_KEYS.ground) as Phaser.Textures.CanvasTexture;
   const [red, green, blue] = texture.getContext().getImageData(0, 0, 1, 1).data;
   return (red! << 16) | (green! << 8) | blue!;
 }
 
 /** Builds `state().art`. Allocates: state only. */
 function buildArtState(game: Phaser.Game, scene: GameScene): ArtState {
-  const sourceFrames = game.registry.get(ART_SOURCE_FRAMES_KEY) as Record<string, number>;
+  const sourceFrames = game.registry.get(REGISTRY_KEYS.artSourceFrames) as Record<string, number>;
   const sprites: ArtState['sprites'] = [];
   const bodies: ArtState['bodies'] = [];
   const player = scene.player;
@@ -254,7 +257,7 @@ function buildAudioState(game: Phaser.Game): AudioState | null {
   const audio = getAudio();
   if (audio === null) return null;
   const { iconFrame, ...snapshot } = audio.snapshot();
-  const buttonScene = game.scene.getScene('SoundButton') as SoundButtonScene;
+  const buttonScene = game.scene.getScene(SCENE_KEYS.soundButton) as SoundButtonScene;
   return { ...snapshot, button: { ...buttonScene.buttonState(), frame: iconFrame } };
 }
 
@@ -380,13 +383,13 @@ export function installTestHooks(
     grantXp(amount: number): void {
       if (!api.ready) throw new Error('__test.grantXp called before ready');
       if (!Number.isInteger(amount) || amount < 0) throw new RangeError(`Invalid XP: ${amount}`);
-      const scene = game.scene.getScene('Game') as GameScene;
+      const scene = game.scene.getScene(SCENE_KEYS.game) as GameScene;
       if (scene.runSummary !== null) throw new Error('__test.grantXp called after the run ended');
       scene.grantXp(amount);
     },
     pickUpgrade(index: number): void {
       if (!api.ready) throw new Error('__test.pickUpgrade called before ready');
-      const scene = game.scene.getScene('Game') as GameScene;
+      const scene = game.scene.getScene(SCENE_KEYS.game) as GameScene;
       if (scene.pauseState.reason !== 'levelUp') throw new Error('No level-up is open');
       if (!Number.isInteger(index) || index < 0 || index > 2) {
         throw new RangeError(`Invalid choice index: ${index}`);
@@ -399,7 +402,7 @@ export function installTestHooks(
         throw new TypeError(`Invalid gem position: ${String(x)}, ${String(y)}`);
       }
       if (!Number.isInteger(xp) || xp <= 0) throw new RangeError(`Invalid gem XP: ${xp}`);
-      const scene = game.scene.getScene('Game') as GameScene;
+      const scene = game.scene.getScene(SCENE_KEYS.game) as GameScene;
       if (scene.runSummary !== null) throw new Error('__test.dropGem called after the run ended');
       scene.gems.drop(x, y, xp);
     },
@@ -410,7 +413,7 @@ export function installTestHooks(
       if (at !== undefined && !(Number.isFinite(at.x) && Number.isFinite(at.y))) {
         throw new TypeError(`Invalid spawn position: ${String(at.x)}, ${String(at.y)}`);
       }
-      const scene = game.scene.getScene('Game') as GameScene;
+      const scene = game.scene.getScene(SCENE_KEYS.game) as GameScene;
       // Check runSummary, not isActive('GameOver'): the overlay launch is queued until the next step.
       if (scene.runSummary !== null) throw new Error('__test.spawn called after the run ended');
       let spawned = 0;
@@ -429,7 +432,7 @@ export function installTestHooks(
         game.loop.sleep();
         t = game.loop.time;
       }
-      const scene = game.scene.getScene('Game') as GameScene;
+      const scene = game.scene.getScene(SCENE_KEYS.game) as GameScene;
       return runBench(
         scene,
         () => {
@@ -440,12 +443,12 @@ export function installTestHooks(
       );
     },
     state(): TestState {
-      const scene = game.scene.getScene('Game') as GameScene;
+      const scene = game.scene.getScene(SCENE_KEYS.game) as GameScene;
       const clock = scene.clock as GameScene['clock'] | undefined;
       const m = getMoveOverride();
       const overlay =
-        game.scene.isActive('DebugOverlay') &&
-        (game.scene.getScene('DebugOverlay') as DebugOverlayScene).overlayVisible;
+        game.scene.isActive(SCENE_KEYS.debugOverlay) &&
+        (game.scene.getScene(SCENE_KEYS.debugOverlay) as DebugOverlayScene).overlayVisible;
       const p = api.ready ? (scene.player as GameScene['player'] | undefined) : undefined;
       const enemies = api.ready ? (scene.enemies as GameScene['enemies'] | undefined) : undefined;
       const weapons = api.ready ? (scene.weapons as GameScene['weapons'] | undefined) : undefined;
@@ -461,13 +464,13 @@ export function installTestHooks(
         : null;
       const mid = p ? scene.cameras.main.midPoint : undefined;
       return {
-        scene: game.scene.isActive('Begin')
-          ? 'Begin'
-          : game.scene.isActive('Menu')
-            ? 'Menu'
-            : game.scene.isActive('GameOver')
-              ? 'GameOver'
-              : 'Game',
+        scene: game.scene.isActive(SCENE_KEYS.begin)
+          ? SCENE_KEYS.begin
+          : game.scene.isActive(SCENE_KEYS.menu)
+            ? SCENE_KEYS.menu
+            : game.scene.isActive(SCENE_KEYS.gameOver)
+              ? SCENE_KEYS.gameOver
+              : SCENE_KEYS.game,
         ready: api.ready && clock !== undefined,
         seed: opts.seed,
         frames: clock ? clock.frames : 0,
@@ -560,7 +563,7 @@ export function installTestHooks(
       setTimeout(drive, 0);
     });
   }
-  game.scene.getScene('Game').events.on(Phaser.Scenes.Events.CREATE, () => {
+  game.scene.getScene(SCENE_KEYS.game).events.on(Phaser.Scenes.Events.CREATE, () => {
     if (opts.sleepOnReady && game.loop.running) game.loop.sleep();
     api.ready = true;
   });

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { MENU_START_BUTTON, UI_COLORS } from '../data/ui';
 import { getAudio } from '../audio/AudioDirector';
+import { SCENE_KEYS } from '../shared/sceneKeys';
 
 /**
  * Start menu: title, Start button and a hint. Start (button click, Enter or Space) begins the run.
@@ -10,7 +11,7 @@ export class MenuScene extends Phaser.Scene {
   private starting = false;
 
   constructor() {
-    super('Menu');
+    super(SCENE_KEYS.menu);
   }
 
   create(): void {
@@ -68,6 +69,6 @@ export class MenuScene extends Phaser.Scene {
     if (this.starting) return;
     this.starting = true;
     getAudio()?.playSfx('select', 0);
-    this.scene.start('Game');
+    this.scene.start(SCENE_KEYS.game);
   };
 }

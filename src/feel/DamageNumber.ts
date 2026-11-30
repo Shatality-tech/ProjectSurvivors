@@ -1,7 +1,6 @@
 import Phaser from 'phaser';
-
-/** Registry key under which BootScene stores the letter spacing (px, negative) for the digit font. */
-export const DAMAGE_LETTER_SPACING_KEY = 'damageLetterSpacing';
+import { REGISTRY_KEYS } from '../shared/registryKeys';
+import { TEXTURE_KEYS } from '../shared/textureKeys';
 
 /**
  * Pooled floating damage number: a BitmapText using the generated `damage` digit font. No physics
@@ -17,12 +16,12 @@ export class DamageNumber extends Phaser.GameObjects.BitmapText {
 
   constructor(scene: Phaser.Scene) {
     // Size undefined = the font's own size, so glyphs draw 1:1 (no fractional scaling blur).
-    super(scene, 0, 0, 'damage', '');
+    super(scene, 0, 0, TEXTURE_KEYS.damageFont, '');
     // Depth 5: above enemies and gems, below the HUD (100+).
     this.setOrigin(0.5).setDepth(5);
     // Cells include a stroke gutter; BootScene stores the exact amount it added so the pitch
     // equals the measured glyph advance whatever the platform monospace font is.
-    this.setLetterSpacing(scene.registry.get(DAMAGE_LETTER_SPACING_KEY) as number);
+    this.setLetterSpacing(scene.registry.get(REGISTRY_KEYS.damageLetterSpacing) as number);
   }
 
   /** Shows `text` at (x, y), tinted `tint` (the digit font is white), fully opaque. */

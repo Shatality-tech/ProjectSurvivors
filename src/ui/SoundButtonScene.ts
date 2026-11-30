@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { SOUND_BUTTON } from '../data/audio';
 import { getAudio } from '../audio/AudioDirector';
+import { SCENE_KEYS } from '../shared/sceneKeys';
+import { SOUND_ICON_KEYS } from '../shared/textureKeys';
 
 /**
  * The always-on-top speaker button (bottom-right) and the M mute key. Launched once by Boot and
@@ -16,7 +18,7 @@ export class SoundButtonScene extends Phaser.Scene {
   private lastMuteEventStamp = -Infinity;
 
   constructor() {
-    super('SoundButton');
+    super(SCENE_KEYS.soundButton);
   }
 
   create(): void {
@@ -34,7 +36,7 @@ export class SoundButtonScene extends Phaser.Scene {
     const frame = getAudio()?.iconFrame() ?? 0;
     if (frame === this.shownFrame) return;
     this.shownFrame = frame;
-    this.icon?.setTexture(`sound-icon-${frame}`);
+    this.icon?.setTexture(SOUND_ICON_KEYS[frame]!);
   }
 
   /** What `state().audio.button` reports. Allocates: tests only. */

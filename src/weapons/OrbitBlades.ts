@@ -13,6 +13,7 @@ import {
 } from './rules/orbitMath';
 import type { WeaponStats } from './rules/weaponStats';
 import type { EnemySystem } from '../enemies/EnemySystem';
+import { TEXTURE_KEYS } from '../shared/textureKeys';
 
 /**
  * The Orbit weapon's blades: a pool of body-less Images circling the player. Hits are distance
@@ -40,7 +41,7 @@ export class OrbitBlades {
     this.group = scene.add.group({ maxSize: MAX_ORBIT_BLADES });
     // Two loops on purpose: a get-then-release loop would hand back the same member every time.
     for (let i = 0; i < MAX_ORBIT_BLADES; i++) {
-      this.group.create(0, 0, 'orbit-blade', undefined, false, false);
+      this.group.create(0, 0, TEXTURE_KEYS.orbitBlade, undefined, false, false);
     }
     const blades = this.blades();
     for (let i = 0; i < blades.length; i++) {

@@ -9,6 +9,7 @@ import type { Vec2 } from '../player/rules/movement';
 import { findOldestActive } from '../shared/pooling';
 import { FRAME_MS } from '../run/rules/runClock';
 import { isPickupEnabled } from '../run/runOverrides';
+import { TEXTURE_KEYS } from '../shared/textureKeys';
 
 const COLLECT_RADIUS = PLAYER.radius + GEM.radius;
 const COLLECT_RADIUS_SQUARED = COLLECT_RADIUS * COLLECT_RADIUS;
@@ -29,7 +30,7 @@ export class GemSystem {
     this.group = scene.add.group({ classType: Gem, maxSize: poolSize });
     // Two loops on purpose: a get-then-release loop would hand back the same member every time.
     for (let i = 0; i < poolSize; i++) {
-      this.group.create(0, 0, 'gem', undefined, false, false);
+      this.group.create(0, 0, TEXTURE_KEYS.gem, undefined, false, false);
     }
     const members = this.members();
     for (let i = 0; i < members.length; i++) members[i]!.release();

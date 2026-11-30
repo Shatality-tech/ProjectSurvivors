@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { MAX_PIERCE, type WeaponDef } from '../data/weapons';
 import { createHitList } from './rules/hitList';
 import type { WeaponStats } from './rules/weaponStats';
+import { PROJECTILE_TEXTURE_KEYS } from '../shared/textureKeys';
 
 /**
  * Pooled projectile: an Arcade sprite with a circular body. Used as the `classType` of the
@@ -37,7 +38,7 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite {
     vy: number,
     bossOnly = false,
   ): void {
-    this.setTexture(`projectile-${def.id}`);
+    this.setTexture(PROJECTILE_TEXTURE_KEYS[def.id]);
     this.enableBody(true, x, y, true, true);
     // After setTexture: offset centres the circle on the sprite (0 for generic 2r x 2r textures,
     // (4, 2) for the 16 x 12 fireball). Whole pixels, so the body radius stays exact.

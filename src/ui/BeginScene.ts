@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { UI_COLORS } from '../data/ui';
 import { startsBegin } from './rules/beginInput';
+import { SCENE_KEYS } from '../shared/sceneKeys';
 
 /**
  * Production-only "Click to begin" screen. Browsers keep audio locked until a user gesture, so the
@@ -12,7 +13,7 @@ export class BeginScene extends Phaser.Scene {
   private begun = false;
 
   constructor() {
-    super('Begin');
+    super(SCENE_KEYS.begin);
   }
 
   create(): void {
@@ -37,6 +38,6 @@ export class BeginScene extends Phaser.Scene {
   private readonly begin = (): void => {
     if (this.begun) return;
     this.begun = true;
-    this.scene.start('Menu');
+    this.scene.start(SCENE_KEYS.menu);
   };
 }

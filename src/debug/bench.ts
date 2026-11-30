@@ -14,6 +14,7 @@ import {
   setWeaponsEnabled,
 } from '../run/runOverrides';
 import { percentile } from './stats';
+import { SCENE_KEYS } from '../shared/sceneKeys';
 
 /** Frame counts for a benchmark run. */
 export interface BenchOptions {
@@ -148,8 +149,8 @@ export function runBench(
   if (scene.pauseState.reason !== null) throw new Error('__test.bench called while paused');
 
   const manager = scene.game.scene;
-  const overlayWasActive = manager.isActive('DebugOverlay');
-  if (overlayWasActive) manager.sleep('DebugOverlay');
+  const overlayWasActive = manager.isActive(SCENE_KEYS.debugOverlay);
+  if (overlayWasActive) manager.sleep(SCENE_KEYS.debugOverlay);
   const wasInvincible = isInvincible();
   const wasPickupEnabled = isPickupEnabled();
   // Gems collected mid-bench could open a level-up and pause the timed frames.
@@ -219,7 +220,7 @@ export function runBench(
     setWeaponsEnabled(weaponsWereEnabled);
     setWeaponEnabled('orbit', orbitFlagWasOn);
     setWeaponEnabled('pulse', pulseFlagWasOn);
-    if (overlayWasActive) manager.wake('DebugOverlay');
+    if (overlayWasActive) manager.wake(SCENE_KEYS.debugOverlay);
   }
   timings.sort((a, b) => a - b);
 

@@ -23,6 +23,8 @@ import { WeaponSystem } from '../weapons/WeaponSystem';
 import { UPGRADES } from '../data/upgrades';
 import { formatLoadout, type LoadoutEntry } from '../ui/rules/hudText';
 import { Hud, type HudValues } from '../ui/Hud';
+import { SCENE_KEYS } from '../shared/sceneKeys';
+import { TEXTURE_KEYS } from '../shared/textureKeys';
 
 export class GameScene extends Phaser.Scene {
   clock!: RunClock;
@@ -67,7 +69,7 @@ export class GameScene extends Phaser.Scene {
   private lastBossSpawns = 0;
 
   constructor() {
-    super('Game');
+    super(SCENE_KEYS.game);
   }
 
   /**
@@ -88,7 +90,7 @@ export class GameScene extends Phaser.Scene {
     audio?.resetRun();
     audio?.playMusic('battle');
     this.bg = this.add
-      .tileSprite(0, 0, this.scale.width, this.scale.height, 'ground')
+      .tileSprite(0, 0, this.scale.width, this.scale.height, TEXTURE_KEYS.ground)
       .setOrigin(0)
       .setScrollFactor(0)
       .setDepth(-10);
@@ -261,7 +263,7 @@ export class GameScene extends Phaser.Scene {
     // A shake running when Game freezes would leave the world offset under the overlay.
     this.feel.stopShake();
     if (reason === 'levelUp') getAudio()?.playSfx('levelUp', this.clock.elapsedMs);
-    this.scene.launch(reason === 'levelUp' ? 'LevelUp' : 'Pause');
+    this.scene.launch(reason === 'levelUp' ? SCENE_KEYS.levelUp : SCENE_KEYS.pause);
     this.scene.pause();
   }
 
@@ -271,7 +273,7 @@ export class GameScene extends Phaser.Scene {
    */
   resumeRun(reason: PauseReason): void {
     if (!this.pauseState.resume(reason)) return;
-    this.scene.stop(reason === 'levelUp' ? 'LevelUp' : 'Pause');
+    this.scene.stop(reason === 'levelUp' ? SCENE_KEYS.levelUp : SCENE_KEYS.pause);
     this.scene.resume();
     if (this.progression.pendingLevelUps > 0) this.pauseRun('levelUp');
   }
@@ -368,7 +370,7 @@ export class GameScene extends Phaser.Scene {
     this.weapons.hideEffects();
     // update() returns early on the end frame, so refresh the frozen HUD here.
     this.refreshHud();
-    this.scene.launch('GameOver', this.runSummary);
+    this.scene.launch(SCENE_KEYS.gameOver, this.runSummary);
     this.scene.pause();
   }
 

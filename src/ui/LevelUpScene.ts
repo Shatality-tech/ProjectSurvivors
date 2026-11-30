@@ -5,6 +5,7 @@ import { WEAPONS } from '../data/weapons';
 import { describeWeaponUpgrade } from '../weapons/rules/weaponStats';
 import { HEAL_ID, type UpgradeChoice } from '../progression/rules/upgradePicks';
 import type { GameScene } from '../run/GameScene';
+import { SCENE_KEYS } from '../shared/sceneKeys';
 
 const CARD_COUNT = 3;
 const CARD_WIDTH = 240;
@@ -41,7 +42,7 @@ export class LevelUpScene extends Phaser.Scene {
   private pickedThisFrame = false;
 
   constructor() {
-    super('LevelUp');
+    super(SCENE_KEYS.levelUp);
   }
 
   create(): void {
@@ -117,7 +118,7 @@ export class LevelUpScene extends Phaser.Scene {
   }
 
   private gameScene(): GameScene {
-    return this.scene.get('Game') as GameScene;
+    return this.scene.get(SCENE_KEYS.game) as GameScene;
   }
 
   private readonly redraw = (): void => {

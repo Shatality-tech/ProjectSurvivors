@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { RunOutcome } from '../run/rules/runOutcome';
 import { formatRunTime, type RunSummary } from '../run/rules/runSummary';
+import { SCENE_KEYS } from '../shared/sceneKeys';
 
 /** Title per way the run can end. */
 const OUTCOME_TITLES: Readonly<Record<RunOutcome, string>> = {
@@ -20,7 +21,7 @@ export class GameOverScene extends Phaser.Scene {
   private restarting = false;
 
   constructor() {
-    super('GameOver');
+    super(SCENE_KEYS.gameOver);
   }
 
   init(data: RunSummary): void {
@@ -63,6 +64,6 @@ export class GameOverScene extends Phaser.Scene {
   private readonly restart = (): void => {
     if (this.restarting) return;
     this.restarting = true;
-    this.scene.start('Game');
+    this.scene.start(SCENE_KEYS.game);
   };
 }

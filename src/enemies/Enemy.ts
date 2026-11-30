@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { ENEMY_ART } from '../data/art';
 import { ENEMIES, type EnemyDef } from '../data/enemies';
 import { applyDamage } from '../weapons/rules/weaponMath';
+import { ENEMY_TEXTURE_KEYS } from '../shared/textureKeys';
 
 /**
  * Pooled enemy: an Arcade sprite with a circular body. Used as the `classType` of the enemy
@@ -30,7 +31,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     // A reused slot never starts white.
     this.flashStartMs = -1;
     this.clearTint();
-    this.setTexture(`enemy-${def.id}`);
+    this.setTexture(ENEMY_TEXTURE_KEYS[def.id]);
     this.setFlipX(false);
     this.enableBody(true, x, y, true, true);
     // After setTexture: the texture is the drawn size, so this offset centres the circle on the sprite.

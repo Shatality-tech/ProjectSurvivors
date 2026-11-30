@@ -25,7 +25,7 @@ Feature-first: the top level of `src/` says what the game *is*, not which engine
 ```
 src/
   main.ts            Entry point: reads launch options, builds the Phaser game. Nothing else.
-  app/               Game-wide wiring: game config, scene list, scene/texture/registry keys, launch options, BootScene.
+  app/               Game-wide wiring: launch options, BootScene.
   run/               One run: GameScene (composition root), run lifecycle, pause, outcome, combat (the one kill path).
   player/            Player sprite, PlayerController (input → velocity), movement/health/hit-gate rules.
   enemies/           Enemy sprite, EnemySystem (pool, chase, recycle), Spawner, wave rules.
@@ -36,7 +36,7 @@ src/
   ui/                HUD and every menu/overlay scene (Begin, Menu, LevelUp, Pause, GameOver, SoundButton).
   art/               Texture generation at boot (sheet frames, generated sprites, fonts, icons).
   data/              Typed content tables (numbers from design-numbers.md). One place to tune balance.
-  shared/            Small pure helpers used by several features: seeded RNG, pool registry, vector math.
+  shared/            Pure modules every feature may use: seeded RNG, pool registry, scene/texture/registry keys.
   debug/             Debug overlay, benchmark, test API (`window.__test`). Never imported by game code.
 ```
 
@@ -121,7 +121,7 @@ debug → anything            (nothing outside debug imports debug)    [lint]
 - **Order inside a class:** fields → constructor → public methods (in the order a reader meets them: lifecycle first, then actions, then queries) → private methods.
 - **Order inside a file:** imports → exported types → constants → exported functions/classes → private helpers.
 - **Named exports only.** No `export default`. No `export let` (export a getter function instead).
-- **Magic strings and numbers are named.** Scene keys in `app/sceneKeys.ts`, texture keys in `app/textureKeys.ts`, registry keys next to them; tuning numbers in `data/`. A literal key typed in two places is a bug waiting to happen.
+- **Magic strings and numbers are named.** Scene keys in `shared/sceneKeys.ts`, texture keys in `shared/textureKeys.ts`, registry keys in `shared/registryKeys.ts`; tuning numbers in `data/`. A literal key typed in two places is a bug waiting to happen.
 - **Return early** instead of nesting. No nested ternaries; use `if` or a small function.
 - **No dead code**, no commented-out code, no unused exports. Git keeps history.
 
@@ -149,7 +149,7 @@ These come from Phaser's lifecycle and from bugs this project already hit. Detai
 - **`create()` resets all per-run state.** Phaser reuses the scene instance on restart and does not rerun field initialisers.
 - **Every listener added in `create()` is removed on `SHUTDOWN`** (`this.events`, `game.events`, camera, input). Use `this.events.once(SHUTDOWN, …)`.
 - Listeners are `private readonly onThing = (…) => {}` arrow fields, so the same reference can be removed.
-- Scene keys come from `app/sceneKeys.ts`. Scene order in the game config is draw/input order; keep the comment explaining it.
+- Scene keys come from `shared/sceneKeys.ts`. Scene order in the game config is draw/input order; keep the comment explaining it.
 
 **Frame order** (Arcade, `fixedStep`)
 - Set velocities on `PRE_UPDATE` (physics integrates before `update()`). Hit checks on sprite positions run in `update()`.

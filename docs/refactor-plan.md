@@ -2,7 +2,7 @@
 
 Written 2026-11-30, after Phase 6, before Phase 7 (ship). Goal: make the code and the folder structure easy for a human to read and navigate, without changing behaviour. Target conventions: [code-rules.md](code-rules.md).
 
-Status: **approved 2026-11-30; in progress (R1–R2 done).** Owner answers: feature-first layout; R8 may change `runOptions.test.ts` (same checks, new shape); one commit per step once `verify` is green. Owner adds: more playable characters will come later, so the structure must make a new character a data entry (step R6b).
+Status: **approved 2026-11-30; in progress (R1–R3 done).** Owner answers: feature-first layout; R8 may change `runOptions.test.ts` (same checks, new shape); one commit per step once `verify` is green. Owner adds: more playable characters will come later, so the structure must make a new character a data entry (step R6b).
 
 ---
 
@@ -91,7 +91,7 @@ Every step is **behaviour-preserving**. It leaves `npm run verify` green with **
 |---|---|---|---|
 | **R1** | **Guard rails.** ESLint: ban Phaser in `rules/`, `data/` and `shared/` (keeping the `logic/` ban until R2); ban `debug/` imports outside `debug/`; ban `export default` in `src/`. Run `npm run bench` for a baseline. | S | Low |
 | **R2** | **Move to feature folders.** Only `git mv` and import-path updates, no edits to logic. Move `registerPool` to `shared/poolRegistry.ts`. Merge the six flag modules into `run/runOverrides.ts`, keeping the same exported function names. Mirror `tests/unit/` into feature folders, move e2e helpers to `tests/e2e/helpers/` and rename them by purpose. Update the lint paths, code-overview, dev-plan §3 tree, CLAUDE.md layout line, the `phaser-patterns` skill and the agent prompts that name paths. | L (mechanical) | Low: the compiler catches every broken import |
-| **R3** | **Name the keys.** `app/sceneKeys.ts`, `app/textureKeys.ts`, registry keys. Replace every literal. | S | Low |
+| **R3** | **Name the keys.** `shared/sceneKeys.ts`, `shared/textureKeys.ts`, `shared/registryKeys.ts` (in `shared/`, not `app/`: every feature uses them, and features must not import `app/`). Replace every literal. | S | Low |
 | **R4** | **Split `BootScene`.** Texture builders move to `art/`. Boot becomes: preload, call the builders, create audio, start the next scene. | M | Low (`state().art` tests cover it) |
 | **R5** | **Split `GameScene`.** Extract `run/CombatSystem` (player contact, projectile hit, `damageEnemy`, kill → gem/boss), `audio/RunAudioCues` (counter polling), and HUD value refresh into `ui/Hud`. GameScene stays the composition root: creation order, frame order, pause, outcome. Target ≤ 250 lines. | M | **Medium**: collider order and update order must be identical. Seeded `state()` e2e comparisons are the safety net. |
 | **R6** | **Split `WeaponSystem`.** `weapons/WeaponLoadout` (owned weapons, levels, modifiers, area-weapon dispatch) and `weapons/BoltLauncher` (projectile pool, range release, firing, targeting). The `state()`-only exporters move to `debug/testApi/state/`, which reads them through small public getters. | M | Medium (bolt order and RNG-free targeting must stay identical) |

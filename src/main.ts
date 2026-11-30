@@ -18,6 +18,7 @@ import { DebugOverlayScene } from './debug/DebugOverlayScene';
 import { installTestHooks } from './debug/testHooks';
 import { parseLaunchParams, wantsClickToBegin, wantsMenu } from './app/launchParams';
 import { setGameSeed } from './shared/rng';
+import { SCENE_KEYS } from './shared/sceneKeys';
 
 const params = parseLaunchParams(window.location.search);
 // Production runs should differ from each other, but tests need the default seed 1, so a random
@@ -67,7 +68,7 @@ const config: Phaser.Types.Core.GameConfig = {
     postBoot: (g) => {
       if (!hooks) return;
       installTestHooks(g, { seed, sleepOnReady: params.test });
-      g.scene.start('DebugOverlay');
+      g.scene.start(SCENE_KEYS.debugOverlay);
     },
   },
 };

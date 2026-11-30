@@ -1,13 +1,14 @@
 import Phaser from 'phaser';
 import type { GameScene } from '../run/GameScene';
 import { getPools } from '../shared/poolRegistry';
+import { SCENE_KEYS } from '../shared/sceneKeys';
 
 export class DebugOverlayScene extends Phaser.Scene {
   private text!: Phaser.GameObjects.Text;
   private counter = 0;
 
   constructor() {
-    super('DebugOverlay');
+    super(SCENE_KEYS.debugOverlay);
   }
 
   get overlayVisible(): boolean {
@@ -37,7 +38,7 @@ export class DebugOverlayScene extends Phaser.Scene {
   }
 
   private refresh(): void {
-    const game = this.scene.get('Game') as GameScene;
+    const game = this.scene.get(SCENE_KEYS.game) as GameScene;
     const clock = game.clock;
     const frames = clock ? clock.frames : 0;
     const elapsed = clock ? clock.elapsedMs : 0;

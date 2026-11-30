@@ -5,6 +5,7 @@ import type { Player } from '../player/Player';
 import type { Cooldown } from './rules/cooldown';
 import type { WeaponStats } from './rules/weaponStats';
 import type { EnemySystem } from '../enemies/EnemySystem';
+import { TEXTURE_KEYS } from '../shared/textureKeys';
 
 /** The Pulse weapon: damages every enemy within its radius on a cooldown and flashes one pooled ring Image. */
 export class PulseEmitter {
@@ -20,7 +21,7 @@ export class PulseEmitter {
     private readonly hitEnemy: (enemy: Enemy, damage: number) => void,
     private readonly isRunEnded: () => boolean,
   ) {
-    this.ring = scene.add.image(0, 0, 'pulse-ring').setDepth(0.6).setVisible(false);
+    this.ring = scene.add.image(0, 0, TEXTURE_KEYS.pulseRing).setDepth(0.6).setVisible(false);
   }
 
   /**
