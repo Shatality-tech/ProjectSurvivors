@@ -20,7 +20,7 @@ The only list of phases and their progress. Architecture and quality rules are i
   Done when: unit tests for XP curve and `pickUpgrades` (no dupes, max level, deterministic); e2e `grantXp` opens the overlay and `elapsedMs` stops advancing, `pickUpgrade(0)` changes the stat and the game resumes; e2e Esc pauses and resumes.
 - [x] **5. Content, win/lose, menu** (slices [06](slices/06-waves-boss-win-lose.md), [07](slices/07-orbit-pulse-passives.md), [08](slices/08-menu-hud-soak-bench.md)): 3 weapons, 3 enemies, 4 passives, `waves.ts` schedule, boss at 4:00, win screen on boss kill, loss when the timer reaches 5:00, minimal menu (Start button, unlocks audio), HUD complete. Soak spec in `tests/soak`.
   Done when: unit tests for `waveAt(t)`, win/lose rules and data validation; e2e killing the boss wins; e2e reaching 5:00 with the boss alive loses; `test:soak` green (5:00 with invincibility, no errors, entity caps, boss spawns); `bench` re-run and logged.
-- [ ] **5b. Balance pass**: tune `data/` and `design-numbers.md` against real play.
+- [x] **5b. Balance pass** ([spec](slices/09-balance-pass.md)): tune `data/` and `design-numbers.md` against real play.
   Done when (manual / QA): owner plays 3 runs with at least 1 win and at least 1 death, no gap between level-ups longer than 45 s. Seeded e2e: a scripted run with a fixed `setMove` pattern reaches the level range set in the spec by 2:30.
 - [ ] **6. Art, audio, game feel**: Kenney/AI art, SFX, music, hit flash, screen shake, damage numbers (pooled).
   Done when: `check:assets` green; QA playtest has no major issues; `test:soak` green; `bench` re-run and p95 ≤ 12 ms.
@@ -29,7 +29,7 @@ The only list of phases and their progress. Architecture and quality rules are i
 
 ## Next
 
-Phase 5b, balance pass (tune `data/` and `design-numbers.md` against real play). Still open from Phase 1 if not done yet: owner sets Settings → Pages → Source = "GitHub Actions", then check CI (now incl. the soak step on `main`) is green and the Pages URL loads with no console errors (manual).
+Phase 6, art, audio and game feel. Still open from Phase 1 if not done yet: owner sets Settings → Pages → Source = "GitHub Actions", then check CI (now incl. the soak step on `main`) is green and the Pages URL loads with no console errors (manual).
 
 ## Post-MVP
 
@@ -46,3 +46,5 @@ Out-of-scope ideas noted during slices. Not implemented unless the user asks.
 - 48 px pickup radius leaves many gems behind a moving player; revisit in 5b with Magnet (QA, slice 05).
 - Orbit can't hit enemies parked on the player (inside 70 − 8 − enemy radius); Orbit-only builds stall against crowds. Balance in 5b (spec risk + QA, slice 07).
 - Pulse ring stays faintly visible (frozen mid-fade) under the level-up/pause overlay (QA, slice 07).
+- Late-game level-up gaps reach 50–94 s in bot runs (`xpToNext` keeps rising while kills plateau); the owner accepted the feel in 5b. Revisit if playtests complain (slice 09).
+- `scripts/balance-probe.mjs` uses a fixed port, so runs can't go in parallel; a free-port option would speed up tuning sweeps (slice 09).

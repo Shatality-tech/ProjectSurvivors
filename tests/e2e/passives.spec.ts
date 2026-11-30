@@ -92,22 +92,22 @@ test('AC-5: Haste applies to a weapon already owned when taken after it', async 
   expect((await weaponOf(page, 'pulse')).cooldownMs).toBeCloseTo(1840, 3);
 });
 
-test('AC-5: Magnet L1 gives pickup radius 62.4 and collects a gem 60 px away', async ({ page }) => {
+test('AC-5: Magnet L1 gives pickup radius 130 and collects a gem 115 px away', async ({ page }) => {
   await open(page);
   await setWeaponOn(page, false, 'bolt');
   await takeUpgrade(page, 'magnet');
-  expect((await state07(page)).pickupRadius).toBeCloseTo(62.4, 2);
+  expect((await state07(page)).pickupRadius).toBeCloseTo(130, 2);
   await step(page, 100);
-  await dropGem(page, 60, 0, 1);
+  await dropGem(page, 115, 0, 1);
   await step(page, 500);
   expect((await state(page)).gems!.active).toBe(0);
 });
 
-test('AC-5: control without Magnet leaves a gem 60 px away on the ground', async ({ page }) => {
+test('AC-5: control without Magnet leaves a gem 115 px away on the ground', async ({ page }) => {
   await open(page);
   await setWeaponOn(page, false, 'bolt');
-  expect((await state07(page)).pickupRadius).toBeCloseTo(48, 2);
-  await dropGem(page, 60, 0, 1);
+  expect((await state07(page)).pickupRadius).toBeCloseTo(100, 2);
+  await dropGem(page, 115, 0, 1);
   await step(page, 500);
   expect((await state(page)).gems!.active).toBe(1);
 });

@@ -56,10 +56,10 @@ describe('weapon data', () => {
     expect(Object.values(ENEMIES).map((enemy) => enemy.color)).not.toContain(GEM.color);
     expect(Object.values(WEAPONS).map((def) => def.color)).not.toContain(GEM.color);
   });
-  it('AC-2: gem radius 5 px and speed 300 px/s; pickup radius 48 px; gem pool 200', () => {
+  it('AC-2: gem radius 5 px and speed 300 px/s; pickup radius 100 px; gem pool 200', () => {
     expect(GEM.radius).toBe(5);
     expect(GEM.speed).toBe(300);
-    expect(PLAYER.gemPickupRadius).toBe(48);
+    expect(PLAYER.gemPickupRadius).toBe(100);
     expect(WORLD.gemPoolSize).toBe(200);
   });
   it('AC-2: every weapon stays within MAX_PIERCE and MAX_PROJECTILE_COUNT at its max level', () => {

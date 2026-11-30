@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { open, setWeapons, spawn, state, step } from './progressionHelpers';
+import { open, setPickup, setWeapons, spawn, state, step } from './progressionHelpers';
 import {
   angleAround,
   distanceFrom,
@@ -108,6 +108,8 @@ test('AC-3: an Orbit kill uses the normal kill path (kills counter and a gem dro
   page,
 }) => {
   await openWithOrbit(page);
+  // The kill gem sits within the 100 px pickup radius; keep it on the ground to count it.
+  await setPickup(page, false);
   // Swarmer has 6 HP, one 8-damage hit kills it.
   expect(await spawn(page, 'swarmer', 1, { x: 70, y: 0 })).toBe(1);
   await step(page, 100);

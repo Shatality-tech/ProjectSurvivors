@@ -20,6 +20,7 @@
     "verify": "npm run verify:fast && npm run test:e2e",
     "test:soak": "npm run build && playwright test --project=soak --pass-with-no-tests",
     "bench": "npm run build && node scripts/bench.mjs",
+    "balance": "npm run build && node scripts/balance-probe.mjs",
     "prepare": "simple-git-hooks"
   },
   "simple-git-hooks": {

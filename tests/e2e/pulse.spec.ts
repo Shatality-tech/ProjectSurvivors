@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { open, spawn, state, step } from './progressionHelpers';
+import { open, setPickup, spawn, state, step } from './progressionHelpers';
 import {
   enemiesOfType,
   setWeaponOn,
@@ -69,6 +69,8 @@ test('AC-4: a Pulse kill uses the normal kill path (kills counter and a gem drop
   page,
 }) => {
   await openWithPulse(page);
+  // The kill gem sits within the 100 px pickup radius; keep it on the ground to count it.
+  await setPickup(page, false);
   // Walker has 10 HP, one 12-damage pulse kills it.
   await spawn(page, 'walker', 1, { x: 80, y: 0 });
   await step(page, 100);

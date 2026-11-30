@@ -26,7 +26,7 @@ export const ENEMIES: Readonly<Record<EnemyId, EnemyDef>> = {
     color: 0x9b59b6,
   },
   brute: { id: 'brute', hp: 50, speed: 50, contactDamage: 15, xp: 4, radius: 22, color: 0x4f7f4f },
-  boss: { id: 'boss', hp: 2000, speed: 75, contactDamage: 30, xp: 0, radius: 40, color: 0x8b1a1a },
+  boss: { id: 'boss', hp: 800, speed: 75, contactDamage: 30, xp: 0, radius: 40, color: 0x8b1a1a },
 };
 
 /** True if `value` is one of the enemy ids (own keys only, so 'toString' is rejected). */

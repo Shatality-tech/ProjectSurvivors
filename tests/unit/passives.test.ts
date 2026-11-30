@@ -48,11 +48,11 @@ describe('statModifiers', () => {
     const m = modifiers({ ...ZERO, haste: 5 });
     expect(m.cooldownReduction).toBeCloseTo(0.4, 9);
   });
-  it('AC-1: Magnet L1 gives 62.4 px and L5 gives 120 px pickup radius', () => {
+  it('AC-1: Magnet L1 gives 130 px and L5 gives 250 px pickup radius', () => {
     const l1 = modifiers({ ...ZERO, magnet: 1 });
-    expect(PLAYER.gemPickupRadius * l1.pickupRadiusMultiplier).toBeCloseTo(62.4, 6);
+    expect(PLAYER.gemPickupRadius * l1.pickupRadiusMultiplier).toBeCloseTo(130, 6);
     const l5 = modifiers({ ...ZERO, magnet: 5 });
-    expect(PLAYER.gemPickupRadius * l5.pickupRadiusMultiplier).toBeCloseTo(120, 6);
+    expect(PLAYER.gemPickupRadius * l5.pickupRadiusMultiplier).toBeCloseTo(250, 6);
   });
   it('AC-1: each passive affects only its own modifier', () => {
     const m = modifiers({ ...ZERO, might: 3 });

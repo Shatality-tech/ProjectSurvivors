@@ -8,7 +8,7 @@ export const PLAYER = {
   maxHp: 100,
   radius: 14,
   invulnerabilityMs: 500,
-  gemPickupRadius: 48,
+  gemPickupRadius: 100,
 } as const;
 
 /** Placeholder fill colour of the player; weapons and enemies must differ from it. */

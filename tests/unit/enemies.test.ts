@@ -20,7 +20,7 @@ describe('enemy data', () => {
     expect(pick('walker')).toEqual([10, 70, 8, 1, 14]);
     expect(pick('swarmer')).toEqual([6, 115, 5, 1, 10]);
     expect(pick('brute')).toEqual([50, 50, 15, 4, 22]);
-    expect(pick('boss')).toEqual([2000, 75, 30, 0, 40]);
+    expect(pick('boss')).toEqual([800, 75, 30, 0, 40]);
   });
 
   it('AC-1: all numbers are finite and > 0 (xp >= 0)', () => {

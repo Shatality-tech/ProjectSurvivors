@@ -31,7 +31,7 @@ async function expectBaseline(page: Page): Promise<void> {
   expect(s.weapons[0]).toMatchObject({ id: 'bolt', level: 1, damage: 10 });
   expect(s.passives).toEqual({ swiftness: 0, might: 0, haste: 0, magnet: 0 });
   expect(s.player!.speed).toBeCloseTo(160, 3);
-  expect(s.pickupRadius).toBeCloseTo(48, 3);
+  expect(s.pickupRadius).toBeCloseTo(100, 3);
   expect(s.orbitBlades).toEqual([]);
   expect(s.pools.find((pool) => pool.name === 'orbitBlades')).toEqual({
     name: 'orbitBlades',
@@ -75,7 +75,7 @@ test('AC-6: restart resets Swiftness, Magnet and Haste', async ({ page }) => {
   await step(page, 100);
   const before = await state07(page);
   expect(before.player!.speed).toBeCloseTo(172.8, 2);
-  expect(before.pickupRadius).toBeCloseTo(62.4, 2);
+  expect(before.pickupRadius).toBeCloseTo(130, 2);
   expect(before.weapons[0]!.cooldownMs).toBeCloseTo(736, 3);
 
   await dieOnce(page);

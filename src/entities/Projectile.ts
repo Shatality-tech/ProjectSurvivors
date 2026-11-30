@@ -19,6 +19,8 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite {
   startY = 0;
   /** Travel distance in px after which it is released. */
   range = 0;
+  /** True for a bolt fired at the boss: it passes through regular enemies and hits only the boss. */
+  bossOnly = false;
 
   private readonly hits = createHitList(MAX_PIERCE);
 
@@ -27,7 +29,15 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite {
   }
 
   /** Brings this pooled projectile to life at (x, y) with the weapon's texture, body and stats, moving at (vx, vy) px/s. */
-  launch(def: WeaponDef, stats: WeaponStats, x: number, y: number, vx: number, vy: number): void {
+  launch(
+    def: WeaponDef,
+    stats: WeaponStats,
+    x: number,
+    y: number,
+    vx: number,
+    vy: number,
+    bossOnly = false,
+  ): void {
     this.setTexture(`projectile-${def.id}`);
     this.enableBody(true, x, y, true, true);
     // After setTexture: textures are exactly 2r x 2r, so offset 0 centres the circle on the sprite.
@@ -39,6 +49,7 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite {
     this.startX = x;
     this.startY = y;
     this.range = stats.range;
+    this.bossOnly = bossOnly; // reset on every launch: pooled bolts are reused
     this.setVelocity(vx, vy);
   }
 

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import type { Enemy } from '../entities/Enemy';
 import { Player } from '../entities/Player';
 import type { Projectile } from '../entities/Projectile';
+import { projectileMayHit } from '../logic/targeting';
 import { createPauseState, type PauseReason, type PauseState } from '../logic/pauseState';
 import { RUN_LENGTH_MS } from '../data/waves';
 import { decideOutcome, type RunOutcome } from '../logic/runOutcome';
@@ -166,6 +167,8 @@ export class GameScene extends Phaser.Scene {
     const projectile = projectileObject as unknown as Projectile;
     const enemy = enemyObject as unknown as Enemy;
     if (!projectile.active || !enemy.active) return;
+    // A boss-only bolt flies through regular enemies: no hit is registered, so it keeps going.
+    if (!projectileMayHit(projectile.bossOnly, enemy === this.enemies.boss)) return;
     // A bolt hits each enemy life once; a pooled enemy gets a new life id on every spawn.
     if (projectile.hasHit(enemy.lifeId)) return;
     projectile.registerHit(enemy.lifeId);

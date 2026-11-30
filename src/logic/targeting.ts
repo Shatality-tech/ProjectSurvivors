@@ -46,6 +46,35 @@ export function findNearestInRange(
   return bestIndex;
 }
 
+/**
+ * Index of the first bolt's target: `priorityIndex` if that candidate is active and within
+ * `range` (inclusive) of the origin, else findNearestInRange(...). -1 if nothing is in range.
+ * priorityIndex -1 (or out of bounds) means no priority. No allocation.
+ */
+export function findPriorityOrNearestInRange(
+  originX: number,
+  originY: number,
+  candidates: readonly TargetCandidate[],
+  range: number,
+  priorityIndex: number,
+): number {
+  const priority = candidates[priorityIndex];
+  if (priority !== undefined && priority.active) {
+    const dx = priority.x - originX;
+    const dy = priority.y - originY;
+    if (dx * dx + dy * dy <= range * range) return priorityIndex;
+  }
+  return findNearestInRange(originX, originY, candidates, range);
+}
+
+/**
+ * Whether a projectile may hit an enemy. A boss-only projectile (fired at the boss) passes through
+ * everything except the boss; any other projectile may hit any enemy.
+ */
+export function projectileMayHit(bossOnly: boolean, targetIsBoss: boolean): boolean {
+  return !bossOnly || targetIsBoss;
+}
+
 /** Velocity of length `speed` from (fromX, fromY) toward (toX, toY), written into `out`. Same point gives (speed, 0). */
 export function aimVelocity(
   fromX: number,

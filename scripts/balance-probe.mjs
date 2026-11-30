@@ -1,0 +1,287 @@
+// Balance probe: plays one scripted run against the built dist/ and prints a JSON summary line.
+// Usage: npm run balance -- <policy: circle|roam|kite|idle> <seed> [smart|first] [inv] [--chunk <ms>]
+//   smart (default) picks level-up cards by a fixed priority list, first picks card 0,
+//   inv turns on invincibility, --chunk sets the step size in ms (default 100).
+// Exit code 1 if the page logged a console error. Not part of `verify`.
+import { chromium } from '@playwright/test';
+import { preview } from 'vite';
+
+const PORT = 4175;
+const DEFAULT_CHUNK_MS = 100;
+/** Run length plus a 30 s margin; the step limit is this divided by the chunk size. */
+const MAX_RUN_MS = 330000;
+const USAGE =
+  'Usage: npm run balance -- <circle|roam|kite|idle> <integer seed> [smart|first] [inv] [--chunk <ms>]';
+const MAX_PLAYER_HP = 100;
+const PRIORITY = ['orbit', 'pulse', 'bolt', 'might', 'haste', 'swiftness', 'magnet', 'heal'];
+const POLICIES = ['circle', 'roam', 'kite', 'idle'];
+
+/**
+ * @typedef {{ policy: string, seed: number, pickMode: string, invincible: boolean, chunkMs: number }} ProbeOptions
+ */
+
+/**
+ * Reads the command line: positional policy, seed, pick mode, `inv`, and `--chunk <ms>`.
+ * @returns {ProbeOptions}
+ */
+function parseArguments() {
+  const args = process.argv.slice(2);
+  let chunkMs = DEFAULT_CHUNK_MS;
+  const chunkFlag = args.indexOf('--chunk');
+  if (chunkFlag !== -1) {
+    chunkMs = Number(args[chunkFlag + 1]);
+    args.splice(chunkFlag, 2);
+  }
+  const policy = args[0] ?? 'kite';
+  if (!POLICIES.includes(policy)) {
+    throw new Error(`Unknown policy "${policy}", expected one of ${POLICIES.join(', ')}`);
+  }
+  if (!Number.isFinite(chunkMs) || chunkMs <= 0) {
+    throw new Error(`--chunk needs a positive number. ${USAGE}`);
+  }
+  const seed = Number(args[1] ?? 1);
+  if (!Number.isInteger(seed)) {
+    throw new Error(`Invalid seed "${args[1]}". ${USAGE}`);
+  }
+  return {
+    policy,
+    seed,
+    pickMode: args[2] === 'first' ? 'first' : 'smart',
+    invincible: args.includes('inv'),
+    chunkMs,
+  };
+}
+
+/**
+ * Sets the player's movement for the next step according to the policy and returns the state it
+ * read. Runs inside the page, so it must not use anything from this module.
+ * @param {{ policy: string, elapsedMs: number }} input
+ */
+function applyPolicy({ policy, elapsedMs }) {
+  const api = window.__test;
+  if (!api) throw new Error('__test hooks missing');
+  const state = api.state();
+  const player = state.player;
+  if (state.gameOver || !player) return state;
+  let moveX = 0;
+  let moveY = 0;
+
+  /** Regular enemies plus the boss (if alive) as plain points. */
+  const threats = state.enemyList.slice();
+  if (state.boss && state.boss.alive) {
+    threats.push({ x: state.boss.x, y: state.boss.y, type: 'boss', hp: state.boss.hp });
+  }
+
+  if (policy === 'kite') {
+    // Flee everything near, weighted by 1/d^2 (the boss counts 6x and is feared from further away).
+    for (const threat of threats) {
+      const dx = player.x - threat.x;
+      const dy = player.y - threat.y;
+      const distanceSquared = dx * dx + dy * dy;
+      const isBoss = threat.type === 'boss';
+      const fearRange = isBoss ? 400 : 220;
+      if (distanceSquared < fearRange * fearRange && distanceSquared > 0.01) {
+        const weight = (isBoss ? 6 : 1) / distanceSquared;
+        moveX += dx * weight;
+        moveY += dy * weight;
+      }
+    }
+    const length = Math.hypot(moveX, moveY);
+    if (length < 1e-6) {
+      // Nothing near: wander in a big circle so gems get collected.
+      const angle = elapsedMs / 4000;
+      moveX = Math.cos(angle);
+      moveY = Math.sin(angle);
+    } else {
+      moveX /= length;
+      moveY /= length;
+      // Add a tangent so the player circles instead of running in a straight line.
+      const tangentX = -moveY;
+      const tangentY = moveX;
+      moveX = moveX * 0.8 + tangentX * 0.6;
+      moveY = moveY * 0.8 + tangentY * 0.6;
+    }
+  } else if (policy === 'roam') {
+    // Slow 16 s loop, pushed away from enemies inside 130 px (boss 200 px).
+    const angle = (elapsedMs / 16000) * 2 * Math.PI;
+    let repelX = 0;
+    let repelY = 0;
+    for (const threat of threats) {
+      const dx = player.x - threat.x;
+      const dy = player.y - threat.y;
+      const distance = Math.hypot(dx, dy);
+      const dodgeRange = threat.type === 'boss' ? 200 : 130;
+      if (distance < dodgeRange && distance > 0.1) {
+        const weight = (dodgeRange - distance) / dodgeRange;
+        repelX += (dx / distance) * weight;
+        repelY += (dy / distance) * weight;
+      }
+    }
+    moveX = Math.cos(angle) + 2.5 * repelX;
+    moveY = Math.sin(angle) + 2.5 * repelY;
+  } else if (policy === 'circle') {
+    // Fixed pattern: 8 directions, 1.5 s each, clockwise on screen, no dodging.
+    const direction = Math.floor(elapsedMs / 1500) % 8;
+    const angle = (direction * Math.PI) / 4;
+    moveX = Math.cos(angle);
+    moveY = Math.sin(angle);
+  }
+  api.setMove(moveX, moveY);
+  return state;
+}
+
+/**
+ * Reads the game state from the page; throws if the test hooks are missing.
+ * @param {import('@playwright/test').Page} page
+ */
+async function readState(page) {
+  const state = await page.evaluate(() => window.__test?.state());
+  if (!state) throw new Error('__test hooks missing');
+  return state;
+}
+
+/**
+ * Index of the card to take: card 0 in `first` mode, else the choice highest in PRIORITY.
+ * @param {{ id: string }[]} choices
+ * @param {string} pickMode
+ */
+function chooseCard(choices, pickMode) {
+  if (pickMode === 'first') return 0;
+  let bestIndex = 0;
+  let bestRank = Infinity;
+  choices.forEach((choice, index) => {
+    const rank = PRIORITY.indexOf(choice.id);
+    if (rank !== -1 && rank < bestRank) {
+      bestRank = rank;
+      bestIndex = index;
+    }
+  });
+  return bestIndex;
+}
+
+/**
+ * Plays the run and collects the numbers the summary needs.
+ * @param {import('@playwright/test').Page} page
+ * @param {ProbeOptions} options
+ */
+async function playRun(page, options) {
+  /** @type {number[]} */
+  const levelTimesMs = [];
+  /** @type {string[]} */
+  const picks = [];
+  let lastLevel = 1;
+  let minHp = MAX_PLAYER_HP;
+  let elapsedMs = 0;
+  let state = await readState(page);
+
+  const maxSteps = Math.ceil(MAX_RUN_MS / options.chunkMs);
+  for (let step = 0; step < maxSteps; step++) {
+    state = await page.evaluate(applyPolicy, { policy: options.policy, elapsedMs });
+    if (state.gameOver) break;
+    if (state.player) minHp = Math.min(minHp, state.player.hp);
+    while (state.overlay === 'levelUp') {
+      const choices = state.levelUp?.choices ?? [];
+      const index = chooseCard(choices, options.pickMode);
+      const card = choices[index];
+      if (!card) throw new Error('level-up overlay is open but has no choices');
+      picks.push(`${(state.elapsedMs / 1000).toFixed(0)}s:${card.id}${card.level}`);
+      await page.evaluate((cardIndex) => window.__test?.pickUpgrade(cardIndex), index);
+      state = await readState(page);
+    }
+    if (state.level > lastLevel) {
+      // One entry per level gained; a jump of two levels records the same time twice.
+      for (let level = lastLevel + 1; level <= state.level; level++) {
+        levelTimesMs.push(state.elapsedMs);
+      }
+      lastLevel = state.level;
+    }
+    await page.evaluate((ms) => window.__test?.step(ms), options.chunkMs);
+    elapsedMs += options.chunkMs;
+  }
+  return { state, levelTimesMs, picks, minHp };
+}
+
+/**
+ * @param {number[]} levelTimesMs
+ * @returns {number[]} seconds between run start / previous level-up and each level-up
+ */
+function computeGapsSeconds(levelTimesMs) {
+  const gaps = [];
+  let previousMs = 0;
+  for (const levelTimeMs of levelTimesMs) {
+    gaps.push(Math.round((levelTimeMs - previousMs) / 1000));
+    previousMs = levelTimeMs;
+  }
+  return gaps;
+}
+
+/**
+ * Builds the one-line summary object printed at the end.
+ * @param {ProbeOptions} options
+ * @param {Awaited<ReturnType<typeof playRun>>} run
+ */
+function summarize(options, run) {
+  const { state, levelTimesMs, picks, minHp } = run;
+  /** @type {{ outcome?: string, timeMs?: number, kills?: number, level?: number }} */
+  const end = state.gameOver ?? {};
+  const gaps = computeGapsSeconds(levelTimesMs);
+  /** @param {number} ms */
+  const levelAt = (ms) => 1 + levelTimesMs.filter((time) => time <= ms).length;
+  return {
+    policy: options.policy,
+    seed: options.seed,
+    pickMode: options.pickMode,
+    invincible: options.invincible,
+    chunkMs: options.chunkMs,
+    outcome: end.outcome,
+    timeS: Math.round((end.timeMs ?? state.elapsedMs) / 1000),
+    kills: end.kills ?? state.kills,
+    level: end.level ?? state.level,
+    levelAt: { '1:00': levelAt(60000), '2:30': levelAt(150000), '4:00': levelAt(240000) },
+    bossHp: state.boss?.hp,
+    gemsLeft: state.gems?.active,
+    xpLeft: state.gems?.xpTotal,
+    hpEnd: Math.round(state.player?.hp ?? 0),
+    minHp: Math.round(minHp),
+    maxGapS: Math.max(0, ...gaps),
+    gaps: gaps.join(','),
+    picks: picks.join(' '),
+  };
+}
+
+const options = parseArguments();
+const server = await preview({
+  preview: { port: PORT, strictPort: true },
+  logLevel: 'error',
+});
+const browser = await chromium.launch();
+let failed = false;
+try {
+  const page = await browser.newPage();
+  /** @type {string[]} */
+  const errors = [];
+  page.on('console', (message) => {
+    if (message.type() !== 'error') return;
+    // The known missing favicon is a harmless 404; every other console error fails the run.
+    if (message.location().url.endsWith('/favicon.ico')) return;
+    errors.push(message.text());
+  });
+  page.on('pageerror', (error) => errors.push(String(error)));
+  await page.goto(`http://localhost:${PORT}/?test=1&seed=${options.seed}`);
+  await page.waitForFunction(() => window.__test?.ready === true);
+  if (options.invincible) await page.evaluate(() => window.__test?.setInvincible(true));
+  const run = await playRun(page, options);
+  console.log(JSON.stringify(summarize(options, run)));
+  if (!run.state.gameOver) {
+    console.error('warning: step limit reached without game over');
+    failed = true;
+  }
+  if (errors.length > 0) {
+    console.error('console errors:', errors);
+    failed = true;
+  }
+} finally {
+  await browser.close();
+  await new Promise((resolve) => server.httpServer.close(resolve));
+}
+process.exit(failed ? 1 : 0);

@@ -13,7 +13,7 @@ import type { Player } from '../entities/Player';
 import { createCooldown, type Cooldown } from '../logic/cooldown';
 import { isBeyondRadius } from '../logic/enemyMotion';
 import type { Vec2 } from '../logic/movement';
-import { aimVelocity, findNearestInRange } from '../logic/targeting';
+import { aimVelocity, findNearestInRange, findPriorityOrNearestInRange } from '../logic/targeting';
 import { scaledCooldown, scaledDamage } from '../logic/weaponMath';
 import { weaponStatsAt, type WeaponStats } from '../logic/weaponStats';
 import type { Enemy } from '../entities/Enemy';
@@ -179,10 +179,12 @@ export class WeaponSystem {
   /**
    * Runs on PRE_UPDATE after EnemySystem.update; `nowMs` is run-clock time.
    * 1) Releases projectiles that travelled further than their range.
-   * 2) Each enabled projectile weapon whose cooldown is ready fires at the nearest enemy in
-   *    range. A full pool skips the shot without consuming the cooldown.
-   * A shot fires `count` bolts: the k-th at the k-th nearest enemy in range, extra bolts (fewer
-   * enemies than bolts) at the nearest. The cooldown is consumed if at least one bolt flew.
+   * 2) Each enabled projectile weapon whose cooldown is ready fires at the boss if it is
+   *    alive and in range, else at the nearest enemy in range. A full pool skips the shot without consuming the cooldown.
+   * A shot fires `count` bolts: the first at the boss if it is alive and in range, else the
+   * nearest enemy; the k-th after it at the k-th nearest remaining enemy in range. Extra bolts
+   * (fewer enemies than bolts) go to the first bolt's target. The cooldown is consumed if at
+   * least one bolt flew.
    */
   update(nowMs: number): void {
     const projectiles = this.group.getChildren() as Projectile[];
@@ -207,16 +209,17 @@ export class WeaponSystem {
       const weapon = this.owned[i]!;
       if (weapon.def.kind !== 'projectile' || !isWeaponEnabled(weapon.def.id)) continue;
       if (!weapon.cooldown.isReady(nowMs)) continue;
-      const nearestIndex = findNearestInRange(
+      const firstIndex = findPriorityOrNearestInRange(
         this.player.x,
         this.player.y,
         targets,
         weapon.stats.range,
+        this.enemies.bossIndex,
       );
-      if (nearestIndex === -1) continue;
+      if (firstIndex === -1) continue;
       let firedAny = false;
       for (let boltNumber = 0; boltNumber < weapon.stats.count; boltNumber++) {
-        let targetIndex = nearestIndex;
+        let targetIndex = firstIndex;
         if (boltNumber > 0) {
           targetIndex = findNearestInRange(
             this.player.x,
@@ -226,11 +229,18 @@ export class WeaponSystem {
             this.excludedIndices,
             boltNumber,
           );
-          if (targetIndex === -1) targetIndex = nearestIndex;
+          if (targetIndex === -1) targetIndex = firstIndex;
         }
         this.excludedIndices[boltNumber] = targetIndex;
         const target = targets[targetIndex]!;
-        const fired = this.fireAt(weapon.def.id, this.player.x, this.player.y, target.x, target.y);
+        const fired = this.fireAt(
+          weapon.def.id,
+          this.player.x,
+          this.player.y,
+          target.x,
+          target.y,
+          targetIndex === this.enemies.bossIndex,
+        );
         if (fired === null) break; // pool full
         firedAny = true;
       }
@@ -241,9 +251,16 @@ export class WeaponSystem {
   /**
    * Fires one projectile of weapon `id` at its current level from (fromX, fromY) toward (toX, toY),
    * ignoring cooldown and the enabled flag. Returns it, or null if the pool is full. Throws Error if
-   * the player does not own the weapon. Used by update() and the bench.
+   * the player does not own the weapon. `bossOnly` makes the bolt hit only the boss. Used by update() and the bench.
    */
-  fireAt(id: WeaponId, fromX: number, fromY: number, toX: number, toY: number): Projectile | null {
+  fireAt(
+    id: WeaponId,
+    fromX: number,
+    fromY: number,
+    toX: number,
+    toY: number,
+    bossOnly = false,
+  ): Projectile | null {
     const weapon = this.findOwned(id);
     if (weapon === null) throw new Error(`Weapon not owned: ${id}`);
     if (weapon.def.kind !== 'projectile')
@@ -251,7 +268,15 @@ export class WeaponSystem {
     const projectile = this.group.getFirstDead(false) as Projectile | null;
     if (projectile === null) return null;
     aimVelocity(fromX, fromY, toX, toY, weapon.stats.speed, this.scratch);
-    projectile.launch(weapon.def, weapon.stats, fromX, fromY, this.scratch.x, this.scratch.y);
+    projectile.launch(
+      weapon.def,
+      weapon.stats,
+      fromX,
+      fromY,
+      this.scratch.x,
+      this.scratch.y,
+      bossOnly,
+    );
     return projectile;
   }
 

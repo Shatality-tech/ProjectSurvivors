@@ -49,7 +49,7 @@ export interface TestState {
   /**
    * The boss (reserved slot, not counted in `enemies`); null before ready. hp, x, y are 0 while it
    * is not alive. `spawns` counts hook spawns too, and killing ANY boss (also a hook-spawned one
-   * before 4:00) wins the run.
+   * before 3:30) wins the run.
    */
   boss: {
     alive: boolean;

@@ -13,7 +13,7 @@ import { state07, takeUpgrade } from '../e2e/slice07Helpers';
 
 const CHUNK_MS = 1000;
 const MAX_CHUNKS = 600;
-const BOSS_FROM_MS = 240000;
+const BOSS_FROM_MS = 210000;
 const RUN_LENGTH_MS = 300000;
 const MAX_ENEMIES = 150;
 const MAX_PROJECTILES = 100;
@@ -37,7 +37,7 @@ interface SoakState {
 const soakState = async (page: import('@playwright/test').Page): Promise<SoakState> =>
   (await state07(page)) as unknown as SoakState;
 
-test('AC-4: 5:00 soak survives with bounded pools, boss at 4:00 and no errors', async ({
+test('AC-4: 5:00 soak survives with bounded pools, boss at 3:30 and no errors', async ({
   page,
 }) => {
   const errors = collectErrors(page);

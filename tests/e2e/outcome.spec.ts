@@ -65,7 +65,7 @@ test('AC-5: death still loses with outcome died', async ({ page }) => {
   expect(s.player!.hp).toBe(0);
 });
 
-test('AC-6: restart after time-up resets the schedule and the boss, which spawns again at 4:00', async ({
+test('AC-6: restart after time-up resets the schedule and the boss, which spawns again at 3:30', async ({
   page,
 }) => {
   test.setTimeout(600_000);
@@ -89,9 +89,9 @@ test('AC-6: restart after time-up resets the schedule and the boss, which spawns
   ]);
 
   await setInvincible(page, true);
-  await step(page, 240000);
+  await step(page, 210000);
   s = await state(page);
-  expect(s.elapsedMs).toBeGreaterThanOrEqual(240000);
+  expect(s.elapsedMs).toBeGreaterThanOrEqual(210000);
   expect(s.boss!.spawns).toBe(1);
   expect(s.boss!.alive).toBe(true);
   expect(errors).toEqual([]);

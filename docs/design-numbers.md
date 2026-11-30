@@ -12,7 +12,7 @@ Balance numbers that slice specs and `src/data/` take their values from. **Statu
 | Max HP | 100 | No regen. Unchanged from Phase 1. |
 | Body radius | 14 px | |
 | Invulnerability after a hit | 500 ms | All damage ignored during it. No knockback. |
-| Gem pickup radius | 48 px | Gems inside fly to the player at 300 px/s and keep flying until collected (within player radius + gem radius = 19 px). Magnet passive raises it. Gem: radius 5 px, green `0x5cff8a`. |
+| Gem pickup radius | 100 px | Gems inside fly to the player at 300 px/s and keep flying until collected (within player radius + gem radius = 19 px). Magnet passive raises it. Gem: radius 5 px, green `0x5cff8a`. |
 | Starting weapon | Bolt L1 | |
 
 ## 2. Enemies
@@ -24,10 +24,10 @@ All enemies chase the player in a straight line. Contact damage is dealt once on
 | `walker` | baseline | 10 | 70 | 8 | 1 | 14 |
 | `swarmer` | fast, fragile | 6 | 115 | 5 | 1 | 10 |
 | `brute` | slow, tanky | 50 | 50 | 15 | 4 | 22 |
-| `boss` | one-off at 4:00 | 2000 | 75 | 30 | 0 | 40 |
+| `boss` | one-off at 3:30 | 800 | 75 | 30 | 0 | 40 |
 
 - Walker and swarmer die to one L1 Bolt hit (10 dmg); brute takes five.
-- Boss: a plain chaser in the MVP (no special attacks). Never recycled; if it is beyond R it is moved onto the spawn ring instead. Killing it wins the run, so it drops no XP.
+- Boss: a plain chaser in the MVP (no special attacks). The first bolt of every shot aims at the boss while it is alive and within range; the other bolts take regular enemies. A bolt aimed at the boss passes through regular enemies and hits only the boss (slice 09). Never recycled; if it is beyond R it is moved onto the spawn ring instead. Killing it wins the run, so it drops no XP.
 
 ## 3. XP and levels
 
@@ -47,8 +47,8 @@ The spawner spawns at the given rate while fewer than *max alive* enemies are ac
 | 0:30–1:00 | 1.5 | 35 | 70 / 30 / 0 |
 | 1:00–2:00 | 3.0 | 70 | 50 / 50 / 0 |
 | 2:00–3:00 | 3.5 | 100 | 40 / 40 / 20 |
-| 3:00–4:00 | 5.0 | 150 | 30 / 45 / 25 |
-| 4:00–5:00 | 5.0 | 150 | 30 / 50 / 20, plus the boss once at 4:00 (not counted in max alive) |
+| 3:00–4:00 | 5.0 | 150 | 30 / 45 / 25, plus the boss once at 3:30 (not counted in max alive) |
+| 4:00–5:00 | 5.0 | 150 | 30 / 50 / 20 |
 
 5:00 with the boss alive is a loss (decisions.md, 2026-11-29).
 
@@ -86,22 +86,32 @@ Each weapon and passive has 5 levels. Taking a new weapon counts as its L1.
 | Swiftness | +8% move speed | 224 px/s |
 | Might | +10% damage | +50% |
 | Haste | −8% weapon cooldowns | −40% |
-| Magnet | +30% pickup radius | 120 px |
+| Magnet | +30% pickup radius | 250 px |
 
-## 8. Sanity math (assumes the player kills ~80% of spawns)
+## 8. Measured play (slice 09, 2026-11-29)
 
-| Minute | Spawns (cum. at end) | XP/s | XP (cum. at end) | Level at end | Gaps between level-ups |
-|---|---|---|---|---|---|
-| 0:00–1:00 | 75 | 0.8–1.2 | ~60 | 5 | 6–22 s |
-| 1:00–2:00 | 255 | 2.4 | ~205 | 7 | 15–27 s |
-| 2:00–3:00 | 465 | 4.5 | ~475 | 10 | 18–27 s |
-| 3:00–4:00 | 765 | 7.0 | ~895 | 13 | 21–28 s |
-| 4:00–5:00 | 1065 | 6.4 | ~1280 | 15 | 28–35 s |
+The first-guess sanity math (player kills ~80% of spawns, level 5 at 1:00, boss at 2000 HP takes 20–30 s) did not hold up in play: bolts kill at up to 400 px, and the 48 px pickup left most XP on the ground. Numbers below come from `npm run balance` (bot runs on the production build, `?test=1`, seeded). Bots don't seek gems or the boss on purpose, so they are a lower bound on a careful player.
 
-- About 12 picks by 4:00, out of 34 possible (2 new weapons + 12 weapon levels + 20 passive levels), so builds stay incomplete and choices matter. The longest gap stays under the 45 s limit from Phase 5b.
-- Early pressure: walkers arrive at 1/s and L1 Bolt fires 1.25/s with one-hit kills. It keeps up, barely; the first level-ups (~6 s, ~15 s) add firepower before 0:30 raises the rate.
-- 3:00–4:00 brings ~91 enemy HP/s (5/s × 18.2 average HP). Bolt L5 + Might L3 is ~90 dps single target, plus Orbit and Pulse area damage.
-- Boss: ~70–100 dps reaches the boss at 4:00 (bolts also hit fodder), so 2000 HP takes ~20–30 s and leaves ~30 s spare. The boss at 75 px/s can't catch the player (160).
+Round 1 (pickup 100, boss 800 at 4:00, boss priority):
+
+| Bot | Level at 1:00 / 2:30 / 4:00 | Longest gap | Outcome | Boss HP left |
+|---|---|---|---|---|
+| circle, card 0, invincible (AC-3/AC-4 pattern), seed 1 | 4 / 7 / 9 | 53 s (~3:00) | time-up | 377–523 |
+| roam + dodge, smart picks, seeds 1–4 | 3 / 6–7 / 7–10 | 45–89 s (late) | all time-up, min HP 65–100 | 408–650 |
+| kite, smart picks, seeds 1–3 | 2 / 5 / 6 | 43–71 s (late) | all time-up, min HP 25–77 | 755–800 |
+| circle / idle, no dodging | 4 / 7 / – | 26–50 s | died at 2:04–2:14 | – |
+
+Round 2 (adds boss-seeking bolts and the boss at 3:30; owner run 1 on round 1: 5:00, level 14, 957 kills, boss alive, "blocked by other enemies"):
+
+| Bot | Outcome | Boss HP left | Longest gap |
+|---|---|---|---|
+| circle, card 0, invincible (soak pattern), seed 1 | won at ~3:48 | 0 | 47 s |
+| roam + dodge, smart picks, seeds 1–4 | 1 won at 4:28, 3 time-up | 0 / 34 / 52 / 118 | 33–94 s |
+| kite, smart picks, seeds 1–2 | died at 4:59 / time-up | 720 / 448 | 68–71 s |
+
+- Early gaps are 10–35 s; late gaps (after ~2:30) grow to 50–89 s because `xpToNext` keeps rising while kills per minute plateau.
+- Players who don't dodge die around 2:00; players who dodge rarely drop below 25 HP.
+- The boss loses ~200–400 HP in its first minute against bots. The owner playtest (slice 09 AC-5) decides whether a careful player kills it in time.
 
 ## Resolved questions
 

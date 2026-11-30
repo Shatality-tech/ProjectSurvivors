@@ -21,6 +21,8 @@ export class EnemySystem {
   private readonly bossSlot: Enemy;
   /** Number of regular slots: pool members 0..regularPoolSize-1. */
   private readonly regularPoolSize: number;
+  /** Index of the boss slot in `members()`, computed and verified once in the constructor. */
+  private readonly bossSlotIndex: number;
   /** Life id given to the next spawn (starts at 1; 0 means never spawned). */
   private nextLifeId = 1;
   private readonly scratch: Vec2 = { x: 0, y: 0 };
@@ -41,6 +43,11 @@ export class EnemySystem {
     const members = this.group.getChildren() as Enemy[];
     for (let i = 0; i < members.length; i++) members[i]!.release();
     this.bossSlot = members[poolSize]!;
+    this.bossSlotIndex = members.indexOf(this.bossSlot);
+    // Catch a reordering of the group's children here, once, instead of silently targeting a walker.
+    if (members[this.bossSlotIndex] !== this.bossSlot || this.bossSlotIndex !== poolSize) {
+      throw new Error('EnemySystem: boss slot is not the last pool member');
+    }
     registerPool({
       name: 'enemies',
       active: () => this.activeCount(),
@@ -177,6 +184,14 @@ export class EnemySystem {
   /** The boss's reserved pool member (inactive until it spawns). */
   get boss(): Enemy {
     return this.bossSlot;
+  }
+
+  /**
+   * Index of the boss slot in `members()`: the regular pool size, i.e. the last member. Verified
+   * once at construction; the group's child order never changes afterwards.
+   */
+  get bossIndex(): number {
+    return this.bossSlotIndex;
   }
 
   /** Largest distance of an active enemy from the player; 0 when none. For `state()` only. */

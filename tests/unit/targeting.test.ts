@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { aimVelocity, findNearestInRange, type TargetCandidate } from '../../src/logic/targeting';
+import {
+  aimVelocity,
+  findNearestInRange,
+  findPriorityOrNearestInRange,
+  projectileMayHit,
+  type TargetCandidate,
+} from '../../src/logic/targeting';
 
 const point = (x: number, y: number, active = true): TargetCandidate => ({ x, y, active });
 
@@ -78,5 +84,59 @@ describe('aimVelocity', () => {
     aimVelocity(100, 100, 100, 50, 400, out);
     expect(out.x).toBeCloseTo(0);
     expect(out.y).toBeCloseTo(-400);
+  });
+});
+
+describe('findPriorityOrNearestInRange', () => {
+  // Index 0 is the nearest regular enemy (100 px), index 1 the "boss" (300 px).
+  const candidates = [point(100, 0), point(300, 0)];
+
+  it('AC-2: a priority candidate in range beats a nearer candidate', () => {
+    expect(findPriorityOrNearestInRange(0, 0, candidates, 400, 1)).toBe(1);
+  });
+  it('AC-2: a priority candidate beyond range is ignored, the nearest is picked', () => {
+    expect(findPriorityOrNearestInRange(0, 0, [point(100, 0), point(500, 0)], 400, 1)).toBe(0);
+  });
+  it('AC-2: an inactive priority candidate is ignored, the nearest is picked', () => {
+    expect(findPriorityOrNearestInRange(0, 0, [point(100, 0), point(300, 0, false)], 400, 1)).toBe(
+      0,
+    );
+  });
+  it('AC-2: priority index -1 means no priority', () => {
+    expect(findPriorityOrNearestInRange(0, 0, candidates, 400, -1)).toBe(0);
+  });
+  it('AC-2: a priority index out of bounds means no priority', () => {
+    expect(findPriorityOrNearestInRange(0, 0, candidates, 400, 7)).toBe(0);
+  });
+  it('AC-2: nothing in range returns -1', () => {
+    expect(findPriorityOrNearestInRange(0, 0, [point(500, 0), point(600, 0)], 400, 1)).toBe(-1);
+    expect(findPriorityOrNearestInRange(0, 0, [], 400, 0)).toBe(-1);
+  });
+  it('AC-2: range is inclusive for the priority candidate', () => {
+    expect(findPriorityOrNearestInRange(0, 0, [point(100, 0), point(400, 0)], 400, 1)).toBe(1);
+    expect(findPriorityOrNearestInRange(0, 0, [point(100, 0), point(400.5, 0)], 400, 1)).toBe(0);
+  });
+  it('AC-2: measures from the given origin', () => {
+    expect(findPriorityOrNearestInRange(100, 100, [point(110, 100), point(450, 100)], 400, 1)).toBe(
+      1,
+    );
+  });
+  it('AC-2: priority candidate that is also the nearest is returned', () => {
+    expect(findPriorityOrNearestInRange(0, 0, [point(300, 0), point(100, 0)], 400, 1)).toBe(1);
+  });
+});
+
+describe('projectileMayHit', () => {
+  it('AC-7: a boss-only projectile may hit the boss', () => {
+    expect(projectileMayHit(true, true)).toBe(true);
+  });
+  it('AC-7: a boss-only projectile passes through a regular enemy', () => {
+    expect(projectileMayHit(true, false)).toBe(false);
+  });
+  it('AC-7: a regular projectile may hit the boss', () => {
+    expect(projectileMayHit(false, true)).toBe(true);
+  });
+  it('AC-7: a regular projectile may hit a regular enemy', () => {
+    expect(projectileMayHit(false, false)).toBe(true);
   });
 });

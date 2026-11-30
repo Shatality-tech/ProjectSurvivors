@@ -58,7 +58,7 @@ test('AC-3: a gem outside the pickup radius stays put; one inside is attracted a
 }) => {
   await open(page);
   await setWeapons(page, false);
-  await dropGem(page, 100, 0, 1);
+  await dropGem(page, 150, 0, 1);
   expect((await state(page)).gems!.active).toBe(1);
   await step(page, 1000);
   let s = await state(page);
