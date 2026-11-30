@@ -4,12 +4,12 @@ import {
   open,
   setMove,
   setPickup,
-  setWeapons,
+  setSkills,
   spawn,
   state,
   step,
 } from './helpers/runHooks';
-import { setWeaponOn, takeUpgrade } from './helpers/loadout';
+import { setSkillOn, takeUpgrade } from './helpers/loadout';
 
 // Slice 11 (docs/slices/11-art.md). Assumes the top-level state().art described in the plan.
 
@@ -66,8 +66,8 @@ async function setup(page: Page): Promise<void> {
 /** AC-3 / AC-4 setup: Bolt and Pulse off, Orbit taken, one of each enemy at 300 px, one step. */
 async function setupFullScene(page: Page): Promise<ArtState> {
   await setup(page);
-  await setWeaponOn(page, false, 'bolt');
-  await setWeaponOn(page, false, 'pulse');
+  await setSkillOn(page, false, 'bolt');
+  await setSkillOn(page, false, 'pulse');
   await takeUpgrade(page, 'orbit');
   expect(await spawn(page, 'walker', 1, { x: 300, y: 0 })).toBe(1);
   expect(await spawn(page, 'swarmer', 1, { x: -300, y: 0 })).toBe(1);
@@ -164,8 +164,8 @@ test.describe('AC-3: every entity shows its sprite', () => {
 
   test('AC-3: with Orbit L2 both blades use the blade art and point outward', async ({ page }) => {
     await setup(page);
-    await setWeaponOn(page, false, 'bolt');
-    await setWeaponOn(page, false, 'pulse');
+    await setSkillOn(page, false, 'bolt');
+    await setSkillOn(page, false, 'pulse');
     await takeUpgrade(page, 'orbit');
     await takeUpgrade(page, 'orbit');
     await step(page, 100);
@@ -184,7 +184,7 @@ test.describe('AC-3: every entity shows its sprite', () => {
       expect(await spawn(page, 'walker', 1, { x, y: 0 })).toBe(1);
     }
     expect(await stepUntilKills(page, 3)).toBe(3);
-    await setWeaponOn(page, false, 'bolt');
+    await setSkillOn(page, false, 'bolt');
     expect(await spawn(page, 'brute', 1, { x: 300, y: 0 })).toBe(1);
     await step(page, 17);
     const art = await readArt(page);
@@ -229,7 +229,7 @@ test.describe('AC-4: hitboxes are unchanged', () => {
     page,
   }) => {
     await setup(page);
-    await setWeaponOn(page, false, 'bolt');
+    await setSkillOn(page, false, 'bolt');
     await takeUpgrade(page, 'orbit');
     // Blade starts at +x, 70 px from the player (slice 07 AC-3).
     expect(await spawn(page, 'walker', 1, { x: 70, y: 0 })).toBe(1);
@@ -249,7 +249,7 @@ test.describe('AC-5: facing', () => {
     page,
   }) => {
     await setup(page);
-    await setWeapons(page, false);
+    await setSkills(page, false);
     await step(page, 17);
 
     await setMove(page, -1, 0);
@@ -271,7 +271,7 @@ test.describe('AC-5: facing', () => {
 
   test('AC-5: left and right facing differ in flipX', async ({ page }) => {
     await setup(page);
-    await setWeapons(page, false);
+    await setSkills(page, false);
     await step(page, 17);
     await setMove(page, -1, 0);
     await step(page, 200);
@@ -286,7 +286,7 @@ test.describe('AC-5: facing', () => {
 
   test('AC-5: a vertical-only move from rest keeps the facing', async ({ page }) => {
     await setup(page);
-    await setWeapons(page, false);
+    await setSkills(page, false);
     await step(page, 17);
     const before = await playerFacing(page);
     expect(before === 'left' || before === 'right').toBe(true);
@@ -303,7 +303,7 @@ test.describe('AC-5: facing', () => {
 
   test('AC-5: a walker at (200, 0) faces left', async ({ page }) => {
     await setup(page);
-    await setWeapons(page, false);
+    await setSkills(page, false);
     expect(await spawn(page, 'walker', 1, { x: 200, y: 0 })).toBe(1);
     await step(page, 100);
     expect(spriteOf(await readArt(page), 'walker').facing).toBe('left');
@@ -311,7 +311,7 @@ test.describe('AC-5: facing', () => {
 
   test('AC-5: a walker at (-200, 0) faces right', async ({ page }) => {
     await setup(page);
-    await setWeapons(page, false);
+    await setSkills(page, false);
     expect(await spawn(page, 'walker', 1, { x: -200, y: 0 })).toBe(1);
     await step(page, 100);
     expect(spriteOf(await readArt(page), 'walker').facing).toBe('right');
@@ -321,7 +321,7 @@ test.describe('AC-5: facing', () => {
     page,
   }) => {
     await setup(page);
-    await setWeapons(page, false);
+    await setSkills(page, false);
     await spawn(page, 'swarmer', 1, { x: 200, y: 0 });
     await spawn(page, 'brute', 1, { x: -200, y: 0 });
     await step(page, 100);
@@ -334,7 +334,7 @@ test.describe('AC-5: facing', () => {
     page,
   }) => {
     await setup(page);
-    await setWeapons(page, false);
+    await setSkills(page, false);
     await spawn(page, 'boss', 1, { x: 0, y: 250 });
     await step(page, 100);
     const facing = spriteOf(await readArt(page), 'boss').facing;
@@ -348,7 +348,7 @@ test.describe('AC-5: facing', () => {
     // Bolt on: kill a walker on the right, then spawn one on the left.
     await spawn(page, 'walker', 1, { x: 100, y: 0 });
     expect(await stepUntilKills(page, 1)).toBe(1);
-    await setWeapons(page, false);
+    await setSkills(page, false);
     await spawn(page, 'walker', 1, { x: -200, y: 0 });
     await step(page, 100);
     expect(spriteOf(await readArt(page), 'walker').facing).toBe('right');
@@ -386,8 +386,8 @@ const readProjectiles = (page: Page): Promise<ArtProjectile[]> =>
 /** Orbit and Pulse off, one walker at `at`, small steps until a projectile is active. */
 async function firstShot(page: Page, at: { x: number; y: number }): Promise<ArtProjectile> {
   await setup(page);
-  await setWeaponOn(page, false, 'orbit');
-  await setWeaponOn(page, false, 'pulse');
+  await setSkillOn(page, false, 'orbit');
+  await setSkillOn(page, false, 'pulse');
   expect(await spawn(page, 'walker', 1, at)).toBe(1);
   let projectiles: ArtProjectile[] = [];
   for (let frame = 0; frame < 200 && projectiles.length === 0; frame++) {
@@ -399,12 +399,12 @@ async function firstShot(page: Page, at: { x: number; y: number }): Promise<ArtP
 }
 
 test.describe('AC-8: Fireball', () => {
-  test('AC-8: the HUD weapon line reads Fireball 1 at run start', async ({ page }) => {
+  test('AC-8: the HUD skill line reads Fireball 1 at run start', async ({ page }) => {
     await setup(page);
     const hud = await page.evaluate(
-      () => (window.__test!.state() as unknown as { hud: { weapons: string } | null }).hud,
+      () => (window.__test!.state() as unknown as { hud: { skills: string } | null }).hud,
     );
-    expect(hud!.weapons).toBe('Fireball 1');
+    expect(hud!.skills).toBe('Fireball 1');
   });
 
   test('AC-8: first shot at a walker on the right: texture, size, body and rotation', async ({

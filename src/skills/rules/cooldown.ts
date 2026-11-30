@@ -1,4 +1,4 @@
-/** Fire gate for a weapon. Times are run-clock milliseconds. */
+/** Fire gate for a skill. Times are run-clock milliseconds. */
 export interface Cooldown {
   /** True if never fired or nowMs >= lastFire + cooldownMs. */
   isReady(nowMs: number): boolean;

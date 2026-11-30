@@ -1,20 +1,24 @@
 import type Phaser from 'phaser';
-import { MAX_PROJECTILE_COUNT } from '../data/weapons';
-import { isBeyondRadius } from '../enemies/rules/enemyMotion';
-import type { EnemySystem } from '../enemies/EnemySystem';
-import type { Player } from '../player/Player';
-import type { Vec2 } from '../shared/vec2';
-import { registerPool } from '../shared/poolRegistry';
-import { PROJECTILE_TEXTURE_KEYS } from '../shared/textureKeys';
+import { MAX_PROJECTILE_COUNT } from '../../../data/skills';
+import { isBeyondRadius } from '../../../enemies/rules/enemyMotion';
+import type { EnemySystem } from '../../../enemies/EnemySystem';
+import type { Player } from '../../../player/Player';
+import type { Vec2 } from '../../../shared/vec2';
+import { registerPool } from '../../../shared/poolRegistry';
+import { PROJECTILE_TEXTURE_KEYS } from '../../../shared/textureKeys';
 import { Projectile } from './Projectile';
-import { aimVelocity, findNearestInRange, findPriorityOrNearestInRange } from './rules/targeting';
-import type { OwnedWeapon } from './WeaponLoadout';
+import {
+  aimVelocity,
+  findNearestInRange,
+  findPriorityOrNearestInRange,
+} from '../../rules/targeting';
+import type { OwnedSkill } from '../../SkillLoadout';
 
 /**
- * Projectile weapons (Bolt): owns the pooled projectiles, aims and fires shots, and releases
+ * Projectile skills (Bolt): owns the pooled projectiles, aims and fires shots, and releases
  * projectiles that flew past their range. The projectile–enemy hit is resolved by CombatSystem.
  */
-export class BoltLauncher {
+export class ProjectileLauncher {
   /** The projectile pool; also the physics group the hit overlap is created on. */
   readonly group: Phaser.Physics.Arcade.Group;
   /** Shots fired this run (one per shot, however many projectiles it has). */
@@ -34,7 +38,7 @@ export class BoltLauncher {
     for (let i = 0; i < poolSize; i++) {
       this.group.create(0, 0, PROJECTILE_TEXTURE_KEYS.bolt, undefined, false, false);
     }
-    const members = this.projectiles();
+    const members = this.allProjectiles();
     for (let i = 0; i < members.length; i++) members[i]!.release();
     registerPool({
       name: 'projectiles',
@@ -44,13 +48,13 @@ export class BoltLauncher {
   }
 
   /** Every pooled projectile, active or not, in pool order. No allocation. */
-  projectiles(): Projectile[] {
+  allProjectiles(): Projectile[] {
     return this.group.getChildren() as Projectile[];
   }
 
   /** Releases projectiles that travelled further than their range. Runs on PRE_UPDATE. */
   releaseOutOfRange(): void {
-    const projectiles = this.projectiles();
+    const projectiles = this.allProjectiles();
     for (let i = 0; i < projectiles.length; i++) {
       const projectile = projectiles[i]!;
       if (!projectile.active) continue;
@@ -69,16 +73,16 @@ export class BoltLauncher {
   }
 
   /**
-   * Fires one shot of `weapon` from the player if its cooldown is ready and an enemy is in range.
+   * Fires one shot of `skill` from the player if its cooldown is ready and an enemy is in range.
    * The shot has `stats.count` projectiles: the first at the boss if it is alive and in range, else
    * the nearest enemy; the k-th after it at the k-th nearest remaining enemy in range. Extra
    * projectiles (fewer enemies than projectiles) go to the first one's target. A full pool skips the
    * rest of the shot; the cooldown is consumed if at least one projectile flew. `nowMs` is run time.
    */
-  fireIfReady(weapon: OwnedWeapon, nowMs: number): void {
-    if (!weapon.cooldown.isReady(nowMs)) return;
+  fireIfReady(skill: OwnedSkill, nowMs: number): void {
+    if (!skill.cooldown.isReady(nowMs)) return;
     const targets = this.enemies.members();
-    const range = weapon.stats.range;
+    const range = skill.stats.range;
     const firstIndex = findPriorityOrNearestInRange(
       this.player.x,
       this.player.y,
@@ -88,7 +92,7 @@ export class BoltLauncher {
     );
     if (firstIndex === -1) return;
     let firedAny = false;
-    for (let shotNumber = 0; shotNumber < weapon.stats.count; shotNumber++) {
+    for (let shotNumber = 0; shotNumber < skill.stats.count; shotNumber++) {
       let targetIndex = firstIndex;
       if (shotNumber > 0) {
         targetIndex = findNearestInRange(
@@ -105,7 +109,7 @@ export class BoltLauncher {
       const target = targets[targetIndex]!;
       const isBossTarget = targetIndex === this.enemies.bossIndex;
       const fired = this.fireAt(
-        weapon,
+        skill,
         this.player.x,
         this.player.y,
         target.x,
@@ -116,33 +120,33 @@ export class BoltLauncher {
       firedAny = true;
     }
     if (firedAny) {
-      weapon.cooldown.tryFire(nowMs);
+      skill.cooldown.tryFire(nowMs);
       this.shotCount++;
     }
   }
 
   /**
-   * Fires one projectile of `weapon` at its current stats from (fromX, fromY) toward (toX, toY),
+   * Fires one projectile of `skill` at its current stats from (fromX, fromY) toward (toX, toY),
    * ignoring the cooldown. Returns it, or null if the pool is full. `bossOnly` makes it hit only
-   * the boss (it flies through regular enemies). Error unless `weapon` is a projectile weapon.
+   * the boss (it flies through regular enemies). Error unless `skill` is a projectile skill.
    */
   fireAt(
-    weapon: OwnedWeapon,
+    skill: OwnedSkill,
     fromX: number,
     fromY: number,
     toX: number,
     toY: number,
     bossOnly = false,
   ): Projectile | null {
-    if (weapon.def.kind !== 'projectile') {
-      throw new Error(`Weapon is not a projectile weapon: ${weapon.def.id}`);
+    if (skill.def.kind !== 'projectile') {
+      throw new Error(`Skill is not a projectile skill: ${skill.def.id}`);
     }
     const projectile = this.group.getFirstDead(false) as Projectile | null;
     if (projectile === null) return null;
-    aimVelocity(fromX, fromY, toX, toY, weapon.stats.speed, this.scratch);
+    aimVelocity(fromX, fromY, toX, toY, skill.stats.speed, this.scratch);
     projectile.launch(
-      weapon.def,
-      weapon.stats,
+      skill.def,
+      skill.stats,
       fromX,
       fromY,
       this.scratch.x,

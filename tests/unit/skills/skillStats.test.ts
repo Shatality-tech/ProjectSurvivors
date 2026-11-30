@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { weaponStatsAt } from '../../../src/weapons/rules/weaponStats';
-import { WEAPONS } from '../../../src/data/weapons';
+import { levelStats } from '../../../src/skills/rules/skillStats';
+import { SKILLS } from '../../../src/data/skills';
 
-const at = (level: number) => weaponStatsAt(WEAPONS.bolt.base, WEAPONS.bolt.upgrades, level);
+const at = (level: number) => levelStats(SKILLS.bolt.base, SKILLS.bolt.upgrades, level);
 
-describe('weapon stats per level (bolt)', () => {
+describe('skill stats per level (bolt)', () => {
   it('AC-1: L1 is the base stats', () => {
     expect(at(1)).toEqual({
       damage: 10,
@@ -62,13 +62,13 @@ describe('weapon stats per level (bolt)', () => {
   });
   it('AC-1: the bound follows upgrades.length + 1 (generic, not hard-coded to 5)', () => {
     const base = { damage: 1, cooldownMs: 100, count: 1, pierce: 1, speed: 1, range: 1 };
-    expect(weaponStatsAt(base, [], 1)).toEqual(base);
-    expect(() => weaponStatsAt(base, [], 2)).toThrow(RangeError);
+    expect(levelStats(base, [], 1)).toEqual(base);
+    expect(() => levelStats(base, [], 2)).toThrow(RangeError);
   });
-  it('AC-1: weaponStatsAt does not mutate the base and returns a new object', () => {
-    const before = { ...WEAPONS.bolt.base };
+  it('AC-1: levelStats does not mutate the base and returns a new object', () => {
+    const before = { ...SKILLS.bolt.base };
     const result = at(1);
-    expect(WEAPONS.bolt.base).toEqual(before);
-    expect(result).not.toBe(WEAPONS.bolt.base);
+    expect(SKILLS.bolt.base).toEqual(before);
+    expect(result).not.toBe(SKILLS.bolt.base);
   });
 });

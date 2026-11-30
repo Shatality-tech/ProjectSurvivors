@@ -11,5 +11,5 @@ export const PLAYER = {
   gemPickupRadius: 100,
 } as const;
 
-/** Placeholder fill colour of the player; weapons and enemies must differ from it. */
+/** Placeholder fill colour of the player; skills and enemies must differ from it. */
 export const PLAYER_COLOR = 0xe8d36a;

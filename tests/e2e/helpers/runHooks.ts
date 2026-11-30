@@ -7,7 +7,7 @@ export interface UpgradeChoiceState {
   id: string;
   level: number;
 }
-export interface WeaponState {
+export interface SkillState {
   id: string;
   level: number;
   damage: number;
@@ -27,7 +27,7 @@ export interface ProgressionState {
   overlay: 'levelUp' | 'pause' | null;
   levelUp: { choices: UpgradeChoiceState[] } | null;
   gems: { active: number; total: number; xpTotal: number } | null;
-  weapons: WeaponState[];
+  skills: SkillState[];
   player: { x: number; y: number; hp: number; maxHp: number } | null;
   enemies: { active: number; total: number } | null;
   projectiles: { active: number; total: number } | null;
@@ -39,7 +39,7 @@ export interface ProgressionApi {
   pickUpgrade(index: number): void;
   dropGem(x: number, y: number, xp: number): void;
   setPickup(on: boolean): void;
-  setWeapons(on: boolean): void;
+  setSkills(on: boolean): void;
   setSpawning(on: boolean): void;
   setInvincible(on: boolean): void;
   setUpgradePool(ids: string[] | null): void;
@@ -63,8 +63,8 @@ export async function open(page: Page, query = '?test=1&seed=1', quiet = true): 
 export const step = (page: Page, ms: number) => page.evaluate((m) => window.__test!.step(m), ms);
 export const state = (page: Page): Promise<ProgressionState> =>
   page.evaluate(() => window.__test!.state() as unknown as ProgressionState);
-export const setWeapons = (page: Page, on: boolean) =>
-  page.evaluate((v) => (window.__test as unknown as ProgressionApi).setWeapons(v), on);
+export const setSkills = (page: Page, on: boolean) =>
+  page.evaluate((v) => (window.__test as unknown as ProgressionApi).setSkills(v), on);
 /** Restricts which catalog entries level-ups may offer (slice 07); null restores the full catalog. */
 export const setUpgradePool = (page: Page, ids: string[] | null) =>
   page.evaluate((v) => (window.__test as unknown as ProgressionApi).setUpgradePool(v), ids);

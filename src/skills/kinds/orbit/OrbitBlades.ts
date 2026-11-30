@@ -1,22 +1,22 @@
 import Phaser from 'phaser';
-import { MAX_ORBIT_BLADES, WEAPONS } from '../data/weapons';
-import { registerPool } from '../shared/poolRegistry';
-import type { Enemy } from '../enemies/Enemy';
-import type { Player } from '../player/Player';
-import type { Vec2 } from '../shared/vec2';
+import { MAX_ORBIT_BLADES, SKILLS } from '../../../data/skills';
+import { registerPool } from '../../../shared/poolRegistry';
+import type { Enemy } from '../../../enemies/Enemy';
+import type { Player } from '../../../player/Player';
+import type { Vec2 } from '../../../shared/vec2';
 import {
   advancePhase,
   bladeAngle,
   bladeOffset,
   createRehitGate,
   type RehitGate,
-} from './rules/orbitMath';
-import type { WeaponStats } from './rules/weaponStats';
-import type { EnemySystem } from '../enemies/EnemySystem';
-import { TEXTURE_KEYS } from '../shared/textureKeys';
+} from '../../rules/orbitMath';
+import type { SkillStats } from '../../rules/skillStats';
+import type { EnemySystem } from '../../../enemies/EnemySystem';
+import { TEXTURE_KEYS } from '../../../shared/textureKeys';
 
 /**
- * The Orbit weapon's blades: a pool of body-less Images circling the player. Hits are distance
+ * The Orbit skill's blades: a pool of body-less Images circling the player. Hits are distance
  * checks (blade circle touches enemy circle), gated per blade and enemy life by a RehitGate.
  */
 export class OrbitBlades {
@@ -69,7 +69,7 @@ export class OrbitBlades {
    * Blades are drawn from the player's body centre (the sprite is only written back on POST_UPDATE);
    * hit checks use sprite positions of both sides, which are consistently one frame old. No allocation.
    */
-  update(stats: WeaponStats, tickedFrames: number, nowMs: number, enabled: boolean): void {
+  update(stats: SkillStats, tickedFrames: number, nowMs: number, enabled: boolean): void {
     if (!enabled) {
       this.hideAll();
       return;
@@ -95,7 +95,7 @@ export class OrbitBlades {
     }
     if (tickedFrames <= 0) return;
 
-    const bladeRadius = WEAPONS.orbit.radius;
+    const bladeRadius = SKILLS.orbit.radius;
     const targets = this.enemies.members();
     for (let k = 0; k < stats.count; k++) {
       for (let slot = 0; slot < targets.length; slot++) {

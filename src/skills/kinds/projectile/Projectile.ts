@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
-import { MAX_PIERCE, type WeaponDef } from '../data/weapons';
-import { createHitList } from './rules/hitList';
-import type { WeaponStats } from './rules/weaponStats';
-import { PROJECTILE_TEXTURE_KEYS } from '../shared/textureKeys';
+import { MAX_PIERCE, type SkillDef } from '../../../data/skills';
+import { createHitList } from '../../rules/hitList';
+import type { SkillStats } from '../../rules/skillStats';
+import { PROJECTILE_TEXTURE_KEYS } from '../../../shared/textureKeys';
 
 /**
  * Pooled projectile: an Arcade sprite with a circular body. Used as the `classType` of the
@@ -28,10 +28,10 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite {
     super(scene, x, y, 'projectile-bolt');
   }
 
-  /** Brings this pooled projectile to life at (x, y) with the weapon's texture, body and stats, moving at (vx, vy) px/s. */
+  /** Brings this pooled projectile to life at (x, y) with the skill's texture, body and stats, moving at (vx, vy) px/s. */
   launch(
-    def: WeaponDef,
-    stats: WeaponStats,
+    def: SkillDef,
+    stats: SkillStats,
     x: number,
     y: number,
     vx: number,

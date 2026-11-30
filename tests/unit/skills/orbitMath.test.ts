@@ -4,7 +4,7 @@ import {
   bladeAngle,
   bladeOffset,
   createRehitGate,
-} from '../../../src/weapons/rules/orbitMath';
+} from '../../../src/skills/rules/orbitMath';
 
 describe('orbit geometry', () => {
   it('AC-1: with count 1, 2, 3 blade k sits at phase + k * 360 / count', () => {

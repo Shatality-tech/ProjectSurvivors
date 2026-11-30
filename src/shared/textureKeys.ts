@@ -1,6 +1,6 @@
 import type { CharacterId } from '../data/characters';
 import { ENEMIES, type EnemyId } from '../data/enemies';
-import { WEAPONS, type WeaponId } from '../data/weapons';
+import { SKILLS, type SkillId } from '../data/skills';
 import { VOLUME_LEVELS } from '../data/audio';
 
 /**
@@ -30,9 +30,9 @@ export const CHARACTER_TEXTURE_KEYS: Readonly<Record<CharacterId, string>> = {
 /** Texture key per enemy type. Precomputed so spawning never builds a string. */
 export const ENEMY_TEXTURE_KEYS: Readonly<Record<EnemyId, string>> = keyPerId(ENEMIES, 'enemy-');
 
-/** Texture key per weapon; only projectile weapons have such a texture. Precomputed, see above. */
-export const PROJECTILE_TEXTURE_KEYS: Readonly<Record<WeaponId, string>> = keyPerId(
-  WEAPONS,
+/** Texture key per skill; only projectile skills have such a texture. Precomputed, see above. */
+export const PROJECTILE_TEXTURE_KEYS: Readonly<Record<SkillId, string>> = keyPerId(
+  SKILLS,
   'projectile-',
 );
 

@@ -3,7 +3,7 @@ import type { EnemyId } from '../../data/enemies';
 import type { UpgradeChoice } from '../../progression/rules/upgradePicks';
 import type { RunSummary } from '../../run/rules/runSummary';
 import type { HudSnapshot } from '../../ui/Hud';
-import type { WeaponDescription } from '../../weapons/WeaponLoadout';
+import type { SkillDescription } from '../../skills/SkillLoadout';
 import type { BenchOptions, BenchResult } from '../bench';
 
 /** What `window.__test.state()` returns: plain JSON describing the game right now. */
@@ -63,7 +63,7 @@ export interface TestState {
   /** The open level-up cards; null unless the level-up overlay is open. */
   levelUp: { choices: UpgradeChoice[] } | null;
   gems: { active: number; total: number; xpTotal: number } | null;
-  weapons: WeaponDescription[];
+  skills: SkillDescription[];
   /** Run summary once the run has ended, else null. */
   gameOver: RunSummary | null;
   camera: { centerX: number; centerY: number } | null;
@@ -148,11 +148,11 @@ export interface TestApi {
   /** Turns the enemy Spawner on or off (default on; survives restarts). */
   setSpawning(on: boolean): void;
   /**
-   * Turns weapons on or off (default on; survives restarts). Without `id` it is the global flag;
-   * with `id` it switches that one weapon (a weapon acts only when both are on). TypeError on an
-   * unknown weapon id.
+   * Turns skills on or off (default on; survives restarts). Without `id` it is the global flag;
+   * with `id` it switches that one skill (a skill acts only when both are on). TypeError on an
+   * unknown skill id.
    */
-  setWeapons(on: boolean, id?: string): void;
+  setSkills(on: boolean, id?: string): void;
   /**
    * Restricts which catalog entries level-ups may offer (applied at the next roll; survives
    * restarts). null restores the full catalog; [] leaves only Heal cards. TypeError unless null or

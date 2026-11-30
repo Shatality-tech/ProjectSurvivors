@@ -41,7 +41,7 @@ test('AC-2: Bolt L2 with only the boss in range sends both bolts at the boss', a
   await openQuiet(page);
   await takeUpgrade(page, 'bolt');
   await step(page, 100);
-  expect((await loadoutState(page)).weapons[0]).toMatchObject({ id: 'bolt', level: 2, count: 2 });
+  expect((await loadoutState(page)).skills[0]).toMatchObject({ id: 'bolt', level: 2, count: 2 });
   expect(await spawn(page, 'boss', 1, { x: 300, y: 0 })).toBe(1);
   await step(page, 1000);
   expect((await bossOf(page)).hp).toBe(780);

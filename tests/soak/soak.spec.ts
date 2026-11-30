@@ -31,7 +31,7 @@ interface SoakState {
   pools: { name: string; active: number; total: number }[];
   boss: { alive: boolean } | null;
   gameOver: { outcome: string; timeMs: number } | null;
-  weapons: { id: string }[];
+  skills: { id: string }[];
 }
 
 const soakState = async (page: import('@playwright/test').Page): Promise<SoakState> =>
@@ -104,7 +104,7 @@ test('AC-4: 5:00 soak survives with bounded pools, boss at 4:00 and no errors', 
   expect(current.gameOver, 'run ended within 600 chunks').not.toBeNull();
   expect(['won', 'timeUp']).toContain(current.gameOver!.outcome);
   expect(current.elapsedMs).toBeLessThanOrEqual(RUN_LENGTH_MS);
-  const ids = current.weapons.map((w) => w.id);
+  const ids = current.skills.map((w) => w.id);
   expect(ids).toEqual(expect.arrayContaining(['bolt', 'orbit', 'pulse']));
   expect(errors).toEqual([]);
 });

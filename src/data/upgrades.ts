@@ -1,12 +1,12 @@
 import { PASSIVES, PASSIVE_MAX_LEVEL } from './passives';
 import type { PassiveId } from '../progression/rules/passives';
-import { WEAPONS, type WeaponId } from './weapons';
+import { SKILLS, type SkillId } from './skills';
 
-/** An upgrade offered on level-up: a weapon (level 1 = acquiring it) or a passive. */
+/** An upgrade offered on level-up: a skill (level 1 = acquiring it) or a passive. */
 export type UpgradeDef =
   | {
-      readonly id: WeaponId;
-      readonly kind: 'weapon';
+      readonly id: SkillId;
+      readonly kind: 'skill';
       readonly name: string;
       readonly maxLevel: number;
     }
@@ -17,9 +17,9 @@ export type UpgradeDef =
       readonly maxLevel: number;
     };
 
-function weaponEntry(id: WeaponId): UpgradeDef {
-  const def = WEAPONS[id];
-  return { id, kind: 'weapon', name: def.name, maxLevel: def.upgrades.length + 1 };
+function skillEntry(id: SkillId): UpgradeDef {
+  const def = SKILLS[id];
+  return { id, kind: 'skill', name: def.name, maxLevel: def.upgrades.length + 1 };
 }
 
 function passiveEntry(id: PassiveId): UpgradeDef {
@@ -28,9 +28,9 @@ function passiveEntry(id: PassiveId): UpgradeDef {
 
 /** The upgrade pool in catalog order (part of seeded determinism): bolt, orbit, pulse, swiftness, might, haste, magnet. */
 export const UPGRADES: readonly UpgradeDef[] = [
-  weaponEntry('bolt'),
-  weaponEntry('orbit'),
-  weaponEntry('pulse'),
+  skillEntry('bolt'),
+  skillEntry('orbit'),
+  skillEntry('pulse'),
   passiveEntry('swiftness'),
   passiveEntry('might'),
   passiveEntry('haste'),

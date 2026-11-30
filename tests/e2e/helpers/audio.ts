@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { open, setInvincible, setPickup, setWeapons, state as baseState } from './runHooks';
+import { open, setInvincible, setPickup, setSkills, state as baseState } from './runHooks';
 
 // Shared helpers for the slice 12 specs (docs/slices/12-audio.md). Local shapes of state().audio,
 // like the earlier slice specs, so these files do not depend on debug/testApi/types.ts typing.
@@ -90,7 +90,7 @@ export const spawn = (page: Page, type: string, count: number, at?: { x: number;
 export const setBoltOn = (page: Page, on: boolean) =>
   page.evaluate(
     (v) =>
-      (window.__test as unknown as { setWeapons(on: boolean, id?: string): void }).setWeapons(
+      (window.__test as unknown as { setSkills(on: boolean, id?: string): void }).setSkills(
         v,
         'bolt',
       ),
@@ -142,7 +142,7 @@ export async function dieByBrute(page: Page, chunkMs = 100): Promise<void> {
   await stepUntilGameOver(page, chunkMs, 200);
 }
 
-export { open, setInvincible, setPickup, setWeapons, baseState };
+export { open, setInvincible, setPickup, setSkills, baseState };
 
 /** Maps a point in game coordinates (960x540) to page coordinates via the canvas bounding box. */
 export async function canvasPoint(

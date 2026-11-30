@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_ORBIT_BLADES, PULSE_RING_MS, WEAPONS, isWeaponId } from '../../../src/data/weapons';
-import { weaponStatsAt, describeWeaponUpgrade } from '../../../src/weapons/rules/weaponStats';
+import { MAX_ORBIT_BLADES, PULSE_RING_MS, SKILLS, isSkillId } from '../../../src/data/skills';
+import { levelStats, describeSkillUpgrade } from '../../../src/skills/rules/skillStats';
 import { UPGRADES, findUpgrade, isUpgradeId } from '../../../src/data/upgrades';
 import { PASSIVES } from '../../../src/data/passives';
 import { HEAL_ID, pickUpgrades } from '../../../src/progression/rules/upgradePicks';
@@ -9,8 +9,8 @@ import { GEM } from '../../../src/data/gems';
 import { PLAYER_COLOR } from '../../../src/data/player';
 import { createRng } from '../../../src/shared/rng';
 
-const orbit = (level: number) => weaponStatsAt(WEAPONS.orbit.base, WEAPONS.orbit.upgrades, level);
-const pulse = (level: number) => weaponStatsAt(WEAPONS.pulse.base, WEAPONS.pulse.upgrades, level);
+const orbit = (level: number) => levelStats(SKILLS.orbit.base, SKILLS.orbit.upgrades, level);
+const pulse = (level: number) => levelStats(SKILLS.pulse.base, SKILLS.pulse.upgrades, level);
 
 describe('Orbit stats per level', () => {
   it('AC-1: L1 is 1 blade, 8 damage, radius 70, 180 deg/s, 500 ms re-hit', () => {
@@ -82,41 +82,41 @@ describe('Pulse stats per level', () => {
   });
 });
 
-describe('weapon data (slice 07)', () => {
+describe('skill data (slice 07)', () => {
   it('AC-1: Orbit and Pulse exist with matching ids, kinds and 4 upgrades each', () => {
-    expect(WEAPONS.orbit.id).toBe('orbit');
-    expect(WEAPONS.pulse.id).toBe('pulse');
-    expect(WEAPONS.bolt.kind).toBe('projectile');
-    expect(WEAPONS.orbit.kind).toBe('orbit');
-    expect(WEAPONS.pulse.kind).toBe('pulse');
-    expect(WEAPONS.orbit.upgrades).toHaveLength(4);
-    expect(WEAPONS.pulse.upgrades).toHaveLength(4);
+    expect(SKILLS.orbit.id).toBe('orbit');
+    expect(SKILLS.pulse.id).toBe('pulse');
+    expect(SKILLS.bolt.kind).toBe('projectile');
+    expect(SKILLS.orbit.kind).toBe('orbit');
+    expect(SKILLS.pulse.kind).toBe('pulse');
+    expect(SKILLS.orbit.upgrades).toHaveLength(4);
+    expect(SKILLS.pulse.upgrades).toHaveLength(4);
   });
   it('AC-1: Orbit blade radius 8 and colour 0xe0e6f0; Pulse colour 0xff9f43', () => {
-    expect(WEAPONS.orbit.radius).toBe(8);
-    expect(WEAPONS.orbit.color).toBe(0xe0e6f0);
-    expect(WEAPONS.pulse.color).toBe(0xff9f43);
+    expect(SKILLS.orbit.radius).toBe(8);
+    expect(SKILLS.orbit.color).toBe(0xe0e6f0);
+    expect(SKILLS.pulse.color).toBe(0xff9f43);
   });
   it('AC-1: MAX_ORBIT_BLADES covers Orbit L5 count; PULSE_RING_MS is 250', () => {
     expect(MAX_ORBIT_BLADES).toBeGreaterThanOrEqual(orbit(5).count);
     expect(PULSE_RING_MS).toBe(250);
   });
-  it('AC-1: weapon colours are distinct from each other, enemies, player and gem', () => {
-    const colours = Object.values(WEAPONS).map((def) => def.color);
+  it('AC-1: skill colours are distinct from each other, enemies, player and gem', () => {
+    const colours = Object.values(SKILLS).map((def) => def.color);
     expect(new Set(colours).size).toBe(colours.length);
     const others = [...Object.values(ENEMIES).map((enemy) => enemy.color), PLAYER_COLOR, GEM.color];
     for (const colour of colours) expect(others).not.toContain(colour);
   });
-  it('AC-1: isWeaponId accepts own keys only', () => {
-    expect(isWeaponId('bolt')).toBe(true);
-    expect(isWeaponId('orbit')).toBe(true);
-    expect(isWeaponId('pulse')).toBe(true);
-    expect(isWeaponId('nope')).toBe(false);
-    expect(isWeaponId('toString')).toBe(false);
-    expect(isWeaponId('heal')).toBe(false);
+  it('AC-1: isSkillId accepts own keys only', () => {
+    expect(isSkillId('bolt')).toBe(true);
+    expect(isSkillId('orbit')).toBe(true);
+    expect(isSkillId('pulse')).toBe(true);
+    expect(isSkillId('nope')).toBe(false);
+    expect(isSkillId('toString')).toBe(false);
+    expect(isSkillId('heal')).toBe(false);
   });
-  it('AC-1: every weapon has a name, description and count label', () => {
-    for (const def of Object.values(WEAPONS)) {
+  it('AC-1: every skill has a name, description and count label', () => {
+    for (const def of Object.values(SKILLS)) {
       expect(def.name.length).toBeGreaterThan(0);
       expect(def.description.length).toBeGreaterThan(0);
       expect(def.labels.count.length).toBeGreaterThan(0);
@@ -124,26 +124,29 @@ describe('weapon data (slice 07)', () => {
   });
 });
 
-describe('describeWeaponUpgrade with labels', () => {
+describe('describeSkillUpgrade with labels', () => {
   // Slice 11 (AC-8): the owner renamed Bolt to Fireball, so its own labels now say "fireball";
   // the default text without labels is unchanged.
   it('AC-1: Bolt text is unchanged without labels and says fireball with its own labels', () => {
-    expect(WEAPONS.bolt.upgrades.map((u) => describeWeaponUpgrade(u))).toEqual([
+    expect(SKILLS.bolt.upgrades.map((u) => describeSkillUpgrade(u))).toEqual([
       '+1 bolt',
       '+5 damage',
       '-20% cooldown',
       '+1 bolt, +1 pierce',
     ]);
-    expect(WEAPONS.bolt.upgrades.map((u) => describeWeaponUpgrade(u, WEAPONS.bolt.labels))).toEqual(
-      ['+1 fireball', '+5 damage', '-20% cooldown', '+1 fireball, +1 pierce'],
-    );
+    expect(SKILLS.bolt.upgrades.map((u) => describeSkillUpgrade(u, SKILLS.bolt.labels))).toEqual([
+      '+1 fireball',
+      '+5 damage',
+      '-20% cooldown',
+      '+1 fireball, +1 pierce',
+    ]);
   });
   it('AC-1: Orbit steps read blade, damage, blade, radius plus turn speed', () => {
-    const texts = WEAPONS.orbit.upgrades.map((u) => describeWeaponUpgrade(u, WEAPONS.orbit.labels));
+    const texts = SKILLS.orbit.upgrades.map((u) => describeSkillUpgrade(u, SKILLS.orbit.labels));
     expect(texts).toEqual(['+1 blade', '+4 damage', '+1 blade', '+20 px radius, +25% turn speed']);
   });
   it('AC-1: Pulse steps read radius, damage, cooldown, radius plus damage', () => {
-    const texts = WEAPONS.pulse.upgrades.map((u) => describeWeaponUpgrade(u, WEAPONS.pulse.labels));
+    const texts = SKILLS.pulse.upgrades.map((u) => describeSkillUpgrade(u, SKILLS.pulse.labels));
     expect(texts).toEqual([
       '+15 px radius',
       '+6 damage',
@@ -171,16 +174,16 @@ describe('upgrade catalog (slice 07)', () => {
     expect(ids).not.toContain(HEAL_ID);
     for (const u of UPGRADES) expect(u.maxLevel).toBe(5);
   });
-  it('AC-1: weapon entries refer to WEAPONS, passive entries to PASSIVES', () => {
+  it('AC-1: skill entries refer to SKILLS, passive entries to PASSIVES', () => {
     for (const u of UPGRADES) {
-      if (u.kind === 'weapon') {
-        expect(Object.keys(WEAPONS)).toContain(u.id);
+      if (u.kind === 'skill') {
+        expect(Object.keys(SKILLS)).toContain(u.id);
       } else {
         expect(u.kind).toBe('passive');
         expect(Object.keys(PASSIVES)).toContain(u.id);
       }
     }
-    expect(UPGRADES.filter((u) => u.kind === 'weapon')).toHaveLength(3);
+    expect(UPGRADES.filter((u) => u.kind === 'skill')).toHaveLength(3);
     expect(UPGRADES.filter((u) => u.kind === 'passive')).toHaveLength(4);
   });
   it('AC-1: isUpgradeId and findUpgrade know the catalog and reject others', () => {
@@ -221,14 +224,14 @@ describe('upgrade catalog (slice 07)', () => {
   });
 });
 
-describe('new-weapon card text', () => {
-  it('Review: new-weapon card text matches base stats', () => {
-    const bolt = WEAPONS.bolt;
+describe('new-skill card text', () => {
+  it('Review: new-skill card text matches base stats', () => {
+    const bolt = SKILLS.bolt;
     expect(bolt.description).toContain(`${bolt.base.damage} damage`);
-    const orbitDef = WEAPONS.orbit;
+    const orbitDef = SKILLS.orbit;
     expect(orbitDef.description).toContain(`${orbitDef.base.count} blade`);
     expect(orbitDef.description).toContain(`${orbitDef.base.damage} damage`);
-    const pulseDef = WEAPONS.pulse;
+    const pulseDef = SKILLS.pulse;
     expect(pulseDef.description).toContain(`${pulseDef.base.range} px`);
     expect(pulseDef.description).toContain(`${pulseDef.base.damage} damage`);
     expect(pulseDef.description).toContain(`${pulseDef.base.cooldownMs / 1000} s`);

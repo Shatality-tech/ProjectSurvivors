@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createHitList } from '../../../src/weapons/rules/hitList';
+import { createHitList } from '../../../src/skills/rules/hitList';
 
 describe('hit list', () => {
   it('AC-2: add(7) then has(7) is true and has(8) is false', () => {

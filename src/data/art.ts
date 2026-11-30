@@ -70,7 +70,7 @@ export const GROUND_ART = {
 } as const;
 
 /**
- * The Fireball (weapon id 'bolt'): a generated pixel sprite pointing right (+x), 8 x 6 pixels drawn
+ * The Fireball (skill id 'bolt'): a generated pixel sprite pointing right (+x), 8 x 6 pixels drawn
  * at `pixelSize` px each, giving the 16 x 12 texture `projectile-bolt`. Letters index `palette`,
  * `.` is transparent.
  */

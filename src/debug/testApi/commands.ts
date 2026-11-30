@@ -1,8 +1,8 @@
 import { isEnemyId } from '../../data/enemies';
 import { isUpgradeId } from '../../data/upgrades';
-import { isWeaponId } from '../../data/weapons';
+import { isSkillId } from '../../data/skills';
 import type { GameScene } from '../../run/GameScene';
-import { setUpgradePool, setWeaponEnabled, setWeaponsEnabled } from '../../run/runOverrides';
+import { setUpgradePool, setSkillEnabled, setSkillsEnabled } from '../../run/runOverrides';
 
 /**
  * The `window.__test` commands that validate their arguments. Each throws the documented error
@@ -14,16 +14,16 @@ function requireRunNotEnded(run: GameScene, command: string): void {
   if (run.runSummary !== null) throw new Error(`__test.${command} called after the run ended`);
 }
 
-/** Global weapons flag, or one weapon's flag with `id`. TypeError on an unknown id. */
-export function setWeapons(on: boolean, id?: string): void {
+/** Global skills flag, or one skill's flag with `id`. TypeError on an unknown id. */
+export function setSkills(on: boolean, id?: string): void {
   if (id === undefined) {
-    setWeaponsEnabled(on);
+    setSkillsEnabled(on);
     return;
   }
-  if (typeof id !== 'string' || !isWeaponId(id)) {
-    throw new TypeError(`Unknown weapon id: ${String(id)}`);
+  if (typeof id !== 'string' || !isSkillId(id)) {
+    throw new TypeError(`Unknown skill id: ${String(id)}`);
   }
-  setWeaponEnabled(id, on);
+  setSkillEnabled(id, on);
 }
 
 /** Narrows the level-up catalog; null restores it. TypeError unless null or catalog ids. */

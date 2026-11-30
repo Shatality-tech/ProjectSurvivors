@@ -34,12 +34,12 @@ export function buildState(game: Phaser.Game, ready: boolean, seed: number): Tes
     enemies: run ? enemiesState(run) : null,
     pickupRadius: run?.gems.pickupRadius ?? null,
     enemyList: run?.enemies.activeList() ?? [],
-    orbitBlades: run?.weapons.orbit.positions() ?? [],
+    orbitBlades: run?.skills.orbit.positions() ?? [],
     passives: run?.passives.levels() ?? null,
     enemyTypes: run?.enemies.countByType() ?? null,
     boss: run ? bossState(run) : null,
     projectiles: run
-      ? { active: run.weapons.bolts.activeCount(), total: run.weapons.bolts.totalCount() }
+      ? { active: run.skills.projectiles.activeCount(), total: run.skills.projectiles.totalCount() }
       : null,
     pools: getPools().map((pool) => ({
       name: pool.name,
@@ -60,7 +60,7 @@ export function buildState(game: Phaser.Game, ready: boolean, seed: number): Tes
           xpTotal: run.gems.xpTotal(),
         }
       : null,
-    weapons: run?.weapons.loadout.describe() ?? [],
+    skills: run?.skills.loadout.describe() ?? [],
     gameOver: run?.runSummary ?? null,
     camera: run ? cameraState(run) : null,
     hud: run ? { ...run.hud.shown } : null,

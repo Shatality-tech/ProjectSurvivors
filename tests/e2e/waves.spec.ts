@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { setPickup, setWeapons, step } from './helpers/runHooks';
+import { setPickup, setSkills, step } from './helpers/runHooks';
 import { openWave, setSpawning, state } from './helpers/waves';
 
 // Slice 06 AC-2: the spawner follows the wave schedule (design-numbers section 4).
 
 test('AC-2: step(29000) gives 20 walkers and no swarmers or brutes', async ({ page }) => {
   await openWave(page);
-  await setWeapons(page, false);
+  await setSkills(page, false);
   await setPickup(page, false);
   await step(page, 29000);
   const s = await state(page);
@@ -19,7 +19,7 @@ test('AC-2: the schedule grows to 35 at 41 s (swarmers appear) and 100 at 130 s 
 }) => {
   test.setTimeout(120_000);
   await openWave(page);
-  await setWeapons(page, false);
+  await setSkills(page, false);
   await setPickup(page, false);
 
   await step(page, 29000);
@@ -48,14 +48,14 @@ test('AC-2: two fresh pages with seed 1 have identical enemyTypes and count afte
   context,
 }) => {
   await openWave(page);
-  await setWeapons(page, false);
+  await setSkills(page, false);
   await setPickup(page, false);
   await step(page, 41000);
   const first = await state(page);
 
   const second = await context.newPage();
   await openWave(second);
-  await setWeapons(second, false);
+  await setSkills(second, false);
   await setPickup(second, false);
   await step(second, 41000);
   const other = await state(second);
@@ -70,7 +70,7 @@ test('AC-2: two fresh pages with seed 1 have identical enemyTypes and count afte
 
 test('AC-2: with setSpawning(false) no regular enemy spawns in 60 s', async ({ page }) => {
   await openWave(page);
-  await setWeapons(page, false);
+  await setSkills(page, false);
   await setPickup(page, false);
   await setSpawning(page, false);
   await step(page, 60000);
@@ -83,7 +83,7 @@ test('AC-2: enemyTypes counts sum to enemies.active at ready and after a hook sp
   page,
 }) => {
   await openWave(page);
-  await setWeapons(page, false);
+  await setSkills(page, false);
   await setSpawning(page, false);
   let s = await state(page);
   expect(s.enemyTypes).toEqual({ walker: 0, swarmer: 0, brute: 0 });

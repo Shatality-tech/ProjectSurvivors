@@ -10,7 +10,7 @@ import {
 
 // Local shapes of the slice 07 state additions (docs/slices/07-orbit-pulse-passives.md, "Test hooks").
 
-export interface LoadoutWeapon {
+export interface LoadoutSkill {
   id: string;
   level: number;
   damage: number;
@@ -32,8 +32,8 @@ export interface EnemyListEntry {
   y: number;
   hp: number;
 }
-export type LoadoutState = Omit<ProgressionState, 'weapons' | 'player'> & {
-  weapons: LoadoutWeapon[];
+export type LoadoutState = Omit<ProgressionState, 'skills' | 'player'> & {
+  skills: LoadoutSkill[];
   player: {
     x: number;
     y: number;
@@ -51,14 +51,11 @@ export type LoadoutState = Omit<ProgressionState, 'weapons' | 'player'> & {
 export const loadoutState = (page: Page): Promise<LoadoutState> =>
   page.evaluate(() => window.__test!.state() as unknown as LoadoutState);
 
-/** Turns one weapon on or off (`setWeapons(on, id)`). */
-export const setWeaponOn = (page: Page, on: boolean, id: string) =>
+/** Turns one skill on or off (`setSkills(on, id)`). */
+export const setSkillOn = (page: Page, on: boolean, id: string) =>
   page.evaluate(
     ({ on, id }) =>
-      (window.__test as unknown as { setWeapons(on: boolean, id?: string): void }).setWeapons(
-        on,
-        id,
-      ),
+      (window.__test as unknown as { setSkills(on: boolean, id?: string): void }).setSkills(on, id),
     { on, id },
   );
 
@@ -84,12 +81,12 @@ export async function takeUpgradeTimes(page: Page, id: string, times: number): P
   for (let i = 0; i < times; i++) await takeUpgrade(page, id);
 }
 
-/** The weapon entry with `id` in state().weapons; fails if not owned. */
-export async function weaponOf(page: Page, id: string): Promise<LoadoutWeapon> {
+/** The skill entry with `id` in state().skills; fails if not owned. */
+export async function skillOf(page: Page, id: string): Promise<LoadoutSkill> {
   const s = await loadoutState(page);
-  const weapon = s.weapons.find((w) => w.id === id);
-  expect(weapon, `weapon ${id} owned`).toBeDefined();
-  return weapon!;
+  const skill = s.skills.find((w) => w.id === id);
+  expect(skill, `skill ${id} owned`).toBeDefined();
+  return skill!;
 }
 
 /** Active regular enemies of `type` from state().enemyList. */

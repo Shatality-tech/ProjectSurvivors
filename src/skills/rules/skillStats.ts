@@ -1,8 +1,8 @@
 /**
- * Resolved stats of a weapon at one level. damage per hit, cooldownMs in ms, count = projectiles per
+ * Resolved stats of a skill at one level. damage per hit, cooldownMs in ms, count = projectiles per
  * shot, pierce = enemies one projectile hits before it is released, speed in px/s, range in px of travel.
  */
-export interface WeaponStats {
+export interface SkillStats {
   readonly damage: number;
   readonly cooldownMs: number;
   readonly count: number;
@@ -12,7 +12,7 @@ export interface WeaponStats {
 }
 
 /** What one level adds on top of the previous one. cooldownPercent -20 means a 20% shorter cooldown. */
-export interface WeaponUpgrade {
+export interface SkillUpgrade {
   readonly damageAdd?: number;
   readonly countAdd?: number;
   readonly pierceAdd?: number;
@@ -23,7 +23,7 @@ export interface WeaponUpgrade {
   readonly speedPercent?: number;
 }
 
-/** Nouns used in card text for one weapon (the thing `countAdd`, `rangeAdd` and `speedPercent` change). */
+/** Nouns used in card text for one skill (the thing `countAdd`, `rangeAdd` and `speedPercent` change). */
 export interface UpgradeLabels {
   readonly count: string;
   readonly range: string;
@@ -36,13 +36,13 @@ const DEFAULT_LABELS: UpgradeLabels = { count: 'bolt', range: 'range', speed: 's
  * Stats at `level`: 1 = base; level n applies upgrades[0..n-2] in order. Returns a new object
  * (call at level-up, not per frame). RangeError unless level is an integer in [1, upgrades.length + 1].
  */
-export function weaponStatsAt(
-  base: WeaponStats,
-  upgrades: readonly WeaponUpgrade[],
+export function levelStats(
+  base: SkillStats,
+  upgrades: readonly SkillUpgrade[],
   level: number,
-): WeaponStats {
+): SkillStats {
   if (!Number.isInteger(level) || level < 1 || level > upgrades.length + 1) {
-    throw new RangeError(`Invalid weapon level: ${level}`);
+    throw new RangeError(`Invalid skill level: ${level}`);
   }
   let damage = base.damage;
   let cooldownMs = base.cooldownMs;
@@ -71,8 +71,8 @@ function signed(value: number): string {
  * Card text for one level step, parts in the order count, range, damage, pierce, cooldown, speed,
  * e.g. "+1 bolt", "+5 damage", "-20% cooldown", "+20 px radius, +25% turn speed".
  */
-export function describeWeaponUpgrade(
-  upgrade: WeaponUpgrade,
+export function describeSkillUpgrade(
+  upgrade: SkillUpgrade,
   labels: UpgradeLabels = DEFAULT_LABELS,
 ): string {
   const parts: string[] = [];

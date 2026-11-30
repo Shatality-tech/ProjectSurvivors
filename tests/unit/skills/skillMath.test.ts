@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyDamage, scaledCooldown, scaledDamage } from '../../../src/weapons/rules/weaponMath';
+import { applyDamage, scaledCooldown, scaledDamage } from '../../../src/skills/rules/skillMath';
 
 describe('scaledDamage', () => {
   it('AC-1: bonus 0 keeps the base', () => {

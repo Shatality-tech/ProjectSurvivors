@@ -1,5 +1,5 @@
 import type { EnemySystem } from '../enemies/EnemySystem';
-import type { WeaponSystem } from '../weapons/WeaponSystem';
+import type { SkillSystem } from '../skills/SkillSystem';
 import { getAudio } from './AudioDirector';
 
 /**
@@ -13,14 +13,14 @@ export class RunAudioCues {
   private lastBossSpawns = 0;
 
   constructor(
-    private readonly weapons: WeaponSystem,
+    private readonly skills: SkillSystem,
     private readonly enemies: EnemySystem,
   ) {}
 
   /** Call once per run frame; `nowMs` is run-clock time. */
   update(nowMs: number): void {
-    const shots = this.weapons.bolts.shotCount;
-    const pulses = this.weapons.pulse.firedCount;
+    const shots = this.skills.projectiles.shotCount;
+    const pulses = this.skills.pulse.firedCount;
     const bossSpawns = this.enemies.bossSpawns;
     const newShot = shots > this.lastShotCount;
     const newPulse = pulses > this.lastPulseCount;

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { createDamageDigitFont } from '../art/damageFont';
-import { createGemTexture, createWeaponTextures } from '../art/generatedTextures';
+import { createGemTexture, createSkillTextures } from '../art/generatedTextures';
 import { createSheetTextures } from '../art/sheetTextures';
 import { createSoundIcons } from '../art/soundIcons';
 import { AudioDirector, setAudio } from '../audio/AudioDirector';
@@ -30,7 +30,7 @@ export class BootScene extends Phaser.Scene {
 
   create(): void {
     this.registry.set(REGISTRY_KEYS.artSourceFrames, createSheetTextures(this.textures));
-    createWeaponTextures(this);
+    createSkillTextures(this);
     createGemTexture(this.textures);
     this.registry.set(REGISTRY_KEYS.damageLetterSpacing, createDamageDigitFont(this));
     createSoundIcons(this);

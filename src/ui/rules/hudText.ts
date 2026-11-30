@@ -1,6 +1,6 @@
 /** Pure text and fraction helpers for the HUD (no Phaser). The timer reuses `formatRunTime`. */
 
-/** One owned weapon or passive for the bottom-left loadout line. */
+/** One owned skill or passive for the bottom-left loadout line. */
 export interface LoadoutEntry {
   readonly name: string;
   readonly level: number;

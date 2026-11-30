@@ -1,25 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import { FIREBALL_ART } from '../../../src/data/art';
 import { GEM } from '../../../src/data/gems';
-import { WEAPONS } from '../../../src/data/weapons';
+import { SKILLS } from '../../../src/data/skills';
 
 // Slice 11 AC-8 (docs/slices/11-art.md, "Owner change 2"): Bolt becomes Fireball.
 
 const SPEC_ROWS = ['...RRO..', '.RROOYO.', 'ROOYYYYO', 'ROOYYYYO', '.RROOYO.', '...RRO..'];
 
-describe('AC-8: Fireball weapon data', () => {
+describe('AC-8: Fireball skill data', () => {
   it('AC-8: display name is Fireball and the count noun is fireball', () => {
-    expect(WEAPONS.bolt.name).toBe('Fireball');
-    expect(WEAPONS.bolt.labels.count).toBe('fireball');
+    expect(SKILLS.bolt.name).toBe('Fireball');
+    expect(SKILLS.bolt.labels.count).toBe('fireball');
   });
 
   it('AC-8: id and radius are unchanged', () => {
-    expect(WEAPONS.bolt.id).toBe('bolt');
-    expect(WEAPONS.bolt.radius).toBe(4);
+    expect(SKILLS.bolt.id).toBe('bolt');
+    expect(SKILLS.bolt.radius).toBe(4);
   });
 
   it('AC-8: colour is 0xff8a2a, warm (red > blue) and differs from the gem colour', () => {
-    const color = WEAPONS.bolt.color;
+    const color = SKILLS.bolt.color;
     expect(color).toBe(0xff8a2a);
     expect((color >> 16) & 0xff).toBeGreaterThan(color & 0xff);
     expect(color).not.toBe(GEM.color);

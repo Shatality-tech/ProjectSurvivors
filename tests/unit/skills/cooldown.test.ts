@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createCooldown } from '../../../src/weapons/rules/cooldown';
+import { createCooldown } from '../../../src/skills/rules/cooldown';
 
 describe('cooldown gate', () => {
   it('AC-1: ready at start: tryFire(0) is true', () => {

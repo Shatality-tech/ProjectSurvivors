@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { dropGem, open, setMove, state, step } from './helpers/runHooks';
-import { setWeaponOn, loadoutState, takeUpgrade, weaponOf } from './helpers/loadout';
+import { setSkillOn, loadoutState, takeUpgrade, skillOf } from './helpers/loadout';
 
 // Slice 07 AC-5: passives. Every passive-derived value is compared with a tolerance.
 
@@ -32,10 +32,10 @@ test('AC-5: Swiftness L5 gives speed 224', async ({ page }) => {
 test('AC-5: Might L1 makes Bolt damage 11, and Orbit taken later 8.8', async ({ page }) => {
   await open(page);
   await takeUpgrade(page, 'might');
-  expect((await weaponOf(page, 'bolt')).damage).toBeCloseTo(11, 3);
+  expect((await skillOf(page, 'bolt')).damage).toBeCloseTo(11, 3);
   await step(page, 100);
   await takeUpgrade(page, 'orbit');
-  expect((await weaponOf(page, 'orbit')).damage).toBeCloseTo(8.8, 3);
+  expect((await skillOf(page, 'orbit')).damage).toBeCloseTo(8.8, 3);
 });
 
 test('AC-5: a second Might pick is level 2 and Bolt damage 12', async ({ page }) => {
@@ -45,10 +45,10 @@ test('AC-5: a second Might pick is level 2 and Bolt damage 12', async ({ page })
   await takeUpgrade(page, 'might');
   const s = await loadoutState(page);
   expect(s.passives!.might).toBe(2);
-  expect(s.weapons.find((w) => w.id === 'bolt')!.damage).toBeCloseTo(12, 3);
+  expect(s.skills.find((w) => w.id === 'bolt')!.damage).toBeCloseTo(12, 3);
 });
 
-test('AC-5: Might applies on top of weapon levels (Bolt L3 damage 15 with Might L1 is 16.5)', async ({
+test('AC-5: Might applies on top of skill levels (Bolt L3 damage 15 with Might L1 is 16.5)', async ({
   page,
 }) => {
   await open(page);
@@ -57,7 +57,7 @@ test('AC-5: Might applies on top of weapon levels (Bolt L3 damage 15 with Might 
   await takeUpgrade(page, 'bolt');
   await step(page, 100);
   await takeUpgrade(page, 'bolt');
-  const bolt = await weaponOf(page, 'bolt');
+  const bolt = await skillOf(page, 'bolt');
   expect(bolt.level).toBe(3);
   expect(bolt.damage).toBeCloseTo(16.5, 3);
 });
@@ -67,10 +67,10 @@ test('AC-5: Haste L1 makes Bolt cooldown 736 ms, and Pulse taken later 1840 ms',
 }) => {
   await open(page);
   await takeUpgrade(page, 'haste');
-  expect((await weaponOf(page, 'bolt')).cooldownMs).toBeCloseTo(736, 3);
+  expect((await skillOf(page, 'bolt')).cooldownMs).toBeCloseTo(736, 3);
   await step(page, 100);
   await takeUpgrade(page, 'pulse');
-  expect((await weaponOf(page, 'pulse')).cooldownMs).toBeCloseTo(1840, 3);
+  expect((await skillOf(page, 'pulse')).cooldownMs).toBeCloseTo(1840, 3);
 });
 
 test('AC-5: Haste also shortens Orbit re-hit interval (500 ms becomes 460 ms)', async ({
@@ -80,21 +80,21 @@ test('AC-5: Haste also shortens Orbit re-hit interval (500 ms becomes 460 ms)', 
   await takeUpgrade(page, 'haste');
   await step(page, 100);
   await takeUpgrade(page, 'orbit');
-  expect((await weaponOf(page, 'orbit')).cooldownMs).toBeCloseTo(460, 3);
+  expect((await skillOf(page, 'orbit')).cooldownMs).toBeCloseTo(460, 3);
 });
 
-test('AC-5: Haste applies to a weapon already owned when taken after it', async ({ page }) => {
+test('AC-5: Haste applies to a skill already owned when taken after it', async ({ page }) => {
   await open(page);
   await takeUpgrade(page, 'pulse');
-  expect((await weaponOf(page, 'pulse')).cooldownMs).toBeCloseTo(2000, 3);
+  expect((await skillOf(page, 'pulse')).cooldownMs).toBeCloseTo(2000, 3);
   await step(page, 100);
   await takeUpgrade(page, 'haste');
-  expect((await weaponOf(page, 'pulse')).cooldownMs).toBeCloseTo(1840, 3);
+  expect((await skillOf(page, 'pulse')).cooldownMs).toBeCloseTo(1840, 3);
 });
 
 test('AC-5: Magnet L1 gives pickup radius 130 and collects a gem 115 px away', async ({ page }) => {
   await open(page);
-  await setWeaponOn(page, false, 'bolt');
+  await setSkillOn(page, false, 'bolt');
   await takeUpgrade(page, 'magnet');
   expect((await loadoutState(page)).pickupRadius).toBeCloseTo(130, 2);
   await step(page, 100);
@@ -105,7 +105,7 @@ test('AC-5: Magnet L1 gives pickup radius 130 and collects a gem 115 px away', a
 
 test('AC-5: control without Magnet leaves a gem 115 px away on the ground', async ({ page }) => {
   await open(page);
-  await setWeaponOn(page, false, 'bolt');
+  await setSkillOn(page, false, 'bolt');
   expect((await loadoutState(page)).pickupRadius).toBeCloseTo(100, 2);
   await dropGem(page, 115, 0, 1);
   await step(page, 500);
@@ -135,7 +135,7 @@ test('AC-5: a passive at max level is not offered again', async ({ page }) => {
   await step(page, 100);
   expect((await loadoutState(page)).passives!.might).toBe(5);
   const s = await loadoutState(page);
-  expect(s.weapons.find((w) => w.id === 'bolt')!.damage).toBeCloseTo(15, 3);
+  expect(s.skills.find((w) => w.id === 'bolt')!.damage).toBeCloseTo(15, 3);
   await page.evaluate(() => {
     (window.__test as unknown as { setUpgradePool(ids: string[]): void }).setUpgradePool(['might']);
     window.__test!.grantXp(window.__test!.state().xpToNext - window.__test!.state().xp);

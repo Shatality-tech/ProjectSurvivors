@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
 import { PASSIVES } from '../data/passives';
 import { HEAL, findUpgrade } from '../data/upgrades';
-import { WEAPONS } from '../data/weapons';
-import { describeWeaponUpgrade } from '../weapons/rules/weaponStats';
+import { SKILLS } from '../data/skills';
+import { describeSkillUpgrade } from '../skills/rules/skillStats';
 import { HEAL_ID, type UpgradeChoice } from '../progression/rules/upgradePicks';
 import type { GameScene } from '../run/GameScene';
 import { SCENE_KEYS } from '../shared/sceneKeys';
@@ -13,7 +13,7 @@ const CARD_HEIGHT = 160;
 const CARD_GAP = 30;
 
 /**
- * Title and effect text for one card. A weapon at level 1 is a new weapon ("Orbit (new)" + what it
+ * Title and effect text for one card. A skill at level 1 is a new skill ("Orbit (new)" + what it
  * does); higher levels and passives read "Name Lv N" + the effect of that step.
  */
 function describeChoice(choice: UpgradeChoice): { title: string; effect: string } {
@@ -26,11 +26,11 @@ function describeChoice(choice: UpgradeChoice): { title: string; effect: string 
       effect: PASSIVES[upgrade.id].effect,
     };
   }
-  const def = WEAPONS[upgrade.id];
+  const def = SKILLS[upgrade.id];
   if (choice.level === 1) return { title: `${def.name} (new)`, effect: def.description };
   return {
     title: `${def.name} Lv ${choice.level}`,
-    effect: describeWeaponUpgrade(def.upgrades[choice.level - 2]!, def.labels),
+    effect: describeSkillUpgrade(def.upgrades[choice.level - 2]!, def.labels),
   };
 }
 

@@ -4,7 +4,7 @@ import {
   collectErrors,
   setMove,
   setPickup,
-  setWeapons,
+  setSkills,
   spawn,
   step,
 } from './helpers/runHooks';
@@ -42,7 +42,7 @@ test('AC-3: boss has its own slot outside the 150 regular slots (heavy 240 s run
 }) => {
   test.setTimeout(300_000);
   await openWave(page);
-  await setWeapons(page, false);
+  await setSkills(page, false);
   await setPickup(page, false);
   await step(page, 240000);
   const s = await state(page);
@@ -115,7 +115,7 @@ test('AC-3: the boss is never recycled with fresh HP (kiting keeps the damage de
   expect((await bossOf(page)).hp).toBeLessThan(800);
 
   // Stop firing; bolts already in flight still land, so wait until none are left.
-  await setWeapons(page, false);
+  await setSkills(page, false);
   for (let i = 0; i < 40 && (await state(page)).projectiles!.active > 0; i++) await step(page, 100);
   expect((await state(page)).projectiles!.active).toBe(0);
   const damagedHp = (await bossOf(page)).hp;

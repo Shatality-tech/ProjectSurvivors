@@ -7,7 +7,7 @@ const waitMusicLoaded = (p: Page) =>
     return ['menu', 'battle', 'boss'].every((key) => loaded.includes(key));
   });
 
-// Local shapes of the slice 04 hook API and state additions (see docs/slices/04-weapons.md).
+// Local shapes of the slice 04 hook API and state additions (see docs/slices/04-skills.md).
 interface SliceState {
   scene: string;
   elapsedMs: number;
@@ -25,7 +25,7 @@ interface SliceApi {
   setPickup(on: boolean): void;
 }
 
-/** Opens the game; weapons stay on, invincible and spawning off unless `quiet` is false. */
+/** Opens the game; skills stay on, invincible and spawning off unless `quiet` is false. */
 async function open(page: Page, query = '?test=1&seed=1', quiet = true): Promise<void> {
   await page.goto('/' + query);
   await page.waitForFunction(() => window.__test?.ready === true);
@@ -108,7 +108,7 @@ test('AC-2: without any enemy no bolt is ever fired', async ({ page }) => {
   expect(await kills(page)).toBe(0);
 });
 
-test('AC-2: the weapon stays ready and fires on the frame an enemy enters range', async ({
+test('AC-2: the skill stays ready and fires on the frame an enemy enters range', async ({
   page,
 }) => {
   await open(page);
@@ -215,7 +215,7 @@ test('AC-5: three walkers die in 3000 ms, then a brute on the player ends the ru
   expect(s.gameOver!.kills).toBe(3);
 });
 
-test('AC-5: restart resets kills and the projectile pool, and the weapon works again', async ({
+test('AC-5: restart resets kills and the projectile pool, and the skill works again', async ({
   page,
 }) => {
   const errors = collectErrors(page);

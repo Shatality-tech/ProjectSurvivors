@@ -5,7 +5,7 @@ import { HEAL_ID, pickUpgrades, type UpgradeChoice } from './rules/upgradePicks'
 import { gameRng } from '../shared/rng';
 import type { PassiveSystem } from './PassiveSystem';
 import { getUpgradePool } from '../run/runOverrides';
-import type { WeaponLoadout } from '../weapons/WeaponLoadout';
+import type { SkillLoadout } from '../skills/SkillLoadout';
 
 const CHOICES_PER_LEVEL_UP = 3;
 
@@ -18,7 +18,7 @@ export class ProgressionSystem {
   choices: readonly UpgradeChoice[] = [];
 
   constructor(
-    private readonly loadout: WeaponLoadout,
+    private readonly loadout: SkillLoadout,
     private readonly passives: PassiveSystem,
     private readonly player: Player,
   ) {}
@@ -54,12 +54,12 @@ export class ProgressionSystem {
     return false;
   }
 
-  /** Weapon at level 1 = acquire it, higher = level it up; passive = set its level. */
+  /** Skill at level 1 = acquire it, higher = level it up; passive = set its level. */
   private applyUpgrade(choice: UpgradeChoice): void {
     const upgrade = findUpgrade(choice.id);
     if (upgrade === undefined) throw new Error(`Unknown upgrade: ${choice.id}`);
-    if (upgrade.kind === 'weapon') {
-      if (choice.level === 1) this.loadout.addWeapon(upgrade.id);
+    if (upgrade.kind === 'skill') {
+      if (choice.level === 1) this.loadout.addSkill(upgrade.id);
       else this.loadout.setLevel(upgrade.id, choice.level);
     } else {
       this.passives.setLevel(upgrade.id, choice.level);

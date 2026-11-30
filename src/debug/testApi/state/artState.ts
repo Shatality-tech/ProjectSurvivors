@@ -81,7 +81,7 @@ export function buildArtState(game: Phaser.Game, scene: GameScene): ArtState {
     });
     bodies.push({ kind: enemy.kind, radius: enemy.radius, centreOffset: enemy.centreOffset });
   }
-  for (const blade of scene.weapons.orbit.artList()) {
+  for (const blade of scene.skills.orbit.artList()) {
     sprites.push({
       kind: 'orbitBlade',
       x: blade.x,
@@ -108,7 +108,7 @@ export function buildArtState(game: Phaser.Game, scene: GameScene): ArtState {
 /** Art and body data of the active projectiles, for `state().art`. Allocates: state only. */
 function projectileArt(scene: GameScene): ArtState['projectiles'] {
   const list: ArtState['projectiles'] = [];
-  const projectiles = scene.weapons.bolts.projectiles();
+  const projectiles = scene.skills.projectiles.allProjectiles();
   for (let i = 0; i < projectiles.length; i++) {
     const projectile = projectiles[i]!;
     if (!projectile.active) continue;

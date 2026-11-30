@@ -16,7 +16,7 @@ import { ProgressionSystem } from '../progression/ProgressionSystem';
 import { getLaunchOptions } from '../shared/launchOptions';
 import { SCENE_KEYS } from '../shared/sceneKeys';
 import { Hud, type HudValues } from '../ui/Hud';
-import { WeaponSystem } from '../weapons/WeaponSystem';
+import { SkillSystem } from '../skills/SkillSystem';
 import { CombatSystem } from './CombatSystem';
 import { createPauseState, type PauseReason, type PauseState } from './rules/pauseState';
 import { createRunClock, type RunClock } from './rules/runClock';
@@ -35,7 +35,7 @@ export class GameScene extends Phaser.Scene {
   clock!: RunClock;
   player!: Player;
   enemies!: EnemySystem;
-  weapons!: WeaponSystem;
+  skills!: SkillSystem;
   gems!: GemSystem;
   feel!: FeelSystem;
   damageNumbers!: DamageNumberSystem;
@@ -152,9 +152,9 @@ export class GameScene extends Phaser.Scene {
     this.refreshHud();
   }
 
-  /** Rewrites the HUD's weapons and passives lines. Allocates: run start and after picks only. */
+  /** Rewrites the HUD's skills and passives lines. Allocates: run start and after picks only. */
   refreshLoadout(): void {
-    this.hud.showLoadout(this.weapons.loadout.ownedLevels(), this.passives.levels());
+    this.hud.showLoadout(this.skills.loadout.ownedLevels(), this.passives.levels());
   }
 
   /**
@@ -171,7 +171,7 @@ export class GameScene extends Phaser.Scene {
     this.checkOutcome();
     // No spawns or pickups on the frame the run ended (time-up keeps elapsedMs at the limit).
     if (this.runEnded) return;
-    this.weapons.updateAreaWeapons(tickedFrames, this.clock.elapsedMs);
+    this.skills.updateAreaSkills(tickedFrames, this.clock.elapsedMs);
     // A boss kill by Orbit or Pulse ends the run.
     if (this.runEnded) return;
     this.feel.update(this.clock.elapsedMs);
@@ -195,12 +195,12 @@ export class GameScene extends Phaser.Scene {
     this.feel = new FeelSystem(camera, this.enemies);
     this.damageNumbers = new DamageNumberSystem(this);
     this.spawner = new Spawner(this.enemies);
-    this.weapons = new WeaponSystem(
+    this.skills = new SkillSystem(
       this,
       this.player,
       this.enemies,
       options.projectilePoolSize,
-      // Combat is created below; weapons only hit enemies once the run is stepping.
+      // Combat is created below; skills only hit enemies once the run is stepping.
       (enemy, amount) => this.combat.damageEnemy(enemy, amount),
       () => this.runEnded,
     );
@@ -215,10 +215,10 @@ export class GameScene extends Phaser.Scene {
       isRunEnded: () => this.runEnded,
       checkOutcome: () => this.checkOutcome(),
     });
-    this.passives = new PassiveSystem(this.player, this.weapons.loadout, this.gems);
-    this.progression = new ProgressionSystem(this.weapons.loadout, this.passives, this.player);
+    this.passives = new PassiveSystem(this.player, this.skills.loadout, this.gems);
+    this.progression = new ProgressionSystem(this.skills.loadout, this.passives, this.player);
     this.pauseState = createPauseState();
-    this.audioCues = new RunAudioCues(this.weapons, this.enemies);
+    this.audioCues = new RunAudioCues(this.skills, this.enemies);
   }
 
   /**
@@ -233,7 +233,7 @@ export class GameScene extends Phaser.Scene {
       this.physics.add.collider(this.enemies.group, this.enemies.group);
     }
     this.physics.add.overlap(
-      this.weapons.bolts.group,
+      this.skills.projectiles.group,
       this.enemies.group,
       this.combat.onProjectileHit,
     );
@@ -252,7 +252,7 @@ export class GameScene extends Phaser.Scene {
       this.game.events.off(Phaser.Core.Events.BLUR, this.onBlur);
       this.game.events.off(Phaser.Core.Events.HIDDEN, this.onBlur);
       this.enemies.destroy();
-      this.weapons.destroy();
+      this.skills.destroy();
       this.gems.destroy();
       this.damageNumbers.destroy();
     });
@@ -262,7 +262,7 @@ export class GameScene extends Phaser.Scene {
   private readonly onPreUpdate = (): void => {
     this.controller.update();
     this.enemies.update();
-    this.weapons.update(this.clock.elapsedMs);
+    this.skills.update(this.clock.elapsedMs);
     this.player.setAlpha(this.player.isInvulnerable(this.clock.elapsedMs) ? 0.5 : 1);
   };
 
@@ -320,7 +320,7 @@ export class GameScene extends Phaser.Scene {
     audio.stopMusic();
     audio.playSfx(outcome === 'won' ? 'win' : 'lose', this.clock.elapsedMs);
     this.player.setVelocity(0, 0);
-    this.weapons.hideEffects();
+    this.skills.hideEffects();
     // update() returns early on the end frame, so refresh the frozen HUD here.
     this.refreshHud();
     this.scene.launch(SCENE_KEYS.gameOver, this.runSummary);

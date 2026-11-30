@@ -2,7 +2,7 @@ import { PASSIVE_MAX_LEVEL, PASSIVE_PERCENTS } from '../data/passives';
 import type { Player } from '../player/Player';
 import { statModifiers, type PassiveId, type PassiveLevels } from './rules/passives';
 import type { GemSystem } from './GemSystem';
-import type { WeaponLoadout } from '../weapons/WeaponLoadout';
+import type { SkillLoadout } from '../skills/SkillLoadout';
 
 /** Passive levels for the run, and the code that applies their combined modifiers. */
 export class PassiveSystem {
@@ -15,7 +15,7 @@ export class PassiveSystem {
 
   constructor(
     private readonly player: Player,
-    private readonly loadout: WeaponLoadout,
+    private readonly loadout: SkillLoadout,
     private readonly gems: GemSystem,
   ) {}
 

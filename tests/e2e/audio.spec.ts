@@ -240,7 +240,7 @@ test('AC-4: dying plays lose and not win', async ({ page }) => {
   expect(counts.hurt).toBeGreaterThanOrEqual(1);
 });
 
-test('AC-4: reaching 5:00 with spawning and weapons off plays lose (timeUp)', async ({ page }) => {
+test('AC-4: reaching 5:00 with spawning and skills off plays lose (timeUp)', async ({ page }) => {
   test.setTimeout(120000);
   await openRun(page);
   await setBoltOn(page, false);

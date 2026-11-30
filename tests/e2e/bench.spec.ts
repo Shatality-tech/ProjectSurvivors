@@ -85,10 +85,10 @@ test('AC-5: after the bench the HUD loadout lists Orbit and Pulse at level 5', a
   await open(page, '?test=1&bench=1&seed=1');
   await page.evaluate(() => (window.__test as unknown as BenchApi).bench({ frames: 10 }));
   const hud = await page.evaluate(
-    () => (window.__test!.state() as unknown as { hud: { weapons: string } }).hud,
+    () => (window.__test!.state() as unknown as { hud: { skills: string } }).hud,
   );
-  expect(hud.weapons).toContain('Orbit 5');
-  expect(hud.weapons).toContain('Pulse 5');
+  expect(hud.skills).toContain('Orbit 5');
+  expect(hud.skills).toContain('Pulse 5');
 });
 
 test('AC-7: sep=arcade is reported in the bench result', async ({ page }) => {
@@ -119,10 +119,10 @@ test('AC-7: bench after the run has ended throws an Error', async ({ page }) => 
   await open(page, '?test=1&seed=1');
   await page.evaluate(() => {
     const api = window.__test as unknown as {
-      setWeapons(on: boolean): void;
+      setSkills(on: boolean): void;
       spawn(type: string, count: number, at: { x: number; y: number }): number;
     };
-    api.setWeapons(false);
+    api.setSkills(false);
     api.spawn('walker', 1, { x: 0, y: 0 });
     window.__test!.step(7000);
   });

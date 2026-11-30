@@ -29,7 +29,7 @@ const readState = (page: Page): Promise<BalanceRunState> =>
   page.evaluate(() => window.__test!.state() as unknown as BalanceRunState);
 
 /**
- * Opens `?test=1&seed=1`, turns invincibility on (spawning and weapon flags stay at their defaults),
+ * Opens `?test=1&seed=1`, turns invincibility on (spawning and skill flags stay at their defaults),
  * then loops: setMove toward direction k = floor(elapsedMs / 1500) mod 8 (angle k * 45 degrees, +x
  * first, y down), step(250), and answer every open level-up with card 0. Stops at
  * elapsedMs >= untilMs or when the run has ended. `elapsedMs` is read fresh before each setMove.

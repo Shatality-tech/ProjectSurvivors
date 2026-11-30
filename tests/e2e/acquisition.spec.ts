@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { grantXp, open, pickUpgrade, setUpgradePool, step } from './helpers/runHooks';
 import { errorNameOf, loadoutState } from './helpers/loadout';
 
-// Slice 07 AC-2: taking a new weapon on level-up.
+// Slice 07 AC-2: taking a new skill on level-up.
 
 const HEAL = { id: 'heal', level: 0 };
 
@@ -25,9 +25,9 @@ test('AC-2: Orbit pool offers { orbit, 1 } plus 2 Heals; picking adds Orbit L1 a
     choices.findIndex((c) => c.id === 'orbit'),
   );
   s = await loadoutState(page);
-  expect(s.weapons).toHaveLength(2);
-  expect(s.weapons[0]).toMatchObject({ id: 'bolt', level: 1 });
-  expect(s.weapons[1]).toMatchObject({ id: 'orbit', level: 1, damage: 8, count: 1, range: 70 });
+  expect(s.skills).toHaveLength(2);
+  expect(s.skills[0]).toMatchObject({ id: 'bolt', level: 1 });
+  expect(s.skills[1]).toMatchObject({ id: 'orbit', level: 1, damage: 8, count: 1, range: 70 });
 
   const before = s.elapsedMs;
   await step(page, 100);
@@ -57,7 +57,7 @@ test('AC-2: the next level-up offers { orbit, 2 }; picking it gives 2 blades', a
     s.levelUp!.choices.findIndex((c) => c.id === 'orbit'),
   );
   s = await loadoutState(page);
-  const orbit = s.weapons.find((w) => w.id === 'orbit')!;
+  const orbit = s.skills.find((w) => w.id === 'orbit')!;
   expect(orbit).toMatchObject({ level: 2, count: 2 });
 });
 
@@ -77,8 +77,8 @@ test('AC-2: Pulse pool offers { pulse, 1 }; picking adds Pulse L1 with its stats
     choices.findIndex((c) => c.id === 'pulse'),
   );
   s = await loadoutState(page);
-  expect(s.weapons[0]).toMatchObject({ id: 'bolt', level: 1 });
-  expect(s.weapons[1]).toMatchObject({
+  expect(s.skills[0]).toMatchObject({ id: 'bolt', level: 1 });
+  expect(s.skills[1]).toMatchObject({
     id: 'pulse',
     level: 1,
     damage: 12,
@@ -149,14 +149,14 @@ test('AC-2: an empty pool offers 3 Heals', async ({ page }) => {
   expect((await loadoutState(page)).levelUp!.choices).toEqual([HEAL, HEAL, HEAL]);
 });
 
-test('AC-2: setWeapons with an unknown weapon id throws TypeError', async ({ page }) => {
+test('AC-2: setSkills with an unknown skill id throws TypeError', async ({ page }) => {
   await open(page);
-  expect(await errorNameOf(page, 'setWeapons', [false, 'nope'])).toBe('TypeError');
-  expect(await errorNameOf(page, 'setWeapons', [false, 'toString'])).toBe('TypeError');
-  expect(await errorNameOf(page, 'setWeapons', [true, 'orbit'])).toBe('none');
+  expect(await errorNameOf(page, 'setSkills', [false, 'nope'])).toBe('TypeError');
+  expect(await errorNameOf(page, 'setSkills', [false, 'toString'])).toBe('TypeError');
+  expect(await errorNameOf(page, 'setSkills', [true, 'orbit'])).toBe('none');
 });
 
-test('AC-2: a weapon at max level is not offered again (Orbit L5 leaves only Heals in an Orbit-only pool)', async ({
+test('AC-2: a skill at max level is not offered again (Orbit L5 leaves only Heals in an Orbit-only pool)', async ({
   page,
 }) => {
   await open(page);
@@ -171,7 +171,7 @@ test('AC-2: a weapon at max level is not offered again (Orbit L5 leaves only Hea
       choices.findIndex((c) => c.id === 'orbit'),
     );
   }
-  expect((await loadoutState(page)).weapons.find((w) => w.id === 'orbit')!.level).toBe(5);
+  expect((await loadoutState(page)).skills.find((w) => w.id === 'orbit')!.level).toBe(5);
   await step(page, 100);
   const s = await loadoutState(page);
   await grantXp(page, s.xpToNext - s.xp);

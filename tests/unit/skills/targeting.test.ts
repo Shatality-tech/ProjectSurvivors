@@ -5,7 +5,7 @@ import {
   findPriorityOrNearestInRange,
   projectileMayHit,
   type TargetCandidate,
-} from '../../../src/weapons/rules/targeting';
+} from '../../../src/skills/rules/targeting';
 
 const point = (x: number, y: number, active = true): TargetCandidate => ({ x, y, active });
 

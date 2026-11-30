@@ -11,7 +11,7 @@ import {
   setInvincible,
   setUpgradePool,
   setPickup,
-  setWeapons,
+  setSkills,
   setMove,
   spawn,
   state,
@@ -57,7 +57,7 @@ test('AC-3: a gem outside the pickup radius stays put; one inside is attracted a
   page,
 }) => {
   await open(page);
-  await setWeapons(page, false);
+  await setSkills(page, false);
   await dropGem(page, 150, 0, 1);
   expect((await state(page)).gems!.active).toBe(1);
   await step(page, 1000);
@@ -74,7 +74,7 @@ test('AC-3: a gem outside the pickup radius stays put; one inside is attracted a
 
 test('AC-3: a gem beyond the recycle radius is kept', async ({ page }) => {
   await open(page);
-  await setWeapons(page, false);
+  await setSkills(page, false);
   await dropGem(page, 2000, 0, 1);
   await step(page, 2000);
   const s = await state(page);
@@ -84,7 +84,7 @@ test('AC-3: a gem beyond the recycle radius is kept', async ({ page }) => {
 
 test('AC-3: with pickup off a gem inside the radius stays and gives no XP', async ({ page }) => {
   await open(page);
-  await setWeapons(page, false);
+  await setSkills(page, false);
   await setPickup(page, false);
   await dropGem(page, 40, 0, 1);
   await step(page, 1000);
@@ -127,7 +127,7 @@ test('AC-3: 201 gems fill the pool of 200 and the 201st XP goes to the oldest ge
   page,
 }) => {
   await open(page);
-  await setWeapons(page, false);
+  await setSkills(page, false);
   await page.evaluate(() => {
     const api = window.__test as unknown as { dropGem(x: number, y: number, xp: number): void };
     for (let i = 0; i < 201; i++) api.dropGem(300, 0, 1);
@@ -192,7 +192,7 @@ test('AC-4: picking Bolt applies L2 (count 2) and the next step resumes the run'
   await grantXp(page, 1);
   await step(page, 1000);
   await pickUpgrade(page, await choiceIndex(page, 'bolt'));
-  expect((await state(page)).weapons[0]).toMatchObject({ id: 'bolt', level: 2, count: 2 });
+  expect((await state(page)).skills[0]).toMatchObject({ id: 'bolt', level: 2, count: 2 });
   await step(page, 1000);
   const s = await state(page);
   expect(s.overlay).toBeNull();
@@ -221,12 +221,12 @@ test('AC-4: grantXp(15) queues two level-ups; the overlay stays until both are a
   await step(page, 100);
   s = await state(page);
   expect(s.overlay).toBeNull();
-  expect(s.weapons[0]).toMatchObject({ id: 'bolt', level: 3, damage: 15 });
+  expect(s.skills[0]).toMatchObject({ id: 'bolt', level: 3, damage: 15 });
 });
 
 test('AC-4: picking a Heal card heals 30 HP', async ({ page }) => {
   await open(page);
-  await setWeapons(page, false);
+  await setSkills(page, false);
   await setInvincible(page, false);
   await spawn(page, 'walker', 1, { x: 0, y: 0 });
   await step(page, 1700);
@@ -239,7 +239,7 @@ test('AC-4: picking a Heal card heals 30 HP', async ({ page }) => {
 
 test('AC-4: Heal is capped at max HP', async ({ page }) => {
   await open(page);
-  await setWeapons(page, false);
+  await setSkills(page, false);
   await setInvincible(page, false);
   await spawn(page, 'walker', 1, { x: 0, y: 0 });
   await step(page, 100);
@@ -250,7 +250,7 @@ test('AC-4: Heal is capped at max HP', async ({ page }) => {
   expect((await state(page)).player!.hp).toBe(100);
 });
 
-test('AC-4: picking a Heal card leaves the weapon level unchanged and the run resumes', async ({
+test('AC-4: picking a Heal card leaves the skill level unchanged and the run resumes', async ({
   page,
 }) => {
   await open(page);
@@ -259,7 +259,7 @@ test('AC-4: picking a Heal card leaves the weapon level unchanged and the run re
   await pickUpgrade(page, await choiceIndex(page, 'heal'));
   await step(page, 100);
   const s = await state(page);
-  expect(s.weapons[0]).toMatchObject({ id: 'bolt', level: 1, count: 1 });
+  expect(s.skills[0]).toMatchObject({ id: 'bolt', level: 1, count: 1 });
   expect(s.overlay).toBeNull();
   expect(s.paused).toBe(false);
 });
@@ -268,7 +268,7 @@ test('AC-4: after Bolt L5 further level-ups offer only Heals', async ({ page }) 
   await open(page);
   await bringBoltToLevel5(page);
   let s = await state(page);
-  expect(s.weapons[0]).toMatchObject({ id: 'bolt', level: 5, count: 3, pierce: 2 });
+  expect(s.skills[0]).toMatchObject({ id: 'bolt', level: 5, count: 3, pierce: 2 });
   expect(s.overlay).toBeNull();
 
   // Level 5 needs 37 XP to reach 6.
@@ -406,7 +406,7 @@ test('AC-7: the gem pool is 200 at ready and after steps; one gems pool entry', 
   expect(s.pools.find((pool) => pool.name === 'gems')!.total).toBe(200);
 });
 
-test('AC-7: restart after death resets level, XP, weapon, gems and the pause state', async ({
+test('AC-7: restart after death resets level, XP, skill, gems and the pause state', async ({
   page,
 }) => {
   const errors = collectErrors(page);
@@ -415,9 +415,9 @@ test('AC-7: restart after death resets level, XP, weapon, gems and the pause sta
   await step(page, 100);
   await pickBolt(page);
   await step(page, 100);
-  expect((await state(page)).weapons[0]!.level).toBe(2);
+  expect((await state(page)).skills[0]!.level).toBe(2);
 
-  await setWeapons(page, false);
+  await setSkills(page, false);
   await setInvincible(page, false);
   await spawn(page, 'brute', 1, { x: 0, y: 0 });
   await step(page, 4000);
@@ -431,7 +431,7 @@ test('AC-7: restart after death resets level, XP, weapon, gems and the pause sta
   expect(s.scene).toBe('Game');
   expect(s.level).toBe(1);
   expect(s.xp).toBe(0);
-  expect(s.weapons[0]!.level).toBe(1);
+  expect(s.skills[0]!.level).toBe(1);
   expect(s.gems).toEqual({ active: 0, total: 200, xpTotal: 0 });
   expect(s.pools.filter((pool) => pool.name === 'gems')).toEqual([
     { name: 'gems', active: 0, total: 200 },
@@ -458,7 +458,7 @@ test('AC-7: restart after death resets level, XP, weapon, gems and the pause sta
 
 test('AC-7: restart clears gems that were still on the field', async ({ page }) => {
   await open(page);
-  await setWeapons(page, false);
+  await setSkills(page, false);
   await dropGem(page, 300, 0, 1);
   await dropGem(page, 300, 10, 1);
   expect((await state(page)).gems!.active).toBe(2);

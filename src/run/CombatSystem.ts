@@ -6,8 +6,8 @@ import type { DamageNumberSystem } from '../feel/DamageNumberSystem';
 import type { FeelSystem } from '../feel/FeelSystem';
 import type { Player } from '../player/Player';
 import type { GemSystem } from '../progression/GemSystem';
-import { projectileMayHit } from '../weapons/rules/targeting';
-import type { Projectile } from '../weapons/Projectile';
+import { projectileMayHit } from '../skills/rules/targeting';
+import type { Projectile } from '../skills/kinds/projectile/Projectile';
 import type { RunClock } from './rules/runClock';
 
 /** The parts of the run combat works with. Created once per run by GameScene. */
@@ -26,7 +26,7 @@ export interface CombatParts {
 
 /**
  * Resolves every hit in a run: enemy contact damage to the player, projectile hits on enemies, and
- * `damageEnemy`, the one damage and kill path that every weapon uses.
+ * `damageEnemy`, the one damage and kill path that every skill uses.
  */
 export class CombatSystem {
   /** Enemies killed this run. */
@@ -74,7 +74,7 @@ export class CombatSystem {
   };
 
   /**
-   * Damages `enemy` by `amount` (every weapon comes through here). Shows the damage number and the
+   * Damages `enemy` by `amount` (every skill comes through here). Shows the damage number and the
    * hit flash; on a kill releases the enemy, counts it, and either drops its gem or, for the boss,
    * ends the run as a win. Ignored after the run ended or for an inactive enemy.
    */

@@ -1,4 +1,4 @@
-import type { WeaponId } from '../data/weapons';
+import type { SkillId } from '../data/skills';
 import type { Vec2 } from '../shared/vec2';
 
 /**
@@ -9,8 +9,8 @@ import type { Vec2 } from '../shared/vec2';
 
 let invincible = false;
 let spawningEnabled = true;
-let weaponsEnabled = true;
-const weaponEnabledById: Record<WeaponId, boolean> = { bolt: true, orbit: true, pulse: true };
+let skillsEnabled = true;
+const skillEnabledById: Record<SkillId, boolean> = { bolt: true, orbit: true, pulse: true };
 let pickupEnabled = true;
 let upgradePool: ReadonlySet<string> | null = null;
 const moveOverride: Vec2 = { x: 0, y: 0 };
@@ -33,28 +33,28 @@ export function isSpawningEnabled(): boolean {
   return spawningEnabled;
 }
 
-/** The global weapons switch. On by default. */
-export function setWeaponsEnabled(on: boolean): void {
-  weaponsEnabled = on;
+/** The global skills switch. On by default. */
+export function setSkillsEnabled(on: boolean): void {
+  skillsEnabled = on;
 }
 
-export function areWeaponsEnabled(): boolean {
-  return weaponsEnabled;
+export function areSkillsEnabled(): boolean {
+  return skillsEnabled;
 }
 
-/** One weapon's own switch. On by default. */
-export function setWeaponEnabled(id: WeaponId, on: boolean): void {
-  weaponEnabledById[id] = on;
+/** One skill's own switch. On by default. */
+export function setSkillEnabled(id: SkillId, on: boolean): void {
+  skillEnabledById[id] = on;
 }
 
-/** Weapon `id`'s own switch, ignoring the global one (lets the bench save and restore it). */
-export function isWeaponFlagOn(id: WeaponId): boolean {
-  return weaponEnabledById[id];
+/** Skill `id`'s own switch, ignoring the global one (lets the bench save and restore it). */
+export function isSkillFlagOn(id: SkillId): boolean {
+  return skillEnabledById[id];
 }
 
-/** True if weapon `id` may act: the global switch AND its own. The only check weapons use. */
-export function isWeaponEnabled(id: WeaponId): boolean {
-  return weaponsEnabled && weaponEnabledById[id];
+/** True if skill `id` may act: the global switch AND its own. The only check skills use. */
+export function isSkillEnabled(id: SkillId): boolean {
+  return skillsEnabled && skillEnabledById[id];
 }
 
 /** While off, gems neither fly to the player nor get collected. On by default. */

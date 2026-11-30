@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { open, setPickup, setWeapons, spawn, state, step } from './helpers/runHooks';
+import { open, setPickup, setSkills, spawn, state, step } from './helpers/runHooks';
 import {
   angleAround,
   distanceFrom,
   enemiesOfType,
-  setWeaponOn,
+  setSkillOn,
   loadoutState,
   takeUpgrade,
   takeUpgradeTimes,
@@ -15,7 +15,7 @@ import {
 
 async function openWithOrbit(page: import('@playwright/test').Page): Promise<void> {
   await open(page);
-  await setWeaponOn(page, false, 'bolt');
+  await setSkillOn(page, false, 'bolt');
   await takeUpgrade(page, 'orbit');
 }
 
@@ -68,13 +68,13 @@ test('AC-3: L5 radius is 90 px and the turn is 112.5 degrees per 500 ms', async 
   await takeUpgradeTimes(page, 'orbit', 4);
   await step(page, 100);
   let s = await loadoutState(page);
-  expect(s.weapons.find((w) => w.id === 'orbit')).toMatchObject({
+  expect(s.skills.find((w) => w.id === 'orbit')).toMatchObject({
     level: 5,
     count: 3,
     range: 90,
     damage: 12,
   });
-  expect(s.weapons.find((w) => w.id === 'orbit')!.speed).toBeCloseTo(225, 6);
+  expect(s.skills.find((w) => w.id === 'orbit')!.speed).toBeCloseTo(225, 6);
   const center = { x: s.player!.x, y: s.player!.y };
   expect(s.orbitBlades).toHaveLength(3);
   for (const blade of s.orbitBlades) {
@@ -119,29 +119,29 @@ test('AC-3: an Orbit kill uses the normal kill path (kills counter and a gem dro
   expect(s.enemies!.active).toBe(0);
 });
 
-test('AC-3: setWeapons(false, "orbit") hides the blades and stops damage; turning it on shows them again', async ({
+test('AC-3: setSkills(false, "orbit") hides the blades and stops damage; turning it on shows them again', async ({
   page,
 }) => {
   await openWithOrbit(page);
   await spawn(page, 'walker', 1, { x: 70, y: 0 });
-  await setWeaponOn(page, false, 'orbit');
+  await setSkillOn(page, false, 'orbit');
   await step(page, 17);
   let s = await loadoutState(page);
   expect(s.orbitBlades).toEqual([]);
   expect(s.enemyList[0]!.hp).toBe(10);
 
-  await setWeaponOn(page, true, 'orbit');
+  await setSkillOn(page, true, 'orbit');
   await step(page, 17);
   s = await loadoutState(page);
   expect(s.orbitBlades).toHaveLength(1);
 });
 
-test('AC-3: the global setWeapons(false) turns Orbit off the same way', async ({ page }) => {
+test('AC-3: the global setSkills(false) turns Orbit off the same way', async ({ page }) => {
   await openWithOrbit(page);
-  await setWeapons(page, false);
+  await setSkills(page, false);
   await step(page, 17);
   expect((await loadoutState(page)).orbitBlades).toEqual([]);
-  await setWeapons(page, true);
+  await setSkills(page, true);
   await step(page, 17);
   expect((await loadoutState(page)).orbitBlades).toHaveLength(1);
 });

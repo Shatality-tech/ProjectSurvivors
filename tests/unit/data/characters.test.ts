@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SHEET } from '../../../src/data/art';
 import { CHARACTERS, DEFAULT_CHARACTER } from '../../../src/data/characters';
-import { isWeaponId } from '../../../src/data/weapons';
+import { isSkillId } from '../../../src/data/skills';
 
 const characters = Object.values(CHARACTERS);
 
@@ -11,9 +11,9 @@ describe('character data', () => {
     expect(CHARACTERS[DEFAULT_CHARACTER]).toBeDefined();
   });
 
-  it('every character starts with a real weapon and has a name', () => {
+  it('every character starts with a real skill and has a name', () => {
     for (const character of characters) {
-      expect(isWeaponId(character.startingWeapon)).toBe(true);
+      expect(isSkillId(character.startingSkill)).toBe(true);
       expect(character.name.length).toBeGreaterThan(0);
     }
   });
@@ -36,6 +36,6 @@ describe('character data', () => {
       invulnerabilityMs: 500,
       gemPickupRadius: 100,
     });
-    expect(CHARACTERS.wizard.startingWeapon).toBe('bolt');
+    expect(CHARACTERS.wizard.startingSkill).toBe('bolt');
   });
 });

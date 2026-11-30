@@ -1,6 +1,6 @@
 import { PLAYER_ART, type SpriteArt } from './art';
 import { PLAYER } from './player';
-import { STARTING_WEAPON, type WeaponId } from './weapons';
+import { STARTING_SKILL, type SkillId } from './skills';
 
 /** Identifier of a playable character; also the key in `CHARACTERS`. */
 export type CharacterId = 'wizard';
@@ -25,8 +25,8 @@ export interface CharacterDef {
   readonly name: string;
   readonly stats: CharacterStats;
   readonly art: SpriteArt;
-  /** Weapon the run starts with, at level 1. */
-  readonly startingWeapon: WeaponId;
+  /** Skill the run starts with, at level 1. */
+  readonly startingSkill: SkillId;
 }
 
 /**
@@ -40,7 +40,7 @@ export const CHARACTERS: Readonly<Record<CharacterId, CharacterDef>> = {
     name: 'Wizard',
     stats: PLAYER,
     art: PLAYER_ART,
-    startingWeapon: STARTING_WEAPON,
+    startingSkill: STARTING_SKILL,
   },
 };
 

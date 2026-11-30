@@ -32,7 +32,7 @@ async function open(page: Page): Promise<void> {
   await page.waitForFunction(() => window.__test?.ready === true);
   // Phase 3 (slice 04, Decision 8): the auto-firing Bolt would kill the enemies these tests rely on.
   await page.evaluate(() =>
-    (window.__test as unknown as { setWeapons(on: boolean): void }).setWeapons(false),
+    (window.__test as unknown as { setSkills(on: boolean): void }).setSkills(false),
   );
 }
 const step = (page: Page, ms: number) => page.evaluate((m) => window.__test!.step(m), ms);

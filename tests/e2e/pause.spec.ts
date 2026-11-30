@@ -8,7 +8,7 @@ import {
   setInvincible,
   setUpgradePool,
   setMove,
-  setWeapons,
+  setSkills,
   spawn,
   state,
   step,
@@ -220,7 +220,7 @@ test('AC-5: after GameOver Escape and blur do nothing and Enter still restarts',
   page,
 }) => {
   await open(page);
-  await setWeapons(page, false);
+  await setSkills(page, false);
   await setInvincible(page, false);
   await spawn(page, 'walker', 1, { x: 0, y: 0 });
   await step(page, 7000);
@@ -245,7 +245,7 @@ test('AC-5: a pause from the previous run does not leak into the restarted run',
   page,
 }) => {
   await open(page);
-  await setWeapons(page, false);
+  await setSkills(page, false);
   await setInvincible(page, false);
   await spawn(page, 'walker', 1, { x: 0, y: 0 });
   await step(page, 7000);

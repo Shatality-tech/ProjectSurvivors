@@ -5,12 +5,12 @@ import {
   open,
   setInvincible,
   setPickup,
-  setWeapons,
+  setSkills,
   spawn,
   step,
   type ProgressionState,
 } from './helpers/runHooks';
-import { setWeaponOn, takeUpgrade } from './helpers/loadout';
+import { setSkillOn, takeUpgrade } from './helpers/loadout';
 
 // Slice 10 (docs/slices/10-game-feel.md). Assumes state().feel and the 'damageNumbers' pool.
 
@@ -81,10 +81,10 @@ async function hitBruteWithBolt(page: Page, x = 100): Promise<WithEnemies> {
 
 const pressEsc = (page: Page) => page.keyboard.press('Escape');
 
-/** Non-invincible, weapons off, a walker spawned on the player; used by the shake cases. */
+/** Non-invincible, skills off, a walker spawned on the player; used by the shake cases. */
 async function walkerOnPlayer(page: Page): Promise<void> {
   await setInvincible(page, false);
-  await setWeapons(page, false);
+  await setSkills(page, false);
   await spawn(page, 'walker', 1, { x: 0, y: 0 });
 }
 
@@ -130,7 +130,7 @@ test.describe('AC-2: enemy hit flash', () => {
     await setup(page);
     await spawn(page, 'walker', 1, { x: 100, y: 0 });
     await stepUntil(page, (s) => s.kills === 1);
-    await setWeapons(page, false);
+    await setSkills(page, false);
     expect(await spawn(page, 'walker', 1, { x: 300, y: 0 })).toBe(1);
     expect((await feelOf(page)).flashing).toBe(0);
   });
@@ -204,7 +204,7 @@ test.describe('AC-3: damage numbers', () => {
 
   test('AC-3: Pulse L1 hitting 5 walkers at once shows 5 numbers', async ({ page }) => {
     await setup(page);
-    await setWeaponOn(page, false, 'bolt');
+    await setSkillOn(page, false, 'bolt');
     await takeUpgrade(page, 'pulse');
     for (const at of [
       { x: 30, y: 0 },
@@ -226,7 +226,7 @@ test.describe('AC-3: damage numbers', () => {
   }) => {
     const errors = collectErrors(page);
     await setup(page);
-    await setWeaponOn(page, false, 'bolt');
+    await setSkillOn(page, false, 'bolt');
     await takeUpgrade(page, 'pulse');
     await setInvincible(page, true);
     for (let i = 0; i < 70; i++) {
@@ -299,7 +299,7 @@ test.describe('AC-4: screen shake', () => {
 
   test('AC-4: no damage, no shake (invincible player)', async ({ page }) => {
     await setup(page);
-    await setWeapons(page, false);
+    await setSkills(page, false);
     await spawn(page, 'walker', 1, { x: 0, y: 0 });
     await step(page, 100);
     const s = await read(page);
@@ -310,7 +310,7 @@ test.describe('AC-4: screen shake', () => {
   test('AC-4: the run ending stops the shake', async ({ page }) => {
     await setup(page);
     await setInvincible(page, false);
-    await setWeapons(page, false);
+    await setSkills(page, false);
     await spawn(page, 'brute', 1, { x: 0, y: 0 });
     let s = await read(page);
     for (let i = 0; i < 100 && s.gameOver === null; i++) {
@@ -324,7 +324,7 @@ test.describe('AC-4: screen shake', () => {
   test('AC-4: the shake moves neither the camera scroll nor the player', async ({ page }) => {
     await setup(page);
     await setInvincible(page, false);
-    await setWeapons(page, false);
+    await setSkills(page, false);
     const before = await read(page);
     await spawn(page, 'walker', 1, { x: 0, y: 0 });
     await step(page, 17);

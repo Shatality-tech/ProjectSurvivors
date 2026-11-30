@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { ENEMY_ART } from '../data/art';
 import { ENEMIES, type EnemyDef } from '../data/enemies';
-import { applyDamage } from '../weapons/rules/weaponMath';
+import { applyDamage } from '../skills/rules/skillMath';
 import { ENEMY_TEXTURE_KEYS } from '../shared/textureKeys';
 
 /**

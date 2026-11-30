@@ -4,14 +4,14 @@ import type { Vec2 } from '../shared/vec2';
 import type { GameScene } from '../run/GameScene';
 import { getLaunchOptions } from '../shared/launchOptions';
 import {
-  areWeaponsEnabled,
+  areSkillsEnabled,
   isInvincible,
   isPickupEnabled,
-  isWeaponFlagOn,
+  isSkillFlagOn,
   setInvincible,
   setPickupEnabled,
-  setWeaponEnabled,
-  setWeaponsEnabled,
+  setSkillEnabled,
+  setSkillsEnabled,
 } from '../run/runOverrides';
 import { percentile } from './stats';
 import { SCENE_KEYS } from '../shared/sceneKeys';
@@ -82,14 +82,14 @@ export function benchFormationPoint(index: number, out: Vec2): Vec2 {
  * Returns the updated running slot counter.
  */
 function topUpProjectiles(scene: GameScene, point: Vec2, nextSlot: number): number {
-  const weapons = scene.weapons;
+  const skills = scene.skills;
   const playerX = scene.player.x;
   const playerY = scene.player.y;
-  const poolSize = weapons.bolts.totalCount();
+  const poolSize = skills.projectiles.totalCount();
   let slot = nextSlot;
-  while (weapons.bolts.activeCount() < poolSize) {
+  while (skills.projectiles.activeCount() < poolSize) {
     benchFormationPoint(slot % poolSize, point);
-    const bolt = weapons.fireAt('bolt', playerX, playerY, playerX + point.x, playerY + point.y);
+    const bolt = skills.fireAt('bolt', playerX, playerY, playerX + point.x, playerY + point.y);
     if (bolt === null) break;
     bolt.hitsLeft = BENCH_PROJECTILE_HITS;
     const body = bolt.body as Phaser.Physics.Arcade.Body;
@@ -126,12 +126,12 @@ function checkCount(name: string, value: number, minimum: number): void {
  * Fills the enemy pool with walkers with an HP override so none dies: 12 on an inner ring at 100 px
  * so Orbit and Pulse have targets, the rest in a formation centred on the player's current
  * position so nothing is recycled. Turns invincibility on, tops the projectile pool up before
- * every frame (see topUpProjectiles) and forces the global weapons flag plus the Orbit and Pulse
+ * every frame (see topUpProjectiles) and forces the global skills flag plus the Orbit and Pulse
  * flags on. Gives the player Orbit L5 and Pulse L5, which stay owned afterwards. Runs `warmup`
  * untimed frames then `frames` timed frames through `stepFrame` (each a rendering game step) and
  * returns step-time percentiles. The debug overlay sleeps meanwhile: its text update would sit
  * right in p95. `enemies` is the active count after timing. Timing is CPU side (async GPU work
- * is not counted). Throws Error if the run has ended. Invincibility, pickup, the weapon flags and
+ * is not counted). Throws Error if the run has ended. Invincibility, pickup, the skill flags and
  * the overlay are restored even if a step throws.
  */
 export function runBench(
@@ -157,12 +157,12 @@ export function runBench(
   setPickupEnabled(false);
   setInvincible(true);
   // The run requires Orbit and Pulse activity, so force them on and restore afterwards.
-  const weaponsWereEnabled = areWeaponsEnabled();
-  const orbitFlagWasOn = isWeaponFlagOn('orbit');
-  const pulseFlagWasOn = isWeaponFlagOn('pulse');
-  setWeaponsEnabled(true);
-  setWeaponEnabled('orbit', true);
-  setWeaponEnabled('pulse', true);
+  const skillsWereEnabled = areSkillsEnabled();
+  const orbitFlagWasOn = isSkillFlagOn('orbit');
+  const pulseFlagWasOn = isSkillFlagOn('pulse');
+  setSkillsEnabled(true);
+  setSkillEnabled('orbit', true);
+  setSkillEnabled('pulse', true);
 
   const centreX = scene.player.x;
   const centreY = scene.player.y;
@@ -184,14 +184,14 @@ export function runBench(
     scene.gems.drop(centreX + point.x, centreY + point.y, 1);
   }
 
-  // Worst case for the area weapons: 3 blades and a 120 px pulse among 300 enemies.
+  // Worst case for the area skills: 3 blades and a 120 px pulse among 300 enemies.
   for (const id of ['orbit', 'pulse'] as const) {
-    if (scene.weapons.loadout.levelOf(id) === 0) scene.weapons.loadout.addWeapon(id);
-    scene.weapons.loadout.setLevel(id, 5);
+    if (scene.skills.loadout.levelOf(id) === 0) scene.skills.loadout.addSkill(id);
+    scene.skills.loadout.setLevel(id, 5);
   }
   scene.refreshLoadout();
-  const pulsesBefore = scene.weapons.pulse.firedCount;
-  const orbitHitsBefore = scene.weapons.orbit.hitCount;
+  const pulsesBefore = scene.skills.pulse.firedCount;
+  const orbitHitsBefore = scene.skills.orbit.hitCount;
 
   const timings: number[] = new Array<number>(frames);
   let nextSlot = 0;
@@ -209,17 +209,17 @@ export function runBench(
       const startMs = performance.now();
       stepFrame();
       timings[i] = performance.now() - startMs;
-      minProjectiles = Math.min(minProjectiles, scene.weapons.bolts.activeCount());
+      minProjectiles = Math.min(minProjectiles, scene.skills.projectiles.activeCount());
       minGems = Math.min(minGems, scene.gems.activeCount());
-      minBlades = Math.min(minBlades, scene.weapons.orbit.shownCount);
+      minBlades = Math.min(minBlades, scene.skills.orbit.shownCount);
       minDamageNumbers = Math.min(minDamageNumbers, scene.damageNumbers.activeCount());
     }
   } finally {
     setInvincible(wasInvincible);
     setPickupEnabled(wasPickupEnabled);
-    setWeaponsEnabled(weaponsWereEnabled);
-    setWeaponEnabled('orbit', orbitFlagWasOn);
-    setWeaponEnabled('pulse', pulseFlagWasOn);
+    setSkillsEnabled(skillsWereEnabled);
+    setSkillEnabled('orbit', orbitFlagWasOn);
+    setSkillEnabled('pulse', pulseFlagWasOn);
     if (overlayWasActive) manager.wake(SCENE_KEYS.debugOverlay);
   }
   timings.sort((a, b) => a - b);
@@ -231,8 +231,8 @@ export function runBench(
     gems: minGems,
     orbitBlades: minBlades,
     damageNumbers: minDamageNumbers,
-    pulses: scene.weapons.pulse.firedCount - pulsesBefore,
-    orbitHits: scene.weapons.orbit.hitCount - orbitHitsBefore,
+    pulses: scene.skills.pulse.firedCount - pulsesBefore,
+    orbitHits: scene.skills.orbit.hitCount - orbitHitsBefore,
     p50Ms: percentile(timings, 50),
     p95Ms: percentile(timings, 95),
     maxMs: percentile(timings, 100),

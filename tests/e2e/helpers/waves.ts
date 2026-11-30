@@ -3,7 +3,7 @@ import {
   open,
   setInvincible,
   setPickup,
-  setWeapons,
+  setSkills,
   state as progressionState,
   type ProgressionState,
 } from './runHooks';
@@ -48,9 +48,9 @@ export async function openWave(page: Page, query = '?test=1&seed=1'): Promise<vo
   await setInvincible(page, true);
 }
 
-/** Weapons, gem pickup and the regular spawner all off: only the boss logic is left running. */
+/** Skills, gem pickup and the regular spawner all off: only the boss logic is left running. */
 export async function quietRun(page: Page): Promise<void> {
-  await setWeapons(page, false);
+  await setSkills(page, false);
   await setPickup(page, false);
   await page.evaluate(() =>
     (window.__test as unknown as { setSpawning(on: boolean): void }).setSpawning(false),

@@ -47,7 +47,7 @@ export function installTestHooks(game: Phaser.Game, options: TestHookOptions): v
     setMove: (x, y) => setMoveOverride(x, y),
     setInvincible: (on) => setInvincible(on),
     setSpawning: (on) => setSpawningEnabled(on),
-    setWeapons: (on, id) => commands.setWeapons(on, id),
+    setSkills: (on, id) => commands.setSkills(on, id),
     setUpgradePool: (ids) => commands.setUpgradePoolChecked(ids),
     setPickup: (on) => setPickupEnabled(on),
     grantXp(amount: number): void {

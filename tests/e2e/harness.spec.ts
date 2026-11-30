@@ -233,9 +233,9 @@ test('AC-1: step() rejects ms above 600000', async ({ page }) => {
   await page.evaluate(() =>
     (window.__test as unknown as { setSpawning(on: boolean): void }).setSpawning(false),
   );
-  // Slice 09: the boss spawns at 4:00 and idle Bolt L1 would kill it (a win); weapons off keeps timeUp.
+  // Slice 09: the boss spawns at 4:00 and idle Bolt L1 would kill it (a win); skills off keeps timeUp.
   await page.evaluate(() =>
-    (window.__test as unknown as { setWeapons(on: boolean): void }).setWeapons(false),
+    (window.__test as unknown as { setSkills(on: boolean): void }).setSkills(false),
   );
   await step(page, 600000);
   const after = await state(page);

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { takeUpgrade, loadoutState } from './helpers/loadout';
-import { open, setInvincible, setPickup, setWeapons, spawn, state, step } from './helpers/runHooks';
+import { open, setInvincible, setPickup, setSkills, spawn, state, step } from './helpers/runHooks';
 
 // Slice 08 AC-2: state().hud (the strings and fractions the HUD shows).
 
@@ -10,7 +10,7 @@ interface HudState {
   hpFraction: number;
   level: string;
   kills: string;
-  weapons: string;
+  skills: string;
   passives: string;
 }
 
@@ -23,7 +23,7 @@ const FRESH_HUD: HudState = {
   hpFraction: 1,
   level: 'Lv 1',
   kills: 'Kills 0',
-  weapons: 'Fireball 1',
+  skills: 'Fireball 1',
   passives: '',
 };
 
@@ -32,11 +32,9 @@ test('AC-2: a fresh run shows the full HUD before any step', async ({ page }) =>
   expect(await hudOf(page)).toEqual(FRESH_HUD);
 });
 
-test('AC-2: after 61 s of play (weapons off, pickup off) the timer reads 1:01', async ({
-  page,
-}) => {
+test('AC-2: after 61 s of play (skills off, pickup off) the timer reads 1:01', async ({ page }) => {
   await open(page);
-  await setWeapons(page, false);
+  await setSkills(page, false);
   await setPickup(page, false);
   await step(page, 61000);
   expect((await hudOf(page))!.time).toBe('1:01');
@@ -45,7 +43,7 @@ test('AC-2: after 61 s of play (weapons off, pickup off) the timer reads 1:01', 
 test('AC-2: HP text and fraction follow the player after contact damage', async ({ page }) => {
   await open(page);
   await setInvincible(page, false);
-  await setWeapons(page, false);
+  await setSkills(page, false);
   await spawn(page, 'walker', 1, { x: 0, y: 0 });
   await step(page, 17);
   const s = await state(page);
@@ -71,7 +69,7 @@ test('AC-2: taking Orbit then Might shows both in the loadout lines', async ({ p
   await takeUpgrade(page, 'might');
   await step(page, 100);
   const hud = (await hudOf(page))!;
-  expect(hud.weapons).toBe('Fireball 1  Orbit 1');
+  expect(hud.skills).toBe('Fireball 1  Orbit 1');
   expect(hud.passives).toBe('Might 1');
   expect((await loadoutState(page)).passives!.might).toBe(1);
 });
@@ -83,7 +81,7 @@ test('AC-2: restart after GameOver returns the HUD to the fresh-run values', asy
   await takeUpgrade(page, 'might');
   await step(page, 100);
   await setInvincible(page, false);
-  await setWeapons(page, false);
+  await setSkills(page, false);
   await spawn(page, 'walker', 1, { x: 0, y: 0 });
   await step(page, 7000);
   expect((await state(page)).gameOver).not.toBeNull();

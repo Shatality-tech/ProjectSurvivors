@@ -6,7 +6,7 @@ import {
   type UpgradeOption,
 } from '../../../src/progression/rules/upgradePicks';
 import { UPGRADES, HEAL } from '../../../src/data/upgrades';
-import { WEAPONS } from '../../../src/data/weapons';
+import { SKILLS } from '../../../src/data/skills';
 import { PASSIVES } from '../../../src/data/passives';
 import { createRng } from '../../../src/shared/rng';
 
@@ -134,12 +134,12 @@ describe('pickUpgrades (real catalog)', () => {
 });
 
 describe('upgrades data', () => {
-  it('AC-2: every upgrade id refers to an existing weapon and maxLevel = upgrades.length + 1', () => {
+  it('AC-2: every upgrade id refers to an existing skill and maxLevel = upgrades.length + 1', () => {
     expect(UPGRADES.length).toBeGreaterThan(0);
     for (const upgrade of UPGRADES) {
-      if (upgrade.kind === 'weapon') {
-        expect(Object.keys(WEAPONS)).toContain(upgrade.id);
-        expect(upgrade.maxLevel).toBe(WEAPONS[upgrade.id].upgrades.length + 1);
+      if (upgrade.kind === 'skill') {
+        expect(Object.keys(SKILLS)).toContain(upgrade.id);
+        expect(upgrade.maxLevel).toBe(SKILLS[upgrade.id].upgrades.length + 1);
       } else {
         expect(Object.keys(PASSIVES)).toContain(upgrade.id);
       }

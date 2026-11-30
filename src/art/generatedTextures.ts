@@ -1,19 +1,19 @@
 import type Phaser from 'phaser';
 import { FIREBALL_ART, GEM_ART } from '../data/art';
 import { GEM } from '../data/gems';
-import { WEAPONS } from '../data/weapons';
+import { SKILLS } from '../data/skills';
 import { PROJECTILE_TEXTURE_KEYS, TEXTURE_KEYS } from '../shared/textureKeys';
 import { createCanvasTexture, cssColor, uploadAsPixelArt } from './canvasTexture';
 
 /**
- * Draws the weapon textures that are not sheet art: the Fireball (Bolt) pixel sprite, a plain
- * circle for any other projectile weapon, and the Pulse ring. Orbit's blade is sheet art.
+ * Draws the skill textures that are not sheet art: the Fireball (Bolt) pixel sprite, a plain
+ * circle for any other projectile skill, and the Pulse ring. Orbit's blade is sheet art.
  * The circle and the ring are 2r x 2r, so a circular body at offset 0 centres on them; the Fireball
  * follows its pixel pattern and `Projectile.launch` offsets its body to the centre.
  */
-export function createWeaponTextures(scene: Phaser.Scene): void {
+export function createSkillTextures(scene: Phaser.Scene): void {
   const graphics = scene.make.graphics({}, false);
-  for (const def of Object.values(WEAPONS)) {
+  for (const def of Object.values(SKILLS)) {
     const size = 2 * def.radius;
     if (def.kind === 'projectile' && def.id === 'bolt') {
       drawFireballTexture(scene.textures);

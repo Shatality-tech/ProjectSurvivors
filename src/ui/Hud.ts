@@ -34,13 +34,13 @@ export interface HudSnapshot {
   hpFraction: number;
   level: string;
   kills: string;
-  weapons: string;
+  skills: string;
   passives: string;
 }
 
 /**
  * HUD: HP bar and text (top-left), XP bar and "Lv N" (top-centre), timer and kills (top-right),
- * weapons and passives (bottom-left). A plain class owned by GameScene (not a scene); its objects
+ * skills and passives (bottom-left). A plain class owned by GameScene (not a scene); its objects
  * live in the Game scene and are rebuilt on every restart. Texts are rewritten only when their
  * input changed, so most frames build no strings.
  */
@@ -52,7 +52,7 @@ export class Hud {
     hpFraction: -1,
     level: '',
     kills: '',
-    weapons: '',
+    skills: '',
     passives: '',
   };
 
@@ -62,7 +62,7 @@ export class Hud {
   private readonly levelText: Phaser.GameObjects.Text;
   private readonly timeText: Phaser.GameObjects.Text;
   private readonly killsText: Phaser.GameObjects.Text;
-  private readonly weaponsText: Phaser.GameObjects.Text;
+  private readonly skillsText: Phaser.GameObjects.Text;
   private readonly passivesText: Phaser.GameObjects.Text;
   // Remembered inputs; sentinels differ from every real value so the first update writes all.
   private shownSecond = -1;
@@ -108,7 +108,7 @@ export class Hud {
     this.levelText = text(xpLeft - 10, BAR_TOP - 2, 1);
     this.timeText = text(scene.scale.width - EDGE, 8, 1);
     this.killsText = text(scene.scale.width - EDGE, 28, 1);
-    this.weaponsText = text(EDGE, scene.scale.height - 44, 0);
+    this.skillsText = text(EDGE, scene.scale.height - 44, 0);
     this.passivesText = text(EDGE, scene.scale.height - 24, 0);
   }
 
@@ -151,26 +151,26 @@ export class Hud {
   }
 
   /**
-   * Rewrites the weapons and passives lines from the owned levels (by upgrade id), in catalog
+   * Rewrites the skills and passives lines from the owned levels (by upgrade id), in catalog
    * order; an empty passives line is hidden. Allocates (strings, entry lists): call at run start and
    * after picks, not per frame.
    */
   showLoadout(
-    weaponLevels: Readonly<Record<string, number>>,
+    skillLevels: Readonly<Record<string, number>>,
     passiveLevels: Readonly<Record<string, number>>,
   ): void {
-    const weaponEntries: LoadoutEntry[] = [];
+    const skillEntries: LoadoutEntry[] = [];
     const passiveEntries: LoadoutEntry[] = [];
     for (const upgrade of UPGRADES) {
-      if (upgrade.kind === 'weapon') {
-        weaponEntries.push({ name: upgrade.name, level: weaponLevels[upgrade.id] ?? 0 });
+      if (upgrade.kind === 'skill') {
+        skillEntries.push({ name: upgrade.name, level: skillLevels[upgrade.id] ?? 0 });
       } else {
         passiveEntries.push({ name: upgrade.name, level: passiveLevels[upgrade.id] ?? 0 });
       }
     }
-    this.shown.weapons = formatLoadout(weaponEntries);
+    this.shown.skills = formatLoadout(skillEntries);
     this.shown.passives = formatLoadout(passiveEntries);
-    this.weaponsText.setText(this.shown.weapons);
+    this.skillsText.setText(this.shown.skills);
     this.passivesText.setText(this.shown.passives);
   }
 }

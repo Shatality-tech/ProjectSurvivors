@@ -1,13 +1,13 @@
 import Phaser from 'phaser';
-import { PULSE_RING_MS, WEAPONS } from '../data/weapons';
-import type { Enemy } from '../enemies/Enemy';
-import type { Player } from '../player/Player';
-import type { Cooldown } from './rules/cooldown';
-import type { WeaponStats } from './rules/weaponStats';
-import type { EnemySystem } from '../enemies/EnemySystem';
-import { TEXTURE_KEYS } from '../shared/textureKeys';
+import { PULSE_RING_MS, SKILLS } from '../../../data/skills';
+import type { Enemy } from '../../../enemies/Enemy';
+import type { Player } from '../../../player/Player';
+import type { Cooldown } from '../../rules/cooldown';
+import type { SkillStats } from '../../rules/skillStats';
+import type { EnemySystem } from '../../../enemies/EnemySystem';
+import { TEXTURE_KEYS } from '../../../shared/textureKeys';
 
-/** The Pulse weapon: damages every enemy within its radius on a cooldown and flashes one pooled ring Image. */
+/** The Pulse skill: damages every enemy within its radius on a cooldown and flashes one pooled ring Image. */
 export class PulseEmitter {
   private readonly ring: Phaser.GameObjects.Image;
   private visibleUntilMs = 0;
@@ -31,7 +31,7 @@ export class PulseEmitter {
    * the cooldown stays ready. No allocation.
    */
   update(
-    stats: WeaponStats,
+    stats: SkillStats,
     cooldown: Cooldown,
     tickedFrames: number,
     nowMs: number,
@@ -51,7 +51,7 @@ export class PulseEmitter {
     }
   }
 
-  private tryPulse(stats: WeaponStats, cooldown: Cooldown, nowMs: number): void {
+  private tryPulse(stats: SkillStats, cooldown: Cooldown, nowMs: number): void {
     const rangeSquared = stats.range * stats.range;
     const targets = this.enemies.members();
     let anyInRange = false;
@@ -75,7 +75,7 @@ export class PulseEmitter {
     }
     // An Orbit or Pulse kill of the boss just ended the run: no ring on the frozen end frame.
     if (this.isRunEnded()) return;
-    this.ring.setScale(stats.range / WEAPONS.pulse.radius);
+    this.ring.setScale(stats.range / SKILLS.pulse.radius);
     this.visibleUntilMs = nowMs + PULSE_RING_MS;
   }
 
