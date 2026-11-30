@@ -7,8 +7,8 @@ import {
   setWeapons,
   spawn,
   step,
-} from './progressionHelpers';
-import { bossDistance, bossOf, openWave, quietRun, setSpawning, state } from './waveHelpers';
+} from './helpers/runHooks';
+import { bossDistance, bossOf, openWave, quietRun, setSpawning, state } from './helpers/waves';
 
 // Slice 06 AC-3 (boss) and AC-4 (killing the boss wins).
 

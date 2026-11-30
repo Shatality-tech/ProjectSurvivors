@@ -96,4 +96,4 @@ export const GEM_ART = { outline: 0x143a5a, fill: GEM.color } as const;
 export const ART_SOURCE_FRAMES_KEY = 'artSourceFrames';
 
 /** Re-exported so art data and its tests find the dead zone next to the other art numbers. */
-export { FACING_DEAD_ZONE_PX } from '../logic/facing';
+export { FACING_DEAD_ZONE_PX } from '../player/rules/facing';

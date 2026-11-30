@@ -7,8 +7,8 @@ import {
   openRun,
   setBoltOn,
   step,
-} from './audioHelpers';
-import { grantXp } from './progressionHelpers';
+} from './helpers/audio';
+import { grantXp } from './helpers/runHooks';
 
 // Slice 12 AC-6: volume button, M key. Click-to-begin is production-only (no __test), so its
 // decision is covered by the wantsClickToBegin unit test in tests/unit/launchParams.test.ts.

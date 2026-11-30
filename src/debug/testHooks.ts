@@ -1,25 +1,29 @@
 import Phaser from 'phaser';
-import { FRAME_MS } from '../logic/runClock';
+import { FRAME_MS } from '../run/rules/runClock';
 import { isEnemyId, type EnemyId } from '../data/enemies';
 import { ART_SOURCE_FRAMES_KEY, ENEMY_ART, PLAYER_ART, SHEET } from '../data/art';
-import { facingOf } from '../logic/facing';
-import type { RunSummary } from '../logic/runSummary';
-import { setInvincible } from '../systems/invincibility';
-import { setSpawningEnabled } from '../systems/spawnControl';
-import { setWeaponEnabled, setWeaponsEnabled } from '../systems/weaponControl';
-import { setUpgradePool } from '../systems/upgradePoolControl';
+import { facingOf } from '../player/rules/facing';
+import type { RunSummary } from '../run/rules/runSummary';
 import { isUpgradeId } from '../data/upgrades';
 import { isWeaponId } from '../data/weapons';
-import { setPickupEnabled } from '../systems/pickupControl';
-import type { UpgradeChoice } from '../logic/upgradePicks';
-import type { WeaponDescription } from '../systems/WeaponSystem';
-import { getMoveOverride, setMoveOverride } from '../systems/moveInput';
+import type { UpgradeChoice } from '../progression/rules/upgradePicks';
+import type { WeaponDescription } from '../weapons/WeaponSystem';
+import {
+  getMoveOverride,
+  setInvincible,
+  setMoveOverride,
+  setPickupEnabled,
+  setSpawningEnabled,
+  setUpgradePool,
+  setWeaponEnabled,
+  setWeaponsEnabled,
+} from '../run/runOverrides';
 import { runBench, type BenchOptions, type BenchResult } from './bench';
 import { getPools } from '../shared/poolRegistry';
-import type { GameScene } from '../scenes/GameScene';
-import type { HudSnapshot } from '../scenes/Hud';
-import type { SoundButtonScene } from '../scenes/SoundButtonScene';
-import { getAudio, type AudioSnapshot } from '../systems/AudioDirector';
+import type { GameScene } from '../run/GameScene';
+import type { HudSnapshot } from '../ui/Hud';
+import type { SoundButtonScene } from '../ui/SoundButtonScene';
+import { getAudio, type AudioSnapshot } from '../audio/AudioDirector';
 import type { DebugOverlayScene } from './DebugOverlayScene';
 
 export interface TestState {

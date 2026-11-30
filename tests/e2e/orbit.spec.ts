@@ -1,15 +1,15 @@
 import { expect, test } from '@playwright/test';
-import { open, setPickup, setWeapons, spawn, state, step } from './progressionHelpers';
+import { open, setPickup, setWeapons, spawn, state, step } from './helpers/runHooks';
 import {
   angleAround,
   distanceFrom,
   enemiesOfType,
   setWeaponOn,
-  state07,
+  loadoutState,
   takeUpgrade,
   takeUpgradeTimes,
   turnedBy,
-} from './slice07Helpers';
+} from './helpers/loadout';
 
 // Slice 07 AC-3: Orbit. Common setup: Bolt off, take Orbit.
 
@@ -24,14 +24,14 @@ test('AC-3: L1 has one blade 70 px from the player that turns 90 degrees per 500
 }) => {
   await openWithOrbit(page);
   await step(page, 100);
-  let s = await state07(page);
+  let s = await loadoutState(page);
   expect(s.orbitBlades).toHaveLength(1);
   const center = { x: s.player!.x, y: s.player!.y };
   expect(Math.abs(distanceFrom(center, s.orbitBlades[0]!) - 70)).toBeLessThanOrEqual(0.5);
   const before = angleAround(center, s.orbitBlades[0]!);
 
   await step(page, 500);
-  s = await state07(page);
+  s = await loadoutState(page);
   const after = angleAround(center, s.orbitBlades[0]!);
   expect(Math.abs(turnedBy(before, after) - 90)).toBeLessThanOrEqual(3);
 });
@@ -40,7 +40,7 @@ test('AC-3: L2 has two blades 180 degrees apart', async ({ page }) => {
   await openWithOrbit(page);
   await takeUpgrade(page, 'orbit');
   await step(page, 100);
-  const s = await state07(page);
+  const s = await loadoutState(page);
   expect(s.orbitBlades).toHaveLength(2);
   const center = { x: s.player!.x, y: s.player!.y };
   const apart = turnedBy(
@@ -54,7 +54,7 @@ test('AC-3: L4 has three blades 120 degrees apart', async ({ page }) => {
   await openWithOrbit(page);
   await takeUpgradeTimes(page, 'orbit', 3);
   await step(page, 100);
-  const s = await state07(page);
+  const s = await loadoutState(page);
   expect(s.orbitBlades).toHaveLength(3);
   const center = { x: s.player!.x, y: s.player!.y };
   const [a, b, c] = s.orbitBlades.map((blade) => angleAround(center, blade));
@@ -67,7 +67,7 @@ test('AC-3: L5 radius is 90 px and the turn is 112.5 degrees per 500 ms', async 
   await openWithOrbit(page);
   await takeUpgradeTimes(page, 'orbit', 4);
   await step(page, 100);
-  let s = await state07(page);
+  let s = await loadoutState(page);
   expect(s.weapons.find((w) => w.id === 'orbit')).toMatchObject({
     level: 5,
     count: 3,
@@ -82,7 +82,7 @@ test('AC-3: L5 radius is 90 px and the turn is 112.5 degrees per 500 ms', async 
   }
   const before = angleAround(center, s.orbitBlades[0]!);
   await step(page, 500);
-  s = await state07(page);
+  s = await loadoutState(page);
   const after = angleAround(center, s.orbitBlades[0]!);
   expect(Math.abs(turnedBy(before, after) - 112.5)).toBeLessThanOrEqual(3);
 });
@@ -126,13 +126,13 @@ test('AC-3: setWeapons(false, "orbit") hides the blades and stops damage; turnin
   await spawn(page, 'walker', 1, { x: 70, y: 0 });
   await setWeaponOn(page, false, 'orbit');
   await step(page, 17);
-  let s = await state07(page);
+  let s = await loadoutState(page);
   expect(s.orbitBlades).toEqual([]);
   expect(s.enemyList[0]!.hp).toBe(10);
 
   await setWeaponOn(page, true, 'orbit');
   await step(page, 17);
-  s = await state07(page);
+  s = await loadoutState(page);
   expect(s.orbitBlades).toHaveLength(1);
 });
 
@@ -140,10 +140,10 @@ test('AC-3: the global setWeapons(false) turns Orbit off the same way', async ({
   await openWithOrbit(page);
   await setWeapons(page, false);
   await step(page, 17);
-  expect((await state07(page)).orbitBlades).toEqual([]);
+  expect((await loadoutState(page)).orbitBlades).toEqual([]);
   await setWeapons(page, true);
   await step(page, 17);
-  expect((await state07(page)).orbitBlades).toHaveLength(1);
+  expect((await loadoutState(page)).orbitBlades).toHaveLength(1);
 });
 
 test('AC-3: the blade follows the player when it moves', async ({ page }) => {
@@ -153,7 +153,7 @@ test('AC-3: the blade follows the player when it moves', async ({ page }) => {
     (window.__test as unknown as { setMove(x: number, y: number): void }).setMove(1, 0),
   );
   await step(page, 1000);
-  const s = await state07(page);
+  const s = await loadoutState(page);
   expect(s.player!.x).toBeGreaterThan(100);
   const center = { x: s.player!.x, y: s.player!.y };
   // Blades are drawn from the body centre, so they keep their radius while moving (one frame of slack).

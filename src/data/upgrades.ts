@@ -1,5 +1,5 @@
 import { PASSIVES, PASSIVE_MAX_LEVEL } from './passives';
-import type { PassiveId } from '../logic/passives';
+import type { PassiveId } from '../progression/rules/passives';
 import { WEAPONS, type WeaponId } from './weapons';
 
 /** An upgrade offered on level-up: a weapon (level 1 = acquiring it) or a passive. */

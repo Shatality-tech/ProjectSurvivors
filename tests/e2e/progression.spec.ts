@@ -16,7 +16,7 @@ import {
   spawn,
   state,
   step,
-} from './progressionHelpers';
+} from './helpers/runHooks';
 
 /** Slice 07 decision 1: Bolt-only level-up pool, so these Bolt/Heal tests keep their meaning. */
 async function open(page: Page, query?: string, quiet?: boolean): Promise<void> {

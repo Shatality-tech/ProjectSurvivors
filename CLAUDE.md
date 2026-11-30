@@ -50,15 +50,15 @@ On Windows, Vitest fails every suite if started from a lowercase drive cwd (`d:\
 
 ## Architecture rules
 
-Layout: `scenes/ entities/ systems/` (Phaser) → `logic/` (pure TS) + `data/` (typed constants), with `util/` and `debug/`. Details in `docs/dev-plan.md` §3.
+Layout: feature folders (`app/ run/ player/ enemies/ weapons/ progression/ feel/ audio/ ui/`), each with a pure `rules/` subfolder, plus `data/` (typed constants), `shared/` and `debug/`. Details and where new files go: `docs/code-rules.md` §2–3.
 
-1. **`src/logic/` never imports Phaser.** Game rules (damage, cooldowns, XP curve, upgrade picks, waves) live there and get unit tests. Scenes and entities stay thin.
+1. **`rules/` folders never import Phaser (or `data/`).** Game rules (damage, cooldowns, XP curve, upgrade picks, waves) live there and get unit tests. Scenes and sprites stay thin. Game code never imports `debug/`.
 2. **Data-driven content.** Weapons, enemies, upgrades and waves are entries in `src/data/`. Adding content should not require rewriting systems.
 3. **Pool everything that spawns** (enemies, projectiles, gems, damage numbers). Never create or destroy per spawn or kill. Release with `disableBody(true, true)`, not just `setActive(false)`.
 4. **No allocations in `update()` hot paths:** no `new`, closures, spread/map/filter.
-5. **Seeded RNG only** (`src/util/rng.ts`). Never `Math.random()`, `Phaser.Math.RND`/`Between`/`FloatBetween`/`RandomXY` or `Phaser.Utils.Array.Shuffle`/`GetRandom` in game code.
+5. **Seeded RNG only** (`src/shared/rng.ts`). Never `Math.random()`, `Phaser.Math.RND`/`Between`/`FloatBetween`/`RandomXY` or `Phaser.Utils.Array.Shuffle`/`GetRandom` in game code.
 6. **Test hooks** (`window.__test`: `ready`, `step`, `seed`, `spawn`, `grantXp`, `setInvincible`, `setSpawning`, `setWeapons` (optionally per weapon), `setPickup`, `setUpgradePool`, `setMove`, `dropGem`, `pickUpgrade`, `state`) exist only in dev or `?test=1`, never in production behaviour. No `if (test)` branches in game logic. Stepping rules: `docs/dev-plan.md` §3.1.
-7. **Game time** comes from the run clock in `logic/` (advanced by fixed frame delta), never `time.now` or wall clock. One pause mechanism for level-up, Esc and tab blur.
+7. **Game time** comes from the run clock (`run/rules/runClock.ts`) (advanced by fixed frame delta), never `time.now` or wall clock. One pause mechanism for level-up, Esc and tab blur.
 8. Measure before optimizing. Performance budget: benchmark p95 step time ≤ 12 ms (dev-plan §4.2).
 
 ## Code style
@@ -71,7 +71,7 @@ Full rules: `docs/code-rules.md` (it wins over this summary).
 ## Testing rules
 
 - Every acceptance criterion gets a test named after its id (`AC-2: ...`), or is marked "manual / QA" in the spec.
-- Unit tests (Vitest) for `logic/` and `data/`. E2E tests (Playwright) use `?test=1`, a fixed seed and `__test.step(ms)`. Assert on `__test.state()`, never on pixels, never with real-time waits.
+- Unit tests (Vitest) for `rules/`, `data/` and `shared/`, in `tests/unit/<feature>/`. E2E tests (Playwright) use `?test=1`, a fixed seed and `__test.step(ms)`. Assert on `__test.state()`, never on pixels, never with real-time waits.
 - **Never weaken, skip or delete a test to make it pass.** If a test looks wrong, explain why and ask.
 - Bug fix = a failing test that reproduces it, then the fix.
 

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { setPickup, setWeapons, step } from './progressionHelpers';
-import { openWave, setSpawning, state } from './waveHelpers';
+import { setPickup, setWeapons, step } from './helpers/runHooks';
+import { openWave, setSpawning, state } from './helpers/waves';
 
 // Slice 06 AC-2: the spawner follows the wave schedule (design-numbers section 4).
 

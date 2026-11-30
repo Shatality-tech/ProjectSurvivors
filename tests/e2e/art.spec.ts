@@ -8,8 +8,8 @@ import {
   spawn,
   state,
   step,
-} from './progressionHelpers';
-import { setWeaponOn, takeUpgrade } from './slice07Helpers';
+} from './helpers/runHooks';
+import { setWeaponOn, takeUpgrade } from './helpers/loadout';
 
 // Slice 11 (docs/slices/11-art.md). Assumes the top-level state().art described in the plan.
 

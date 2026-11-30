@@ -1,0 +1,159 @@
+import { describe, expect, it } from 'vitest';
+import {
+  HEAL_ID,
+  pickUpgrades,
+  type UpgradeChoice,
+  type UpgradeOption,
+} from '../../../src/progression/rules/upgradePicks';
+import { UPGRADES, HEAL } from '../../../src/data/upgrades';
+import { WEAPONS } from '../../../src/data/weapons';
+import { PASSIVES } from '../../../src/data/passives';
+import { createRng } from '../../../src/shared/rng';
+
+const OPTIONS: readonly UpgradeOption[] = ['a', 'b', 'c', 'd', 'e'].map((id) => ({
+  id,
+  maxLevel: 5,
+}));
+
+const idsOf = (choices: readonly UpgradeChoice[]): string[] => choices.map((c) => c.id);
+
+describe('pickUpgrades (synthetic 5-option catalog)', () => {
+  it('AC-2: returns 3 choices with distinct ids, each at current level + 1', () => {
+    const levels: Record<string, number> = { a: 0, b: 1, c: 2, d: 3, e: 4 };
+    for (let seed = 1; seed <= 50; seed++) {
+      const choices = pickUpgrades(OPTIONS, levels, createRng(seed), 3);
+      expect(choices).toHaveLength(3);
+      expect(new Set(idsOf(choices)).size).toBe(3);
+      for (const choice of choices) {
+        expect(choice.id).not.toBe(HEAL_ID);
+        expect(choice.level).toBe(levels[choice.id]! + 1);
+      }
+    }
+  });
+  it('AC-2: a missing level entry counts as level 0, so the offered level is 1', () => {
+    const choices = pickUpgrades(OPTIONS, {}, createRng(1), 3);
+    for (const choice of choices) expect(choice.level).toBe(1);
+  });
+  it('AC-2: an option at its max level is never offered', () => {
+    const levels = { a: 5, b: 5, c: 0, d: 0, e: 0 };
+    for (let seed = 1; seed <= 100; seed++) {
+      const ids = idsOf(pickUpgrades(OPTIONS, levels, createRng(seed), 3));
+      expect(ids).not.toContain('a');
+      expect(ids).not.toContain('b');
+      expect(ids).not.toContain(HEAL_ID);
+    }
+  });
+  it('AC-2: with 2 available options, both are offered plus 1 Heal at level 0', () => {
+    const levels = { a: 5, b: 5, c: 5, d: 1, e: 2 };
+    for (let seed = 1; seed <= 30; seed++) {
+      const choices = pickUpgrades(OPTIONS, levels, createRng(seed), 3);
+      expect(choices).toHaveLength(3);
+      const sorted = [...choices].sort((x, y) => x.id.localeCompare(y.id));
+      expect(sorted).toEqual([
+        { id: 'd', level: 2 },
+        { id: 'e', level: 3 },
+        { id: HEAL_ID, level: 0 },
+      ]);
+    }
+  });
+  it('AC-2: with 0 available options the choices are 3 Heals', () => {
+    const levels = { a: 5, b: 5, c: 5, d: 5, e: 5 };
+    expect(pickUpgrades(OPTIONS, levels, createRng(1), 3)).toEqual([
+      { id: HEAL_ID, level: 0 },
+      { id: HEAL_ID, level: 0 },
+      { id: HEAL_ID, level: 0 },
+    ]);
+  });
+  it('AC-2: an empty catalog gives 3 Heals', () => {
+    expect(pickUpgrades([], {}, createRng(1), 3)).toEqual([
+      { id: HEAL_ID, level: 0 },
+      { id: HEAL_ID, level: 0 },
+      { id: HEAL_ID, level: 0 },
+    ]);
+  });
+  it('AC-2: exactly 3 available options are all offered (no Heal)', () => {
+    const levels = { a: 5, b: 5, c: 0, d: 0, e: 0 };
+    const ids = idsOf(pickUpgrades(OPTIONS, levels, createRng(3), 3)).sort();
+    expect(ids).toEqual(['c', 'd', 'e']);
+  });
+  it('AC-2: same seed and inputs give an identical result', () => {
+    const levels = { a: 1, b: 0, c: 2, d: 0, e: 4 };
+    for (let seed = 1; seed <= 20; seed++) {
+      expect(pickUpgrades(OPTIONS, levels, createRng(seed), 3)).toEqual(
+        pickUpgrades(OPTIONS, levels, createRng(seed), 3),
+      );
+    }
+  });
+  it('AC-2: over seeds 1..200 every available option appears at least once in slot 0', () => {
+    const seenInSlotZero = new Set<string>();
+    for (let seed = 1; seed <= 200; seed++) {
+      seenInSlotZero.add(pickUpgrades(OPTIONS, {}, createRng(seed), 3)[0]!.id);
+    }
+    expect([...seenInSlotZero].sort()).toEqual(['a', 'b', 'c', 'd', 'e']);
+  });
+  it('AC-2: does not mutate the options or levels it is given', () => {
+    const levels = { a: 1 };
+    const snapshotOptions = JSON.stringify(OPTIONS);
+    pickUpgrades(OPTIONS, levels, createRng(1), 3);
+    expect(JSON.stringify(OPTIONS)).toBe(snapshotOptions);
+    expect(levels).toEqual({ a: 1 });
+  });
+  it('AC-2: count must be a positive integer, else RangeError', () => {
+    for (const bad of [0, -1, 1.5, Number.NaN]) {
+      expect(() => pickUpgrades(OPTIONS, {}, createRng(1), bad)).toThrow(RangeError);
+    }
+  });
+  it('AC-2: HEAL_ID is "heal"', () => {
+    expect(HEAL_ID).toBe('heal');
+  });
+});
+
+/** Slice 07 decision 1: the Bolt entry of the real catalog (the other entries join the pool in slice 07). */
+const BOLT_ONLY = UPGRADES.filter((u) => u.id === 'bolt');
+
+describe('pickUpgrades (real catalog)', () => {
+  it('AC-2: Bolt at L1 offers exactly one bolt level 2 and two Heals', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const choices = pickUpgrades(BOLT_ONLY, { bolt: 1 }, createRng(seed), 3);
+      expect(choices).toHaveLength(3);
+      expect(choices.filter((c) => c.id === 'bolt')).toEqual([{ id: 'bolt', level: 2 }]);
+      expect(choices.filter((c) => c.id === HEAL_ID)).toEqual([
+        { id: HEAL_ID, level: 0 },
+        { id: HEAL_ID, level: 0 },
+      ]);
+    }
+  });
+  it('AC-2: Bolt at L5 offers 3 Heals', () => {
+    const choices = pickUpgrades(BOLT_ONLY, { bolt: 5 }, createRng(1), 3);
+    expect(choices).toEqual([
+      { id: HEAL_ID, level: 0 },
+      { id: HEAL_ID, level: 0 },
+      { id: HEAL_ID, level: 0 },
+    ]);
+  });
+});
+
+describe('upgrades data', () => {
+  it('AC-2: every upgrade id refers to an existing weapon and maxLevel = upgrades.length + 1', () => {
+    expect(UPGRADES.length).toBeGreaterThan(0);
+    for (const upgrade of UPGRADES) {
+      if (upgrade.kind === 'weapon') {
+        expect(Object.keys(WEAPONS)).toContain(upgrade.id);
+        expect(upgrade.maxLevel).toBe(WEAPONS[upgrade.id].upgrades.length + 1);
+      } else {
+        expect(Object.keys(PASSIVES)).toContain(upgrade.id);
+      }
+    }
+  });
+  it('AC-2: upgrade ids are unique and never equal the Heal id', () => {
+    const ids = UPGRADES.map((u) => u.id as string);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).not.toContain(HEAL_ID);
+  });
+  it('AC-2: Phase 4 catalog holds Bolt with max level 5', () => {
+    expect(UPGRADES.find((u) => u.id === 'bolt')?.maxLevel).toBe(5);
+  });
+  it('AC-2: Heal heals 30 HP', () => {
+    expect(HEAL.amount).toBe(30);
+  });
+});

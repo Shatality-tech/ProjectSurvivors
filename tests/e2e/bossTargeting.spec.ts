@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import { setPickup, spawn, step } from './progressionHelpers';
-import { enemiesOfType, state07, takeUpgrade } from './slice07Helpers';
-import { bossOf, openWave, setSpawning, state } from './waveHelpers';
+import { setPickup, spawn, step } from './helpers/runHooks';
+import { enemiesOfType, loadoutState, takeUpgrade } from './helpers/loadout';
+import { bossOf, openWave, setSpawning, state } from './helpers/waves';
 
 // Slice 09 AC-2: the first bolt of a shot aims at the boss when it is alive and in range.
 // Setup: spawning off, invincible, only Bolt owned, gem pickup off (kills must not open a level-up).
@@ -41,7 +41,7 @@ test('AC-2: Bolt L2 with only the boss in range sends both bolts at the boss', a
   await openQuiet(page);
   await takeUpgrade(page, 'bolt');
   await step(page, 100);
-  expect((await state07(page)).weapons[0]).toMatchObject({ id: 'bolt', level: 2, count: 2 });
+  expect((await loadoutState(page)).weapons[0]).toMatchObject({ id: 'bolt', level: 2, count: 2 });
   expect(await spawn(page, 'boss', 1, { x: 300, y: 0 })).toBe(1);
   await step(page, 1000);
   expect((await bossOf(page)).hp).toBe(780);

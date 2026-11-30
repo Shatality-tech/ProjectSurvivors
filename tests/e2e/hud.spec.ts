@@ -1,14 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { takeUpgrade, state07 } from './slice07Helpers';
-import {
-  open,
-  setInvincible,
-  setPickup,
-  setWeapons,
-  spawn,
-  state,
-  step,
-} from './progressionHelpers';
+import { takeUpgrade, loadoutState } from './helpers/loadout';
+import { open, setInvincible, setPickup, setWeapons, spawn, state, step } from './helpers/runHooks';
 
 // Slice 08 AC-2: state().hud (the strings and fractions the HUD shows).
 
@@ -81,7 +73,7 @@ test('AC-2: taking Orbit then Might shows both in the loadout lines', async ({ p
   const hud = (await hudOf(page))!;
   expect(hud.weapons).toBe('Fireball 1  Orbit 1');
   expect(hud.passives).toBe('Might 1');
-  expect((await state07(page)).passives!.might).toBe(1);
+  expect((await loadoutState(page)).passives!.might).toBe(1);
 });
 
 test('AC-2: restart after GameOver returns the HUD to the fresh-run values', async ({ page }) => {

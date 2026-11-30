@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { collectErrors, setInvincible, spawn, step } from './progressionHelpers';
-import { openWave, quietRun, state } from './waveHelpers';
+import { collectErrors, setInvincible, spawn, step } from './helpers/runHooks';
+import { openWave, quietRun, state } from './helpers/waves';
 
 // Slice 06 AC-5 (time up and death lose) and AC-6 (restart resets schedule and boss).
 

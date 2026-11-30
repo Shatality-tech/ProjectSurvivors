@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import type { GameScene } from '../scenes/GameScene';
+import type { GameScene } from '../run/GameScene';
 import { getPools } from '../shared/poolRegistry';
 
 export class DebugOverlayScene extends Phaser.Scene {

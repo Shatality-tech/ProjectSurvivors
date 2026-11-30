@@ -1,17 +1,19 @@
 import type Phaser from 'phaser';
 import type { Separation } from '../data/world';
-import type { Vec2 } from '../logic/movement';
-import type { GameScene } from '../scenes/GameScene';
-import { getRunOptions } from '../systems/runOptions';
-import { isPickupEnabled, setPickupEnabled } from '../systems/pickupControl';
-import { isInvincible, setInvincible } from '../systems/invincibility';
+import type { Vec2 } from '../player/rules/movement';
+import type { GameScene } from '../run/GameScene';
+import { getRunOptions } from '../app/runOptions';
 import {
   areWeaponsEnabled,
+  isInvincible,
+  isPickupEnabled,
   isWeaponFlagOn,
+  setInvincible,
+  setPickupEnabled,
   setWeaponEnabled,
   setWeaponsEnabled,
-} from '../systems/weaponControl';
-import { percentile } from '../util/stats';
+} from '../run/runOverrides';
+import { percentile } from './stats';
 
 /** Frame counts for a benchmark run. */
 export interface BenchOptions {

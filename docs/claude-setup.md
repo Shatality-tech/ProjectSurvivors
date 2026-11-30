@@ -195,7 +195,7 @@ What `/slice` does, and where you come in:
 | Free up context | `/compact` (keeps a summary) or `/clear` (fresh start) |
 | See context usage | `/context` |
 | Resume an old session | `/resume` or `claude --continue` |
-| Reference a file | `@src/systems/Spawner.ts` in your message |
+| Reference a file | `@src/enemies/Spawner.ts` in your message |
 | Run a shell command yourself | `! npm run dev` |
 | Review the current changes | `/code-review` |
 | Clean up the current changes | `/simplify` |
@@ -326,7 +326,7 @@ model: sonnet
 You write tests for a Phaser 3 + TypeScript game. You work from the SPEC, not the implementation.
 
 Input: a path to a slice spec in docs/slices/. Read it, CLAUDE.md, and the public interfaces
-it touches (src/logic/, src/data/, src/debug/testHooks.ts). Do not tailor tests to how the
+it touches (src/<feature>/rules/, src/data/, src/debug/testHooks.ts). Do not tailor tests to how the
 code currently happens to work. Test what the spec says.
 
 Rules:
@@ -366,7 +366,7 @@ except a trivial one-line fix after review.
    Out of scope, Open questions.
    **STOP. Show the spec and wait for the user's approval or edits.**
 2. **Plan.** Add an "Implementation plan" section to the spec: files to create or change, the
-   interfaces between logic/ and scenes/, data entries, pooling, and the order of work. If the
+   interfaces between rules/ and the Phaser classes, data entries, pooling, and the order of work. If the
    change touches more than ~3 files or adds a system, enter plan mode and get the user's
    approval first. The implementer works from this section, so make it concrete.
    **Critic (only for big or risky slices):** if the slice adds a system, touches more than ~3
@@ -421,7 +421,7 @@ description: Phaser 3.90 conventions for this project: scene lifecycle, object p
 - Pooling: take with `group.get()` + `enableBody(true, x, y, true, true)`; release with `disableBody(true, true)`. `setActive(false)` alone leaves the arcade body colliding. <snippet filled in during Phase 2>
 - Overlaps: <physics.add.overlap(group, group, cb) pattern; no per-frame closures>
 - Hot path rules: no `new`, no array spread/filter/map in update; reuse Vector2s.
-- RNG: import from util/rng.ts. Never Math.random, Phaser.Math.RND / Between / FloatBetween / RandomXY, Phaser.Utils.Array.Shuffle / GetRandom (lint bans them).
+- RNG: import from shared/rng.ts. Never Math.random, Phaser.Math.RND / Between / FloatBetween / RandomXY, Phaser.Utils.Array.Shuffle / GetRandom (lint bans them).
 - Test hooks: rules in docs/dev-plan.md §3.1 (URL seed, `ready`, whole-frame `step()`, integer `frames`). <API details filled in during Phase 0b>
 - Known pitfalls: <add here every time Claude gets something wrong>
 ```

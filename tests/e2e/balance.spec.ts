@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { runScriptedPattern } from './balanceRun';
-import { collectErrors } from './progressionHelpers';
+import { runScriptedPattern } from './helpers/balanceRun';
+import { collectErrors } from './helpers/runHooks';
 
 // Slice 09 AC-3: seeded scripted run to 2:30 (clockwise 8-direction loop, card 0 on every level-up).
 

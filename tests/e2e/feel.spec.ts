@@ -9,8 +9,8 @@ import {
   spawn,
   step,
   type ProgressionState,
-} from './progressionHelpers';
-import { setWeaponOn, takeUpgrade } from './slice07Helpers';
+} from './helpers/runHooks';
+import { setWeaponOn, takeUpgrade } from './helpers/loadout';
 
 // Slice 10 (docs/slices/10-game-feel.md). Assumes state().feel and the 'damageNumbers' pool.
 

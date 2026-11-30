@@ -1,23 +1,23 @@
 import Phaser from 'phaser';
-import { BootScene } from './scenes/BootScene';
-import { MenuScene } from './scenes/MenuScene';
-import { GameScene } from './scenes/GameScene';
-import { GameOverScene } from './scenes/GameOverScene';
-import { LevelUpScene } from './scenes/LevelUpScene';
-import { PauseScene } from './scenes/PauseScene';
-import { BeginScene } from './scenes/BeginScene';
-import { SoundButtonScene } from './scenes/SoundButtonScene';
+import { BootScene } from './app/BootScene';
+import { MenuScene } from './ui/MenuScene';
+import { GameScene } from './run/GameScene';
+import { GameOverScene } from './ui/GameOverScene';
+import { LevelUpScene } from './ui/LevelUpScene';
+import { PauseScene } from './ui/PauseScene';
+import { BeginScene } from './ui/BeginScene';
+import { SoundButtonScene } from './ui/SoundButtonScene';
 import { ENEMY_SEPARATION, WORLD } from './data/world';
 import {
   setProjectilePoolSize,
   setRunOptions,
   setStartWithClickToBegin,
   setStartWithMenu,
-} from './systems/runOptions';
+} from './app/runOptions';
 import { DebugOverlayScene } from './debug/DebugOverlayScene';
 import { installTestHooks } from './debug/testHooks';
-import { parseLaunchParams, wantsClickToBegin, wantsMenu } from './util/launchParams';
-import { setGameSeed } from './util/rng';
+import { parseLaunchParams, wantsClickToBegin, wantsMenu } from './app/launchParams';
+import { setGameSeed } from './shared/rng';
 
 const params = parseLaunchParams(window.location.search);
 // Production runs should differ from each other, but tests need the default seed 1, so a random

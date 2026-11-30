@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { open, setPickup, spawn, state, step } from './progressionHelpers';
+import { open, setPickup, spawn, state, step } from './helpers/runHooks';
 import {
   enemiesOfType,
   setWeaponOn,
   takeUpgrade,
   takeUpgradeTimes,
   weaponOf,
-} from './slice07Helpers';
+} from './helpers/loadout';
 
 // Slice 07 AC-4: Pulse. Common setup: Bolt off, take Pulse.
 

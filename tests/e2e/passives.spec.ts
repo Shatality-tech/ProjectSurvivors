@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { dropGem, open, setMove, state, step } from './progressionHelpers';
-import { setWeaponOn, state07, takeUpgrade, weaponOf } from './slice07Helpers';
+import { dropGem, open, setMove, state, step } from './helpers/runHooks';
+import { setWeaponOn, loadoutState, takeUpgrade, weaponOf } from './helpers/loadout';
 
 // Slice 07 AC-5: passives. Every passive-derived value is compared with a tolerance.
 
@@ -9,22 +9,22 @@ test('AC-5: Swiftness L1 gives speed 172.8 and moves the player 172.8 px in 1 s'
 }) => {
   await open(page);
   await takeUpgrade(page, 'swiftness');
-  let s = await state07(page);
+  let s = await loadoutState(page);
   expect(s.player!.speed).toBeCloseTo(172.8, 2);
   expect(s.passives).toEqual({ swiftness: 1, might: 0, haste: 0, magnet: 0 });
 
   await step(page, 100);
-  const startX = (await state07(page)).player!.x;
+  const startX = (await loadoutState(page)).player!.x;
   await setMove(page, 1, 0);
   await step(page, 1000);
-  s = await state07(page);
+  s = await loadoutState(page);
   expect(Math.abs(s.player!.x - startX - 172.8)).toBeLessThanOrEqual(1);
 });
 
 test('AC-5: Swiftness L5 gives speed 224', async ({ page }) => {
   await open(page);
   for (let i = 0; i < 5; i++) await takeUpgrade(page, 'swiftness');
-  const s = await state07(page);
+  const s = await loadoutState(page);
   expect(s.player!.speed).toBeCloseTo(224, 2);
   expect(s.passives!.swiftness).toBe(5);
 });
@@ -43,7 +43,7 @@ test('AC-5: a second Might pick is level 2 and Bolt damage 12', async ({ page })
   await takeUpgrade(page, 'might');
   await step(page, 100);
   await takeUpgrade(page, 'might');
-  const s = await state07(page);
+  const s = await loadoutState(page);
   expect(s.passives!.might).toBe(2);
   expect(s.weapons.find((w) => w.id === 'bolt')!.damage).toBeCloseTo(12, 3);
 });
@@ -96,7 +96,7 @@ test('AC-5: Magnet L1 gives pickup radius 130 and collects a gem 115 px away', a
   await open(page);
   await setWeaponOn(page, false, 'bolt');
   await takeUpgrade(page, 'magnet');
-  expect((await state07(page)).pickupRadius).toBeCloseTo(130, 2);
+  expect((await loadoutState(page)).pickupRadius).toBeCloseTo(130, 2);
   await step(page, 100);
   await dropGem(page, 115, 0, 1);
   await step(page, 500);
@@ -106,7 +106,7 @@ test('AC-5: Magnet L1 gives pickup radius 130 and collects a gem 115 px away', a
 test('AC-5: control without Magnet leaves a gem 115 px away on the ground', async ({ page }) => {
   await open(page);
   await setWeaponOn(page, false, 'bolt');
-  expect((await state07(page)).pickupRadius).toBeCloseTo(100, 2);
+  expect((await loadoutState(page)).pickupRadius).toBeCloseTo(100, 2);
   await dropGem(page, 115, 0, 1);
   await step(page, 500);
   expect((await state(page)).gems!.active).toBe(1);
@@ -114,23 +114,33 @@ test('AC-5: control without Magnet leaves a gem 115 px away on the ground', asyn
 
 test('AC-5: passive levels start at 0 and are reported in state().passives', async ({ page }) => {
   await open(page);
-  expect((await state07(page)).passives).toEqual({ swiftness: 0, might: 0, haste: 0, magnet: 0 });
+  expect((await loadoutState(page)).passives).toEqual({
+    swiftness: 0,
+    might: 0,
+    haste: 0,
+    magnet: 0,
+  });
   await takeUpgrade(page, 'magnet');
-  expect((await state07(page)).passives).toEqual({ swiftness: 0, might: 0, haste: 0, magnet: 1 });
+  expect((await loadoutState(page)).passives).toEqual({
+    swiftness: 0,
+    might: 0,
+    haste: 0,
+    magnet: 1,
+  });
 });
 
 test('AC-5: a passive at max level is not offered again', async ({ page }) => {
   await open(page);
   for (let i = 0; i < 5; i++) await takeUpgrade(page, 'might');
   await step(page, 100);
-  expect((await state07(page)).passives!.might).toBe(5);
-  const s = await state07(page);
+  expect((await loadoutState(page)).passives!.might).toBe(5);
+  const s = await loadoutState(page);
   expect(s.weapons.find((w) => w.id === 'bolt')!.damage).toBeCloseTo(15, 3);
   await page.evaluate(() => {
     (window.__test as unknown as { setUpgradePool(ids: string[]): void }).setUpgradePool(['might']);
     window.__test!.grantXp(window.__test!.state().xpToNext - window.__test!.state().xp);
   });
   await step(page, 100);
-  const choices = (await state07(page)).levelUp!.choices;
+  const choices = (await loadoutState(page)).levelUp!.choices;
   expect(choices.every((c) => c.id === 'heal')).toBe(true);
 });

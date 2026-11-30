@@ -7,8 +7,8 @@ import {
   spawn,
   state,
   step,
-} from './progressionHelpers';
-import { state07, takeUpgrade } from './slice07Helpers';
+} from './helpers/runHooks';
+import { loadoutState, takeUpgrade } from './helpers/loadout';
 
 // Slice 07 AC-6: restart resets the loadout (weapons, passives, speed, pickup radius, blades).
 
@@ -25,7 +25,7 @@ async function dieOnce(page: Page): Promise<void> {
 }
 
 async function expectBaseline(page: Page): Promise<void> {
-  const s = await state07(page);
+  const s = await loadoutState(page);
   expect(s.scene).toBe('Game');
   expect(s.weapons).toHaveLength(1);
   expect(s.weapons[0]).toMatchObject({ id: 'bolt', level: 1, damage: 10 });
@@ -49,7 +49,7 @@ test('AC-6: restart after taking Orbit and Might gives the Bolt-only baseline', 
   await step(page, 100);
   await takeUpgrade(page, 'might');
   await step(page, 100);
-  const s = await state07(page);
+  const s = await loadoutState(page);
   expect(s.weapons).toHaveLength(2);
   expect(s.passives!.might).toBe(1);
 
@@ -61,7 +61,7 @@ test('AC-6: restart after taking Orbit and Might gives the Bolt-only baseline', 
 
   // Weapons were switched off globally for the death; the baseline must also survive further steps.
   await step(page, 500);
-  expect((await state07(page)).orbitBlades).toEqual([]);
+  expect((await loadoutState(page)).orbitBlades).toEqual([]);
 });
 
 test('AC-6: restart resets Swiftness, Magnet and Haste', async ({ page }) => {
@@ -73,7 +73,7 @@ test('AC-6: restart resets Swiftness, Magnet and Haste', async ({ page }) => {
   await step(page, 100);
   await takeUpgrade(page, 'haste');
   await step(page, 100);
-  const before = await state07(page);
+  const before = await loadoutState(page);
   expect(before.player!.speed).toBeCloseTo(172.8, 2);
   expect(before.pickupRadius).toBeCloseTo(130, 2);
   expect(before.weapons[0]!.cooldownMs).toBeCloseTo(736, 3);
@@ -82,7 +82,7 @@ test('AC-6: restart resets Swiftness, Magnet and Haste', async ({ page }) => {
   await page.keyboard.press('Enter');
   await step(page, 100);
   await expectBaseline(page);
-  expect((await state07(page)).weapons[0]!.cooldownMs).toBeCloseTo(800, 3);
+  expect((await loadoutState(page)).weapons[0]!.cooldownMs).toBeCloseTo(800, 3);
   expect(errors).toEqual([]);
 });
 
@@ -97,7 +97,7 @@ test('AC-6: Orbit can be taken again after a restart', async ({ page }) => {
   await setInvincible(page, true);
   await takeUpgrade(page, 'orbit');
   await step(page, 100);
-  const s = await state07(page);
+  const s = await loadoutState(page);
   expect(s.weapons.find((w) => w.id === 'orbit')).toMatchObject({ level: 1, count: 1 });
   expect(s.orbitBlades).toHaveLength(1);
 });

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { runScriptedPattern } from '../e2e/balanceRun';
-import { collectErrors } from '../e2e/progressionHelpers';
+import { runScriptedPattern } from '../e2e/helpers/balanceRun';
+import { collectErrors } from '../e2e/helpers/runHooks';
 
 // Slice 09 AC-4: the AC-3 loop until the run ends (boss at 4:00, 5:00 time-up). Level, gaps, kills and
 // boss HP are logged for the Report, not asserted (owner decision 2026-11-29).

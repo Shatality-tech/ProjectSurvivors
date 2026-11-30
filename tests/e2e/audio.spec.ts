@@ -14,8 +14,8 @@ import {
   step,
   waitLoaded,
   type SfxKeyName,
-} from './audioHelpers';
-import { choiceIndex, grantXp, pickUpgrade, setPickup, setUpgradePool } from './progressionHelpers';
+} from './helpers/audio';
+import { choiceIndex, grantXp, pickUpgrade, setPickup, setUpgradePool } from './helpers/runHooks';
 
 // Slice 12 AC-3 (sounds load) and AC-4 (game events play SFX). `state().audio.played` counts the
 // sounds that passed the gate and were handed to Phaser, so it does not depend on real output.

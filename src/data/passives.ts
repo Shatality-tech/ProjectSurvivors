@@ -1,4 +1,4 @@
-import type { PassiveId, PassiveLevels } from '../logic/passives';
+import type { PassiveId, PassiveLevels } from '../progression/rules/passives';
 
 /** A passive upgrade (docs/design-numbers.md section 7). Each level adds `percentPerLevel` percent. */
 export interface PassiveDef {

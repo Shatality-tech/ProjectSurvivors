@@ -37,8 +37,8 @@ const NO_DATA = {
 };
 /** Folders that must stay plain TypeScript (unit tested without a browser). */
 const PURE_FOLDERS = ['src/data/**/*.ts', 'src/shared/**/*.ts'];
-/** Game-rule folders: pure and independent of the content tables. `src/logic/` until refactor R2. */
-const RULES_FOLDERS = ['src/**/rules/**/*.ts', 'src/logic/**/*.ts'];
+/** Game-rule folders: pure and independent of the content tables. */
+const RULES_FOLDERS = ['src/**/rules/**/*.ts'];
 
 export default tseslint.config(
   { ignores: ['dist', 'node_modules', 'playwright-report', 'test-results', 'coverage'] },

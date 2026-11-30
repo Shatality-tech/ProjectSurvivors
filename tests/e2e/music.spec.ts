@@ -12,8 +12,8 @@ import {
   stepUntilGameOver,
   waitLoaded,
   type MusicName,
-} from './audioHelpers';
-import { grantXp, setInvincible } from './progressionHelpers';
+} from './helpers/audio';
+import { grantXp, setInvincible } from './helpers/runHooks';
 
 // Slice 12 AC-5: music flow. Fades run on game steps (FRAME_MS under step()), so timings are exact
 // up to one frame. Real-time waits only: before ready (menu) and for background loading.

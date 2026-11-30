@@ -6,8 +6,8 @@ import {
   setInvincible,
   setUpgradePool,
   step,
-} from '../e2e/progressionHelpers';
-import { state07, takeUpgrade } from '../e2e/slice07Helpers';
+} from '../e2e/helpers/runHooks';
+import { loadoutState, takeUpgrade } from '../e2e/helpers/loadout';
 
 // Slice 08 AC-4: a full 5:00 run with invincibility on, spawning on, Orbit and Pulse owned.
 
@@ -35,7 +35,7 @@ interface SoakState {
 }
 
 const soakState = async (page: import('@playwright/test').Page): Promise<SoakState> =>
-  (await state07(page)) as unknown as SoakState;
+  (await loadoutState(page)) as unknown as SoakState;
 
 test('AC-4: 5:00 soak survives with bounded pools, boss at 4:00 and no errors', async ({
   page,

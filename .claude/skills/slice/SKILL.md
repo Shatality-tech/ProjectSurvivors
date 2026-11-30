@@ -17,7 +17,7 @@ except a trivial one-line fix after review.
    Out of scope, Open questions.
    **STOP. Show the spec and wait for the user's approval or edits.**
 2. **Plan.** Add an "Implementation plan" section to the spec: files to create or change, the
-   interfaces between logic/ and scenes/, data entries, pooling, and the order of work. If the
+   interfaces between rules/ and the Phaser classes, data entries, pooling, and the order of work. If the
    change touches more than ~3 files or adds a system, enter plan mode and get the user's
    approval first. The implementer works from this section, so make it concrete.
    **Critic (only for big or risky slices):** if the slice adds a system, touches more than ~3

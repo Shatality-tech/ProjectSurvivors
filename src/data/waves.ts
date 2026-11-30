@@ -1,4 +1,4 @@
-import type { WaveRow } from '../logic/waveSchedule';
+import type { WaveRow } from '../enemies/rules/waveSchedule';
 
 /** Wave table from design-numbers section 4, in run-clock ms. */
 export const WAVES: readonly WaveRow[] = [

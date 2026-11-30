@@ -52,32 +52,34 @@ The core rule: **game rules are plain TypeScript; Phaser is the rendering and in
 
 ```
 src/
-  main.ts              # Phaser config, boot, test-mode wiring
-  scenes/              # Boot, Menu, Game, LevelUp (overlay), Pause, GameOver: thin, delegate to systems
-  entities/            # Player, Enemy, Projectile, XpGem: Phaser sprites, thin
-  systems/             # Spawner, WeaponSystem, Progression, Difficulty: call into logic/
-  logic/               # PURE TS, no Phaser imports: damage, cooldowns, xpCurve, pickUpgrades, waveAt(t), runClock
-  data/                # enemies.ts, weapons.ts, upgrades.ts, waves.ts (typed constant objects)
-  util/                # pool.ts, rng.ts (seeded)
-  debug/               # overlay (FPS, entity counts, pool sizes), testHooks.ts, bench.ts
-public/assets/         # art/, audio/ (see ASSETS.md)
-tests/unit/            # Vitest, mostly logic/ and data validation
-tests/e2e/             # Playwright specs (fast suite)
+  main.ts              # entry: launch options, builds the game
+  app/                 # game config, scene/texture keys, launch options, BootScene
+  run/                 # GameScene (composition root), run lifecycle, pause, outcome, run overrides
+  player/ enemies/ weapons/ progression/ feel/ audio/ ui/ art/
+                       # one folder per feature: Phaser classes + rules/ (PURE TS, no Phaser, no data/)
+  data/                # typed content tables (enemies, weapons, upgrades, waves, characters)
+  shared/              # seeded rng, pool registry, small pure helpers
+  debug/               # overlay (FPS, entity counts, pool sizes), test API, bench
+public/assets/         # art, audio (see ASSETS.md)
+tests/unit/<feature>/  # Vitest, mirrors src/: rules and data validation
+tests/e2e/             # Playwright specs (fast suite); helpers/ for shared page helpers
 tests/soak/            # Playwright soak specs, run by `test:soak` at phase ends
-scripts/               # check-assets.mjs, stop-gate.mjs
-docs/                  # this plan, roadmap, slice specs, decisions, perf log, design numbers
+scripts/               # check-assets, gen-sfx, bench, balance probe, stop-gate
+docs/                  # this plan, code rules, roadmap, slice specs, decisions, perf log, design numbers
 ```
+
+Revised 2026-11-30 (refactor R2): feature-first instead of `scenes/ entities/ systems/ logic/` layers. Full conventions: [code-rules.md](code-rules.md).
 
 Rules (summarised in CLAUDE.md):
 
-1. **`logic/` never imports Phaser.** ESLint `no-restricted-imports` enforces it.
+1. **`rules/` folders never import Phaser or `data/`; game code never imports `debug/`.** ESLint `no-restricted-imports` enforces it.
 2. **Object pooling** for enemies, projectiles, gems and damage numbers, using Phaser groups. Take objects with `group.get()` + `enableBody(true, x, y, true, true)` and return them with `disableBody(true, true)`. `setActive(false)` alone leaves the arcade body colliding. The debug overlay shows pool sizes, so leaks are visible.
 3. **Recycle far-away enemies.** An enemy further than radius R from the player (R from design numbers) is returned to the pool and may respawn on the spawn ring. Keeps counts bounded and the fight on screen.
 4. **No allocations in per-frame hot paths** (no `new`, no closures or array spreads inside `update`).
 5. **Data-driven content.** Adding a weapon or enemy means a data entry plus, at most, one behaviour function. A Vitest test validates all data (ids are unique, upgrade references exist, numbers are in range).
-6. **Seeded RNG** (`util/rng.ts`) for all gameplay randomness. ESLint bans `Math.random`, `Phaser.Math.RND`, `Phaser.Math.Between`, `Phaser.Math.FloatBetween`, `Phaser.Math.RandomXY`, `Phaser.Utils.Array.Shuffle` and `Phaser.Utils.Array.GetRandom` in `src/`.
+6. **Seeded RNG** (`shared/rng.ts`) for all gameplay randomness. ESLint bans `Math.random`, `Phaser.Math.RND`, `Phaser.Math.Between`, `Phaser.Math.FloatBetween`, `Phaser.Math.RandomXY`, `Phaser.Utils.Array.Shuffle` and `Phaser.Utils.Array.GetRandom` in `src/`.
 7. **Collision:** Arcade group overlaps. Enemy-to-enemy separation is the real performance trap in this genre: a group colliding with itself costs O(n²). Use a cheap custom push-apart over a coarse grid, or tolerate overlap. Decide in Phase 2 by benchmark. Don't build a spatial hash before you need one.
-8. **Run clock in `logic/`.** Game time (`elapsedMs`, used for the timer, waves, boss and the 5:00 loss) is a logic-owned counter advanced by the fixed frame delta, never Phaser's `time.now` or wall clock. Pausing stops it.
+8. **Run clock in `run/rules/`.** Game time (`elapsedMs`, used for the timer, waves, boss and the 5:00 loss) is a logic-owned counter advanced by the fixed frame delta, never Phaser's `time.now` or wall clock. Pausing stops it.
 9. **One pause mechanism.** Level-up overlay, Esc pause and tab-blur pause all go through the same pause/resume function, which stops the Game scene and the run clock.
 
 ### 3.1 Test hooks and deterministic stepping
@@ -114,7 +116,7 @@ The main technical risk. Proven in Phase 0b before gameplay is built on it.
 
 ### 4.2 What to test, and what not to
 
-- **Unit (most tests):** everything in `logic/` and `data/`: XP curve, upgrade choice generation (no duplicates, respects max level, same output for the same seed), damage and cooldown math, the wave schedule, the run clock and win/lose rules.
+- **Unit (most tests):** everything in `rules/` folders and `data/`: XP curve, upgrade choice generation (no duplicates, respects max level, same output for the same seed), damage and cooldown math, the wave schedule, the run clock and win/lose rules.
 - **E2E (a few, high value):** boot with no console errors; movement via `setMove`; death → game over → restart (twice, checking pool sizes and enemy count return to baseline); the level-up loop; win by killing the boss; loss at 5:00.
 - **Soak (`test:soak`):** `step()` through 5:00 with invincibility on, asserting no console errors, entity counts within caps and pool sizes that stop growing after warmup. Too slow for every `verify`, so it runs at phase ends.
 - **E2E hygiene:** always `setInvincible` when a test isn't about damage, spawn at explicit positions, fixed seed. No real-time waits.

@@ -1,4 +1,4 @@
-import type { UpgradeLabels, WeaponStats, WeaponUpgrade } from '../logic/weaponStats';
+import type { UpgradeLabels, WeaponStats, WeaponUpgrade } from '../weapons/rules/weaponStats';
 
 /** Identifier of a weapon; also the key in `WEAPONS`. */
 export type WeaponId = 'bolt' | 'orbit' | 'pulse';
