@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { ENEMY_ART } from '../data/art';
 import { ENEMIES, type EnemyDef } from '../data/enemies';
 import { applyDamage } from '../logic/weaponMath';
 
@@ -30,9 +31,11 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.flashStartMs = -1;
     this.clearTint();
     this.setTexture(`enemy-${def.id}`);
+    this.setFlipX(false);
     this.enableBody(true, x, y, true, true);
-    // After setTexture: textures are exactly 2r x 2r, so offset 0 centres the circle on the sprite.
-    (this.body as Phaser.Physics.Arcade.Body).setCircle(def.radius, 0, 0);
+    // After setTexture: the texture is the drawn size, so this offset centres the circle on the sprite.
+    const bodyOffset = ENEMY_ART[def.id].size / 2 - def.radius;
+    (this.body as Phaser.Physics.Arcade.Body).setCircle(def.radius, bodyOffset, bodyOffset);
     this.setVelocity(0, 0);
   }
 

@@ -86,6 +86,8 @@ export class GameScene extends Phaser.Scene {
     this.controller.update();
     const cam = this.cameras.main;
     cam.startFollow(this.player, false, 1, 1);
+    // NEAREST sprites at a fractional scroll shimmer against the whole-pixel ground; render only.
+    cam.setRoundPixels(true);
     cam.on(Phaser.Cameras.Scene2D.Events.FOLLOW_UPDATE, this.syncBackground);
 
     // The Arcade World is rebuilt on restart, so colliders are created here and never cached.
@@ -138,7 +140,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private readonly syncBackground = (cam: Phaser.Cameras.Scene2D.Camera): void => {
-    // Whole pixels: fractional offsets blur the 1px grid lines under Scale.FIT.
+    // Whole pixels keep the NEAREST ground tiles crisp and aligned with the roundPixels camera.
     this.bg.tilePositionX = Math.round(cam.scrollX);
     this.bg.tilePositionY = Math.round(cam.scrollY);
   };

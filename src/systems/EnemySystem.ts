@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
+import { ENEMY_ART } from '../data/art';
 import { ENEMIES, type EnemyId } from '../data/enemies';
 import { WORLD } from '../data/world';
 import { registerPool } from '../debug/debugStats';
 import { Enemy } from '../entities/Enemy';
 import type { Player } from '../entities/Player';
+import { faceFlipX } from '../logic/facing';
 import { chaseVelocity, isBeyondRadius, pointOnRing } from '../logic/enemyMotion';
 import type { Vec2 } from '../logic/movement';
 import { gameRng } from '../util/rng';
@@ -83,6 +85,8 @@ export class EnemySystem {
     }
     if (enemy === null) return null;
     enemy.spawn(ENEMIES[id], x, y, hp);
+    // Face the player now: a spawn after this frame's update() would otherwise draw the tile default once.
+    enemy.setFlipX(faceFlipX(this.player.x - x, ENEMY_ART[id].facesRight, false));
     enemy.lifeId = this.nextLifeId++;
     return enemy;
   }
@@ -124,6 +128,7 @@ export class EnemySystem {
       }
       chaseVelocity(enemy.x, enemy.y, playerX, playerY, enemy.def.speed, this.scratch);
       enemy.setVelocity(this.scratch.x, this.scratch.y);
+      enemy.setFlipX(faceFlipX(playerX - enemy.x, ENEMY_ART[enemy.def.id].facesRight, enemy.flipX));
     }
   }
 
@@ -159,6 +164,42 @@ export class EnemySystem {
     for (let i = 0; i < this.regularPoolSize; i++) {
       const enemy = members[i]!;
       if (enemy.active) list.push({ type: enemy.def.id, x: enemy.x, y: enemy.y, hp: enemy.hp });
+    }
+    return list;
+  }
+
+  /**
+   * Art and body data of every active enemy (regular and boss) for `state().art`. Allocates:
+   * `state()` only. `radius` is the body's halfWidth (what Arcade uses for circle overlap).
+   */
+  artList(): {
+    kind: EnemyId;
+    x: number;
+    y: number;
+    texture: string;
+    displayWidth: number;
+    rotation: number;
+    flipX: boolean;
+    radius: number;
+    centreOffset: number;
+  }[] {
+    const list = [];
+    const members = this.group.getChildren() as Enemy[];
+    for (let i = 0; i < members.length; i++) {
+      const enemy = members[i]!;
+      if (!enemy.active) continue;
+      const body = enemy.body as Phaser.Physics.Arcade.Body;
+      list.push({
+        kind: enemy.def.id,
+        x: enemy.x,
+        y: enemy.y,
+        texture: enemy.texture.key,
+        displayWidth: enemy.displayWidth,
+        rotation: enemy.rotation,
+        flipX: enemy.flipX,
+        radius: body.halfWidth,
+        centreOffset: Math.hypot(body.center.x - enemy.x, body.center.y - enemy.y),
+      });
     }
     return list;
   }

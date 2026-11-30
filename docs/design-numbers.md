@@ -12,7 +12,7 @@ Balance numbers that slice specs and `src/data/` take their values from. **Statu
 | Max HP | 100 | No regen. Unchanged from Phase 1. |
 | Body radius | 14 px | |
 | Invulnerability after a hit | 500 ms | All damage ignored during it. No knockback. |
-| Gem pickup radius | 100 px | Gems inside fly to the player at 300 px/s and keep flying until collected (within player radius + gem radius = 19 px). Magnet passive raises it. Gem: radius 5 px, green `0x5cff8a`. |
+| Gem pickup radius | 100 px | Gems inside fly to the player at 300 px/s and keep flying until collected (within player radius + gem radius = 19 px). Magnet passive raises it. Gem: radius 5 px, cyan `0x5ce1ff` (green `0x5cff8a` until slice 11). |
 | Starting weapon | Bolt L1 | |
 
 ## 2. Enemies
@@ -77,7 +77,7 @@ Each weapon and passive has 5 levels. Taking a new weapon counts as its L1.
 
 | Weapon | L1 | L2 | L3 | L4 | L5 |
 |---|---|---|---|---|---|
-| **Bolt**: projectile at the nearest enemy; speed 400 px/s, range 400 px, pierce 1 (= hits 1 enemy), body radius 4 px, cyan `0x5ad1ff` | 10 dmg, 800 ms cooldown, 1 bolt | +1 bolt | +5 dmg | −20% cooldown | +1 bolt, +1 pierce |
+| **Bolt** (shown as **Fireball** since slice 11; id `bolt`): projectile at the nearest enemy; speed 400 px/s, range 400 px, pierce 1 (= hits 1 enemy), body radius 4 px, orange `0xff8a2a` (cyan `0x5ad1ff` until slice 11) | 10 dmg, 800 ms cooldown, 1 bolt | +1 bolt | +5 dmg | −20% cooldown | +1 bolt, +1 pierce |
 | **Orbit**: blades circle the player at 70 px, 1 turn / 2 s (clockwise, first blade at +x when taken); each enemy is hit at most once per 500 ms per blade (Haste shortens this); blade radius 8 px, silver `0xe0e6f0` | 1 blade, 8 dmg | +1 blade | +4 dmg | +1 blade | +20 px radius, +25% turn speed |
 | **Pulse**: damages every enemy whose centre is within the radius; fires only with an enemy in range; orange ring `0xff9f43` shown 250 ms | 12 dmg, 90 px, 2000 ms cooldown | +15 px | +6 dmg | −20% cooldown | +15 px, +6 dmg |
 
@@ -122,6 +122,24 @@ Values live in `src/data/feel.ts`. Flash and damage numbers run on the run clock
 | Enemy hit flash | white tint fill for 80 ms after every damaging hit (a new hit restarts it) |
 | Damage numbers | pool of 60 (oldest reused, §6); text = damage rounded, at least 1; rise 30 px over 600 ms, full alpha until 300 ms then fade to 0; white digits with black outline (bold 14 px monospace, generated at boot); boss hits tinted yellow `0xffd84a` |
 | Hurt shake | 200 ms at intensity 0.006 (≈ 6 px horizontal, 3 px vertical) when the player takes damage; none on enemy hits or the boss kill; stopped by any pause and by the run end |
+
+## 10. Art (slice 11, 2026-11-30)
+
+Values live in `src/data/art.ts`. One CC0 pack: Kenney Tiny Dungeon (16×16 tiles). Each frame is drawn nearest-neighbour into its own texture at the drawn size at boot; sprites stay at scale 1, so body radii (§1, §2) are unchanged.
+
+| Entity | Sheet frame | Tile | Drawn size | Unflipped faces |
+|---|---|---|---|---|
+| Player | 84 | wizard | 32 px | left |
+| Walker | 108 | slime | 32 px | left |
+| Swarmer | 121 | ghost | 24 px | left |
+| Brute | 109 | cyclops | 48 px | right |
+| Boss | 110 | red demon | 80 px | right |
+| Orbit blade | 104 | sword (points outward) | 28 px (hit circle stays r 8) | n/a |
+| Ground | 0, with 12 and 24 | dirt floor recoloured forest green (floor `0x2c4a34`, rock outline `0x1a2c22`, highlight `0x4a6e46`; grey rocks kept) | 32 px per tile, fixed 16×16 table (512 px repeat) | n/a |
+
+- Gem: 10 px pixel diamond, fill `0x5ce1ff`, outline `0x143a5a`. Pulse ring stays generated.
+- Fireball (Bolt): generated 8 × 6 pixel pattern at 2 px per pixel (16 × 12 texture; yellow core `0xffe066`, orange `0xff8a2a`, red tail `0xc8402c`), rotated to its flight direction; body circle stays radius 4, centred.
+- Facing: creatures flip toward their target (player: move direction; enemies: the player) when the horizontal distance is at least 4 px.
 
 ## Resolved questions
 

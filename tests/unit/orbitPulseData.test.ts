@@ -125,11 +125,17 @@ describe('weapon data (slice 07)', () => {
 });
 
 describe('describeWeaponUpgrade with labels', () => {
-  it('AC-1: Bolt text is unchanged without labels and with its own labels', () => {
-    const expected = ['+1 bolt', '+5 damage', '-20% cooldown', '+1 bolt, +1 pierce'];
-    expect(WEAPONS.bolt.upgrades.map((u) => describeWeaponUpgrade(u))).toEqual(expected);
+  // Slice 11 (AC-8): the owner renamed Bolt to Fireball, so its own labels now say "fireball";
+  // the default text without labels is unchanged.
+  it('AC-1: Bolt text is unchanged without labels and says fireball with its own labels', () => {
+    expect(WEAPONS.bolt.upgrades.map((u) => describeWeaponUpgrade(u))).toEqual([
+      '+1 bolt',
+      '+5 damage',
+      '-20% cooldown',
+      '+1 bolt, +1 pierce',
+    ]);
     expect(WEAPONS.bolt.upgrades.map((u) => describeWeaponUpgrade(u, WEAPONS.bolt.labels))).toEqual(
-      expected,
+      ['+1 fireball', '+5 damage', '-20% cooldown', '+1 fireball, +1 pierce'],
     );
   });
   it('AC-1: Orbit steps read blade, damage, blade, radius plus turn speed', () => {

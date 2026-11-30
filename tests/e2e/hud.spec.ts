@@ -31,7 +31,7 @@ const FRESH_HUD: HudState = {
   hpFraction: 1,
   level: 'Lv 1',
   kills: 'Kills 0',
-  weapons: 'Bolt 1',
+  weapons: 'Fireball 1',
   passives: '',
 };
 
@@ -79,7 +79,7 @@ test('AC-2: taking Orbit then Might shows both in the loadout lines', async ({ p
   await takeUpgrade(page, 'might');
   await step(page, 100);
   const hud = (await hudOf(page))!;
-  expect(hud.weapons).toBe('Bolt 1  Orbit 1');
+  expect(hud.weapons).toBe('Fireball 1  Orbit 1');
   expect(hud.passives).toBe('Might 1');
   expect((await state07(page)).passives!.might).toBe(1);
 });

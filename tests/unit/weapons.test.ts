@@ -28,9 +28,10 @@ describe('weapon data', () => {
       range: 400,
     });
   });
-  it('AC-1: bolt projectile radius is 4 and colour is cyan 0x5ad1ff', () => {
+  // Colour changed from cyan 0x5ad1ff to orange by the owner in slice 11 (Fireball, AC-8).
+  it('AC-1: bolt projectile radius is 4 and colour is orange 0xff8a2a', () => {
     expect(WEAPONS.bolt.radius).toBe(4);
-    expect(WEAPONS.bolt.color).toBe(0x5ad1ff);
+    expect(WEAPONS.bolt.color).toBe(0xff8a2a);
   });
   it('AC-1: every weapon def has a numeric colour and a positive radius', () => {
     for (const def of Object.values(WEAPONS)) {
@@ -50,8 +51,8 @@ describe('weapon data', () => {
       expect(def.color).not.toBe(PLAYER_COLOR);
     }
   });
-  it('AC-2: gem colour is 0x5cff8a and distinct from player, enemies and weapons', () => {
-    expect(GEM.color).toBe(0x5cff8a);
+  it('AC-2: gem colour is 0x5ce1ff and distinct from player, enemies and weapons', () => {
+    expect(GEM.color).toBe(0x5ce1ff);
     expect(GEM.color).not.toBe(PLAYER_COLOR);
     expect(Object.values(ENEMIES).map((enemy) => enemy.color)).not.toContain(GEM.color);
     expect(Object.values(WEAPONS).map((def) => def.color)).not.toContain(GEM.color);

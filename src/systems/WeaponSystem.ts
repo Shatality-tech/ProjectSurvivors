@@ -176,6 +176,42 @@ export class WeaponSystem {
     return this.orbit.positions();
   }
 
+  /** Art and body data of the active projectiles. Allocates: `state()` only. */
+  projectileArt(): {
+    texture: string;
+    displayWidth: number;
+    displayHeight: number;
+    rotation: number;
+    vx: number;
+    vy: number;
+    bodyRadius: number;
+    centreOffset: number;
+  }[] {
+    const list = [];
+    const members = this.group.getChildren() as Projectile[];
+    for (let i = 0; i < members.length; i++) {
+      const projectile = members[i]!;
+      if (!projectile.active) continue;
+      const body = projectile.body as Phaser.Physics.Arcade.Body;
+      list.push({
+        texture: projectile.texture.key,
+        displayWidth: projectile.displayWidth,
+        displayHeight: projectile.displayHeight,
+        rotation: projectile.rotation,
+        vx: body.velocity.x,
+        vy: body.velocity.y,
+        bodyRadius: body.halfWidth,
+        centreOffset: Math.hypot(body.center.x - projectile.x, body.center.y - projectile.y),
+      });
+    }
+    return list;
+  }
+
+  /** Art data of the visible Orbit blades. Allocates: `state()` only. */
+  orbitBladeArt(): ReturnType<OrbitBlades['artList']> {
+    return this.orbit.artList();
+  }
+
   /**
    * Runs on PRE_UPDATE after EnemySystem.update; `nowMs` is run-clock time.
    * 1) Releases projectiles that travelled further than their range.

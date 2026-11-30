@@ -1,7 +1,16 @@
 import Phaser from 'phaser';
+import {
+  ART_SOURCE_FRAMES_KEY,
+  ENEMY_ART,
+  FIREBALL_ART,
+  GEM_ART,
+  GROUND_ART,
+  ORBIT_BLADE_ART,
+  PLAYER_ART,
+  SHEET,
+} from '../data/art';
 import { ENEMIES } from '../data/enemies';
 import { GEM } from '../data/gems';
-import { PLAYER, PLAYER_COLOR } from '../data/player';
 import { WEAPONS } from '../data/weapons';
 import { FEEL } from '../data/feel';
 import { DAMAGE_LETTER_SPACING_KEY } from '../entities/DamageNumber';
@@ -12,40 +21,36 @@ export class BootScene extends Phaser.Scene {
     super('Boot');
   }
 
+  preload(): void {
+    this.load.spritesheet(SHEET.key, SHEET.path, {
+      frameWidth: SHEET.tileSize,
+      frameHeight: SHEET.tileSize,
+    });
+  }
+
   create(): void {
-    const g = this.make.graphics({}, false);
-    const r = PLAYER.radius;
-    g.fillStyle(PLAYER_COLOR, 1);
-    g.fillCircle(r, r, r - 1);
-    g.lineStyle(2, 0x8a7a2a, 1);
-    g.strokeCircle(r, r, r - 1);
-    g.generateTexture('player', 2 * r, 2 * r);
-    g.clear();
-
-    // Enemy textures are exactly 2r x 2r so the circular body offset (0, 0) centres on the sprite.
+    const sourceFrames: Record<string, number> = {};
+    this.registry.set(ART_SOURCE_FRAMES_KEY, sourceFrames);
+    this.makeArtTexture('player', PLAYER_ART.frame, PLAYER_ART.size, sourceFrames);
     for (const def of Object.values(ENEMIES)) {
-      g.fillStyle(def.color, 1);
-      g.fillCircle(def.radius, def.radius, def.radius - 1);
-      g.lineStyle(2, 0x000000, 0.5);
-      g.strokeCircle(def.radius, def.radius, def.radius - 1);
-      g.generateTexture(`enemy-${def.id}`, 2 * def.radius, 2 * def.radius);
-      g.clear();
+      const art = ENEMY_ART[def.id];
+      this.makeArtTexture(`enemy-${def.id}`, art.frame, art.size, sourceFrames);
     }
+    this.makeArtTexture('orbit-blade', ORBIT_BLADE_ART.frame, ORBIT_BLADE_ART.size, sourceFrames);
+    this.makeGroundTexture();
 
+    const g = this.make.graphics({}, false);
     // Weapon textures are 2r x 2r, so a circular body at offset 0 (projectiles) centres on the sprite.
+    // Orbit has no entry here: its blade is sheet art (see makeArtTexture above).
     for (const def of Object.values(WEAPONS)) {
       const size = 2 * def.radius;
-      if (def.kind === 'projectile') {
+      if (def.kind === 'projectile' && def.id === 'bolt') {
+        this.makeFireballTexture();
+      } else if (def.kind === 'projectile') {
         g.fillStyle(def.color, 1);
         g.fillCircle(def.radius, def.radius, def.radius);
         g.generateTexture(`projectile-${def.id}`, size, size);
-      } else if (def.kind === 'orbit') {
-        g.fillStyle(def.color, 1);
-        g.fillCircle(def.radius, def.radius, def.radius - 1);
-        g.lineStyle(1, 0x20242c, 1);
-        g.strokeCircle(def.radius, def.radius, def.radius - 1);
-        g.generateTexture('orbit-blade', size, size);
-      } else {
+      } else if (def.kind === 'pulse') {
         // Stroke inside the edge (r - 2, 3 px wide) so the ring is not clipped by the texture.
         g.lineStyle(3, def.color, 1);
         g.strokeCircle(def.radius, def.radius, def.radius - 2);
@@ -53,27 +58,136 @@ export class BootScene extends Phaser.Scene {
       }
       g.clear();
     }
-
-    g.fillStyle(GEM.color, 1);
-    g.fillCircle(GEM.radius, GEM.radius, GEM.radius);
-    g.generateTexture('gem', 2 * GEM.radius, 2 * GEM.radius);
-    g.clear();
-
-    g.fillStyle(0x2b2f3a, 1);
-    g.fillRect(0, 0, 64, 64);
-    g.fillStyle(0x1f222b, 1);
-    g.fillRect(0, 0, 64, 1);
-    g.fillRect(0, 0, 1, 64);
-    g.fillStyle(0x3a3f4d, 1);
-    g.fillRect(14, 22, 2, 2);
-    g.fillRect(40, 10, 2, 2);
-    g.fillRect(48, 46, 3, 3);
-    g.generateTexture('ground', 64, 64);
     g.destroy();
+
+    this.makeGemTexture();
 
     this.createDamageDigitFont();
 
     this.scene.start(getStartWithMenu() ? 'Menu' : 'Game');
+  }
+
+  /**
+   * Draws sheet frame `frame` into its own canvas texture `key` at `size` x `size`, nearest-neighbour,
+   * and records the source frame for `state()`. Pre-scaling (instead of scaling the sprite) keeps
+   * Arcade body radii whole numbers: a scaled sprite gives halfWidth = floor(size * scale / 2),
+   * which can lose a pixel to floating point. Throws if the sheet or the canvas is missing.
+   */
+  private makeArtTexture(
+    key: string,
+    frame: number,
+    size: number,
+    sourceFrames: Record<string, number>,
+  ): void {
+    const texture = this.textures.createCanvas(key, size, size);
+    if (texture === null) throw new Error(`Could not create the ${key} texture`);
+    const ctx = texture.getContext();
+    ctx.imageSmoothingEnabled = false;
+    this.drawSheetFrame(ctx, frame, 0, 0, size);
+    texture.refresh();
+    // After refresh(): a refresh re-uploads the canvas with LINEAR filtering while antialias is on.
+    texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+    sourceFrames[key] = frame;
+  }
+
+  /** Draws one 16 px sheet tile onto `ctx` at (x, y), scaled to `size` px without smoothing. */
+  private drawSheetFrame(
+    ctx: CanvasRenderingContext2D,
+    frame: number,
+    x: number,
+    y: number,
+    size: number,
+  ): void {
+    if (!this.textures.exists(SHEET.key)) {
+      throw new Error(`Sprite sheet missing: ${SHEET.path} did not load`);
+    }
+    const tile = this.textures.getFrame(SHEET.key, frame);
+    const image = this.textures.get(SHEET.key).getSourceImage() as CanvasImageSource;
+    ctx.drawImage(image, tile.cutX, tile.cutY, SHEET.tileSize, SHEET.tileSize, x, y, size, size);
+  }
+
+  /** Draws FIREBALL_ART pixel by pixel into the `projectile-bolt` canvas texture (16 x 12), NEAREST. */
+  private makeFireballTexture(): void {
+    const { pixelSize, palette, rows } = FIREBALL_ART;
+    const width = rows[0]!.length * pixelSize;
+    const height = rows.length * pixelSize;
+    const texture = this.textures.createCanvas('projectile-bolt', width, height);
+    if (texture === null) throw new Error('Could not create the fireball texture');
+    const ctx = texture.getContext();
+    for (let row = 0; row < rows.length; row++) {
+      const cells = rows[row]!;
+      for (let column = 0; column < cells.length; column++) {
+        const color = palette[cells[column]!];
+        if (color === undefined) continue; // '.' is transparent
+        ctx.fillStyle = `#${color.toString(16).padStart(6, '0')}`;
+        ctx.fillRect(column * pixelSize, row * pixelSize, pixelSize, pixelSize);
+      }
+    }
+    texture.refresh();
+    texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+  }
+
+  /** The ground texture: GROUND_ART.layout drawn tile by tile (16 -> 32 px), NEAREST. */
+  private makeGroundTexture(): void {
+    const tileSize = GROUND_ART.drawnTileSize;
+    const side = GROUND_ART.layout.length * tileSize;
+    const texture = this.textures.createCanvas('ground', side, side);
+    if (texture === null) throw new Error('Could not create the ground texture');
+    const ctx = texture.getContext();
+    ctx.imageSmoothingEnabled = false;
+    for (let row = 0; row < GROUND_ART.layout.length; row++) {
+      const cells = GROUND_ART.layout[row]!;
+      for (let column = 0; column < cells.length; column++) {
+        this.drawSheetFrame(ctx, cells[column]!, column * tileSize, row * tileSize, tileSize);
+      }
+    }
+    this.recolorGround(ctx, side);
+    texture.refresh();
+    // After refresh(), as for the creature textures.
+    texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+  }
+
+  /** Swaps exact RGB matches from GROUND_ART.recolor in place (alpha kept). Boot only. */
+  private recolorGround(ctx: CanvasRenderingContext2D, side: number): void {
+    const image = ctx.getImageData(0, 0, side, side);
+    const pixels = image.data;
+    for (let i = 0; i < pixels.length; i += 4) {
+      const rgb = (pixels[i]! << 16) | (pixels[i + 1]! << 8) | pixels[i + 2]!;
+      for (const { from, to } of GROUND_ART.recolor) {
+        if (rgb !== from) continue;
+        pixels[i] = (to >> 16) & 0xff;
+        pixels[i + 1] = (to >> 8) & 0xff;
+        pixels[i + 2] = to & 0xff;
+        break;
+      }
+    }
+    ctx.putImageData(image, 0, 0);
+  }
+
+  /**
+   * The gem: a pixel diamond in the same 2r x 2r texture as before (fill GEM.color, 1 px outline),
+   * drawn with whole-pixel rows so it stays crisp under NEAREST.
+   */
+  private makeGemTexture(): void {
+    const size = 2 * GEM.radius;
+    const texture = this.textures.createCanvas('gem', size, size);
+    if (texture === null) throw new Error('Could not create the gem texture');
+    const ctx = texture.getContext();
+    const toCss = (color: number): string => `#${color.toString(16).padStart(6, '0')}`;
+    const half = size / 2;
+    for (let row = 0; row < size; row++) {
+      const rowWidth = 2 * (1 + Math.min(row, size - 1 - row)); // 2, 4, ... size, ... 4, 2
+      const left = half - rowWidth / 2;
+      ctx.fillStyle = toCss(GEM_ART.outline);
+      ctx.fillRect(left, row, rowWidth, 1);
+      const isEdgeRow = row === 0 || row === size - 1;
+      if (!isEdgeRow) {
+        ctx.fillStyle = toCss(GEM_ART.fill);
+        ctx.fillRect(left + 1, row, rowWidth - 2, 1);
+      }
+    }
+    texture.refresh();
+    texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
   }
 
   /**

@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { FRAME_MS } from '../logic/runClock';
-import { isEnemyId } from '../data/enemies';
+import { isEnemyId, type EnemyId } from '../data/enemies';
+import { ART_SOURCE_FRAMES_KEY, ENEMY_ART, PLAYER_ART, SHEET } from '../data/art';
+import { facingOf } from '../logic/facing';
 import type { RunSummary } from '../logic/runSummary';
 import { setInvincible } from '../systems/invincibility';
 import { setSpawningEnabled } from '../systems/spawnControl';
@@ -93,8 +95,142 @@ export interface TestState {
     /** Camera shake in progress. */
     shaking: boolean;
   } | null;
+  /** Sprite art, bodies, filters and camera rounding (slice 11); null before ready. */
+  art: ArtState | null;
   /** True while the browser still blocks audio (no user gesture has unlocked it yet). */
   audioLocked: boolean;
+}
+
+/** Art snapshot returned in `state().art` (slice 11). */
+export interface ArtState {
+  /** Frames of the loaded sheet (without Phaser's __BASE frame). */
+  sheetFrames: number;
+  /** Every art texture is uploaded with the NEAREST filter. */
+  nearest: boolean;
+  /** The Game camera rounds to whole pixels. */
+  cameraRoundPixels: boolean;
+  /** RGB int of the ground texture's pixel (0, 0). */
+  groundSample: number;
+  sprites: {
+    kind: 'player' | EnemyId | 'orbitBlade';
+    x: number;
+    y: number;
+    texture: string;
+    /** Sheet frame the texture was drawn from. */
+    sourceFrame: number;
+    displayWidth: number;
+    rotation: number;
+    flipX: boolean;
+    /** Null for blades. */
+    facing: 'left' | 'right' | null;
+  }[];
+  /** Active projectiles: texture, size, rotation, body velocity and body radius/centring. */
+  projectiles: {
+    texture: string;
+    displayWidth: number;
+    displayHeight: number;
+    rotation: number;
+    vx: number;
+    vy: number;
+    bodyRadius: number;
+    centreOffset: number;
+  }[];
+  /** Arcade body radius (halfWidth) and distance from body centre to sprite position. */
+  bodies: { kind: 'player' | EnemyId; radius: number; centreOffset: number }[];
+}
+
+/** Texture keys whose NEAREST filter `state().art.nearest` checks. */
+const ART_TEXTURE_KEYS = [
+  'player',
+  ...Object.keys(ENEMY_ART).map((id) => `enemy-${id}`),
+  'orbit-blade',
+  'projectile-bolt',
+  'ground',
+  'gem',
+];
+
+/** True if every art texture uses NEAREST (the WebGL texture's magFilter, or scaleMode on Canvas). */
+function allArtTexturesNearest(game: Phaser.Game): boolean {
+  const renderer = game.renderer;
+  const gl = (renderer as Phaser.Renderer.WebGL.WebGLRenderer).gl as
+    WebGLRenderingContext | undefined;
+  for (const key of ART_TEXTURE_KEYS) {
+    const source = game.textures.get(key).source[0]!;
+    const isNearest =
+      gl !== undefined
+        ? source.glTexture !== null && source.glTexture.magFilter === gl.NEAREST
+        : source.scaleMode === Phaser.ScaleModes.NEAREST;
+    if (!isNearest) return false;
+  }
+  return true;
+}
+
+/** RGB int of the ground canvas texture's pixel (0, 0). */
+function readGroundSample(game: Phaser.Game): number {
+  const texture = game.textures.get('ground') as Phaser.Textures.CanvasTexture;
+  const [red, green, blue] = texture.getContext().getImageData(0, 0, 1, 1).data;
+  return (red! << 16) | (green! << 8) | blue!;
+}
+
+/** Builds `state().art`. Allocates: state only. */
+function buildArtState(game: Phaser.Game, scene: GameScene): ArtState {
+  const sourceFrames = game.registry.get(ART_SOURCE_FRAMES_KEY) as Record<string, number>;
+  const sprites: ArtState['sprites'] = [];
+  const bodies: ArtState['bodies'] = [];
+  const player = scene.player;
+  const playerBody = player.body as Phaser.Physics.Arcade.Body;
+  sprites.push({
+    kind: 'player',
+    x: player.x,
+    y: player.y,
+    texture: player.texture.key,
+    sourceFrame: sourceFrames[player.texture.key] ?? -1,
+    displayWidth: player.displayWidth,
+    rotation: player.rotation,
+    flipX: player.flipX,
+    facing: facingOf(player.flipX, PLAYER_ART.facesRight),
+  });
+  bodies.push({
+    kind: 'player',
+    radius: playerBody.halfWidth,
+    centreOffset: Math.hypot(playerBody.center.x - player.x, playerBody.center.y - player.y),
+  });
+  for (const enemy of scene.enemies.artList()) {
+    sprites.push({
+      kind: enemy.kind,
+      x: enemy.x,
+      y: enemy.y,
+      texture: enemy.texture,
+      sourceFrame: sourceFrames[enemy.texture] ?? -1,
+      displayWidth: enemy.displayWidth,
+      rotation: enemy.rotation,
+      flipX: enemy.flipX,
+      facing: facingOf(enemy.flipX, ENEMY_ART[enemy.kind].facesRight),
+    });
+    bodies.push({ kind: enemy.kind, radius: enemy.radius, centreOffset: enemy.centreOffset });
+  }
+  for (const blade of scene.weapons.orbitBladeArt()) {
+    sprites.push({
+      kind: 'orbitBlade',
+      x: blade.x,
+      y: blade.y,
+      texture: blade.texture,
+      sourceFrame: sourceFrames[blade.texture] ?? -1,
+      displayWidth: blade.displayWidth,
+      rotation: blade.rotation,
+      flipX: false,
+      facing: null,
+    });
+  }
+  return {
+    sheetFrames: game.textures.get(SHEET.key).frameTotal - 1,
+    nearest: allArtTexturesNearest(game),
+    cameraRoundPixels: scene.cameras.main.roundPixels,
+    groundSample: readGroundSample(game),
+    projectiles: scene.weapons.projectileArt(),
+    sprites,
+    bodies,
+  };
 }
 
 export interface TestApi {
@@ -377,6 +513,7 @@ export function installTestHooks(
                 shaking: scene.feel.shaking,
               }
             : null,
+        art: api.ready && p && enemies && weapons ? buildArtState(game, scene) : null,
         audioLocked: isAudioLocked(game),
       };
     },

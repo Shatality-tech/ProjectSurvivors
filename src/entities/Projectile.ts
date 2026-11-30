@@ -40,8 +40,13 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite {
   ): void {
     this.setTexture(`projectile-${def.id}`);
     this.enableBody(true, x, y, true, true);
-    // After setTexture: textures are exactly 2r x 2r, so offset 0 centres the circle on the sprite.
-    (this.body as Phaser.Physics.Arcade.Body).setCircle(def.radius, 0, 0);
+    // After setTexture: offset centres the circle on the sprite (0 for generic 2r x 2r textures,
+    // (4, 2) for the 16 x 12 fireball). Whole pixels, so the body radius stays exact.
+    (this.body as Phaser.Physics.Arcade.Body).setCircle(
+      def.radius,
+      this.width / 2 - def.radius,
+      this.height / 2 - def.radius,
+    );
     this.setDepth(2); // above enemies (player is 1)
     this.damage = stats.damage;
     this.hitsLeft = stats.pierce;
@@ -51,6 +56,7 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite {
     this.range = stats.range;
     this.bossOnly = bossOnly; // reset on every launch: pooled bolts are reused
     this.setVelocity(vx, vy);
+    this.setRotation(Math.atan2(vy, vx)); // head first
   }
 
   /** True if this projectile already hit the enemy life `lifeId` (a bolt hits each enemy once). */

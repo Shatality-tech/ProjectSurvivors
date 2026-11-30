@@ -83,8 +83,11 @@ export class OrbitBlades {
         blade.setActive(false).setVisible(false);
         continue;
       }
-      const offset = bladeOffset(bladeAngle(this.phase, k, stats.count), stats.range, this.scratch);
+      const angle = bladeAngle(this.phase, k, stats.count);
+      const offset = bladeOffset(angle, stats.range, this.scratch);
       blade.setPosition(center.x + offset.x, center.y + offset.y);
+      // `angle` is in degrees. The sword tile points up (-y), so a quarter turn past the outward angle points it away from the player.
+      blade.setRotation((angle * Math.PI) / 180 + Math.PI / 2);
       blade.setActive(true).setVisible(true);
       this.bladeX[k] = this.player.x + offset.x;
       this.bladeY[k] = this.player.y + offset.y;
@@ -130,6 +133,24 @@ export class OrbitBlades {
       if (blades[i]!.visible) result.push({ x: blades[i]!.x, y: blades[i]!.y });
     }
     return result;
+  }
+
+  /** Art data of the visible blades for `state().art`. Allocates: `state()` only. */
+  artList(): { x: number; y: number; texture: string; displayWidth: number; rotation: number }[] {
+    const list = [];
+    const blades = this.blades();
+    for (let i = 0; i < blades.length; i++) {
+      const blade = blades[i]!;
+      if (!blade.visible) continue;
+      list.push({
+        x: blade.x,
+        y: blade.y,
+        texture: blade.texture.key,
+        displayWidth: blade.displayWidth,
+        rotation: blade.rotation,
+      });
+    }
+    return list;
   }
 
   /** Called from the scene's SHUTDOWN (a plain group does not destroy its children on its own). */

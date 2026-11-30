@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { PLAYER_ART } from '../data/art';
 import { PLAYER } from '../data/player';
 import { createHealth, type Health } from '../logic/health';
 import { createHitGate, type HitGate } from '../logic/hitGate';
@@ -13,7 +14,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     super(scene, x, y, 'player');
     scene.add.existing(this);
     scene.physics.add.existing(this);
-    (this.body as Phaser.Physics.Arcade.Body).setCircle(PLAYER.radius);
+    // The texture is PLAYER_ART.size wide, so offset the circle to keep it centred on the sprite.
+    const bodyOffset = PLAYER_ART.size / 2 - PLAYER.radius;
+    (this.body as Phaser.Physics.Arcade.Body).setCircle(PLAYER.radius, bodyOffset, bodyOffset);
     this.health = createHealth(PLAYER.maxHp);
   }
 

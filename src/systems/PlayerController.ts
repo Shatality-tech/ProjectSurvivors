@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
+import { FACING_DEAD_ZONE_PX, PLAYER_ART } from '../data/art';
 import type { Player } from '../entities/Player';
+import { faceFlipX } from '../logic/facing';
 import { moveDirection, type Vec2 } from '../logic/movement';
 import { getMoveOverride } from './moveInput';
 
@@ -36,5 +38,9 @@ export class PlayerController {
       this.dir,
     );
     this.body.setVelocity(d.x * this.player.speed, d.y * this.player.speed);
+    // Sign of d.x scaled to the dead zone edge: any horizontal input turns, vertical-only keeps the facing.
+    this.player.setFlipX(
+      faceFlipX(FACING_DEAD_ZONE_PX * Math.sign(d.x), PLAYER_ART.facesRight, this.player.flipX),
+    );
   };
 }

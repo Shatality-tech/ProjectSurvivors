@@ -34,11 +34,11 @@ export const WEAPONS: Readonly<Record<WeaponId, WeaponDef>> = {
   bolt: {
     id: 'bolt',
     kind: 'projectile',
-    name: 'Bolt',
+    name: 'Fireball',
     description: 'Fires at the nearest enemy, 10 damage',
-    color: 0x5ad1ff,
+    color: 0xff8a2a,
     radius: 4,
-    labels: { count: 'bolt', range: 'range', speed: 'speed' },
+    labels: { count: 'fireball', range: 'range', speed: 'speed' },
     base: { damage: 10, cooldownMs: 800, count: 1, pierce: 1, speed: 400, range: 400 },
     upgrades: [
       { countAdd: 1 },
