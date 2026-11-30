@@ -1,8 +1,10 @@
 import Phaser from 'phaser';
 import { ENEMY_ART } from '../data/art';
 import { ENEMIES, type EnemyDef } from '../data/enemies';
+import { STATUS_TUNING } from '../data/statuses';
 import { applyDamage } from '../skills/rules/skillMath';
 import { ENEMY_TEXTURE_KEYS } from '../shared/textureKeys';
+import { EnemyStatuses } from './rules/EnemyStatuses';
 
 /**
  * Pooled enemy: an Arcade sprite with a circular body. Used as the `classType` of the enemy
@@ -20,6 +22,9 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   /** Run-clock ms when the current hit flash started; -1 when not flashing. */
   flashStartMs = -1;
 
+  /** Status timers of this pool slot; cleared on every spawn. */
+  readonly statuses = new EnemyStatuses(STATUS_TUNING);
+
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, 'enemy-walker');
   }
@@ -30,6 +35,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.hp = hp;
     // A reused slot never starts white.
     this.flashStartMs = -1;
+    this.statuses.clear();
     this.clearTint();
     this.setTexture(ENEMY_TEXTURE_KEYS[def.id]);
     this.setFlipX(false);
@@ -38,6 +44,10 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     const bodyOffset = ENEMY_ART[def.id].size / 2 - def.radius;
     (this.body as Phaser.Physics.Arcade.Body).setCircle(def.radius, bodyOffset, bodyOffset);
     this.setVelocity(0, 0);
+    // A slot recycled while it held its place must collide normally again.
+    const body = this.body as Phaser.Physics.Arcade.Body;
+    body.immovable = false;
+    body.pushable = true;
   }
 
   /** Applies damage; returns true if this hit took HP to 0. */

@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import type { Separation } from '../data/world';
 import type { Vec2 } from '../shared/vec2';
+import type { StatusApplication, StatusId } from '../enemies/rules/statusTypes';
 import type { GameScene } from '../run/GameScene';
 import { getLaunchOptions } from '../shared/launchOptions';
 import {
@@ -22,6 +23,11 @@ export interface BenchOptions {
   frames?: number;
   /** Untimed warm-up frames (integer >= 0, default 60). */
   warmup?: number;
+  /**
+   * Put slow, poison, vulnerable and weakened on half the walkers, refreshed every 60 frames
+   * (default false, so the standard bench stays comparable). Needs a warm-up of at least 30 frames.
+   */
+  statuses?: boolean;
 }
 
 /** Step-time percentiles of one benchmark run, in milliseconds. */
@@ -40,6 +46,8 @@ export interface BenchResult {
   novas: number;
   /** Orbit blade hits during warm-up and timed frames. */
   orbitHits: number;
+  /** Poison ticks delivered during warm-up and timed frames (0 without statuses). */
+  statusTicks: number;
   p50Ms: number;
   p95Ms: number;
   maxMs: number;
@@ -58,6 +66,21 @@ const BENCH_PROJECTILE_HITS = 1e9;
 /** Walkers placed on the inner ring, inside the reach of Magnum Break L5 (120 px) and Sight L5 (112 px). */
 const INNER_RING_ENEMIES = 12;
 const INNER_RING_RADIUS = 100;
+/** Pool slots 0..149 carry statuses in the status scenario. */
+const STATUS_ENEMIES = 150;
+/** First applies are spread over this many frames so poison ticks land evenly, not 150 at once. */
+const STATUS_STAGGER_FRAMES = 30;
+/** Each slot's statuses are refreshed this often (they last 2000 ms = 120 frames). */
+const STATUS_REFRESH_FRAMES = 60;
+const STATUS_DURATION_MS = 2000;
+/** The statuses of the status scenario and their strengths. */
+const BENCH_STATUSES: readonly { id: StatusId; strength: number }[] = [
+  { id: 'slow', strength: 0.3 },
+  { id: 'poison', strength: 2 },
+  { id: 'vulnerable', strength: 0.2 },
+  { id: 'weakened', strength: 0.3 },
+];
+
 /** Projectile start offsets are spread over this many frames of travel so expiries do not coincide. */
 const STAGGER_STEPS = 60;
 
@@ -116,6 +139,24 @@ function innerRingPoint(index: number, out: Vec2): Vec2 {
   return out;
 }
 
+/**
+ * Applies the status set to every slot whose turn it is at the given frame: slot i first at frame
+ * i % 30, then every 60 frames. Untimed: called between frames.
+ */
+function applyDueStatuses(scene: GameScene, application: StatusApplication, frame: number): void {
+  const members = scene.enemies.members();
+  for (let slot = 0; slot < STATUS_ENEMIES; slot++) {
+    const firstFrame = slot % STATUS_STAGGER_FRAMES;
+    if (frame < firstFrame || (frame - firstFrame) % STATUS_REFRESH_FRAMES !== 0) continue;
+    const enemy = members[slot]!;
+    for (let i = 0; i < BENCH_STATUSES.length; i++) {
+      const status = BENCH_STATUSES[i]!;
+      application.strength = status.strength;
+      scene.applyStatus(enemy, status.id, application);
+    }
+  }
+}
+
 function checkCount(name: string, value: number, minimum: number): void {
   if (!Number.isInteger(value) || value < minimum) {
     throw new RangeError(`Invalid bench ${name}: ${value}`);
@@ -143,6 +184,12 @@ export function runBench(
   const warmup = options.warmup ?? DEFAULT_WARMUP;
   checkCount('frames', frames, 1);
   checkCount('warmup', warmup, 0);
+  const withStatuses = options.statuses ?? false;
+  if (withStatuses && warmup < STATUS_STAGGER_FRAMES) {
+    throw new RangeError(
+      `Bench with statuses needs a warm-up of at least ${STATUS_STAGGER_FRAMES} frames`,
+    );
+  }
 
   if (scene.runSummary !== null) throw new Error('__test.bench called after the run ended');
   // A paused scene would bench nothing and report a near-zero p95.
@@ -192,6 +239,14 @@ export function runBench(
   scene.refreshLoadout();
   const novasBefore = scene.skills.nova.firedCount;
   const orbitHitsBefore = scene.skills.orbit.hitCount;
+  const ticksBefore = scene.statusTicks;
+  const application: StatusApplication = {
+    durationMs: STATUS_DURATION_MS,
+    strength: 0,
+    sourceX: 0,
+    sourceY: 0,
+  };
+  let frame = 0;
 
   const timings: number[] = new Array<number>(frames);
   let nextSlot = 0;
@@ -202,10 +257,14 @@ export function runBench(
   try {
     for (let i = 0; i < warmup; i++) {
       nextSlot = topUpProjectiles(scene, point, nextSlot);
+      if (withStatuses) applyDueStatuses(scene, application, frame);
+      frame++;
       stepFrame();
     }
     for (let i = 0; i < frames; i++) {
       nextSlot = topUpProjectiles(scene, point, nextSlot);
+      if (withStatuses) applyDueStatuses(scene, application, frame);
+      frame++;
       const startMs = performance.now();
       stepFrame();
       timings[i] = performance.now() - startMs;
@@ -233,6 +292,7 @@ export function runBench(
     damageNumbers: minDamageNumbers,
     novas: scene.skills.nova.firedCount - novasBefore,
     orbitHits: scene.skills.orbit.hitCount - orbitHitsBefore,
+    statusTicks: scene.statusTicks - ticksBefore,
     p50Ms: percentile(timings, 50),
     p95Ms: percentile(timings, 95),
     maxMs: percentile(timings, 100),

@@ -1,12 +1,14 @@
 import Phaser from 'phaser';
 import { ENEMY_ART } from '../data/art';
 import { ENEMIES, type EnemyId } from '../data/enemies';
+import { STATUS_TUNING } from '../data/statuses';
 import { WORLD } from '../data/world';
 import { registerPool } from '../shared/poolRegistry';
 import { Enemy } from './Enemy';
 import type { Player } from '../player/Player';
 import { faceFlipX } from '../player/rules/facing';
 import { chaseVelocity, isBeyondRadius, pointOnRing } from './rules/enemyMotion';
+import { motionMode, wanderVelocity } from './rules/statusMotion';
 import type { Vec2 } from '../shared/vec2';
 import { gameRng } from '../shared/rng';
 
@@ -106,9 +108,11 @@ export class EnemySystem {
 
   /**
    * Runs on PRE_UPDATE (Arcade integrates velocity right after). For each active enemy: beyond the
-   * recycle radius moves it onto the ring first, then points its velocity at the player.
+   * recycle radius moves it onto the ring first (and loses its statuses), then sets its velocity
+   * from its status motion: pushed, held, wandering or chasing the player. `nowMs` is the run clock
+   * as the previous frame left it (the clock advances in `GameScene.update`, after physics).
    */
-  update(): void {
+  update(nowMs: number): void {
     const playerX = this.player.x;
     const playerY = this.player.y;
     const members = this.group.getChildren() as Enemy[];
@@ -119,6 +123,7 @@ export class EnemySystem {
         const angle = gameRng('spawns').float(0, Math.PI * 2);
         const point = pointOnRing(playerX, playerY, WORLD.spawnRingRadius, angle, this.scratch);
         enemy.body!.reset(point.x, point.y);
+        enemy.statuses.clear();
         if (enemy === this.bossSlot) {
           this.bossRecycledCount++; // the boss keeps its HP, or kiting would reset the fight
         } else {
@@ -126,15 +131,67 @@ export class EnemySystem {
           this.recycledCount++;
         }
       }
-      chaseVelocity(enemy.x, enemy.y, playerX, playerY, enemy.def.speed, this.scratch);
-      enemy.setVelocity(this.scratch.x, this.scratch.y);
+      this.setStatusVelocity(enemy, playerX, playerY, nowMs);
+      // Immobile enemies are obstacles. Arcade's separateCircle still shoves a body that is only
+      // not pushable; it has to be immovable too.
+      const holds = enemy.statuses.holdsPlace(nowMs) && !enemy.statuses.isPushed(nowMs);
+      const body = enemy.body as Phaser.Physics.Arcade.Body;
+      body.immovable = holds;
+      body.pushable = !holds;
       enemy.setFlipX(faceFlipX(playerX - enemy.x, ENEMY_ART[enemy.def.id].facesRight, enemy.flipX));
+    }
+  }
+
+  /** Sets the enemy's velocity for this frame from its status motion mode. */
+  private setStatusVelocity(enemy: Enemy, playerX: number, playerY: number, nowMs: number): void {
+    const statuses = enemy.statuses;
+    switch (motionMode(statuses, nowMs)) {
+      case 'pushed':
+        enemy.setVelocity(statuses.pushVelocityX, statuses.pushVelocityY);
+        break;
+      case 'held':
+        enemy.setVelocity(0, 0);
+        break;
+      case 'wander':
+        wanderVelocity(
+          statuses,
+          nowMs,
+          enemy.def.speed,
+          STATUS_TUNING.blindSpeedFactor,
+          this.scratch,
+        );
+        enemy.setVelocity(this.scratch.x, this.scratch.y);
+        break;
+      case 'chase':
+        chaseVelocity(
+          enemy.x,
+          enemy.y,
+          playerX,
+          playerY,
+          enemy.def.speed * statuses.speedMultiplier(nowMs),
+          this.scratch,
+        );
+        enemy.setVelocity(this.scratch.x, this.scratch.y);
+        break;
     }
   }
 
   /** Removes a killed enemy from play. */
   kill(enemy: Enemy): void {
     enemy.release();
+  }
+
+  /** The index-th active regular enemy in slot order (the order of `state().enemyList`), or null. */
+  activeRegularAt(index: number): Enemy | null {
+    const members = this.group.getChildren() as Enemy[];
+    let seen = 0;
+    for (let i = 0; i < this.regularPoolSize; i++) {
+      const enemy = members[i]!;
+      if (!enemy.active) continue;
+      if (seen === index) return enemy;
+      seen++;
+    }
+    return null;
   }
 
   /** The pool members (live array, no copy): targeting reads it every frame. */
@@ -157,66 +214,6 @@ export class EnemySystem {
     return this.regularPoolSize;
   }
 
-  /** Active regular enemies in slot order. Allocates: for `state()` only. */
-  activeList(): { type: string; x: number; y: number; hp: number }[] {
-    const list: { type: string; x: number; y: number; hp: number }[] = [];
-    const members = this.group.getChildren() as Enemy[];
-    for (let i = 0; i < this.regularPoolSize; i++) {
-      const enemy = members[i]!;
-      if (enemy.active) list.push({ type: enemy.def.id, x: enemy.x, y: enemy.y, hp: enemy.hp });
-    }
-    return list;
-  }
-
-  /**
-   * Art and body data of every active enemy (regular and boss) for `state().art`. Allocates:
-   * `state()` only. `radius` is the body's halfWidth (what Arcade uses for circle overlap).
-   */
-  artList(): {
-    kind: EnemyId;
-    x: number;
-    y: number;
-    texture: string;
-    displayWidth: number;
-    rotation: number;
-    flipX: boolean;
-    radius: number;
-    centreOffset: number;
-  }[] {
-    const list = [];
-    const members = this.group.getChildren() as Enemy[];
-    for (let i = 0; i < members.length; i++) {
-      const enemy = members[i]!;
-      if (!enemy.active) continue;
-      const body = enemy.body as Phaser.Physics.Arcade.Body;
-      list.push({
-        kind: enemy.def.id,
-        x: enemy.x,
-        y: enemy.y,
-        texture: enemy.texture.key,
-        displayWidth: enemy.displayWidth,
-        rotation: enemy.rotation,
-        flipX: enemy.flipX,
-        radius: body.halfWidth,
-        centreOffset: Math.hypot(body.center.x - enemy.x, body.center.y - enemy.y),
-      });
-    }
-    return list;
-  }
-
-  /** Regular enemies alive by type. Allocates: for `state()` only. */
-  countByType(): { walker: number; swarmer: number; brute: number } {
-    const counts = { walker: 0, swarmer: 0, brute: 0 };
-    const members = this.group.getChildren() as Enemy[];
-    for (let i = 0; i < this.regularPoolSize; i++) {
-      const enemy = members[i]!;
-      if (!enemy.active) continue;
-      const id = enemy.def.id;
-      if (id === 'walker' || id === 'swarmer' || id === 'brute') counts[id]++;
-    }
-    return counts;
-  }
-
   /** True while the boss is alive. */
   bossAlive(): boolean {
     return this.bossSlot.active;
@@ -233,19 +230,6 @@ export class EnemySystem {
    */
   get bossIndex(): number {
     return this.bossSlotIndex;
-  }
-
-  /** Largest distance of an active enemy from the player; 0 when none. For `state()` only. */
-  maxDistanceFromPlayer(): number {
-    let maxDistance = 0;
-    const members = this.group.getChildren() as Enemy[];
-    for (let i = 0; i < this.regularPoolSize; i++) {
-      const enemy = members[i]!;
-      if (!enemy.active) continue;
-      const distance = Math.hypot(enemy.x - this.player.x, enemy.y - this.player.y);
-      if (distance > maxDistance) maxDistance = distance;
-    }
-    return maxDistance;
   }
 
   /** Called from the scene's SHUTDOWN. Phaser already destroys the group; this is a harmless no-op guard. */

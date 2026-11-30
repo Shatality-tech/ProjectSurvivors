@@ -1,8 +1,31 @@
 import { isEnemyId } from '../../data/enemies';
+import { STATUS_TUNING } from '../../data/statuses';
+import type { Enemy } from '../../enemies/Enemy';
+import { isStatusId, type StatusApplication, type StatusId } from '../../enemies/rules/statusTypes';
 import { isUpgradeId } from '../../data/upgrades';
 import { isSkillId } from '../../data/skills';
 import type { GameScene } from '../../run/GameScene';
 import { setUpgradePool, setSkillEnabled, setSkillsEnabled } from '../../run/runOverrides';
+import type { StatusOptions, StatusHookTarget } from './types';
+
+/** Which option names each status accepts besides `durationMs` (knockback has no duration). */
+const STRENGTH_OPTION: Partial<Record<StatusId, 'strength' | 'damagePerTick' | 'distance'>> = {
+  knockback: 'distance',
+  slow: 'strength',
+  poison: 'damagePerTick',
+  burn: 'damagePerTick',
+  vulnerable: 'strength',
+  weakened: 'strength',
+};
+
+const ALL_OPTION_NAMES = [
+  'durationMs',
+  'strength',
+  'damagePerTick',
+  'distance',
+  'sourceX',
+  'sourceY',
+] as const;
 
 /**
  * The `window.__test` commands that validate their arguments. Each throws the documented error
@@ -88,4 +111,88 @@ export function spawn(
     spawned++;
   }
   return spawned;
+}
+
+/**
+ * Applies a status to one enemy (an `enemyList` index), every regular enemy or the boss, through
+ * the same path as skills. Returns how many enemies it took effect on. TypeError for an unknown
+ * status or target type, options that are not a plain object, an unknown option key or an option
+ * the status does not use, RangeError for a missing enemy or
+ * boss or a value out of range.
+ */
+export function applyStatus(
+  run: GameScene,
+  target: StatusHookTarget,
+  status: string,
+  options: StatusOptions = {},
+): number {
+  if (!isStatusId(status)) throw new TypeError(`Unknown status: ${String(status)}`);
+  const def = STATUS_TUNING.defs[status];
+  const strengthOption = STRENGTH_OPTION[status];
+  if (typeof options !== 'object' || options === null || Array.isArray(options)) {
+    throw new TypeError(`Invalid status options: ${String(options)}`);
+  }
+  for (const key of Object.keys(options)) {
+    if (!(ALL_OPTION_NAMES as readonly string[]).includes(key)) {
+      throw new TypeError(`Unknown status option: ${key}`);
+    }
+  }
+  for (const name of ALL_OPTION_NAMES) {
+    if (options[name] === undefined) continue;
+    if (!optionApplies(name, status, strengthOption))
+      throw new TypeError(`Option ${name} does not apply to ${status}`);
+  }
+  const durationMs = options.durationMs ?? def.defaultDurationMs;
+  if (def.usesDuration && !(Number.isInteger(durationMs) && durationMs > 0)) {
+    throw new RangeError(`Invalid duration: ${durationMs}`);
+  }
+  const strength =
+    (strengthOption === undefined ? undefined : options[strengthOption]) ?? def.defaultStrength;
+  if (
+    def.usesStrength &&
+    !(Number.isFinite(strength) && strength > 0 && strength <= def.maxStrength)
+  ) {
+    throw new RangeError(`Invalid ${strengthOption}: ${strength}`);
+  }
+  const sourceX = options.sourceX ?? run.player.x;
+  const sourceY = options.sourceY ?? run.player.y;
+  if (!(Number.isFinite(sourceX) && Number.isFinite(sourceY))) {
+    throw new RangeError(`Invalid knockback source: ${sourceX}, ${sourceY}`);
+  }
+  requireRunNotEnded(run, 'applyStatus');
+
+  const enemies: Enemy[] = [];
+  if (target === 'boss') {
+    if (!run.enemies.bossAlive()) throw new RangeError('No boss is alive');
+    enemies.push(run.enemies.boss);
+  } else if (target === 'all') {
+    for (let enemy = run.enemies.activeRegularAt(0); enemy !== null;) {
+      enemies.push(enemy);
+      enemy = run.enemies.activeRegularAt(enemies.length);
+    }
+  } else if (typeof target === 'number') {
+    const enemy = Number.isInteger(target) ? run.enemies.activeRegularAt(target) : null;
+    if (enemy === null) throw new RangeError(`No enemy at index ${target}`);
+    enemies.push(enemy);
+  } else {
+    throw new TypeError(`Invalid status target: ${String(target)}`);
+  }
+
+  const application: StatusApplication = { durationMs, strength, sourceX, sourceY };
+  let applied = 0;
+  for (const enemy of enemies) {
+    if (run.applyStatus(enemy, status, application) === 'applied') applied++;
+  }
+  return applied;
+}
+
+/** True when the status uses the option: duration, a strength-like value, or the knockback source. */
+function optionApplies(
+  name: (typeof ALL_OPTION_NAMES)[number],
+  status: StatusId,
+  strengthOption: string | undefined,
+): boolean {
+  if (name === 'durationMs') return STATUS_TUNING.defs[status].usesDuration;
+  if (name === 'sourceX' || name === 'sourceY') return status === 'knockback';
+  return name === strengthOption;
 }

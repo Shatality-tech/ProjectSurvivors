@@ -2,6 +2,12 @@ import type Phaser from 'phaser';
 import { getAudio } from '../audio/AudioDirector';
 import type { Enemy } from '../enemies/Enemy';
 import type { EnemySystem } from '../enemies/EnemySystem';
+import type {
+  StatusApplication,
+  StatusId,
+  StatusOutcome,
+  StatusTarget,
+} from '../enemies/rules/statusTypes';
 import type { DamageNumberSystem } from '../feel/DamageNumberSystem';
 import type { FeelSystem } from '../feel/FeelSystem';
 import type { Player } from '../player/Player';
@@ -24,6 +30,9 @@ export interface CombatParts {
   readonly checkOutcome: () => void;
 }
 
+/** Where damage comes from: a skill hit (counts toward freeze and sleep) or a poison / burn tick (never does). */
+export type DamageSource = 'hit' | 'tick';
+
 /**
  * Resolves every hit in a run: enemy contact damage to the player, projectile hits on enemies, and
  * `damageEnemy`, the one damage and kill path that every skill uses.
@@ -33,6 +42,17 @@ export class CombatSystem {
   kills = 0;
   /** True once any boss has been killed this run (the win condition). */
   bossKilled = false;
+  /** Poison and burn ticks delivered this run (the bench reads it). */
+  statusTicks = 0;
+  /** Filled per `applyStatus` call; kept here so applying allocates nothing. */
+  private readonly statusTarget: StatusTarget = {
+    x: 0,
+    y: 0,
+    playerX: 0,
+    playerY: 0,
+    isBoss: false,
+    lifeId: 0,
+  };
 
   constructor(private readonly parts: CombatParts) {}
 
@@ -44,7 +64,13 @@ export class CombatSystem {
     const { player, clock, feel, isRunEnded, checkOutcome } = this.parts;
     if (isRunEnded()) return;
     const enemy = enemyObject as unknown as Enemy;
-    if (player.tryDamage(enemy.def.contactDamage, clock.elapsedMs)) {
+    // Frozen, stunned and asleep enemies deal no damage and do not use up the player's hit window.
+    if (enemy.statuses.blocksContact(clock.elapsedMs)) return;
+    const damage =
+      enemy.def.contactDamage * enemy.statuses.contactDamageMultiplier(clock.elapsedMs);
+    // A full-strength weakened enemy deals 0: no contact at all (no shake, sound or hit window).
+    if (damage <= 0) return;
+    if (player.tryDamage(damage, clock.elapsedMs)) {
       feel.hurtShake();
       getAudio().playSfx('hurt', clock.elapsedMs);
     }
@@ -76,18 +102,22 @@ export class CombatSystem {
   /**
    * Damages `enemy` by `amount` (every skill comes through here). Shows the damage number and the
    * hit flash; on a kill releases the enemy, counts it, and either drops its gem or, for the boss,
-   * ends the run as a win. Ignored after the run ended or for an inactive enemy.
+   * ends the run as a win. Vulnerable raises the amount. A surviving enemy counts a skill hit
+   * toward freeze and sleep (`source` 'hit'); ticks never do. Ignored after the run ended or for an
+   * inactive enemy.
    */
-  readonly damageEnemy = (enemy: Enemy, amount: number): void => {
+  readonly damageEnemy = (enemy: Enemy, rawAmount: number, source: DamageSource = 'hit'): void => {
     const { clock, enemies, gems, feel, damageNumbers, isRunEnded, checkOutcome } = this.parts;
     if (isRunEnded() || !enemy.active) return;
     const nowMs = clock.elapsedMs;
+    const amount = rawAmount * enemy.statuses.damageTakenMultiplier(nowMs);
     // Before takeDamage: a kill releases the sprite. A killed enemy's flash is cleared on respawn.
     const isBoss = enemy === enemies.boss;
     damageNumbers.show(enemy.x, enemy.y - enemy.def.radius, amount, isBoss, nowMs);
     feel.flashEnemy(enemy, nowMs);
     if (!enemy.takeDamage(amount)) {
       getAudio().playSfx('hit', nowMs);
+      if (source === 'hit') enemy.statuses.onSkillHit(nowMs);
       return;
     }
     const deathX = enemy.x;
@@ -104,4 +134,50 @@ export class CombatSystem {
       gems.drop(deathX, deathY, xp);
     }
   };
+
+  /**
+   * Puts `status` on `enemy` (the one path for every status source). Returns null after the run
+   * ended or for an inactive enemy, else whether it took effect or the enemy is immune.
+   */
+  applyStatus(
+    enemy: Enemy,
+    status: StatusId,
+    application: StatusApplication,
+  ): StatusOutcome | null {
+    const { clock, player, enemies, isRunEnded } = this.parts;
+    if (isRunEnded() || !enemy.active) return null;
+    const target = this.statusTarget;
+    target.x = enemy.x;
+    target.y = enemy.y;
+    target.playerX = player.x;
+    target.playerY = player.y;
+    target.isBoss = enemy === enemies.boss;
+    target.lifeId = enemy.lifeId;
+    return enemy.statuses.apply(status, application, target, clock.elapsedMs);
+  }
+
+  /**
+   * Delivers the poison and burn ticks due at `nowMs` (the clock after this frame's advance)
+   * through `damageEnemy`. Stops once the run has ended.
+   */
+  tickStatuses(nowMs: number): void {
+    const members = this.parts.enemies.members();
+    for (let i = 0; i < members.length; i++) {
+      const enemy = members[i]!;
+      if (!enemy.active) continue;
+      this.deliverTicks(enemy, 'poison', nowMs);
+      this.deliverTicks(enemy, 'burn', nowMs);
+      if (this.parts.isRunEnded()) return;
+    }
+  }
+
+  /** Delivers every due tick of one status; stops when the enemy dies or the run ends. */
+  private deliverTicks(enemy: Enemy, status: 'poison' | 'burn', nowMs: number): void {
+    while (enemy.active && !this.parts.isRunEnded()) {
+      const damage = enemy.statuses.takeDueTick(status, nowMs);
+      if (damage <= 0) return;
+      this.statusTicks++;
+      this.damageEnemy(enemy, damage, 'tick');
+    }
+  }
 }

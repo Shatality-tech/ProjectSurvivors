@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { ENEMY_ART, SHEET } from '../../../data/art';
+import { enemyArtList } from '../../../enemies/enemyQueries';
 import { facingOf } from '../../../player/rules/facing';
 import type { GameScene } from '../../../run/GameScene';
 import { REGISTRY_KEYS } from '../../../shared/registryKeys';
@@ -67,7 +68,7 @@ export function buildArtState(game: Phaser.Game, scene: GameScene): ArtState {
     radius: playerBody.halfWidth,
     centreOffset: Math.hypot(playerBody.center.x - player.x, playerBody.center.y - player.y),
   });
-  for (const enemy of scene.enemies.artList()) {
+  for (const enemy of enemyArtList(scene.enemies)) {
     sprites.push({
       kind: enemy.kind,
       x: enemy.x,

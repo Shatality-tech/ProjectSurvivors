@@ -1,4 +1,9 @@
 import type Phaser from 'phaser';
+import {
+  activeEnemyList,
+  countEnemiesByType,
+  maxEnemyDistance,
+} from '../../../enemies/enemyQueries';
 import type { GameScene } from '../../../run/GameScene';
 import { getMoveOverride } from '../../../run/runOverrides';
 import { getPools } from '../../../shared/poolRegistry';
@@ -7,6 +12,7 @@ import type { DebugOverlayScene } from '../../DebugOverlayScene';
 import type { TestState } from '../types';
 import { buildArtState } from './artState';
 import { buildAudioState, isAudioLocked } from './audioState';
+import { buildStatusState, emptyStatusState } from './statusState';
 
 /** XP needed for level 2; what `state().xpToNext` reports before the first run exists. */
 const XP_TO_LEVEL_2 = 5;
@@ -33,10 +39,10 @@ export function buildState(game: Phaser.Game, ready: boolean, seed: number): Tes
     player: run ? playerState(run) : null,
     enemies: run ? enemiesState(run) : null,
     pickupRadius: run?.gems.pickupRadius ?? null,
-    enemyList: run?.enemies.activeList() ?? [],
+    enemyList: (run ? activeEnemyList(run.enemies) : undefined) ?? [],
     orbitBlades: run?.skills.orbit.positions() ?? [],
     passives: run?.passives.levels() ?? null,
-    enemyTypes: run?.enemies.countByType() ?? null,
+    enemyTypes: (run ? countEnemiesByType(run.enemies) : undefined) ?? null,
     boss: run ? bossState(run) : null,
     projectiles: run
       ? { active: run.skills.projectiles.activeCount(), total: run.skills.projectiles.totalCount() }
@@ -65,6 +71,7 @@ export function buildState(game: Phaser.Game, ready: boolean, seed: number): Tes
     camera: run ? cameraState(run) : null,
     hud: run ? { ...run.hud.shown } : null,
     feel: run ? feelState(run) : null,
+    statuses: run ? buildStatusState(run) : emptyStatusState(),
     art: run ? buildArtState(game, run) : null,
     audioLocked: isAudioLocked(game),
     audio: buildAudioState(game),
@@ -102,7 +109,7 @@ function enemiesState(run: GameScene): TestState['enemies'] {
     active: enemies.activeCount(),
     total: enemies.totalCount(),
     recycled: enemies.recycledCount,
-    maxDistance: enemies.maxDistanceFromPlayer(),
+    maxDistance: maxEnemyDistance(enemies, run.player.x, run.player.y),
   };
 }
 

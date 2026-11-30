@@ -1,5 +1,6 @@
 import type { AudioSnapshot } from '../../audio/AudioDirector';
 import type { EnemyId } from '../../data/enemies';
+import type { StatusId } from '../../enemies/rules/statusTypes';
 import type { UpgradeChoice } from '../../progression/rules/upgradePicks';
 import type { RunSummary } from '../../run/rules/runSummary';
 import type { HudSnapshot } from '../../ui/Hud';
@@ -82,6 +83,12 @@ export interface TestState {
     /** Camera shake in progress. */
     shaking: boolean;
   } | null;
+  /** Active status ids per `enemyList` entry (same order), on the boss, and how many enemies carry each. */
+  statuses: {
+    list: StatusId[][];
+    boss: StatusId[];
+    counts: Record<StatusId, number>;
+  };
   /** Sprite art, bodies, filters and camera rounding; null before ready. */
   art: ArtState | null;
   /** True while the browser still blocks audio (no user gesture has unlocked it yet). */
@@ -136,6 +143,21 @@ export interface ArtState {
   bodies: { kind: 'player' | EnemyId; radius: number; centreOffset: number }[];
 }
 
+/** What `applyStatus` targets: an `enemyList` index, every regular enemy, or the boss. */
+export type StatusHookTarget = number | 'all' | 'boss';
+
+/** Optional values of `applyStatus`; only the ones the status uses are allowed. */
+export interface StatusOptions {
+  durationMs?: number;
+  /** Fraction for slow / vulnerable / weakened. */
+  strength?: number;
+  damagePerTick?: number;
+  /** Knockback distance in px. */
+  distance?: number;
+  sourceX?: number;
+  sourceY?: number;
+}
+
 /**
  * `window.__test`: hooks that drive and inspect the game in dev builds and with `?test=1` only.
  * Deterministic stepping rules: docs/dev-plan.md section 3.1.
@@ -182,6 +204,14 @@ export interface TestApi {
    * count is a non-negative integer, TypeError unless `at.x` and `at.y` are finite numbers, Error before ready or once the run has ended.
    */
   spawn(type: string, count: number, at?: { x: number; y: number }): number;
+  /**
+   * Applies a status to `target` (an index into `state().enemyList`, 'all' regular enemies, or
+   * 'boss'). Missing options take the status defaults. Returns how many enemies it took effect on
+   * (immune ones are not counted). TypeError: unknown status or target type, options that are not
+   * a plain object, an unknown option key, an option the status does not use. RangeError: no such enemy or no boss, a value out of range. Error before ready or
+   * after the run ended.
+   */
+  applyStatus(target: StatusHookTarget, status: string, options?: StatusOptions): number;
   /** Runs the benchmark with synthetic stepping (same clock as step()). Error before ready or once the run has ended. */
   bench(options?: BenchOptions): BenchResult;
   state(): TestState;

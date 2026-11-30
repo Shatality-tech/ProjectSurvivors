@@ -4,7 +4,9 @@ import { RunAudioCues } from '../audio/RunAudioCues';
 import { CHARACTERS, DEFAULT_CHARACTER } from '../data/characters';
 import { RUN_LENGTH_MS } from '../data/waves';
 import { WORLD } from '../data/world';
+import type { Enemy } from '../enemies/Enemy';
 import { EnemySystem } from '../enemies/EnemySystem';
+import type { StatusApplication, StatusId, StatusOutcome } from '../enemies/rules/statusTypes';
 import { Spawner } from '../enemies/Spawner';
 import { DamageNumberSystem } from '../feel/DamageNumberSystem';
 import { FeelSystem } from '../feel/FeelSystem';
@@ -109,6 +111,20 @@ export class GameScene extends Phaser.Scene {
     return (this.combat as CombatSystem | undefined)?.kills ?? 0;
   }
 
+  /** Poison and burn ticks delivered this run. */
+  get statusTicks(): number {
+    return (this.combat as CombatSystem | undefined)?.statusTicks ?? 0;
+  }
+
+  /** Applies a status to an enemy through combat; null after the run ended or for an inactive enemy. */
+  applyStatus(
+    enemy: Enemy,
+    status: StatusId,
+    application: StatusApplication,
+  ): StatusOutcome | null {
+    return this.combat.applyStatus(enemy, status, application);
+  }
+
   /** Current player level. */
   get level(): number {
     return this.progression.progression.level;
@@ -173,6 +189,9 @@ export class GameScene extends Phaser.Scene {
     if (this.runEnded) return;
     this.skills.updateAfterPhysics(tickedFrames, this.clock.elapsedMs);
     // A boss kill by an orbit or nova skill ends the run.
+    if (this.runEnded) return;
+    this.combat.tickStatuses(this.clock.elapsedMs);
+    // A poison or burn tick can kill the boss.
     if (this.runEnded) return;
     this.feel.update(this.clock.elapsedMs);
     this.damageNumbers.update(this.clock.elapsedMs);
@@ -261,7 +280,7 @@ export class GameScene extends Phaser.Scene {
   /** One PRE_UPDATE handler: velocities must be set before Arcade integrates in UPDATE. */
   private readonly onPreUpdate = (): void => {
     this.controller.update();
-    this.enemies.update();
+    this.enemies.update(this.clock.elapsedMs);
     this.skills.update(this.clock.elapsedMs);
     this.player.setAlpha(this.player.isInvulnerable(this.clock.elapsedMs) ? 0.5 : 1);
   };
