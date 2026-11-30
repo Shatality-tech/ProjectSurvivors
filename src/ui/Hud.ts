@@ -1,6 +1,13 @@
 import Phaser from 'phaser';
 import { UI_COLORS } from '../data/ui';
-import { formatHp, formatKills, hpFraction } from './rules/hudText';
+import { UPGRADES } from '../data/upgrades';
+import {
+  formatHp,
+  formatKills,
+  formatLoadout,
+  hpFraction,
+  type LoadoutEntry,
+} from './rules/hudText';
 import { formatRunTime } from '../run/rules/runSummary';
 
 const XP_BAR_WIDTH = 300;
@@ -143,11 +150,27 @@ export class Hud {
     }
   }
 
-  /** At run start and after each pick: the weapons and passives lines (passives empty = hidden). */
-  setLoadout(weapons: string, passives: string): void {
-    this.shown.weapons = weapons;
-    this.shown.passives = passives;
-    this.weaponsText.setText(weapons);
-    this.passivesText.setText(passives);
+  /**
+   * Rewrites the weapons and passives lines from the owned levels (by upgrade id), in catalog
+   * order; an empty passives line is hidden. Allocates (strings, entry lists): call at run start and
+   * after picks, not per frame.
+   */
+  showLoadout(
+    weaponLevels: Readonly<Record<string, number>>,
+    passiveLevels: Readonly<Record<string, number>>,
+  ): void {
+    const weaponEntries: LoadoutEntry[] = [];
+    const passiveEntries: LoadoutEntry[] = [];
+    for (const upgrade of UPGRADES) {
+      if (upgrade.kind === 'weapon') {
+        weaponEntries.push({ name: upgrade.name, level: weaponLevels[upgrade.id] ?? 0 });
+      } else {
+        passiveEntries.push({ name: upgrade.name, level: passiveLevels[upgrade.id] ?? 0 });
+      }
+    }
+    this.shown.weapons = formatLoadout(weaponEntries);
+    this.shown.passives = formatLoadout(passiveEntries);
+    this.weaponsText.setText(this.shown.weapons);
+    this.passivesText.setText(this.shown.passives);
   }
 }
