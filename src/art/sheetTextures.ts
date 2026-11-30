@@ -1,0 +1,121 @@
+import type Phaser from 'phaser';
+import { ENEMY_ART, GROUND_ART, ORBIT_BLADE_ART, PLAYER_ART, SHEET } from '../data/art';
+import { ENEMIES } from '../data/enemies';
+import { ENEMY_TEXTURE_KEYS, TEXTURE_KEYS } from '../shared/textureKeys';
+import { createCanvasTexture, uploadAsPixelArt } from './canvasTexture';
+
+/**
+ * Draws every texture that comes from the sprite sheet: the player, each enemy type, the Orbit
+ * blade and the tiled ground. Returns texture key → sheet frame, for `state().art`.
+ * Throws if the sheet did not load.
+ */
+export function createSheetTextures(
+  textures: Phaser.Textures.TextureManager,
+): Record<string, number> {
+  if (!textures.exists(SHEET.key)) {
+    throw new Error(`Sprite sheet missing: ${SHEET.path} did not load`);
+  }
+  const sheet = textures.get(SHEET.key);
+  const sourceFrames: Record<string, number> = {};
+  drawSpriteTexture(
+    textures,
+    sheet,
+    TEXTURE_KEYS.player,
+    PLAYER_ART.frame,
+    PLAYER_ART.size,
+    sourceFrames,
+  );
+  for (const def of Object.values(ENEMIES)) {
+    const art = ENEMY_ART[def.id];
+    drawSpriteTexture(
+      textures,
+      sheet,
+      ENEMY_TEXTURE_KEYS[def.id],
+      art.frame,
+      art.size,
+      sourceFrames,
+    );
+  }
+  drawSpriteTexture(
+    textures,
+    sheet,
+    TEXTURE_KEYS.orbitBlade,
+    ORBIT_BLADE_ART.frame,
+    ORBIT_BLADE_ART.size,
+    sourceFrames,
+  );
+  drawGroundTexture(textures, sheet);
+  return sourceFrames;
+}
+
+/**
+ * Draws sheet frame `frame` into its own canvas texture `key`, `size` x `size` px, and records the
+ * source frame. Pre-scaling the texture (instead of scaling the sprite) keeps Arcade body radii
+ * whole numbers: a scaled sprite gets halfWidth = floor(size * scale / 2), which can lose a pixel.
+ */
+function drawSpriteTexture(
+  textures: Phaser.Textures.TextureManager,
+  sheet: Phaser.Textures.Texture,
+  key: string,
+  frame: number,
+  size: number,
+  sourceFrames: Record<string, number>,
+): void {
+  const texture = createCanvasTexture(textures, key, size, size);
+  const context = texture.getContext();
+  context.imageSmoothingEnabled = false;
+  drawSheetFrame(sheet, context, frame, 0, 0, size);
+  uploadAsPixelArt(texture);
+  sourceFrames[key] = frame;
+}
+
+/** The ground: GROUND_ART.layout drawn tile by tile, then recoloured. */
+function drawGroundTexture(
+  textures: Phaser.Textures.TextureManager,
+  sheet: Phaser.Textures.Texture,
+): void {
+  const tileSize = GROUND_ART.drawnTileSize;
+  const side = GROUND_ART.layout.length * tileSize;
+  const texture = createCanvasTexture(textures, TEXTURE_KEYS.ground, side, side);
+  const context = texture.getContext();
+  context.imageSmoothingEnabled = false;
+  for (let row = 0; row < GROUND_ART.layout.length; row++) {
+    const cells = GROUND_ART.layout[row]!;
+    for (let column = 0; column < cells.length; column++) {
+      drawSheetFrame(sheet, context, cells[column]!, column * tileSize, row * tileSize, tileSize);
+    }
+  }
+  recolorGround(context, side);
+  uploadAsPixelArt(texture);
+}
+
+/** Draws one sheet tile onto `context` at (x, y), scaled to `size` px without smoothing. */
+function drawSheetFrame(
+  sheet: Phaser.Textures.Texture,
+  context: CanvasRenderingContext2D,
+  frame: number,
+  x: number,
+  y: number,
+  size: number,
+): void {
+  const tile = sheet.get(frame);
+  const image = sheet.getSourceImage() as CanvasImageSource;
+  context.drawImage(image, tile.cutX, tile.cutY, SHEET.tileSize, SHEET.tileSize, x, y, size, size);
+}
+
+/** Replaces exact RGB matches from GROUND_ART.recolor in place (alpha kept). */
+function recolorGround(context: CanvasRenderingContext2D, side: number): void {
+  const image = context.getImageData(0, 0, side, side);
+  const pixels = image.data;
+  for (let i = 0; i < pixels.length; i += 4) {
+    const rgb = (pixels[i]! << 16) | (pixels[i + 1]! << 8) | pixels[i + 2]!;
+    for (const { from, to } of GROUND_ART.recolor) {
+      if (rgb !== from) continue;
+      pixels[i] = (to >> 16) & 0xff;
+      pixels[i + 1] = (to >> 8) & 0xff;
+      pixels[i + 2] = to & 0xff;
+      break;
+    }
+  }
+  context.putImageData(image, 0, 0);
+}

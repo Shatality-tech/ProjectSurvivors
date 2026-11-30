@@ -2,7 +2,7 @@
 
 Written 2026-11-30, after Phase 6, before Phase 7 (ship). Goal: make the code and the folder structure easy for a human to read and navigate, without changing behaviour. Target conventions: [code-rules.md](code-rules.md).
 
-Status: **approved 2026-11-30; in progress (R1–R3 done).** Owner answers: feature-first layout; R8 may change `runOptions.test.ts` (same checks, new shape); one commit per step once `verify` is green. Owner adds: more playable characters will come later, so the structure must make a new character a data entry (step R6b).
+Status: **approved 2026-11-30; in progress (R1–R4 done).** Owner answers: feature-first layout; R8 may change `runOptions.test.ts` (same checks, new shape); one commit per step once `verify` is green. Owner adds: more playable characters will come later, so the structure must make a new character a data entry (step R6b).
 
 ---
 
