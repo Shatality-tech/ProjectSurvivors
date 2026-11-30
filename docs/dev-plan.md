@@ -44,6 +44,8 @@ The goal is a fun 5-minute run.
 
 **Out of scope for MVP:** extra characters, meta progression, saves, gold, chests, evolutions, gamepad, touch/mobile, volume settings.
 
+**After the MVP:** the game moves toward a Ragnarok Online-inspired class and job system with stages and several bosses. Plan in [ro-migration.md](ro-migration.md), classes in [classes/](classes/README.md), bosses in [bosses.md](bosses.md), phases 8–41 in the roadmap.
+
 ---
 
 ## 3. Architecture
