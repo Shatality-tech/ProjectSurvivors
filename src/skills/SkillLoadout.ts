@@ -1,11 +1,13 @@
 import {
   MAX_COOLDOWN_REDUCTION,
   MAX_ORBIT_BLADES,
+  MAX_SKILLS_OF_KIND,
   MAX_PROJECTILE_COUNT,
   SKILLS,
   type SkillDef,
   type SkillId,
 } from '../data/skills';
+import { hasRoomForKind } from './rules/kindLimits';
 import { createCooldown, type Cooldown } from './rules/cooldown';
 import {
   skillStats,
@@ -55,12 +57,15 @@ export class SkillLoadout {
   }
 
   /**
-   * Gives the player skill `id` at level 1 with the current passive modifiers. Error if already
-   * owned.
+   * Gives the player skill `id` at level 1 with the current modifiers. Error if already owned;
+   * RangeError if the player already owns as many skills of its kind as the kind modules hold.
    */
   addSkill(id: SkillId): void {
     if (this.find(id) !== null) throw new Error(`Skill already owned: ${id}`);
     const def = SKILLS[id];
+    if (!this.hasRoomFor(id)) {
+      throw new RangeError(`${id}: no room for another ${def.kind} skill (MAX_SKILLS_OF_KIND)`);
+    }
     const stats = finalStats(def, 1, this.modifiers);
     const skill: OwnedSkill = { def, level: 1, stats, cooldown: createCooldown(stats.cooldownMs) };
     this.owned.push(skill);
@@ -95,6 +100,16 @@ export class SkillLoadout {
       const skill = this.owned[i]!;
       this.applyStats(skill, finalStats(skill.def, skill.level, modifiers));
     }
+  }
+
+  /**
+   * True if skill `id` can be offered: it is owned (a level-up), or its kind still has room
+   * (MAX_SKILLS_OF_KIND). Allocates: level-up time only.
+   */
+  hasRoomFor(id: SkillId): boolean {
+    if (this.find(id) !== null) return true;
+    const ownedKinds = this.owned.map((skill) => skill.def.kind);
+    return hasRoomForKind(ownedKinds, SKILLS[id].kind, MAX_SKILLS_OF_KIND);
   }
 
   /** The owned skill `id`, or null if not owned. */

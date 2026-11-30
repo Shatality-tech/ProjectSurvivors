@@ -151,3 +151,13 @@ describe('SkillLoadout: review fixes (phase 9 K5)', () => {
     expect(loadout.require('sight').stats.cooldownMs).toBe(125);
   });
 });
+
+describe('SkillLoadout: kind room (phase 9 K6)', () => {
+  it('hasRoomFor is true for owned skills (level-ups) and for kinds with room', () => {
+    const loadout = newLoadout();
+    expect(loadout.hasRoomFor('sight')).toBe(true);
+    loadout.addSkill('sight');
+    expect(loadout.hasRoomFor('sight')).toBe(true);
+    expect(loadout.hasRoomFor('magnumBreak')).toBe(true);
+  });
+});

@@ -2,7 +2,7 @@
 
 Written 2026-11-30. Goal: turn `weapons/` into the skills engine the RO migration needs ([ro-migration.md](ro-migration.md) §5.1, [classes/README.md](classes/README.md) §3–4), **without changing how the game plays**. Runs in the main session in plan mode, like the 6b refactor ([refactor-plan.md](refactor-plan.md)): there are no new acceptance criteria, the existing tests are the spec.
 
-Status: **approved 2026-11-30** (owner: plan, test changes per step, `MAX_COOLDOWN_REDUCTION = 0.75`, `MAX_NOVA_SKILLS = 6`, one commit per step). Progress: K1–K5 done.
+Status: **approved 2026-11-30** (owner: plan, test changes per step, `MAX_COOLDOWN_REDUCTION = 0.75`, `MAX_NOVA_SKILLS = 6`, one commit per step). Progress: K1–K6 done.
 
 Owner answers (2026-11-30, before this plan):
 1. Rename ids **and** display names now: `bolt/orbit/pulse` → `fireBolt/sight/magnumBreak`, "Fireball/Orbit/Pulse" → "Fire Bolt/Sight/Magnum Break", kind `pulse` → `nova`.
@@ -185,13 +185,12 @@ export function skillStats(skill: { kind; base; upgrades; tags }, level: number,
 ```ts
 /** The behaviour of one skill kind. Each module acts only on owned skills of its own kind. */
 export interface SkillKindBehaviour {
-  readonly kind: SkillKind;
   /** PRE_UPDATE, after EnemySystem.update, before physics. `skills` = every owned skill, in the order taken. */
   updateBeforePhysics(skills: readonly OwnedSkill[], nowMs: number): void;
   /** From GameScene.update(), after physics. `tickedFrames` = run-clock frames that just ticked. */
   updateAfterPhysics(skills: readonly OwnedSkill[], tickedFrames: number, nowMs: number): void;
   /** Right after a skill of this kind is taken (Orbit resets its blades). */
-  onSkillAdded(skill: OwnedSkill): void;
+  onSkillAdded(def: SkillDef): void;
   /** Run ended: hide anything that would stay frozen on screen (the nova ring). */
   hideEffects(): void;
   /** Scene shutdown. */
@@ -213,7 +212,10 @@ Details that keep today's behaviour exact:
 **Several skills of one kind.** Modules read per-skill numbers from `skill.def` (`radius`), never from one id (today `OrbitBlades` reads `WEAPONS.orbit.radius`, `PulseEmitter` `WEAPONS.pulse.radius`).
 - **nova** becomes multi-instance now: phase 11 already gives the Swordman two novas (Magnum Break, Provoke), and Thief and Archer have more. One ring image and one "visible until" time per owned nova skill, in arrays indexed by the skill's position among owned novas, preallocated to `MAX_NOVA_SKILLS = 6` (the active-skill slot cap, classes/README §2.8). The fired counter stays one total.
 - **projectile** already works per skill (own cooldown and texture, shared projectile pool).
-- **orbit** stays single-instance: Sight is the only orbit skill in the whole design. `SkillLoadout.addSkill` throws at pick time if a second orbit skill is added, like the pool checks.
+- **orbit** stays single-instance: Sight is the only orbit skill in the whole design.
+- `MAX_SKILLS_OF_KIND = { orbit: 1, nova: 6 }` (data) with the pure rule `hasRoomForKind` (`skills/rules/kindLimits.ts`): `SkillLoadout.addSkill` throws past it, and the level-up roll leaves out new skills of a full kind (never the case today), so a pick can't crash.
+
+*As built (K6):* `onSkillAdded` takes the `SkillDef` (the loadout's existing callback shape; an `OwnedSkill` would have changed an existing test), the interface has no `kind` field (the `Record<SkillKind, …>` key is the kind), and the `KIND_ORDER` guard checks every kind appears exactly once. The loadout can't be tested past a kind limit with real data (one orbit and one nova skill exist), so `hasRoomForKind` is tested with fixtures. Review nit checked, no change: after a boss kill the later nova rings keep their last frame only until `GameScene.endRun` calls `hideEffects`, the only run-end path.
 
 `SkillSystem` keeps typed fields (`projectiles`, `orbit`, `nova`) for the bench, audio cues and `state()`. Adding a kind in a later phase = one module + one entry in the record and the order list.
 

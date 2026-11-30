@@ -1,4 +1,5 @@
 import type { UpgradeLabels, SkillStats, SkillUpgrade } from '../skills/rules/skillStats';
+import type { KindLimits } from '../skills/rules/kindLimits';
 import type { SkillEvolution, SkillKind, SkillTags } from '../skills/rules/skillTypes';
 
 /** Identifier of a skill; also the key in `SKILLS`. */
@@ -104,6 +105,15 @@ export function isSkillId(value: string): value is SkillId {
 
 /** Orbit blade pool size; at least Sight's blade count at level 5. */
 export const MAX_ORBIT_BLADES = 3;
+
+/** Orbit skills a player can own at once: one blade pool. Sight is the only orbit skill planned. */
+export const MAX_ORBIT_SKILLS = 1;
+
+/** Nova skills a player can own at once (one ring each); the active-skill slot cap (classes/README §2). */
+export const MAX_NOVA_SKILLS = 6;
+
+/** Skills of one kind a player can own at once; kinds not listed have no limit. */
+export const MAX_SKILLS_OF_KIND: KindLimits = { orbit: MAX_ORBIT_SKILLS, nova: MAX_NOVA_SKILLS };
 
 /** How long the nova ring stays visible, in run-clock ms. */
 export const NOVA_RING_MS = 250;

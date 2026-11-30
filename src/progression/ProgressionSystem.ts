@@ -67,12 +67,17 @@ export class ProgressionSystem {
   }
 
   /**
-   * Rolls 3 cards over the catalog, restricted to the test pool if one is set. Filtering does not
-   * touch the RNG, so a narrowed pool consumes random numbers exactly like the full catalog.
+   * Rolls 3 cards over the catalog, restricted to the test pool if one is set, without new skills
+   * of a kind that is full (MAX_SKILLS_OF_KIND; never the case with today's skills). Filtering does
+   * not touch the RNG.
    */
   private roll(): void {
     const pool = getUpgradePool();
-    const catalog = pool === null ? UPGRADES : UPGRADES.filter((upgrade) => pool.has(upgrade.id));
+    const catalog = UPGRADES.filter(
+      (upgrade) =>
+        (pool === null || pool.has(upgrade.id)) &&
+        (upgrade.kind !== 'skill' || this.loadout.hasRoomFor(upgrade.id)),
+    );
     const levels = { ...this.loadout.ownedLevels(), ...this.passives.levels() };
     this.choices = pickUpgrades(catalog, levels, gameRng(), CHOICES_PER_LEVEL_UP);
   }

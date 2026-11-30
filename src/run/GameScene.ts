@@ -171,7 +171,7 @@ export class GameScene extends Phaser.Scene {
     this.checkOutcome();
     // No spawns or pickups on the frame the run ended (time-up keeps elapsedMs at the limit).
     if (this.runEnded) return;
-    this.skills.updateAreaSkills(tickedFrames, this.clock.elapsedMs);
+    this.skills.updateAfterPhysics(tickedFrames, this.clock.elapsedMs);
     // A boss kill by an orbit or nova skill ends the run.
     if (this.runEnded) return;
     this.feel.update(this.clock.elapsedMs);
