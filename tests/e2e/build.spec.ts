@@ -13,3 +13,9 @@ test('AC-7: dist/index.html has no root-absolute asset paths', () => {
   expect(h).not.toContain('src="/assets/');
   expect(h).not.toContain('href="/assets/');
 });
+
+test('AC-2: dist/index.html declares an inline data: icon', () => {
+  const iconLink = html().match(/<link\b[^>]*\brel=["']icon["'][^>]*>/i);
+  expect(iconLink).not.toBeNull();
+  expect(iconLink?.[0]).toMatch(/href=["']data:image\/svg\+xml/);
+});

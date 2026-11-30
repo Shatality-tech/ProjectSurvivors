@@ -1,14 +1,7 @@
 import Phaser from 'phaser';
-import type { RunOutcome } from '../run/rules/runOutcome';
 import { formatRunTime, type RunSummary } from '../run/rules/runSummary';
 import { SCENE_KEYS } from '../shared/sceneKeys';
-
-/** Title per way the run can end. */
-const OUTCOME_TITLES: Readonly<Record<RunOutcome, string>> = {
-  won: 'Victory',
-  timeUp: "Time's up",
-  died: 'Game Over',
-};
+import { OUTCOME_TITLES, RESTART_HINT } from './rules/endScreenText';
 
 /** Overlay shown over the frozen (paused) Game scene when the run ends (victory, time up or death). Restarts the run. */
 export class GameOverScene extends Phaser.Scene {
@@ -49,7 +42,7 @@ export class GameOverScene extends Phaser.Scene {
     addLine(-20, `Time ${formatRunTime(this.summary.timeMs)}`, 24);
     addLine(15, `Kills ${this.summary.kills}`, 24);
     addLine(50, `Level ${this.summary.level}`, 24);
-    addLine(110, 'Press Enter or click to restart', 20);
+    addLine(110, RESTART_HINT, 20);
 
     const keyboard = this.input.keyboard!;
     keyboard.on('keydown-ENTER', this.restart);
