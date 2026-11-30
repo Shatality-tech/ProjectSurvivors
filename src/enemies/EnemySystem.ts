@@ -7,7 +7,7 @@ import { Enemy } from './Enemy';
 import type { Player } from '../player/Player';
 import { faceFlipX } from '../player/rules/facing';
 import { chaseVelocity, isBeyondRadius, pointOnRing } from './rules/enemyMotion';
-import type { Vec2 } from '../player/rules/movement';
+import type { Vec2 } from '../shared/vec2';
 import { gameRng } from '../shared/rng';
 
 /** Owns the enemy pool: spawning, chasing the player and recycling enemies that fall too far behind. */

@@ -1,4 +1,4 @@
-import type { Vec2 } from '../../player/rules/movement';
+import type { Vec2 } from '../../shared/vec2';
 
 /** Velocity of length `speed` from (ex, ey) toward (px, py), written into `out`; (0, 0) if the points coincide. */
 export function chaseVelocity(

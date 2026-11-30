@@ -1,6 +1,6 @@
 /** Audio content: sound effects, music tracks, fades, volume steps and the sound button. Numbers: docs/design-numbers.md section 11. */
 
-/** Every sound effect, in the order of the slice 12 Sounds table. */
+/** Every sound effect key. Per-key arrays (voices, gates, play counts) follow this order. */
 export const SFX_KEYS = [
   'shoot',
   'hit',
@@ -32,7 +32,7 @@ export interface SfxDef {
 
 const sfxPath = (key: SfxKey): string => `assets/audio/sfx/${key}.wav`;
 
-/** Sound effect table (volumes by ear; QA and the owner tune them). */
+/** Sound effect table. Volumes are set by ear. */
 export const SFX: Readonly<Record<SfxKey, SfxDef>> = {
   shoot: { path: sfxPath('shoot'), volume: 0.35, minGapMs: 60, voices: 3 },
   hit: { path: sfxPath('hit'), volume: 0.4, minGapMs: 50, voices: 4 },

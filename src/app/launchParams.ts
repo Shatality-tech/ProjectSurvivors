@@ -14,24 +14,25 @@ export interface LaunchParams {
 
 /** `test` only for test=1. seed: decimal integer in [0, 4294967295], else 1. */
 export function parseLaunchParams(search: string): LaunchParams {
-  const p = new URLSearchParams(search);
-  const raw = p.get('seed');
+  const query = new URLSearchParams(search);
+  const rawSeed = query.get('seed');
   let seed = 1;
   let seedProvided = false;
-  if (raw !== null && /^\d+$/.test(raw)) {
-    const n = Number(raw);
-    if (n <= 4294967295) {
-      seed = n;
+  if (rawSeed !== null && /^\d+$/.test(rawSeed)) {
+    const parsed = Number(rawSeed);
+    if (parsed <= 4294967295) {
+      seed = parsed;
       seedProvided = true;
     }
   }
-  const sep = p.get('sep');
-  const separation: Separation | null = sep === 'none' || sep === 'arcade' ? sep : null;
+  const rawSeparation = query.get('sep');
+  const separation: Separation | null =
+    rawSeparation === 'none' || rawSeparation === 'arcade' ? rawSeparation : null;
   return {
-    test: p.get('test') === '1',
+    test: query.get('test') === '1',
     seed,
     seedProvided,
-    bench: p.get('bench') === '1',
+    bench: query.get('bench') === '1',
     separation,
   };
 }

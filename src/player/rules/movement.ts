@@ -1,7 +1,4 @@
-export interface Vec2 {
-  x: number;
-  y: number;
-}
+import type { Vec2 } from '../../shared/vec2';
 
 /**
  * Writes the move direction into `out` and returns it (no allocation).

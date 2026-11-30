@@ -3,7 +3,7 @@ import { MAX_PROJECTILE_COUNT } from '../data/weapons';
 import { isBeyondRadius } from '../enemies/rules/enemyMotion';
 import type { EnemySystem } from '../enemies/EnemySystem';
 import type { Player } from '../player/Player';
-import type { Vec2 } from '../player/rules/movement';
+import type { Vec2 } from '../shared/vec2';
 import { registerPool } from '../shared/poolRegistry';
 import { PROJECTILE_TEXTURE_KEYS } from '../shared/textureKeys';
 import { Projectile } from './Projectile';

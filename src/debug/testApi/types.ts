@@ -82,12 +82,12 @@ export interface TestState {
     /** Camera shake in progress. */
     shaking: boolean;
   } | null;
-  /** Sprite art, bodies, filters and camera rounding (slice 11); null before ready. */
+  /** Sprite art, bodies, filters and camera rounding; null before ready. */
   art: ArtState | null;
   /** True while the browser still blocks audio (no user gesture has unlocked it yet). */
   audioLocked: boolean;
   /**
-   * Audio (slice 12): cache keys loaded, plays per sound this run, music state, volume and the
+   * Audio: cache keys loaded, plays per sound this run, music state, volume and the
    * sound button. Null until Boot has created the AudioDirector; available on the menu too.
    */
   audio: AudioState | null;
@@ -98,7 +98,7 @@ export type AudioState = Omit<AudioSnapshot, 'iconFrame'> & {
   button: { x: number; y: number; visible: boolean; frame: number };
 };
 
-/** Art snapshot returned in `state().art` (slice 11). */
+/** Art snapshot returned in `state().art`. */
 export interface ArtState {
   /** Frames of the loaded sheet (without Phaser's __BASE frame). */
   sheetFrames: number;

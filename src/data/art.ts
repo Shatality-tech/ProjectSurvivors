@@ -41,7 +41,7 @@ export const GROUND_ART = {
   tileFrames: [0, 12, 24],
   /**
    * Exact RGB swaps applied to the drawn ground at boot: the pack's brown floor, rock outline and
-   * rock highlight become a dark forest green (owner choice). Greys stay.
+   * rock highlight become a dark forest green. Greys stay.
    */
   recolor: [
     { from: 0x763b36, to: 0x2c4a34 },

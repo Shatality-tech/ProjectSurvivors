@@ -12,5 +12,8 @@ export const WORLD = {
   gemPoolSize: 200,
 } as const;
 
-/** Chosen by `npm run bench` (slice 03, 2026-11-29): Arcade group self-collider, p95 0.80 ms with 300 enemies (rule: arcade if ≤ 8 ms). */
+/**
+ * How enemies push each other apart: the Arcade group self-collider, chosen by `npm run bench`
+ * (cheap enough with 300 enemies; see docs/perf.md and decisions.md).
+ */
 export const ENEMY_SEPARATION: Separation = 'arcade';

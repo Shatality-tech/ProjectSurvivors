@@ -1,4 +1,4 @@
-import type { Vec2 } from '../../player/rules/movement';
+import type { Vec2 } from '../../shared/vec2';
 
 /** Anything with a position and an active flag; Enemy satisfies it structurally. */
 export interface TargetCandidate {

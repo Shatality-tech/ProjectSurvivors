@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import type { Separation } from '../data/world';
-import type { Vec2 } from '../player/rules/movement';
+import type { Vec2 } from '../shared/vec2';
 import type { GameScene } from '../run/GameScene';
 import { getLaunchOptions } from '../shared/launchOptions';
 import {

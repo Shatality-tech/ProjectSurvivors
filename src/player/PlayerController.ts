@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import { FACING_DEAD_ZONE_PX } from '../data/art';
 import type { Player } from './Player';
 import { faceFlipX } from './rules/facing';
-import { moveDirection, type Vec2 } from './rules/movement';
+import { moveDirection } from './rules/movement';
+import type { Vec2 } from '../shared/vec2';
 import { getMoveOverride } from '../run/runOverrides';
 
 type WasdKeys = Record<'up' | 'down' | 'left' | 'right', Phaser.Input.Keyboard.Key>;

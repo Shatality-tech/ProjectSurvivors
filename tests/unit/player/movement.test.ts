@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { moveDirection, type Vec2 } from '../../../src/player/rules/movement';
+import { moveDirection } from '../../../src/player/rules/movement';
+import type { Vec2 } from '../../../src/shared/vec2';
 
 const D = Math.SQRT1_2; // 0.7071...
 

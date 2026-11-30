@@ -4,7 +4,7 @@ import { registerPool } from '../shared/poolRegistry';
 import { Gem } from './Gem';
 import type { Player } from '../player/Player';
 import { chaseVelocity } from '../enemies/rules/enemyMotion';
-import type { Vec2 } from '../player/rules/movement';
+import type { Vec2 } from '../shared/vec2';
 import { findOldestActive } from '../shared/pooling';
 import { FRAME_MS } from '../run/rules/runClock';
 import { isPickupEnabled } from '../run/runOverrides';

@@ -1,4 +1,4 @@
-import type { Vec2 } from '../../player/rules/movement';
+import type { Vec2 } from '../../shared/vec2';
 import { FRAME_MS } from '../../run/rules/runClock';
 
 /** New orbit phase in degrees, in [0, 360): the old phase plus the turn of `frames` run-clock frames. */

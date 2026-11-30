@@ -13,7 +13,7 @@ export interface EnemyDef {
   readonly color: number;
 }
 
-/** All enemy types. Only the walker spawns until the wave table (Phase 5). */
+/** All enemy types. Which ones spawn when is set by the wave table (`waves.ts`). */
 export const ENEMIES: Readonly<Record<EnemyId, EnemyDef>> = {
   walker: { id: 'walker', hp: 10, speed: 70, contactDamage: 8, xp: 1, radius: 14, color: 0xc0504d },
   swarmer: {

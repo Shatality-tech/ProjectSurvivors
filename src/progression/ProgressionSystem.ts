@@ -68,7 +68,7 @@ export class ProgressionSystem {
 
   /**
    * Rolls 3 cards over the catalog, restricted to the test pool if one is set. Filtering does not
-   * touch the RNG, so a Bolt-only pool consumes it exactly like the Phase 4 catalog did.
+   * touch the RNG, so a narrowed pool consumes random numbers exactly like the full catalog.
    */
   private roll(): void {
     const pool = getUpgradePool();

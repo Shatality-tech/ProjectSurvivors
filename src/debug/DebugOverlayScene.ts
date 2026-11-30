@@ -46,7 +46,7 @@ export class DebugOverlayScene extends Phaser.Scene {
     let poolLine = 'pools none';
     if (pools.length > 0) {
       poolLine = 'pools';
-      for (const p of pools) poolLine += ` ${p.name} ${p.active()}/${p.total()}`;
+      for (const pool of pools) poolLine += ` ${pool.name} ${pool.active()}/${pool.total()}`;
     }
     this.text.setText(
       `FPS ${this.game.loop.actualFps.toFixed(0)}  frames ${frames}  t ${(elapsed / 1000).toFixed(2)}s\n` +
