@@ -28,6 +28,7 @@ describe('SkillLoadout', () => {
       pierce: 1,
       speed: 400,
       range: 400,
+      area: 0,
     });
   });
 

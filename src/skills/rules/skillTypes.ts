@@ -1,5 +1,19 @@
-/** How a skill attacks: flying projectiles, blades circling the player, or a burst around the player. */
-export type SkillKind = 'projectile' | 'orbit' | 'nova';
+/**
+ * How a skill attacks: flying projectiles, blades circling the player, a burst around the player,
+ * or a melee strike on the nearest enemy with splash.
+ */
+export type SkillKind = 'projectile' | 'orbit' | 'nova' | 'strike';
+
+/** A status a skill may put on each enemy it hits, from `fromLevel` on (Bash Lv 5: Fatal Blow). */
+export interface SkillStatusOnHit<Status extends string = string> {
+  readonly status: Status;
+  /** Chance per enemy hit, 0 < x <= 100. */
+  readonly chancePercent: number;
+  /** Status duration in ms, > 0. */
+  readonly durationMs: number;
+  /** First skill level that rolls the status, 1..max level. */
+  readonly fromLevel: number;
+}
 
 /** Physical skills scale with STR, magic skills with INT (from phase 39). */
 export type DamageType = 'physical' | 'magic';

@@ -14,6 +14,7 @@ const skillEnabledById: Record<SkillId, boolean> = {
   fireBolt: true,
   sight: true,
   magnumBreak: true,
+  bash: true,
 };
 let pickupEnabled = true;
 let upgradePool: ReadonlySet<string> | null = null;

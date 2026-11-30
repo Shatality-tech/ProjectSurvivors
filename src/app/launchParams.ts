@@ -1,3 +1,4 @@
+import { CHARACTER_PICKS, isCharacterId, type CharacterId } from '../data/characters';
 import type { Separation } from '../data/world';
 
 export interface LaunchParams {
@@ -52,4 +53,19 @@ export function wantsMenu(search: string): boolean {
  */
 export function wantsClickToBegin(search: string): boolean {
   return new URLSearchParams(search).get('test') !== '1';
+}
+
+/**
+ * The class named by `class=<id>`, only in test mode (`test=1`) and only for a class on an
+ * unlocked menu card; null otherwise. It applies only to runs that skip the menu (test mode without
+ * `menu=1`): the menu resets its highlight to Swordman and overwrites the URL choice. Null otherwise (production always goes through the menu). Separate from
+ * `LaunchParams` for the same exact-shape reason.
+ */
+export function characterFromUrl(search: string): CharacterId | null {
+  const query = new URLSearchParams(search);
+  if (query.get('test') !== '1') return null;
+  const value = query.get('class');
+  if (value === null || !isCharacterId(value)) return null;
+  const isUnlocked = CHARACTER_PICKS.some((pick) => pick.character === value);
+  return isUnlocked ? value : null;
 }

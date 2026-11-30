@@ -3,6 +3,7 @@ import { PASSIVES } from '../data/passives';
 import { HEAL, findUpgrade } from '../data/upgrades';
 import { SKILLS } from '../data/skills';
 import { describeSkillUpgrade } from '../skills/rules/skillStats';
+import { describeStatusOnHit } from '../skills/rules/strike';
 import { HEAL_ID, type UpgradeChoice } from '../progression/rules/upgradePicks';
 import type { GameScene } from '../run/GameScene';
 import { SCENE_KEYS } from '../shared/sceneKeys';
@@ -27,10 +28,18 @@ function describeChoice(choice: UpgradeChoice): { title: string; effect: string 
     };
   }
   const def = SKILLS[upgrade.id];
-  if (choice.level === 1) return { title: `${def.name} (new)`, effect: def.description };
+  if (choice.level === 1) {
+    const newStatusText = describeStatusOnHit(def.statusOnHit, 1);
+    return {
+      title: `${def.name} (new)`,
+      effect: newStatusText === '' ? def.description : `${def.description}, ${newStatusText}`,
+    };
+  }
+  const stepText = describeSkillUpgrade(def.upgrades[choice.level - 2]!, def.labels);
+  const statusText = describeStatusOnHit(def.statusOnHit, choice.level);
   return {
     title: `${def.name} Lv ${choice.level}`,
-    effect: describeSkillUpgrade(def.upgrades[choice.level - 2]!, def.labels),
+    effect: statusText === '' ? stepText : `${stepText}, ${statusText}`,
   };
 }
 

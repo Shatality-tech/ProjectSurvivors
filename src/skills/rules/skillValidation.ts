@@ -1,4 +1,5 @@
-import type { SkillEvolution, SkillTags } from './skillTypes';
+import type { SkillStats } from './skillStats';
+import type { SkillEvolution, SkillKind, SkillStatusOnHit, SkillTags } from './skillTypes';
 
 /** The parts of a skill definition that `skillDataProblems` checks. `SkillDef` satisfies it. */
 export interface SkillShape {
@@ -7,6 +8,11 @@ export interface SkillShape {
   /** Skills that must be owned before this one is offered. */
   readonly requires: readonly string[];
   readonly evolution: SkillEvolution | null;
+  /** The checks that need these are skipped when they are absent. */
+  readonly kind?: SkillKind;
+  readonly base?: Pick<SkillStats, 'area'>;
+  readonly upgrades?: readonly unknown[];
+  readonly statusOnHit?: SkillStatusOnHit | null;
 }
 
 /**
@@ -25,6 +31,30 @@ export function skillDataProblems(skills: readonly SkillShape[]): string[] {
     problems.push(...familyProblems(skill));
     problems.push(...requiresProblems(skill, byId));
     problems.push(...evolutionProblems(skill, byId));
+    problems.push(...strikeProblems(skill));
+  }
+  return problems;
+}
+
+/** A strike skill needs a splash area; an on-hit status needs a sane chance, duration and level. */
+function strikeProblems(skill: SkillShape): string[] {
+  const problems: string[] = [];
+  if (skill.kind === 'strike' && !(skill.base !== undefined && skill.base.area > 0)) {
+    problems.push(`${skill.id}: strike skill needs base area > 0`);
+  }
+  const status = skill.statusOnHit;
+  if (status === undefined || status === null) return problems;
+  if (!(status.chancePercent > 0 && status.chancePercent <= 100)) {
+    problems.push(`${skill.id}: statusOnHit chance must be in (0, 100]`);
+  }
+  if (!(status.durationMs > 0)) problems.push(`${skill.id}: statusOnHit duration must be > 0`);
+  const maxLevel = skill.upgrades === undefined ? Infinity : skill.upgrades.length + 1;
+  if (!(
+    Number.isInteger(status.fromLevel) &&
+    status.fromLevel >= 1 &&
+    status.fromLevel <= maxLevel
+  )) {
+    problems.push(`${skill.id}: statusOnHit fromLevel must be in 1..${maxLevel}`);
   }
   return problems;
 }

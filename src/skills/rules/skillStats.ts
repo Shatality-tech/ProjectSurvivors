@@ -12,6 +12,8 @@ export interface SkillStats {
   readonly pierce: number;
   readonly speed: number;
   readonly range: number;
+  /** px; strike splash radius, 0 for skills that don't use it. */
+  readonly area: number;
 }
 
 /** What one level adds on top of the previous one. cooldownPercent -20 means a 20% shorter cooldown. */
@@ -24,6 +26,8 @@ export interface SkillUpgrade {
   readonly rangeAdd?: number;
   /** Speed change in percent: +25 = 25% faster (orbit turn speed). */
   readonly speedPercent?: number;
+  /** px added to area (strike splash radius). */
+  readonly areaAdd?: number;
 }
 
 /** Nouns used in card text for one skill (the thing `countAdd`, `rangeAdd` and `speedPercent` change). */
@@ -31,9 +35,15 @@ export interface UpgradeLabels {
   readonly count: string;
   readonly range: string;
   readonly speed: string;
+  readonly area: string;
 }
 
-const DEFAULT_LABELS: UpgradeLabels = { count: 'bolt', range: 'range', speed: 'speed' };
+const DEFAULT_LABELS: UpgradeLabels = {
+  count: 'bolt',
+  range: 'range',
+  speed: 'speed',
+  area: 'area',
+};
 
 /**
  * Stats at `level`: 1 = base; level n applies upgrades[0..n-2] in order. Returns a new object
@@ -53,6 +63,7 @@ export function levelStats(
   let pierce = base.pierce;
   let speed = base.speed;
   let range = base.range;
+  let area = base.area;
   for (let i = 0; i < level - 1; i++) {
     const upgrade = upgrades[i]!;
     damage += upgrade.damageAdd ?? 0;
@@ -61,8 +72,9 @@ export function levelStats(
     cooldownMs = (cooldownMs * (100 + (upgrade.cooldownPercent ?? 0))) / 100;
     range += upgrade.rangeAdd ?? 0;
     speed = (speed * (100 + (upgrade.speedPercent ?? 0))) / 100;
+    area += upgrade.areaAdd ?? 0;
   }
-  return { damage, cooldownMs, count, pierce, speed, range };
+  return { damage, cooldownMs, count, pierce, speed, range, area };
 }
 
 /** A stat that modifiers can change. */
@@ -157,6 +169,7 @@ export function skillStats(
     pierce: Math.floor(scaledStat('pierce', atLevel.pierce, sumFor(matching, 'pierce'))),
     speed: scaledStat('speed', atLevel.speed, sumFor(matching, 'speed')),
     range: scaledStat('range', atLevel.range, sumFor(matching, 'range')),
+    area: scaledStat('area', atLevel.area, sumFor(matching, 'area')),
   };
 }
 
@@ -212,7 +225,7 @@ function signed(value: number): string {
 }
 
 /**
- * Card text for one level step, parts in the order count, range, damage, pierce, cooldown, speed,
+ * Card text for one level step, parts in the order count, range, area, damage, pierce, cooldown, speed,
  * e.g. "+1 bolt", "+5 damage", "-20% cooldown", "+20 px radius, +25% turn speed".
  */
 export function describeSkillUpgrade(
@@ -222,6 +235,7 @@ export function describeSkillUpgrade(
   const parts: string[] = [];
   if (upgrade.countAdd) parts.push(`${signed(upgrade.countAdd)} ${labels.count}`);
   if (upgrade.rangeAdd) parts.push(`${signed(upgrade.rangeAdd)} px ${labels.range}`);
+  if (upgrade.areaAdd) parts.push(`${signed(upgrade.areaAdd)} px ${labels.area}`);
   if (upgrade.damageAdd) parts.push(`${signed(upgrade.damageAdd)} damage`);
   if (upgrade.pierceAdd) parts.push(`${signed(upgrade.pierceAdd)} pierce`);
   if (upgrade.cooldownPercent) parts.push(`${upgrade.cooldownPercent}% cooldown`);

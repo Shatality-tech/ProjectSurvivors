@@ -1,0 +1,55 @@
+import type { SkillStatusOnHit } from './skillTypes';
+
+/** An enemy as the splash rule sees it. `Enemy` satisfies it structurally. */
+export interface SplashCandidate {
+  readonly x: number;
+  readonly y: number;
+  readonly active: boolean;
+  readonly def: { readonly radius: number };
+}
+
+/**
+ * Writes into `out` the indices of every other active candidate whose edge is within `area` of the
+ * target's centre (centre distance <= area + that candidate's radius, inclusive), in index order.
+ * Returns how many were written, capped at `out.length`. The edge rule matters: Arcade separation
+ * keeps touching enemies about 28 px apart, so a centre-to-centre rule could miss neighbours.
+ * No allocation: `out` is owned by the caller.
+ */
+export function collectSplash(
+  targetIndex: number,
+  candidates: readonly SplashCandidate[],
+  area: number,
+  out: number[],
+): number {
+  const target = candidates[targetIndex];
+  if (target === undefined) return 0;
+  let count = 0;
+  for (let i = 0; i < candidates.length && count < out.length; i++) {
+    if (i === targetIndex) continue;
+    const candidate = candidates[i]!;
+    if (!candidate.active) continue;
+    const dx = candidate.x - target.x;
+    const dy = candidate.y - target.y;
+    const reach = area + candidate.def.radius;
+    if (dx * dx + dy * dy <= reach * reach) {
+      out[count] = i;
+      count++;
+    }
+  }
+  return count;
+}
+
+/** True if a roll in [0, 1) succeeds at `chancePercent`. The random draw stays with the caller. */
+export function rollsStatus(chancePercent: number, roll01: number): boolean {
+  return roll01 < chancePercent / 100;
+}
+
+/**
+ * Card text for a skill's on-hit status at `level`, e.g. "25% stun 1 s": only at the level the
+ * status starts (`fromLevel`), else an empty string. Allocates: pick time only.
+ */
+export function describeStatusOnHit(statusOnHit: SkillStatusOnHit | null, level: number): string {
+  if (statusOnHit === null || level !== statusOnHit.fromLevel) return '';
+  const seconds = statusOnHit.durationMs / 1000;
+  return `${statusOnHit.chancePercent}% ${statusOnHit.status} ${seconds} s`;
+}

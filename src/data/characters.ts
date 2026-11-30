@@ -1,9 +1,9 @@
-import { PLAYER_ART, type SpriteArt } from './art';
-import { PLAYER } from './player';
+import { PLAYER_ART, SWORDMAN_ART, type SpriteArt } from './art';
+import { PLAYER, SWORDMAN } from './player';
 import { STARTING_SKILL, type SkillId } from './skills';
 
 /** Identifier of a playable character; also the key in `CHARACTERS`. */
-export type CharacterId = 'wizard';
+export type CharacterId = 'wizard' | 'swordman';
 
 /** Base numbers of a character. Speed px/s, radius px (body), times in ms. */
 export interface CharacterStats {
@@ -27,12 +27,13 @@ export interface CharacterDef {
   readonly art: SpriteArt;
   /** Skill the run starts with, at level 1. */
   readonly startingSkill: SkillId;
+  /** Skills its level-ups may offer; passives are always offered. */
+  readonly skillPool: readonly SkillId[];
 }
 
 /**
  * All playable characters. Adding one: an entry here, its key in `CHARACTER_TEXTURE_KEYS`
- * (shared/textureKeys.ts; Boot draws a texture per entry), and a way to choose it (GameScene uses
- * `DEFAULT_CHARACTER` until there is a character select screen).
+ * (shared/textureKeys.ts; Boot draws a texture per entry), and a card in `CHARACTER_PICKS`.
  */
 export const CHARACTERS: Readonly<Record<CharacterId, CharacterDef>> = {
   wizard: {
@@ -41,8 +42,39 @@ export const CHARACTERS: Readonly<Record<CharacterId, CharacterDef>> = {
     stats: PLAYER,
     art: PLAYER_ART,
     startingSkill: STARTING_SKILL,
+    skillPool: ['fireBolt', 'sight', 'magnumBreak'],
+  },
+  swordman: {
+    id: 'swordman',
+    name: 'Swordman',
+    stats: SWORDMAN,
+    art: SWORDMAN_ART,
+    startingSkill: 'bash',
+    skillPool: ['bash', 'magnumBreak'],
   },
 };
 
-/** The character a run uses until there is a character select screen. */
+/** The character of a run that never passes the menu (test mode without `class=`). */
 export const DEFAULT_CHARACTER: CharacterId = 'wizard';
+
+/** True if `value` is a character id (own keys only, so 'toString' is rejected). */
+export function isCharacterId(value: string): value is CharacterId {
+  return Object.prototype.hasOwnProperty.call(CHARACTERS, value);
+}
+
+/** One card on the start menu. `character` null = locked ("Coming soon"). */
+export interface CharacterPick {
+  readonly name: string;
+  readonly character: CharacterId | null;
+}
+
+/** The menu cards, left to right (Ragnarok Online class order). */
+export const CHARACTER_PICKS: readonly CharacterPick[] = [
+  { name: 'Swordman', character: 'swordman' },
+  { name: 'Wizard', character: 'wizard' },
+  { name: 'Archer', character: null },
+  { name: 'Thief', character: null },
+];
+
+/** Index of the card highlighted when the menu opens. */
+export const DEFAULT_PICK_INDEX = 0;

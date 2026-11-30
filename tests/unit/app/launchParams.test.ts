@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { parseLaunchParams, wantsClickToBegin, wantsMenu } from '../../../src/app/launchParams';
+import {
+  characterFromUrl,
+  parseLaunchParams,
+  wantsClickToBegin,
+  wantsMenu,
+} from '../../../src/app/launchParams';
 
 describe('launch params', () => {
   it('AC-2: seed=42 gives 42', () => {
@@ -133,6 +138,45 @@ describe('wantsClickToBegin (slice 12)', () => {
 
   it('AC-6: wantsClickToBegin is not a LaunchParams field', () => {
     expect(Object.keys(parseLaunchParams('?test=1')).sort()).toEqual(
+      ['bench', 'seed', 'seedProvided', 'separation', 'test'].sort(),
+    );
+  });
+});
+
+describe('characterFromUrl (slice 16)', () => {
+  it('AC-3: test=1&class=swordman gives swordman, class=wizard gives wizard', () => {
+    expect(characterFromUrl('?test=1&seed=1&class=swordman')).toBe('swordman');
+    expect(characterFromUrl('?test=1&seed=1&class=wizard')).toBe('wizard');
+    expect(characterFromUrl('?class=swordman&test=1')).toBe('swordman');
+  });
+
+  it('AC-3: an absent class param gives null', () => {
+    for (const s of ['', '?', '?test=1', '?test=1&seed=1', '?test=1&class=']) {
+      expect(characterFromUrl(s)).toBeNull();
+    }
+  });
+
+  it('AC-3: unknown, locked and prototype-key values give null', () => {
+    for (const value of ['archer', 'thief', 'nope', 'toString', 'constructor', '__proto__', '1']) {
+      expect(characterFromUrl(`?test=1&class=${value}`)).toBeNull();
+    }
+  });
+
+  it('AC-3: without test=1 the param is ignored (production always goes through the menu)', () => {
+    for (const s of [
+      '?class=swordman',
+      '?class=wizard',
+      '?test=0&class=swordman',
+      '?test=true&class=swordman',
+      '?test=&class=swordman',
+      '?seed=1&class=swordman',
+    ]) {
+      expect(characterFromUrl(s)).toBeNull();
+    }
+  });
+
+  it('AC-3: class is not a LaunchParams field (exact shape unchanged)', () => {
+    expect(Object.keys(parseLaunchParams('?test=1&class=swordman')).sort()).toEqual(
       ['bench', 'seed', 'seedProvided', 'separation', 'test'].sort(),
     );
   });

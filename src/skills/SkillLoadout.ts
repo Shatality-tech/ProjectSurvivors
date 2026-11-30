@@ -36,6 +36,7 @@ export interface SkillDescription {
   pierce: number;
   range: number;
   speed: number;
+  area: number;
 }
 
 const STAT_LIMITS: StatLimits = { maxCooldownReduction: MAX_COOLDOWN_REDUCTION };
@@ -153,6 +154,7 @@ export class SkillLoadout {
       pierce: skill.stats.pierce,
       range: skill.stats.range,
       speed: skill.stats.speed,
+      area: skill.stats.area,
     }));
   }
 

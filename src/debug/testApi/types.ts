@@ -1,4 +1,5 @@
 import type { AudioSnapshot } from '../../audio/AudioDirector';
+import type { CharacterId } from '../../data/characters';
 import type { EnemyId } from '../../data/enemies';
 import type { NewestDamageNumber } from '../../feel/DamageNumberSystem';
 import type { HeadIcon } from '../../feel/rules/statusLooks';
@@ -30,6 +31,24 @@ export interface TestState {
   enemies: { active: number; total: number; recycled: number; maxDistance: number } | null;
   /** Gem magnet radius in px (Magnet passive); null before ready. */
   pickupRadius: number | null;
+  /** The run's class; null before a run exists. */
+  character: CharacterId | null;
+  /** The start menu's cards and highlighted index; null outside the Menu scene. */
+  menu: {
+    cards: { name: string; character: CharacterId | null; locked: boolean }[];
+    selected: number;
+  } | null;
+  /**
+   * Strike skills this run: strikes fired, Fatal Blow rolls drawn, impact flashes showing, and the
+   * position of the latest flash. Null before a run exists.
+   */
+  strikes: {
+    fired: number;
+    rolls: number;
+    flashVisible: number;
+    flashX: number;
+    flashY: number;
+  } | null;
   /** Active regular enemies in slot order; empty before ready. */
   enemyList: { type: string; x: number; y: number; hp: number }[];
   /** Visible Orbit blades in blade order (empty when not owned or off). */
@@ -186,6 +205,12 @@ export interface ArtState {
   bodies: { kind: 'player' | EnemyId; radius: number; centreOffset: number }[];
 }
 
+/** Optional values of `spawn`. */
+export interface SpawnOptions {
+  /** Starting HP of every spawned enemy. */
+  hp?: number;
+}
+
 /** What `applyStatus` targets: an `enemyList` index, every regular enemy, or the boss. */
 export type StatusHookTarget = number | 'all' | 'boss';
 
@@ -242,11 +267,11 @@ export interface TestApi {
    */
   dropGem(x: number, y: number, xp: number): void;
   /**
-   * Spawns `count` enemies of `type` at `at`, or on the ring (seeded angles) without `at`.
+   * Spawns `count` enemies of `type` at `at`, or on the ring (seeded angles) without `at`. `options.hp` sets their starting HP (default: the type's).
    * Returns how many spawned (the pool may be full; a second boss while one lives returns 0, and a hook-spawned boss counts in `boss.spawns` and wins when killed). TypeError on an unknown type, RangeError unless
-   * count is a non-negative integer, TypeError unless `at.x` and `at.y` are finite numbers, Error before ready or once the run has ended.
+   * count is a non-negative integer and TypeError for an unknown option key or an hp that is not a positive finite number, TypeError unless `at.x` and `at.y` are finite numbers, Error before ready or once the run has ended.
    */
-  spawn(type: string, count: number, at?: { x: number; y: number }): number;
+  spawn(type: string, count: number, at?: { x: number; y: number }, options?: SpawnOptions): number;
   /**
    * Applies a status to `target` (an index into `state().enemyList`, 'all' regular enemies, or
    * 'boss'). Missing options take the status defaults. Returns how many enemies it took effect on

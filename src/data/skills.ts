@@ -1,15 +1,22 @@
 import type { UpgradeLabels, SkillStats, SkillUpgrade } from '../skills/rules/skillStats';
 import type { KindLimits } from '../skills/rules/kindLimits';
-import type { SkillEvolution, SkillKind, SkillTags } from '../skills/rules/skillTypes';
+import type {
+  SkillEvolution,
+  SkillKind,
+  SkillStatusOnHit,
+  SkillTags,
+} from '../skills/rules/skillTypes';
+import type { StatusId } from '../enemies/rules/statusTypes';
 
 /** Identifier of a skill; also the key in `SKILLS`. */
-export type SkillId = 'fireBolt' | 'sight' | 'magnumBreak';
+export type SkillId = 'bash' | 'fireBolt' | 'sight' | 'magnumBreak';
 
 /**
  * A skill type (docs/design-numbers.md section 7). Stat meaning per kind: range = projectile travel /
  * orbit radius / nova radius; cooldownMs = fire interval (projectile, nova) / per-blade re-hit
- * interval (orbit); speed = px/s (projectile) / degrees per second (orbit) / unused (nova); count =
- * projectiles per shot / blades / unused; pierce is unused outside projectiles.
+ * interval (orbit); speed = px/s (projectile) / degrees per second (orbit) / unused (nova, strike);
+ * count = projectiles per shot / blades / unused; pierce is unused outside projectiles; range for a
+ * strike = reach to its target (centre to centre); area = strike splash radius, 0 for other kinds.
  */
 export interface SkillDef {
   readonly id: SkillId;
@@ -18,7 +25,7 @@ export interface SkillDef {
   /** Card text when offered as a new skill. */
   readonly description: string;
   readonly color: number;
-  /** projectile: body radius px; orbit: blade radius px; nova: ring texture radius px (scaled to the nova radius). */
+  /** projectile: body radius px; orbit: blade radius px; nova: ring texture radius px (scaled to the nova radius); strike: flash texture radius px (scaled to the splash area). */
   readonly radius: number;
   /** Nouns for upgrade card text. */
   readonly labels: UpgradeLabels;
@@ -28,6 +35,8 @@ export interface SkillDef {
   readonly base: SkillStats;
   /** What levels 2..5 add, in order. */
   readonly upgrades: readonly SkillUpgrade[];
+  /** A status each hit may put on the enemy it lands on, from a level on; null for none. */
+  readonly statusOnHit: SkillStatusOnHit<StatusId> | null;
   /**
    * Skills that must be owned before this one is offered (genre-research P6). Validated by the data
    * tests; nothing reads it until a class needs it.
@@ -39,6 +48,21 @@ export interface SkillDef {
 
 /** All skills. */
 export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
+  bash: {
+    id: 'bash',
+    kind: 'strike',
+    name: 'Bash',
+    description: 'Hits the nearest enemy within 70 px for 20, 30 px splash',
+    color: 0xffd9a0,
+    radius: 32,
+    labels: { count: 'hit', range: 'reach', speed: 'speed', area: 'splash' },
+    tags: { damageType: 'physical', element: 'neutral', families: ['melee'] },
+    base: { damage: 20, cooldownMs: 1000, count: 1, pierce: 0, speed: 0, range: 70, area: 30 },
+    upgrades: [{ damageAdd: 6 }, { cooldownPercent: -20 }, { areaAdd: 15 }, { damageAdd: 8 }],
+    statusOnHit: { status: 'stun', chancePercent: 25, durationMs: 1000, fromLevel: 5 },
+    requires: [],
+    evolution: null,
+  },
   fireBolt: {
     id: 'fireBolt',
     kind: 'projectile',
@@ -46,15 +70,16 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     description: 'Fires at the nearest enemy, 10 damage',
     color: 0xff8a2a,
     radius: 4,
-    labels: { count: 'fire bolt', range: 'range', speed: 'speed' },
+    labels: { count: 'fire bolt', range: 'range', speed: 'speed', area: 'area' },
     tags: { damageType: 'magic', element: 'fire', families: ['bolt'] },
-    base: { damage: 10, cooldownMs: 800, count: 1, pierce: 1, speed: 400, range: 400 },
+    base: { damage: 10, cooldownMs: 800, count: 1, pierce: 1, speed: 400, range: 400, area: 0 },
     upgrades: [
       { countAdd: 1 },
       { damageAdd: 5 },
       { cooldownPercent: -20 },
       { countAdd: 1, pierceAdd: 1 },
     ],
+    statusOnHit: null,
     requires: [],
     evolution: null,
   },
@@ -65,15 +90,16 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     description: '1 blade circles you, 8 damage',
     color: 0xe0e6f0,
     radius: 8,
-    labels: { count: 'blade', range: 'radius', speed: 'turn speed' },
+    labels: { count: 'blade', range: 'radius', speed: 'turn speed', area: 'area' },
     tags: { damageType: 'magic', element: 'fire', families: [] },
-    base: { damage: 8, cooldownMs: 500, count: 1, pierce: 0, speed: 180, range: 70 },
+    base: { damage: 8, cooldownMs: 500, count: 1, pierce: 0, speed: 180, range: 70, area: 0 },
     upgrades: [
       { countAdd: 1 },
       { damageAdd: 4 },
       { countAdd: 1 },
       { rangeAdd: 20, speedPercent: 25 },
     ],
+    statusOnHit: null,
     requires: [],
     evolution: null,
   },
@@ -84,15 +110,16 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     description: 'Hits every enemy within 90 px, 12 damage every 2 s',
     color: 0xff9f43,
     radius: 64,
-    labels: { count: 'burst', range: 'radius', speed: 'speed' },
+    labels: { count: 'burst', range: 'radius', speed: 'speed', area: 'area' },
     tags: { damageType: 'physical', element: 'fire', families: ['melee'] },
-    base: { damage: 12, cooldownMs: 2000, count: 1, pierce: 0, speed: 0, range: 90 },
+    base: { damage: 12, cooldownMs: 2000, count: 1, pierce: 0, speed: 0, range: 90, area: 0 },
     upgrades: [
       { rangeAdd: 15 },
       { damageAdd: 6 },
       { cooldownPercent: -20 },
       { rangeAdd: 15, damageAdd: 6 },
     ],
+    statusOnHit: null,
     requires: [],
     evolution: null,
   },
@@ -112,11 +139,21 @@ export const MAX_ORBIT_SKILLS = 1;
 /** Nova skills a player can own at once (one ring each); the active-skill slot cap (classes/README §2). */
 export const MAX_NOVA_SKILLS = 6;
 
+/** Strike skills a player can own at once (one impact flash each). */
+export const MAX_STRIKE_SKILLS = 6;
+
 /** Skills of one kind a player can own at once; kinds not listed have no limit. */
-export const MAX_SKILLS_OF_KIND: KindLimits = { orbit: MAX_ORBIT_SKILLS, nova: MAX_NOVA_SKILLS };
+export const MAX_SKILLS_OF_KIND: KindLimits = {
+  orbit: MAX_ORBIT_SKILLS,
+  nova: MAX_NOVA_SKILLS,
+  strike: MAX_STRIKE_SKILLS,
+};
 
 /** How long the nova ring stays visible, in run-clock ms. */
 export const NOVA_RING_MS = 250;
+
+/** How long a strike's impact flash fades over, in run-clock ms. */
+export const STRIKE_FLASH_MS = 150;
 
 /** Upper bounds on a skill's pierce and projectiles per shot (sizes the hit list and exclusion list). */
 export const MAX_PIERCE = 8;

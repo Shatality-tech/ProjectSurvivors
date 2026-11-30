@@ -1,5 +1,6 @@
 import { HEAL, UPGRADES, findUpgrade } from '../data/upgrades';
 import type { Player } from '../player/Player';
+import { classCatalog } from './rules/classPool';
 import { createProgression } from './rules/progression';
 import { HEAL_ID, pickUpgrades, type UpgradeChoice } from './rules/upgradePicks';
 import { gameRng } from '../shared/rng';
@@ -17,11 +18,16 @@ export class ProgressionSystem {
   /** The cards of the open level-up; empty when none is pending. */
   choices: readonly UpgradeChoice[] = [];
 
+  /** Skill ids this class's level-ups may offer (passives are always offered). */
+  private readonly classSkills: ReadonlySet<string>;
+
   constructor(
     private readonly loadout: SkillLoadout,
     private readonly passives: PassiveSystem,
     private readonly player: Player,
-  ) {}
+  ) {
+    this.classSkills = new Set<string>(player.character.skillPool);
+  }
 
   /** Adds XP; returns true while at least one level-up is pending (rolls the cards on the first). */
   addXp(amount: number): boolean {
@@ -67,16 +73,13 @@ export class ProgressionSystem {
   }
 
   /**
-   * Rolls 3 cards over the catalog, restricted to the test pool if one is set, without new skills
+   * Rolls 3 cards over the class's catalog (its skills plus the passives), narrowed by the test pool if one is set, without new skills
    * of a kind that is full (MAX_SKILLS_OF_KIND; never the case with today's skills). Filtering does
    * not touch the RNG.
    */
   private roll(): void {
-    const pool = getUpgradePool();
-    const catalog = UPGRADES.filter(
-      (upgrade) =>
-        (pool === null || pool.has(upgrade.id)) &&
-        (upgrade.kind !== 'skill' || this.loadout.hasRoomFor(upgrade.id)),
+    const catalog = classCatalog(UPGRADES, this.classSkills, getUpgradePool()).filter(
+      (upgrade) => upgrade.kind !== 'skill' || this.loadout.hasRoomFor(upgrade.id),
     );
     const levels = { ...this.loadout.ownedLevels(), ...this.passives.levels() };
     this.choices = pickUpgrades(catalog, levels, gameRng('upgrades'), CHOICES_PER_LEVEL_UP);

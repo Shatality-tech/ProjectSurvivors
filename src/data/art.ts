@@ -22,6 +22,9 @@ export interface SpriteArt {
 /** Player art (wizard). */
 export const PLAYER_ART: SpriteArt = { frame: 84, size: 32, facesRight: false };
 
+/** Player art (swordman): the armoured knight tile. */
+export const SWORDMAN_ART: SpriteArt = { frame: 96, size: 32, facesRight: false };
+
 /** Enemy art per type (slime, ghost, cyclops, demon). */
 export const ENEMY_ART: Readonly<Record<EnemyId, SpriteArt>> = {
   walker: { frame: 108, size: 32, facesRight: false },

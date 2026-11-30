@@ -1,21 +1,21 @@
 import type Phaser from 'phaser';
 import type { SkillId } from '../data/skills';
-import type { Enemy } from '../enemies/Enemy';
 import type { EnemySystem } from '../enemies/EnemySystem';
 import type { Player } from '../player/Player';
+import { StrikeHitter } from './kinds/strike/StrikeHitter';
 import { NovaEmitter } from './kinds/nova/NovaEmitter';
 import { OrbitBlades } from './kinds/orbit/OrbitBlades';
 import type { Projectile } from './kinds/projectile/Projectile';
 import { ProjectileLauncher } from './kinds/projectile/ProjectileLauncher';
-import type { SkillKindBehaviour } from './kinds/skillKind';
+import type { SkillHooks, SkillKindBehaviour } from './kinds/skillKind';
 import type { SkillKind } from './rules/skillTypes';
 import { SkillLoadout } from './SkillLoadout';
 
 /**
- * The order the kind modules run in each frame. Orbit before nova: an orbit kill of the boss ends
- * the run before any nova fires that frame. Every kind must be listed (checked at construction).
+ * The order the kind modules run in each frame. Orbit before nova before strike: a kill of the boss ends
+ * the run before any later kind acts that frame. Every kind must be listed (checked at construction).
  */
-const KIND_ORDER: readonly SkillKind[] = ['projectile', 'orbit', 'nova'];
+const KIND_ORDER: readonly SkillKind[] = ['projectile', 'orbit', 'nova', 'strike'];
 
 /**
  * All of the player's skills for one run: the loadout (what is owned, at which level and with
@@ -27,6 +27,7 @@ export class SkillSystem {
   readonly projectiles: ProjectileLauncher;
   readonly orbit: OrbitBlades;
   readonly nova: NovaEmitter;
+  readonly strike: StrikeHitter;
   /** The module for each kind; the type makes a kind without a module a compile error. */
   private readonly behaviours: Readonly<Record<SkillKind, SkillKindBehaviour>>;
 
@@ -35,15 +36,20 @@ export class SkillSystem {
     player: Player,
     enemies: EnemySystem,
     projectilePoolSize: number,
-    hitEnemy: (enemy: Enemy, damage: number) => void,
-    isRunEnded: () => boolean,
+    hooks: SkillHooks,
   ) {
     // Creation order fixes the pool registration order; every kind is preallocated per run,
     // whether or not one of its skills is taken.
     this.projectiles = new ProjectileLauncher(scene, player, enemies, projectilePoolSize);
-    this.orbit = new OrbitBlades(scene, player, enemies, hitEnemy, isRunEnded);
-    this.nova = new NovaEmitter(scene, player, enemies, hitEnemy, isRunEnded);
-    this.behaviours = { projectile: this.projectiles, orbit: this.orbit, nova: this.nova };
+    this.orbit = new OrbitBlades(scene, player, enemies, hooks.hitEnemy, hooks.isRunEnded);
+    this.nova = new NovaEmitter(scene, player, enemies, hooks.hitEnemy, hooks.isRunEnded);
+    this.strike = new StrikeHitter(scene, player, enemies, hooks);
+    this.behaviours = {
+      projectile: this.projectiles,
+      orbit: this.orbit,
+      nova: this.nova,
+      strike: this.strike,
+    };
     const listed = new Set(KIND_ORDER);
     const kinds = Object.keys(this.behaviours) as SkillKind[];
     if (listed.size !== KIND_ORDER.length || !kinds.every((kind) => listed.has(kind))) {
@@ -62,7 +68,7 @@ export class SkillSystem {
   }
 
   /**
-   * Runs from GameScene.update() after physics: orbit blades move and hit, then novas fire.
+   * Runs from GameScene.update() after physics: orbit blades move and hit, then novas fire, then strikes.
    * `tickedFrames` = run-clock frames that just ticked.
    */
   updateAfterPhysics(tickedFrames: number, nowMs: number): void {

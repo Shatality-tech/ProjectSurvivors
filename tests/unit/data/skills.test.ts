@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   MAX_PIERCE,
+  MAX_SKILLS_OF_KIND,
+  MAX_STRIKE_SKILLS,
+  STRIKE_FLASH_MS,
+  isSkillId,
   MAX_PROJECTILE_COUNT,
   STARTING_SKILL,
   SKILLS,
@@ -57,6 +61,7 @@ describe('skill data', () => {
       pierce: 1,
       speed: 400,
       range: 400,
+      area: 0,
     });
   });
   // Colour changed from cyan 0x5ad1ff to orange by the owner in slice 11 (Fireball, AC-8).
@@ -139,5 +144,83 @@ describe('world data', () => {
   it('AC-1: projectile pool is 100 (bench 200)', () => {
     expect(WORLD.projectilePoolSize).toBe(100);
     expect(WORLD.benchProjectilePoolSize).toBe(200);
+  });
+});
+
+describe('skill data: Bash (slice 16)', () => {
+  it('AC-1: SKILLS.bash passes skillDataProblems, alone and with the other skills', () => {
+    expect(skillDataProblems([SKILLS.bash])).toEqual([]);
+    expect(skillDataProblems(Object.values(SKILLS))).toEqual([]);
+  });
+
+  it('AC-1: bash is a strike skill with physical / neutral / melee tags and no prerequisites or evolution', () => {
+    expect(SKILLS.bash.id).toBe('bash');
+    expect(SKILLS.bash.kind).toBe('strike');
+    expect(SKILLS.bash.name).toBe('Bash');
+    expect(SKILLS.bash.tags).toEqual({
+      damageType: 'physical',
+      element: 'neutral',
+      families: ['melee'],
+    });
+    expect(SKILLS.bash.requires).toEqual([]);
+    expect(SKILLS.bash.evolution).toBeNull();
+  });
+
+  it('AC-1: bash base numbers match design-numbers section 14 (L1: 20 dmg, 1000 ms, reach 70, splash 30)', () => {
+    expect(SKILLS.bash.base).toEqual({
+      damage: 20,
+      cooldownMs: 1000,
+      count: 1,
+      pierce: 0,
+      speed: 0,
+      range: 70,
+      area: 30,
+    });
+  });
+
+  it('AC-1: bash has 4 upgrades (damage, cooldown, splash, damage) and Fatal Blow from level 5', () => {
+    expect(SKILLS.bash.upgrades).toEqual([
+      { damageAdd: 6 },
+      { cooldownPercent: -20 },
+      { areaAdd: 15 },
+      { damageAdd: 8 },
+    ]);
+    expect(SKILLS.bash.statusOnHit).toEqual({
+      status: 'stun',
+      chancePercent: 25,
+      durationMs: 1000,
+      fromLevel: 5,
+    });
+  });
+
+  it('AC-1: bash colour is white-orange 0xffd9a0 and its labels name hit, reach and splash', () => {
+    expect(SKILLS.bash.color).toBe(0xffd9a0);
+    expect(SKILLS.bash.labels).toEqual({
+      count: 'hit',
+      range: 'reach',
+      speed: 'speed',
+      area: 'splash',
+    });
+  });
+
+  it('AC-1: isSkillId knows bash', () => {
+    expect(isSkillId('bash')).toBe(true);
+  });
+
+  it('AC-4: only strike skills use area; every other skill has base area 0', () => {
+    for (const def of Object.values(SKILLS)) {
+      if (def.kind === 'strike') expect(def.base.area).toBeGreaterThan(0);
+      else expect(def.base.area).toBe(0);
+    }
+  });
+
+  it('AC-4: the flash lasts 150 ms and a player can own 6 strike skills', () => {
+    expect(STRIKE_FLASH_MS).toBe(150);
+    expect(MAX_STRIKE_SKILLS).toBe(6);
+    expect(MAX_SKILLS_OF_KIND.strike).toBe(MAX_STRIKE_SKILLS);
+  });
+
+  it('AC-1: the starting skill of the Wizard is still Fire Bolt (STARTING_SKILL kept)', () => {
+    expect(STARTING_SKILL).toBe('fireBolt');
   });
 });

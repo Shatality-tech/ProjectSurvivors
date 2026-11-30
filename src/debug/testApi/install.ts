@@ -12,7 +12,7 @@ import { runBench, type BenchOptions, type BenchResult } from '../bench';
 import * as commands from './commands';
 import { buildState } from './state/buildState';
 import { SyntheticStepper } from './stepping';
-import type { StatusOptions, StatusHookTarget, TestApi, TestState } from './types';
+import type { SpawnOptions, StatusOptions, StatusHookTarget, TestApi, TestState } from './types';
 
 /** The longest single `step()`, so a typo can't freeze the page for minutes. */
 const MAX_STEP_MS = 600000;
@@ -62,9 +62,14 @@ export function installTestHooks(game: Phaser.Game, options: TestHookOptions): v
       requireReady('dropGem');
       commands.dropGem(gameScene(), x, y, xp);
     },
-    spawn(type: string, count: number, at?: { x: number; y: number }): number {
+    spawn(
+      type: string,
+      count: number,
+      at?: { x: number; y: number },
+      spawnOptions?: SpawnOptions,
+    ): number {
       requireReady('spawn');
-      return commands.spawn(gameScene(), type, count, at);
+      return commands.spawn(gameScene(), type, count, at, spawnOptions);
     },
     applyStatus(target: StatusHookTarget, status: string, statusOptions?: StatusOptions): number {
       requireReady('applyStatus');

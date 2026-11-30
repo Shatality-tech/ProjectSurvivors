@@ -119,3 +119,59 @@ describe('named RNG streams (phase 9 K7)', () => {
     }
   });
 });
+
+describe('combat stream (slice 16, AC-5)', () => {
+  const draw = (rng: { next(): number }, n: number): number[] =>
+    Array.from({ length: n }, () => rng.next());
+
+  it('AC-5: combat is the third stream: its seed is deriveSeed(seed, 2)', () => {
+    setGameSeed(7);
+    expect(gameRng('combat').seed).toBe(deriveSeed(7, 2));
+    setGameSeed(1);
+  });
+
+  it('AC-5: combat differs from spawns and upgrades', () => {
+    setGameSeed(7);
+    const seeds = new Set([
+      gameRng('spawns').seed,
+      gameRng('upgrades').seed,
+      gameRng('combat').seed,
+    ]);
+    expect(seeds.size).toBe(3);
+    setGameSeed(1);
+  });
+
+  it('AC-5: drawing from combat does not change the next values of spawns or upgrades', () => {
+    setGameSeed(9);
+    const spawns = draw(gameRng('spawns'), 10);
+    const upgrades = draw(gameRng('upgrades'), 10);
+    setGameSeed(9);
+    draw(gameRng('combat'), 50);
+    expect(draw(gameRng('spawns'), 10)).toEqual(spawns);
+    expect(draw(gameRng('upgrades'), 10)).toEqual(upgrades);
+    setGameSeed(1);
+  });
+
+  it('AC-5: the same seed gives the same combat sequence', () => {
+    setGameSeed(99);
+    const first = draw(gameRng('combat'), 10);
+    setGameSeed(99);
+    expect(draw(gameRng('combat'), 10)).toEqual(first);
+    setGameSeed(1);
+  });
+
+  // Recorded from the code BEFORE slice 16 (seed 1, first 5 draws of each stream).
+  it('AC-5: spawns and upgrades draw the same sequences as before (pinned seed-1 literals)', () => {
+    setGameSeed(1);
+    expect(draw(gameRng('spawns'), 5)).toEqual([
+      0.6270739405881613, 0.002735721180215478, 0.5274470399599522, 0.9810509674716741,
+      0.9683778982143849,
+    ]);
+    expect(gameRng('upgrades').seed).toBe(2527132011);
+    expect(draw(gameRng('upgrades'), 5)).toEqual([
+      0.1657054431270808, 0.3910158311482519, 0.39401109516620636, 0.5869032314512879,
+      0.3471093839034438,
+    ]);
+    setGameSeed(1);
+  });
+});

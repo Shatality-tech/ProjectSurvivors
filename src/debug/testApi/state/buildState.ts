@@ -12,6 +12,7 @@ import type { DebugOverlayScene } from '../../DebugOverlayScene';
 import type { TestState } from '../types';
 import { buildArtState } from './artState';
 import { buildAudioState, isAudioLocked } from './audioState';
+import { buildMenuState } from './menuState';
 import { buildStatusState, emptyStatusState } from './statusState';
 
 /** XP needed for level 2; what `state().xpToNext` reports before the first run exists. */
@@ -39,6 +40,9 @@ export function buildState(game: Phaser.Game, ready: boolean, seed: number): Tes
     player: run ? playerState(run) : null,
     enemies: run ? enemiesState(run) : null,
     pickupRadius: run?.gems.pickupRadius ?? null,
+    character: run?.player.character.id ?? null,
+    menu: buildMenuState(game),
+    strikes: run ? strikesState(run) : null,
     enemyList: (run ? activeEnemyList(run.enemies) : undefined) ?? [],
     orbitBlades: run?.skills.orbit.positions() ?? [],
     passives: run?.passives.levels() ?? null,
@@ -139,5 +143,16 @@ function feelState(run: GameScene): TestState['feel'] {
     lastDamageText: run.damageNumbers.lastText,
     newest: run.damageNumbers.newest(),
     shaking: run.feel.shaking,
+  };
+}
+
+function strikesState(run: GameScene): TestState['strikes'] {
+  const strike = run.skills.strike;
+  return {
+    fired: strike.firedCount,
+    rolls: strike.rolls,
+    flashVisible: strike.visibleFlashCount(),
+    flashX: strike.lastFlashX,
+    flashY: strike.lastFlashY,
   };
 }

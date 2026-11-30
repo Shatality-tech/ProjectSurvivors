@@ -1,0 +1,174 @@
+import Phaser from 'phaser';
+import { MAX_STRIKE_SKILLS, STRIKE_FLASH_MS } from '../../../data/skills';
+import type { Enemy } from '../../../enemies/Enemy';
+import type { EnemySystem } from '../../../enemies/EnemySystem';
+import type { StatusApplication } from '../../../enemies/rules/statusTypes';
+import type { Player } from '../../../player/Player';
+import { isSkillEnabled } from '../../../run/runOverrides';
+import { registerPool } from '../../../shared/poolRegistry';
+import { gameRng } from '../../../shared/rng';
+import { TEXTURE_KEYS } from '../../../shared/textureKeys';
+import { collectSplash, rollsStatus } from '../../rules/strike';
+import { findNearestInRange } from '../../rules/targeting';
+import type { OwnedSkill } from '../../SkillLoadout';
+import type { SkillHooks, SkillKindBehaviour } from '../skillKind';
+
+/**
+ * The strike kind (Bash): each owned strike skill, when its cooldown is ready and an enemy is
+ * within reach, hits the nearest enemy and every enemy whose edge is within the splash radius of
+ * it, all for full damage, and flashes an impact image at the target. From the skill's
+ * `statusOnHit` level on, every enemy hit rolls the `combat` RNG stream once for its status.
+ * Flashes are preallocated, one per strike slot (the n-th strike skill taken uses flash n).
+ */
+export class StrikeHitter implements SkillKindBehaviour {
+  /** Strikes fired this run by all strike skills together (the hitter is rebuilt per run). */
+  firedCount = 0;
+  /** Status rolls drawn this run (one per enemy hit once a skill's status level is reached). */
+  rolls = 0;
+  /** Position of the latest flash, px. */
+  lastFlashX = 0;
+  lastFlashY = 0;
+
+  private readonly flashes: Phaser.GameObjects.Image[] = [];
+  /** Run-clock time until which each flash shows; 0 = hidden. Indexed like `flashes`. */
+  private readonly visibleUntilMs = new Float64Array(MAX_STRIKE_SKILLS);
+  /** Caller-owned buffer for `collectSplash`, sized to the enemy pool. */
+  private readonly splashBuffer: number[];
+  /** Reused for every status roll that succeeds. */
+  private readonly application: StatusApplication = {
+    durationMs: 0,
+    strength: 0,
+    sourceX: 0,
+    sourceY: 0,
+  };
+  private visibleCount = 0;
+
+  constructor(
+    scene: Phaser.Scene,
+    private readonly player: Player,
+    private readonly enemies: EnemySystem,
+    private readonly hooks: SkillHooks,
+  ) {
+    for (let slot = 0; slot < MAX_STRIKE_SKILLS; slot++) {
+      this.flashes.push(
+        scene.add.image(0, 0, TEXTURE_KEYS.strikeFlash).setDepth(1.5).setVisible(false),
+      );
+    }
+    this.splashBuffer = new Array<number>(enemies.members().length).fill(0);
+    registerPool({
+      name: 'strikeFlashes',
+      active: () => this.visibleCount,
+      total: () => MAX_STRIKE_SKILLS,
+    });
+  }
+
+  updateBeforePhysics(): void {
+    // Strikes land after physics (see updateAfterPhysics).
+  }
+
+  /** Runs every owned strike skill in the order taken. Stops once the run has ended. No allocation. */
+  updateAfterPhysics(skills: readonly OwnedSkill[], tickedFrames: number, nowMs: number): void {
+    let slot = 0;
+    for (let i = 0; i < skills.length; i++) {
+      const skill = skills[i]!;
+      if (skill.def.kind !== 'strike') continue;
+      if (this.hooks.isRunEnded()) return;
+      this.updateSlot(slot, skill, tickedFrames, nowMs);
+      slot++;
+    }
+    this.refreshVisibleCount(nowMs);
+  }
+
+  onSkillAdded(): void {
+    // A new strike skill starts with its flash hidden and its cooldown ready.
+  }
+
+  /** Hides every flash and cancels its fade (the run ended). */
+  hideEffects(): void {
+    for (let slot = 0; slot < MAX_STRIKE_SKILLS; slot++) {
+      this.visibleUntilMs[slot] = 0;
+      this.flashes[slot]!.setVisible(false);
+    }
+    this.visibleCount = 0;
+  }
+
+  /** Called from the scene's SHUTDOWN (plain images do not destroy themselves). */
+  destroy(): void {
+    for (let slot = 0; slot < MAX_STRIKE_SKILLS; slot++) this.flashes[slot]!.destroy();
+  }
+
+  /** Number of impact flashes currently showing. */
+  visibleFlashCount(): number {
+    return this.visibleCount;
+  }
+
+  /**
+   * One strike skill's frame: strikes on a ticked frame when enabled and ready, then fades its
+   * flash on the run clock (so it freezes with the pause).
+   */
+  private updateSlot(slot: number, skill: OwnedSkill, tickedFrames: number, nowMs: number): void {
+    if (tickedFrames > 0 && isSkillEnabled(skill.def.id) && skill.cooldown.isReady(nowMs)) {
+      this.tryStrike(slot, skill, nowMs);
+    }
+    const flash = this.flashes[slot]!;
+    const visibleUntilMs = this.visibleUntilMs[slot]!;
+    if (nowMs < visibleUntilMs) {
+      flash.setAlpha((visibleUntilMs - nowMs) / STRIKE_FLASH_MS).setVisible(true);
+    } else {
+      flash.setVisible(false);
+    }
+  }
+
+  /** Hits the nearest enemy in reach plus its splash. With nothing in reach the cooldown stays ready. */
+  private tryStrike(slot: number, skill: OwnedSkill, nowMs: number): void {
+    const stats = skill.stats;
+    const targets = this.enemies.members();
+    const targetIndex = findNearestInRange(this.player.x, this.player.y, targets, stats.range);
+    if (targetIndex < 0) return;
+    skill.cooldown.tryFire(nowMs);
+    this.firedCount++;
+    const target = targets[targetIndex]!;
+    // Splash is collected before any damage, from the positions at strike time.
+    const splashCount = collectSplash(targetIndex, targets, stats.area, this.splashBuffer);
+    const strikeX = target.x;
+    const strikeY = target.y;
+    this.hitAndRoll(target, skill);
+    for (let i = 0; i < splashCount && !this.hooks.isRunEnded(); i++) {
+      this.hitAndRoll(targets[this.splashBuffer[i]!]!, skill);
+    }
+    // A boss kill just ended the run: no flash on the frozen end frame.
+    if (this.hooks.isRunEnded()) return;
+    this.lastFlashX = strikeX;
+    this.lastFlashY = strikeY;
+    this.flashes[slot]!.setPosition(strikeX, strikeY).setScale(stats.area / skill.def.radius);
+    this.visibleUntilMs[slot] = nowMs + STRIKE_FLASH_MS;
+  }
+
+  /**
+   * Damages one enemy, then rolls the skill's on-hit status for it. The roll is drawn (and counted)
+   * even when the hit killed the enemy, so the `combat` sequence depends only on hit order.
+   */
+  private hitAndRoll(enemy: Enemy, skill: OwnedSkill): void {
+    this.hooks.hitEnemy(enemy, skill.stats.damage);
+    // A boss kill just ended the run: no roll on the frozen end frame.
+    if (this.hooks.isRunEnded()) return;
+    const onHit = skill.def.statusOnHit;
+    if (onHit === null || skill.level < onHit.fromLevel) return;
+    const roll = gameRng('combat').next();
+    this.rolls++;
+    if (!rollsStatus(onHit.chancePercent, roll)) return;
+    this.application.durationMs = onHit.durationMs;
+    this.application.strength = 0;
+    this.application.sourceX = this.player.x;
+    this.application.sourceY = this.player.y;
+    this.hooks.applyStatus(enemy, onHit.status, this.application);
+  }
+
+  private refreshVisibleCount(nowMs: number): void {
+    let count = 0;
+    for (let slot = 0; slot < MAX_STRIKE_SKILLS; slot++) {
+      if (nowMs < this.visibleUntilMs[slot]!) count++;
+    }
+    this.visibleCount = count;
+  }
+}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { skillDataProblems, type SkillShape } from '../../../src/skills/rules/skillValidation';
+import { SKILLS } from '../../../src/data/skills';
 import type { SkillTags } from '../../../src/skills/rules/skillTypes';
 
 const FIRE_BOLT_TAGS: SkillTags = { damageType: 'magic', element: 'fire', families: ['bolt'] };
@@ -118,5 +119,59 @@ describe('skillDataProblems: evolution', () => {
       'a: union with b is not mutual',
       'b: union with a is not mutual',
     ]);
+  });
+});
+
+describe('skillDataProblems: strike data (slice 16)', () => {
+  const bashWith = (overrides: Record<string, unknown>) => ({ ...SKILLS.bash, ...overrides });
+  const withStatus = (changes: Record<string, unknown>) =>
+    bashWith({ statusOnHit: { ...SKILLS.bash.statusOnHit, ...changes } });
+  const problemsOf = (def: unknown): string[] =>
+    skillDataProblems([def as typeof SKILLS.bash]).filter((problem) => problem.startsWith('bash:'));
+
+  it('AC-1: the real Bash has no problems', () => {
+    expect(skillDataProblems([SKILLS.bash])).toEqual([]);
+  });
+
+  it('AC-1: a strike skill with area 0 is a problem', () => {
+    const def = bashWith({ base: { ...SKILLS.bash.base, area: 0 } });
+    expect(problemsOf(def).length).toBeGreaterThan(0);
+  });
+
+  it('AC-1: a non-strike skill with area 0 is fine', () => {
+    expect(skillDataProblems([SKILLS.fireBolt, SKILLS.magnumBreak])).toEqual([]);
+  });
+
+  it('AC-1: a status chance of 0, below 0 or above 100 is a problem; 1 and 100 are fine', () => {
+    for (const chancePercent of [0, -5, 100.5, 101]) {
+      expect(problemsOf(withStatus({ chancePercent })).length).toBeGreaterThan(0);
+    }
+    for (const chancePercent of [1, 100]) {
+      expect(problemsOf(withStatus({ chancePercent }))).toEqual([]);
+    }
+  });
+
+  it('AC-1: a status duration of 0 or less is a problem', () => {
+    for (const durationMs of [0, -1000]) {
+      expect(problemsOf(withStatus({ durationMs })).length).toBeGreaterThan(0);
+    }
+  });
+
+  it('AC-1: fromLevel must be inside 1..max level (5 for Bash)', () => {
+    for (const fromLevel of [0, 6, -1]) {
+      expect(problemsOf(withStatus({ fromLevel })).length).toBeGreaterThan(0);
+    }
+    for (const fromLevel of [1, 3, 5]) {
+      expect(problemsOf(withStatus({ fromLevel }))).toEqual([]);
+    }
+  });
+
+  it('AC-1: a fractional statusOnHit.fromLevel (4.5) is a problem', () => {
+    const def = { ...SKILLS.bash, statusOnHit: { ...SKILLS.bash.statusOnHit!, fromLevel: 4.5 } };
+    expect(problemsOf(def).length).toBeGreaterThan(0);
+  });
+
+  it('AC-1: a skill without statusOnHit (null) has no status problems', () => {
+    expect(problemsOf(bashWith({ statusOnHit: null }))).toEqual([]);
   });
 });

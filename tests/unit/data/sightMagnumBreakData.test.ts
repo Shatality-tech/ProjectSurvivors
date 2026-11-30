@@ -157,8 +157,9 @@ describe('describeSkillUpgrade with labels', () => {
 });
 
 describe('upgrade catalog (slice 07)', () => {
-  it('AC-1: 7 entries in catalog order', () => {
+  it('AC-1: 8 entries in catalog order (Bash first, slice 16)', () => {
     expect(UPGRADES.map((u) => u.id as string)).toEqual([
+      'bash',
       'fireBolt',
       'sight',
       'magnumBreak',
@@ -183,7 +184,7 @@ describe('upgrade catalog (slice 07)', () => {
         expect(Object.keys(PASSIVES)).toContain(u.id);
       }
     }
-    expect(UPGRADES.filter((u) => u.kind === 'skill')).toHaveLength(3);
+    expect(UPGRADES.filter((u) => u.kind === 'skill')).toHaveLength(4);
     expect(UPGRADES.filter((u) => u.kind === 'passive')).toHaveLength(4);
   });
   it('AC-1: isUpgradeId and findUpgrade know the catalog and reject others', () => {

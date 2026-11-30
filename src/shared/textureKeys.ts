@@ -12,6 +12,7 @@ import { STATUS_LOOKS } from '../data/statusLooks';
 export const TEXTURE_KEYS = {
   orbitBlade: 'orbit-blade',
   novaRing: 'nova-ring',
+  strikeFlash: 'strike-flash',
   gem: 'gem',
   ground: 'ground',
   /** Canvas the damage digit glyphs are drawn on (source of the `damageFont` bitmap font). */
@@ -26,6 +27,7 @@ export const TEXTURE_KEYS = {
  */
 export const CHARACTER_TEXTURE_KEYS: Readonly<Record<CharacterId, string>> = {
   wizard: 'player',
+  swordman: 'player-swordman',
 };
 
 /** Texture key per enemy type. Precomputed so spawning never builds a string. */

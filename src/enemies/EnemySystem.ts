@@ -93,8 +93,8 @@ export class EnemySystem {
     return enemy;
   }
 
-  /** spawnAt on the spawn ring around the player, at a seeded random angle. */
-  spawnOnRing(id: EnemyId): Enemy | null {
+  /** spawnAt on the spawn ring around the player, at a seeded random angle. `hp` overrides the start HP. */
+  spawnOnRing(id: EnemyId, hp?: number): Enemy | null {
     const angle = gameRng('spawns').float(0, Math.PI * 2);
     const point = pointOnRing(
       this.player.x,
@@ -103,7 +103,7 @@ export class EnemySystem {
       angle,
       this.scratch,
     );
-    return this.spawnAt(id, point.x, point.y);
+    return this.spawnAt(id, point.x, point.y, hp);
   }
 
   /**

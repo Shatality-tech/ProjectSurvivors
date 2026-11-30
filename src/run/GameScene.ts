@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { getAudio } from '../audio/AudioDirector';
 import { RunAudioCues } from '../audio/RunAudioCues';
-import { CHARACTERS, DEFAULT_CHARACTER } from '../data/characters';
+import { CHARACTERS } from '../data/characters';
 import { RUN_LENGTH_MS } from '../data/waves';
 import { WORLD } from '../data/world';
 import type { Enemy } from '../enemies/Enemy';
@@ -16,9 +16,11 @@ import { PlayerController } from '../player/PlayerController';
 import { GemSystem } from '../progression/GemSystem';
 import { PassiveSystem } from '../progression/PassiveSystem';
 import { ProgressionSystem } from '../progression/ProgressionSystem';
+import { chosenCharacter } from '../shared/characterChoice';
 import { getLaunchOptions } from '../shared/launchOptions';
 import { SCENE_KEYS } from '../shared/sceneKeys';
 import { Hud, type HudValues } from '../ui/Hud';
+import type { SkillHooks } from '../skills/kinds/skillKind';
 import { SkillSystem } from '../skills/SkillSystem';
 import { CombatSystem } from './CombatSystem';
 import { createPauseState, type PauseReason, type PauseState } from './rules/pauseState';
@@ -89,7 +91,7 @@ export class GameScene extends Phaser.Scene {
 
     const camera = this.cameras.main;
     this.ground = new ScrollingGround(this, camera);
-    this.player = new Player(this, 0, 0, CHARACTERS[DEFAULT_CHARACTER]).setDepth(1);
+    this.player = new Player(this, 0, 0, CHARACTERS[chosenCharacter()]).setDepth(1);
     this.controller = new PlayerController(this, this.player);
     this.controller.update();
     camera.startFollow(this.player, false, 1, 1);
@@ -222,9 +224,7 @@ export class GameScene extends Phaser.Scene {
       this.player,
       this.enemies,
       options.projectilePoolSize,
-      // Combat is created below; skills only hit enemies once the run is stepping.
-      (enemy, amount) => this.combat.damageEnemy(enemy, amount),
-      () => this.runEnded,
+      this.skillHooks(),
     );
     this.gems = new GemSystem(this, this.player, WORLD.gemPoolSize);
     this.combat = new CombatSystem({
@@ -241,6 +241,16 @@ export class GameScene extends Phaser.Scene {
     this.progression = new ProgressionSystem(this.skills.loadout, this.passives, this.player);
     this.pauseState = createPauseState();
     this.audioCues = new RunAudioCues(this.skills, this.enemies);
+  }
+
+  /** Combat is created after the skills; the hooks forward to it, and skills only act once the run is stepping. */
+  private skillHooks(): SkillHooks {
+    return {
+      hitEnemy: (enemy, amount) => this.combat.damageEnemy(enemy, amount),
+      applyStatus: (enemy, status, application) =>
+        this.combat.applyStatus(enemy, status, application),
+      isRunEnded: () => this.runEnded,
+    };
   }
 
   /**

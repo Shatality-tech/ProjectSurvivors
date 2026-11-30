@@ -11,5 +11,14 @@ export const PLAYER = {
   gemPickupRadius: 100,
 } as const;
 
+/** The Swordman's base stats (docs/design-numbers.md section 14), same fields as `PLAYER`. */
+export const SWORDMAN = {
+  speed: 150,
+  maxHp: 140,
+  radius: 14,
+  invulnerabilityMs: 500,
+  gemPickupRadius: 100,
+} as const;
+
 /** Placeholder fill colour of the player; skills and enemies must differ from it. */
 export const PLAYER_COLOR = 0xe8d36a;

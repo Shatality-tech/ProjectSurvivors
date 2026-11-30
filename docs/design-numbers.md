@@ -216,6 +216,30 @@ Values live in `src/data/elements.ts` and `src/data/statusLooks.ts`. First guess
 
 - One head icon (stun > sleep > vulnerable), bottom edge 6 px above the sprite top; one tint (freeze > poison > burn > blind). The 80 ms hit flash shows over any tint; the status tint returns when it ends.
 
+## 14. Swordman and Bash (slice 16, 2026-11-30)
+
+Values live in `src/data/player.ts` (`SWORDMAN`), `src/data/characters.ts` and `src/data/skills.ts`. First guesses; tuned in slice 18 with the balance bot and in phase 39.
+
+| Swordman | Value |
+|---|---|
+| Max HP | 140 |
+| Move speed | 150 px/s |
+| Body radius | 14 px |
+| Invulnerability after a hit | 500 ms |
+| Gem pickup radius | 100 px |
+| Starting skill | Bash L1 |
+| Level-up pool | Bash, Magnum Break + the shared passives (Swiftness, Might, Haste, Magnet) |
+| Art | Kenney Tiny Dungeon frame 96 (full-helmet knight), drawn at 32 px |
+
+| Bash (id `bash`, kind `strike`, physical / neutral / `melee`) | L1 | L2 | L3 | L4 | L5 |
+|---|---|---|---|---|---|
+| | 20 dmg, 1000 ms cooldown, reach 70 px, splash 30 px | +6 dmg | −20 % cooldown | +15 px splash | +8 dmg, Fatal Blow: 25 % stun 1000 ms per enemy hit |
+
+- **Reach** is centre to centre (nearest active enemy, ties to the lowest pool index, boss included). **Splash** counts an enemy whose edge is within the splash radius of the target's centre (centre distance ≤ splash + its radius). Every enemy hit takes the full damage.
+- No enemy in reach: the cooldown stays ready. Impact flash: white-orange starburst at the target, splash diameter, fades over 150 ms of run-clock time; 6 preallocated (`MAX_STRIKE_SKILLS`).
+- Fatal Blow draws one number from the `combat` RNG stream per enemy hit (target first, then splash in pool order); bosses get half the stun (slice 14).
+- The Wizard keeps its MVP pool (Fire Bolt, Sight, Magnum Break + passives) until phase 12.
+
 ## Resolved questions
 
 1. Boss is a plain chaser in the MVP (no special attacks); revisit in 5b.

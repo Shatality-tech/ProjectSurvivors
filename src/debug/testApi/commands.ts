@@ -6,7 +6,7 @@ import { isUpgradeId } from '../../data/upgrades';
 import { isSkillId } from '../../data/skills';
 import type { GameScene } from '../../run/GameScene';
 import { setUpgradePool, setSkillEnabled, setSkillsEnabled } from '../../run/runOverrides';
-import type { StatusOptions, StatusHookTarget } from './types';
+import type { SpawnOptions, StatusOptions, StatusHookTarget } from './types';
 
 /** Which option names each status accepts besides `durationMs` (knockback has no duration). */
 const STRENGTH_OPTION: Partial<Record<StatusId, 'strength' | 'damagePerTick' | 'distance'>> = {
@@ -90,23 +90,36 @@ export function dropGem(run: GameScene, x: number, y: number, xp: number): void 
 /**
  * Spawns up to `count` enemies of `type` at `at`, or on the ring without it. Returns how many
  * spawned (the pool may be full). TypeError for an unknown type or a bad position, RangeError for
- * a bad count.
+ * a bad count, TypeError for an unknown option or a bad hp.
  */
 export function spawn(
   run: GameScene,
   type: string,
   count: number,
   at?: { x: number; y: number },
+  options: SpawnOptions = {},
 ): number {
   if (!isEnemyId(type)) throw new TypeError(`Unknown enemy type: ${type}`);
   if (!Number.isInteger(count) || count < 0) throw new RangeError(`Invalid count: ${count}`);
   if (at !== undefined && !(Number.isFinite(at.x) && Number.isFinite(at.y))) {
     throw new TypeError(`Invalid spawn position: ${String(at.x)}, ${String(at.y)}`);
   }
+  if (typeof options !== 'object' || options === null || Array.isArray(options)) {
+    throw new TypeError(`Invalid spawn options: ${String(options)}`);
+  }
+  for (const key of Object.keys(options)) {
+    if (key !== 'hp') throw new TypeError(`Unknown spawn option: ${key}`);
+  }
+  const hp = options.hp;
+  if (hp !== undefined && !(typeof hp === 'number' && Number.isFinite(hp) && hp > 0)) {
+    throw new TypeError(`Invalid spawn hp: ${String(hp)}`);
+  }
   requireRunNotEnded(run, 'spawn');
   let spawned = 0;
   for (let i = 0; i < count; i++) {
-    const enemy = at ? run.enemies.spawnAt(type, at.x, at.y) : run.enemies.spawnOnRing(type);
+    const enemy = at
+      ? run.enemies.spawnAt(type, at.x, at.y, hp)
+      : run.enemies.spawnOnRing(type, hp);
     if (enemy === null) break;
     spawned++;
   }
