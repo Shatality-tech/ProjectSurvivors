@@ -4,7 +4,7 @@ The conventions every change to `src/`, `tests/` and `scripts/` follows. Read th
 
 The goal of every rule: **a person who has never seen this repo can find the code for a feature in one folder, read a file top to bottom, and understand it without the git history.**
 
-> **Status (2026-11-30):** the folder layout in §2 is the target of the refactor in [refactor-plan.md](refactor-plan.md). Until step R2 of that plan lands, files still live in the old layer folders (`scenes/ entities/ systems/ logic/`); all other rules apply now.
+> **Status (2026-11-30):** §2 describes the layout as built (refactor 6b, then phase 9 turned `weapons/` into `skills/`).
 
 ---
 
@@ -29,7 +29,7 @@ src/
   run/               One run: GameScene (composition root), run lifecycle, pause, outcome, combat (the one kill path).
   player/            Player sprite, PlayerController (input → velocity), movement/health/hit-gate rules.
   enemies/           Enemy sprite, EnemySystem (pool, chase, recycle), Spawner, wave rules.
-  weapons/           Weapon loadout, Bolt launcher + Projectile, Orbit blades, Pulse emitter, stat/targeting rules.
+  skills/            Skill loadout, SkillSystem, one module per skill kind (kinds/projectile, orbit, nova), stat pipeline, tag/targeting rules.
   progression/       Gems, XP and levels, level-up picks, passives.
   feel/              Hit flash, camera shake, damage numbers.
   audio/             AudioDirector (game-wide), run audio cues, mixer/gate/volume rules.
@@ -43,14 +43,15 @@ src/
 A feature folder looks like this:
 
 ```
-weapons/
-  WeaponLoadout.ts      Phaser-side class (PascalCase file = one exported class)
-  BoltLauncher.ts
-  Projectile.ts
-  OrbitBlades.ts
-  PulseEmitter.ts
+skills/
+  SkillLoadout.ts       Phaser-free class (PascalCase file = one exported class)
+  SkillSystem.ts
+  kinds/                One sub-folder per skill kind
+    projectile/ProjectileLauncher.ts, Projectile.ts
+    orbit/OrbitBlades.ts
+    nova/NovaEmitter.ts
   rules/                Pure TS, no Phaser, unit tested
-    weaponStats.ts
+    skillStats.ts
     targeting.ts
     cooldown.ts
 ```
@@ -60,7 +61,7 @@ weapons/
 | It is… | Put it in |
 |---|---|
 | A number a designer would tune | `data/<topic>.ts` |
-| A new playable character | one entry in `data/characters.ts` (stats, art, starting weapon); special behaviour in `player/abilities/` |
+| A new playable character | one entry in `data/characters.ts` (stats, art, starting skill); special behaviour in `player/abilities/` |
 | A game rule (math, decision, state machine) with no Phaser | `<feature>/rules/` |
 | A Phaser sprite, system or scene for one feature | `<feature>/` |
 | A menu, overlay or HUD element | `ui/` |
@@ -69,7 +70,7 @@ weapons/
 
 **Characters.** `player/` is the hero the human controls, whichever character was chosen. Runtime code never imports one character's numbers directly: it gets a `CharacterDef` from GameScene. The same goes for anything else that could have several variants later (maps, enemy sets): pass the definition in, don't import a global.
 
-If a feature folder grows past ~10 files, split it into sub-features (`weapons/orbit/`), not into technical layers.
+If a feature folder grows past ~10 files, split it into sub-features (`skills/kinds/orbit/`), not into technical layers.
 
 ---
 
@@ -78,7 +79,7 @@ If a feature folder grows past ~10 files, split it into sub-features (`weapons/o
 Arrows mean "may import". Enforced by ESLint where marked.
 
 ```
-main.ts → app → run → player, enemies, weapons, progression, feel, audio, ui, art
+main.ts → app → run → player, enemies, skills, progression, feel, audio, ui, art
                          ↓ (any feature may import any other feature's public file when it needs it)
                        data, shared
 debug → anything            (nothing outside debug imports debug)    [lint]
@@ -96,13 +97,13 @@ debug → anything            (nothing outside debug imports debug)    [lint]
 
 | Thing | Style | Example |
 |---|---|---|
-| Class, interface, type, enum | `UpperCamelCase` | `EnemySystem`, `WeaponStats` |
+| Class, interface, type, enum | `UpperCamelCase` | `EnemySystem`, `SkillStats` |
 | Function, method, variable, property | `lowerCamelCase` | `spawnOnRing`, `elapsedMs` |
-| Module-level constant meant to stay fixed | `CONSTANT_CASE` | `RUN_LENGTH_MS`, `WEAPONS` |
+| Module-level constant meant to stay fixed | `CONSTANT_CASE` | `RUN_LENGTH_MS`, `SKILLS` |
 | File exporting one class | the class name | `EnemySystem.ts` |
-| Any other file | `lowerCamelCase` | `weaponStats.ts`, `sceneKeys.ts` |
-| Folder | `lowercase`, one word if possible | `weapons/`, `rules/` |
-| Test file | source name + `.test.ts` / `.spec.ts` | `weaponStats.test.ts` |
+| Any other file | `lowerCamelCase` | `skillStats.ts`, `sceneKeys.ts` |
+| Folder | `lowercase`, one word if possible | `skills/`, `rules/` |
+| Test file | source name + `.test.ts` / `.spec.ts` | `skillStats.test.ts` |
 
 - **Names say what, with units.** `cooldownMs`, `speedPxPerSecond`, `radiusPx`, `angleRadians`. A bare `time` or `speed` is not enough when the unit is not obvious.
 - **No one-letter or cryptic names** outside a short `for (let i …)` loop or a math formula. Not `g`, `t`, `m`, `p`, `mid`, `cfg`, `tmp`. Write `graphics`, `syntheticTimeMs`, `moveOverride`, `player`.
@@ -165,10 +166,10 @@ These come from Phaser's lifecycle and from bugs this project already hit. Detai
 
 **Time and randomness**
 - Game time only from the run clock. Never `time.now`, `Date.now()`, `performance.now()` in game code. Tweens are cosmetic only.
-- Randomness only from `gameRng()` (`shared/rng.ts`). Phaser's camera shake using `Math.random()` internally is accepted (render only).
+- Randomness only from `gameRng(stream)` (`shared/rng.ts`); a new kind of roll gets its own stream (next fixed index), so it can't shift existing seeded sequences. Phaser's camera shake using `Math.random()` internally is accepted (render only).
 
 **Cross-system communication** (simplest first)
-1. Direct call when one system owns the other (`GameScene` → `weapons.update()`).
+1. Direct call when one system owns the other (`GameScene` → `skills.update()`).
 2. A callback passed in the constructor when a lower system must report up (`onEnemyHit`).
 3. Counters polled once per frame for cosmetic reactions (sounds). Don't add a general event bus unless the polling list grows past a handful.
 
@@ -186,17 +187,17 @@ These come from Phaser's lifecycle and from bugs this project already hit. Detai
 
 ## 9. Errors
 
-- Programmer errors (bad index, unknown id, impossible state) **throw** `Error` / `RangeError` / `TypeError` with a message naming the value: `` `Weapon not owned: ${id}` ``.
-- Throw at setup or pick time, not mid-frame, when you can (e.g. check the blade pool size when the weapon levels up).
+- Programmer errors (bad index, unknown id, impossible state) **throw** `Error` / `RangeError` / `TypeError` with a message naming the value: `` `Skill not owned: ${id}` ``.
+- Throw at setup or pick time, not mid-frame, when you can (e.g. check the blade pool size when the skill levels up).
 - Normal game outcomes (pool full, no target) return `null` / `-1` / `false`, documented in the doc comment. They never throw.
 
 ---
 
 ## 10. Tests and debug code
 
-- `tests/unit/` mirrors `src/` folders (`tests/unit/weapons/weaponStats.test.ts`). `tests/e2e/` holds one spec per feature; shared helpers in `tests/e2e/helpers/`, named for what they do, not for a slice number.
+- `tests/unit/` mirrors `src/` folders (`tests/unit/skills/skillStats.test.ts`). `tests/e2e/` holds one spec per feature; shared helpers in `tests/e2e/helpers/`, named for what they do, not for a slice number.
 - Test names start with the AC id they cover (`AC-2: …`). See CLAUDE.md "Testing rules".
-- Test-only switches (invincible, spawning off, weapon flags, move override…) live in **one** module, `run/runOverrides.ts`, read by game code as plain state. No `if (test)` anywhere.
+- Test-only switches (invincible, spawning off, skill flags, move override…) live in **one** module, `run/runOverrides.ts`, read by game code as plain state. No `if (test)` anywhere.
 - `debug/` reads game state; it never changes game rules. The `state()` builders live in `debug/testApi/state/`, one file per area.
 - A refactor never changes test assertions. If a test must change shape, stop and ask.
 

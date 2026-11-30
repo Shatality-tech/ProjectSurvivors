@@ -25,7 +25,7 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite {
   private readonly hits = createHitList(MAX_PIERCE);
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
-    super(scene, x, y, 'projectile-fireBolt');
+    super(scene, x, y, PROJECTILE_TEXTURE_KEYS.fireBolt);
   }
 
   /** Brings this pooled projectile to life at (x, y) with the skill's texture, body and stats, moving at (vx, vy) px/s. */

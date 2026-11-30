@@ -1,6 +1,7 @@
 import {
   MAX_COOLDOWN_REDUCTION,
   MAX_ORBIT_BLADES,
+  MAX_PIERCE,
   MAX_SKILLS_OF_KIND,
   MAX_PROJECTILE_COUNT,
   SKILLS,
@@ -173,8 +174,9 @@ function finalStats(def: SkillDef, level: number, modifiers: readonly StatModifi
 }
 
 /**
- * Fails at pick time, not mid-frame, if a level needs more orbit blades or more projectiles per
- * shot than the preallocated arrays hold.
+ * Fails at pick time, not mid-frame, if a level needs more orbit blades, more projectiles per shot
+ * or more pierce than the preallocated arrays hold (the hit list holds MAX_PIERCE ids), or a
+ * projectile pierce below 1 (0 would still hit once and report a wrong stat).
  */
 function checkPoolLimits(def: SkillDef, stats: SkillStats): void {
   if (def.kind === 'orbit' && stats.count > MAX_ORBIT_BLADES) {
@@ -184,5 +186,8 @@ function checkPoolLimits(def: SkillDef, stats: SkillStats): void {
     throw new RangeError(
       `${def.id} fires ${stats.count} projectiles, the limit is ${MAX_PROJECTILE_COUNT}`,
     );
+  }
+  if (def.kind === 'projectile' && (stats.pierce < 1 || stats.pierce > MAX_PIERCE)) {
+    throw new RangeError(`${def.id} pierce ${stats.pierce} is outside 1..${MAX_PIERCE}`);
   }
 }

@@ -161,3 +161,24 @@ describe('SkillLoadout: kind room (phase 9 K6)', () => {
     expect(loadout.hasRoomFor('magnumBreak')).toBe(true);
   });
 });
+
+describe('SkillLoadout: projectile pierce limits (phase 9 review)', () => {
+  it('a modifier that raises projectile pierce past MAX_PIERCE is rejected (hit list size)', () => {
+    const loadout = newLoadout();
+    loadout.addSkill('fireBolt');
+    const morePierce: StatModifier[] = [
+      { stat: 'pierce', filter: { family: 'bolt' }, add: 10, bonus: 0 },
+    ];
+    expect(() => loadout.setModifiers(morePierce)).toThrow(RangeError);
+    expect(loadout.require('fireBolt').stats.pierce).toBe(1);
+  });
+
+  it('a modifier that drops projectile pierce below 1 is rejected (0 would still hit once)', () => {
+    const loadout = newLoadout();
+    loadout.addSkill('fireBolt');
+    const lessPierce: StatModifier[] = [
+      { stat: 'pierce', filter: { kind: 'projectile' }, add: 0, bonus: -0.5 },
+    ];
+    expect(() => loadout.setModifiers(lessPierce)).toThrow(RangeError);
+  });
+});

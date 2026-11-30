@@ -41,7 +41,7 @@ Turns the game into a Ragnarok Online-inspired survivors game: 4 first classes, 
 
 - [x] **8. RO design** (doc only, owner approves): [classes/](classes/README.md) and [ro-migration.md](ro-migration.md). [bosses.md](bosses.md) and the per-class phases were added afterwards; bosses.md is approved with phase 16's spec at the latest.
   Done when: owner approves both; the open questions are answered and logged in decisions.md.
-- [~] **9. Skills foundation** ([plan](skills-plan.md), main session in plan mode, like 6b): `weapons/` → `skills/`, `SkillDef` with kind + tags (damage type, element, family), one behaviour module per kind, the tag-based `skillStats` modifier pipeline, separate seeded RNG streams, and room in `SkillDef` for `requires` (prerequisites gate the offer) and `evolution` (partner + evolved skill), validated but not used yet ([genre-research.md](genre-research.md) P2, P6). Bolt/Orbit/Pulse are re-expressed as Fire Bolt/Sight/Magnum Break data. Behaviour unchanged.
+- [x] **9. Skills foundation** ([plan](skills-plan.md), main session in plan mode, like 6b): `weapons/` → `skills/`, `SkillDef` with kind + tags (damage type, element, family), one behaviour module per kind, the tag-based `skillStats` modifier pipeline, separate seeded RNG streams, and room in `SkillDef` for `requires` (prerequisites gate the offer) and `evolution` (partner + evolved skill), validated but not used yet ([genre-research.md](genre-research.md) P2, P6). Bolt/Orbit/Pulse are re-expressed as Fire Bolt/Sight/Magnum Break data. Behaviour unchanged.
   Done when: unit tests for `skillStats` (tag filtering, stacking order) and skill data validation; `verify` and `test:soak` green with no assertion changed except owner-approved renames; `bench` no worse than before.
 - [ ] **10. Enemy statuses**: knockback, slow, root, freeze, stun, poison/burn, blind, vulnerable, weakened; boss resistance; each status has a `breakPower` for the boss break bar (built in phase 16); `__test.applyStatus`.
   Done when: unit tests per status (duration, stacking, boss resistance, freeze breaks after 3 hits); e2e a frozen enemy doesn't move or deal contact damage for its duration; `bench` re-run with statuses on 150 enemies.
@@ -104,7 +104,7 @@ Turns the game into a Ragnarok Online-inspired survivors game: 4 first classes, 
 
 ## Next
 
-Phase 9, skills foundation (main session in plan mode, like 6b). Genre research proposals P1–P8 are adopted (2026-11-30); phase 9 reserves `requires` and `evolution` in `SkillDef`. The MVP shipped in phase 7 (slice 13) and stays the baseline on the Pages URL. Owner, one setting: Settings → Pages → Source = "GitHub Actions". Today Pages also publishes the raw `main` branch, so for about a minute after each push the live page loads `/src/main.ts` and shows nothing, until the CI deploy overwrites it (seen on the slice 13 push). The owner may tune volumes in `data/audio.ts` by ear (slice 12).
+Phase 10, enemy statuses (`/slice`). Phase 9 is done ([skills-plan.md](skills-plan.md)): skills engine, tag pipeline, kind modules, RNG streams; `requires` and `evolution` are in `SkillDef` but unused. The MVP shipped in phase 7 (slice 13) and stays the baseline on the Pages URL. Owner, one setting: Settings → Pages → Source = "GitHub Actions". Today Pages also publishes the raw `main` branch, so for about a minute after each push the live page loads `/src/main.ts` and shows nothing, until the CI deploy overwrites it (seen on the slice 13 push). The owner may tune volumes in `data/audio.ts` by ear (slice 12).
 
 ## Post-MVP
 
@@ -129,3 +129,5 @@ Out-of-scope ideas noted during slices. Not implemented unless the user asks.
 - Saved volume setting across reloads (`localStorage`), separate music/SFX volumes (slice 12).
 - Level-up overlay title shows the level being picked for ("Level 2") while the HUD already shows the final level after a multi-level XP gain (QA, refactor 6b).
 - Unconfirmed: once, `state().audio.volumeLevel` read 1 after a win and Enter restart without a sound-button click; not reproduced (QA, refactor 6b).
+- Nova rings share one texture (`nova-ring`, drawn per nova def under the same key, scaled by `def.radius`): a second nova skill with another radius or colour needs a per-skill ring texture key. Do it in phase 11 with Provoke (code review, phase 9).
+- The stat pipeline allows speed or range 0 from modifiers (novas legitimately have speed 0); add a per-kind minimum if a card can reach it (code review, phase 9).

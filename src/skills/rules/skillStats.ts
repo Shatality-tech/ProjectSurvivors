@@ -220,10 +220,10 @@ export function describeSkillUpgrade(
   labels: UpgradeLabels = DEFAULT_LABELS,
 ): string {
   const parts: string[] = [];
-  if (upgrade.countAdd) parts.push(`+${upgrade.countAdd} ${labels.count}`);
+  if (upgrade.countAdd) parts.push(`${signed(upgrade.countAdd)} ${labels.count}`);
   if (upgrade.rangeAdd) parts.push(`${signed(upgrade.rangeAdd)} px ${labels.range}`);
-  if (upgrade.damageAdd) parts.push(`+${upgrade.damageAdd} damage`);
-  if (upgrade.pierceAdd) parts.push(`+${upgrade.pierceAdd} pierce`);
+  if (upgrade.damageAdd) parts.push(`${signed(upgrade.damageAdd)} damage`);
+  if (upgrade.pierceAdd) parts.push(`${signed(upgrade.pierceAdd)} pierce`);
   if (upgrade.cooldownPercent) parts.push(`${upgrade.cooldownPercent}% cooldown`);
   if (upgrade.speedPercent) parts.push(`${signed(upgrade.speedPercent)}% ${labels.speed}`);
   return parts.join(', ');

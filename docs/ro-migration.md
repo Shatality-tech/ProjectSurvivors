@@ -81,7 +81,7 @@ Where these ideas come from (other survivors-likes and Midgard Survivors): [genr
 
 ### Determinism
 
-Today there is one `gameRng()` stream. New random rolls (procs, crits, status chances, boss choices) would shift the spawn and upgrade sequences that existing seeded e2e tests depend on. Plan: **separate named RNG streams derived from the run seed** (spawns, upgrades, combat procs, bosses), added in the skills foundation phase, so new content doesn't reshuffle old tests.
+**Separate named RNG streams derived from the run seed**, built in phase 9: `gameRng('spawns' | 'upgrades')` with fixed stream indices, so new random rolls (procs, crits, status chances, boss choices) don't shift the spawn and upgrade sequences that seeded tests depend on. `combat` (phase 11) and `bosses` (phase 16) are added with their first user, taking the next indices.
 
 ### Performance
 

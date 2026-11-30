@@ -2,7 +2,7 @@
 
 Written 2026-11-30. Goal: turn `weapons/` into the skills engine the RO migration needs ([ro-migration.md](ro-migration.md) §5.1, [classes/README.md](classes/README.md) §3–4), **without changing how the game plays**. Runs in the main session in plan mode, like the 6b refactor ([refactor-plan.md](refactor-plan.md)): there are no new acceptance criteria, the existing tests are the spec.
 
-Status: **approved 2026-11-30** (owner: plan, test changes per step, `MAX_COOLDOWN_REDUCTION = 0.75`, `MAX_NOVA_SKILLS = 6`, one commit per step). Progress: K1–K7 done.
+Status: **approved 2026-11-30** (owner: plan, test changes per step, `MAX_COOLDOWN_REDUCTION = 0.75`, `MAX_NOVA_SKILLS = 6`, one commit per step). Progress: K1–K8 done (phase closed).
 
 Owner answers (2026-11-30, before this plan):
 1. Rename ids **and** display names now: `bolt/orbit/pulse` → `fireBolt/sight/magnumBreak`, "Fireball/Orbit/Pulse" → "Fire Bolt/Sight/Magnum Break", kind `pulse` → `nova`.
@@ -276,3 +276,26 @@ Nothing rejected.
 2. New first-guess numbers: `MAX_COOLDOWN_REDUCTION = 0.75`, `MAX_NOVA_SKILLS = 6` (neither changes today's game).
 3. One commit per step once `verify` is green (as in 6b)?
 4. If K7 moves the seed-1 balance run (or a soak spec) out of range, I stop and ask before touching the seed or the range.
+
+## Report
+**Status:** DONE · **Date:** 2026-11-30
+
+| Done-when (roadmap phase 9) | Test | Result |
+|---|---|---|
+| Unit tests for `skillStats` (tag filtering, stacking order) | tests/unit/skills/skillPipeline.test.ts (matchesFilter, tag filtering, stacking order, limits, bit-identity with passives) | pass |
+| Skill data validation | tests/unit/skills/skillValidation.test.ts (fixtures per problem), tests/unit/data/skills.test.ts (`skillDataProblems(SKILLS) == []`, tags) | pass |
+| RNG streams | tests/unit/shared/rng.test.ts (spawns = run seed generator, independence, determinism, `deriveSeed`) | pass |
+| `verify` green, no assertion changed except approved renames | 557 unit, 301 e2e | pass |
+| `test:soak` green | soak 5:00 + balance soak (won, level 14) | pass |
+| `bench` no worse than before | p95 1.10–1.30 / 1.50–1.70 ms vs baseline re-measured 1.10–1.20 / 1.60, same activity counts | pass |
+
+**Done vs plan:** as planned, plus: `MAX_SKILLS_OF_KIND` + `hasRoomForKind` and a level-up offer filter (K6 review); `onSkillAdded(def)` instead of `(skill)` (keeps the existing test); the kind limit is tested by fixtures, since real data has one orbit and one nova skill; Magnum Break's count noun is `burst`.
+**Problems:**
+- K5 review: flat cooldown adds could pass the cap and reach 0 ms (half-applied `setModifiers`), fractional count/pierce, modifiers not checked for unowned skills → cooldown floor, rounding, check against every skill and level, `setLevel` order; regression tests first.
+- K6 review: `KIND_ORDER` guard could not fire; offers ignored kind limits; untested limit → set-based guard, offer filter, `kindLimits.ts` with tests.
+- K7 was committed before its `/code-review` (process slip); the whole-phase review in K8 covered its diff (no K7 finding).
+- Phase review: projectile pierce could pass `MAX_PIERCE` (repeat hits) or drop to 0 → pick-time check 1..`MAX_PIERCE`; pre-existing "+-5" card text → `signed()`; texture key literal in `Projectile.ts` → constant. Regression tests first.
+- Bench: the single K1 sample (1.30 ms arcade) read as a regression at K8 (1.5–1.7); a back-to-back re-measure of 4b20e61 gave 1.60, so it was noise.
+- Seeded balance moved once with the streams: seed-1 run to 2:30 reaches level 8 (was 7), longest gap 26.5 s (was 38 s); in range (decisions.md).
+
+**Open:** QA smoke (SHIP, no findings) did not cover a real tab blur, resize or a natural 5:00 run with spawns. Nova rings share one texture key (fix with Provoke in phase 11) and speed/range 0 is allowed (roadmap Ideas). `requires` and `evolution` are unused until a class needs them.

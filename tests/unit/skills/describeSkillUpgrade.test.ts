@@ -15,3 +15,11 @@ describe('describeSkillUpgrade', () => {
     }
   });
 });
+
+describe('describeSkillUpgrade: negative steps (phase 9 review)', () => {
+  it('negative count, damage and pierce read "-N", not "+-N"', () => {
+    expect(describeSkillUpgrade({ countAdd: -1, damageAdd: -5, pierceAdd: -2 })).toBe(
+      '-1 bolt, -5 damage, -2 pierce',
+    );
+  });
+});

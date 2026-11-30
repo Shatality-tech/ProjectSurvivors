@@ -48,11 +48,11 @@ Not yet planned: Acolyte and Merchant families, and RO's Novice and transcendent
 
 ## 3. Skill anatomy
 
-A skill is a data entry (like `data/weapons.ts` today) with:
+A skill is a data entry in `data/skills.ts` (`SkillDef`, built in phase 9) with:
 
 - **kind:** the behaviour that runs it (§4). Adding a skill of an existing kind is data only.
 - **tags:** damage type (`physical` | `magic`), element (§5), family tags (`bolt`, `arrow`, `melee`, `spear`, `shield`, `song`, `trap`, `poison`, `beast`). Masteries and stat passives choose their targets by tag, never by skill id.
-- **base stats + upgrades** for levels 2–5, as `WeaponDef` has today.
+- **base stats + upgrades** for levels 2–5.
 - **statuses** it can apply (§5).
 - **requires** (optional): skill ids that must be owned before this skill is offered, like an RO skill tree. Only for skills that do nothing alone (Cross Ripper Slasher needs Rolling Cutter).
 - **evolution** (optional): the partner id and the evolved skill id (§10).
@@ -65,9 +65,9 @@ The behaviours the engine needs. Three exist today. The rest are built as the ph
 
 | Kind | Does | Example skills | Exists? |
 |---|---|---|---|
-| `projectile` | Flies at a target, pierce and count | Fire Bolt, Double Strafe, Venom Knife | yes (Bolt) |
-| `orbit` | Circles the player | Sight | yes (Orbit) |
-| `nova` | Burst around the player | Magnum Break, Grand Cross, Raid | yes (Pulse) |
+| `projectile` | Flies at a target, pierce and count | Fire Bolt, Double Strafe, Venom Knife | yes (Fire Bolt) |
+| `orbit` | Circles the player | Sight | yes (Sight) |
+| `nova` | Burst around the player | Magnum Break, Grand Cross, Raid | yes (Magnum Break; several novas at once) |
 | `strike` | Short-range hit on one target, optional splash and multi-hit | Bash, Sonic Blow, Hundred Spear | no |
 | `cone` | Sweep in the movement direction | Brandish Spear, Dragon Breath | no |
 | `line` | Instant thrust or beam along a line | Spear Stab, Frost Diver, Banishing Point | no |

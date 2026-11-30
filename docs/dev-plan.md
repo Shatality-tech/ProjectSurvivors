@@ -57,9 +57,9 @@ src/
   main.ts              # entry: launch options, builds the game
   app/                 # game config, scene/texture keys, launch options, BootScene
   run/                 # GameScene (composition root), run lifecycle, pause, outcome, run overrides
-  player/ enemies/ weapons/ progression/ feel/ audio/ ui/ art/
+  player/ enemies/ skills/ progression/ feel/ audio/ ui/ art/
                        # one folder per feature: Phaser classes + rules/ (PURE TS, no Phaser, no data/)
-  data/                # typed content tables (enemies, weapons, upgrades, waves, characters)
+  data/                # typed content tables (enemies, skills, upgrades, waves, characters)
   shared/              # seeded rng, pool registry, small pure helpers
   debug/               # overlay (FPS, entity counts, pool sizes), test API, bench
 public/assets/         # art, audio (see ASSETS.md)
