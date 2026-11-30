@@ -2,7 +2,7 @@
 
 How Ragnarok Online (RO) classes are adapted to this survivors game. **Status: approved by the owner 2026-11-30** (roadmap phase 8). Numbers here are first guesses that show intent. Exact values go into `docs/design-numbers.md` when the phase that builds them starts.
 
-The genre stays the same: auto-attacking hero, waves, XP gems, level-up picks. What changes is *who* you play and *what* the level-up cards offer. The run structure (stages, bosses, locations) is in [../ro-migration.md](../ro-migration.md).
+The genre stays the same: auto-attacking hero, waves, XP gems, level-up picks. What changes is *who* you play and *what* the level-up cards offer. The run structure (stages, bosses, locations) is in [../ro-migration.md](../ro-migration.md). Genre research, RO skill translation rules and pending proposals (boss break bar, evolutions, cards): [../genre-research.md](../genre-research.md).
 
 Families (one file each):
 
@@ -43,6 +43,8 @@ Not yet planned: Acolyte and Merchant families, and RO's Novice and transcendent
 6. **Level-up pool** = skills of the current class + all earlier classes in your route + the shared stat passives (§6). Skills from other routes never show up, except through Rogue's *Plagiarism*.
 7. **Levels:** every skill and passive has levels 1–5, as weapons do today. The *Heal* filler card stays.
 8. **Slot caps:** 6 picked active skills + 6 passives (masteries, class passives and stats). Signatures don't count toward the cap. When a cap is full, only upgrades of owned entries are offered.
+9. **Reroll and banish:** each run starts with 3 rerolls (*Magnifier*: redraw the 3 cards) and 2 banishes (*Holy Water*: remove one card from the run's pool); each job change grants them again. First guesses.
+10. **Evolutions, chests and cards:** §10.
 
 ## 3. Skill anatomy
 
@@ -52,6 +54,8 @@ A skill is a data entry (like `data/weapons.ts` today) with:
 - **tags:** damage type (`physical` | `magic`), element (§5), family tags (`bolt`, `arrow`, `melee`, `spear`, `shield`, `song`, `trap`, `poison`, `beast`). Masteries and stat passives choose their targets by tag, never by skill id.
 - **base stats + upgrades** for levels 2–5, as `WeaponDef` has today.
 - **statuses** it can apply (§5).
+- **requires** (optional): skill ids that must be owned before this skill is offered, like an RO skill tree. Only for skills that do nothing alone (Cross Ripper Slasher needs Rolling Cutter).
+- **evolution** (optional): the partner id and the evolved skill id (§10).
 
 ★ in the class files marks the signature skill. "Lv 5" notes describe the level-5 upgrade.
 
@@ -74,6 +78,7 @@ The behaviours the engine needs. Three exist today. The rest are built as the ph
 | `trap` | Placed on the ground, triggers on touch | Claymore Trap, Ankle Snare, Feint Bomb | no |
 | `companion` | Pooled ally entity that attacks on its own | Blitz Beat (falcon), Warg, elemental spirits | no |
 | `aura` | Lasting field around the player | Bard songs, Volcano | no |
+| `wall` | A line-shaped barrier placed on the ground for a time; damages and pushes enemies that touch it | Fire Wall (also used by bosses) | no |
 | `buff` | Timed self effect on a cooldown | Two-Hand Quicken, Endure, Hiding | no |
 | `proc` | Chance on hit to do something extra | Double Attack, Steal, Hindsight | no |
 | `passive` / `mastery` | Permanent stat change, filtered by tag | Sword Mastery, Double Casting | partly (passives) |
@@ -97,6 +102,9 @@ All new spawned objects (zones, traps, companions, impacts) are pooled, followin
 | blind | wanders instead of chasing | immune |
 | vulnerable | takes +X % damage (Provoke, Raid, Earth Drive) | full |
 | weakened | deals −X % contact damage (Divest) | half effect |
+| sleep | can't move or deal contact damage; ends on the first hit (Lullaby) | immune |
+
+**Break bar (bosses).** Every status applied to a boss fills its break bar by that status's `breakPower`, including the statuses it is immune to (they fill the bar and do nothing else). A full bar **breaks** the boss for 3 s: stunned, its current telegraph cancelled, +30 % damage taken. Skills that apply no status get **Punish**: ×2 damage to a broken boss. The bar drains slowly and each break makes the next one need more. So control skills open windows and burst skills cash them in. First guesses; numbers go to design-numbers in phase 16. Boss side: [../bosses.md](../bosses.md) §2.
 
 ## 6. Shared stat passives (RO stats)
 
@@ -127,11 +135,21 @@ Job changes add a little to HP and speed (+10 % HP per tier, first guess).
 ## 8. What we leave out, and why
 
 - **Novice:** the owner chose a menu pick. A Novice minute would play the same in every run.
-- **Transcendent classes** (Lord Knight, High Wizard, Sniper and so on): RO puts them between 2nd and 3rd. Here, their most iconic skills are folded into the 2nd or 3rd class of the same route (noted per skill as "fold"). That keeps the job tiers at three.
+- **Transcendent classes** (Lord Knight, High Wizard, Sniper and so on): RO puts them between 2nd and 3rd. Here, their most iconic skills are folded into the 2nd or 3rd class of the same route (noted per skill as "fold"), or become **evolutions** of earlier skills (§10). That keeps the job tiers at three.
 - **SP / mana, cast times, weapon types, cards, refining:** survivors skills fire automatically on cooldowns. Cast time becomes cooldown, and SP cost is dropped.
 - **Party skills** (Devotion, Blessing, songs for others): single player. Songs act on the player.
 - **Gendered classes:** Bard/Dancer and Minstrel/Wanderer are one route with the same skills. Dancer/Wanderer can come later as a skin.
 
 ## 9. Names and inspiration
 
-Class and skill names follow RO (owner decision, 2026-11-30). Monster and place names do not (see ro-migration.md §1). Art and music are never taken from RO. They come from CC0 or AI-generated sources the owner picks (CLAUDE.md "Assets").
+RO names are used for classes, skills, monsters, places, items and cards; RO art and audio may be used (non-commercial fan project, owner decision 2026-11-30, ro-migration.md §1). Every asset file is logged in `ASSETS.md`.
+
+## 10. Evolutions, chests and cards
+
+Adopted from [../genre-research.md](../genre-research.md) (P2–P4), owner 2026-11-30.
+
+- **Evolution:** a skill at **Lv 5** + its **partner** owned (any level) → the evolution is offered in the next chest. It replaces the skill in the same slot, keeps its tags (so masteries still apply) and is named after an RO transcendent or ensemble skill. Each family file lists its evolutions; several skills the design used to "fold" into 2nd/3rd classes are evolutions now. A **union** is an evolution with two skills at Lv 5 and no partner: they merge into one and free a slot (Bard's Lullaby).
+- **Budget:** a run has ~39 picks and no build maxes out, so expect 2–3 evolutions per run. Partners stay cheap (any level).
+- **Chests:** an elite (one per stage) drops a chest with one free upgrade, or a ready evolution instead, plus a pickup. The stage boss drops the **MVP chest**: every ready evolution (at most two), then a card pick. At most one evolution per elite chest.
+- **Cards:** after each stage boss, pick 1 of 3 cards: run-wide modifiers that go through the same tag pipeline as passives (`data/cards.ts`). RO card names (Golden Thief Bug Card: −50 % magic damage taken; Eddga Card: +15 % physical damage, +10 % move speed; stage-enemy cards). Three per run; the final boss ends the run.
+- **Pickups:** Red Potion (+30 HP), Yggdrasil Berry (full heal, rare), Awakening Potion (−25 % cooldowns for 10 s). From chests and rare regular drops; pooled.

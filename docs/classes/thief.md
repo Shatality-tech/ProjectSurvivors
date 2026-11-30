@@ -22,6 +22,16 @@ Rules, kinds, tags and statuses: [README.md](README.md). ★ = signature, grante
 | Hiding | buff | — | Every 15 s, hidden for 1.5 s: no contact damage, enemies wander. | duration 1.5 → 3.5 s |
 | Improve Dodge | passive | — | 4 % per level chance to dodge contact damage. | |
 
+
+## Evolutions
+
+A skill at Lv 5 + its partner owned (any level) → the evolution is offered in the next chest and replaces the skill in its slot ([README.md](README.md) §10).
+
+| Skill Lv 5 | + Partner | → Evolution | In the game |
+|---|---|---|---|
+| Sonic Blow | Enchant Poison | **Sonic Acceleration** (Assassin Cross) | 12 hits instead of 8; every hit poisons. |
+| Divest | Raid | **Full Strip** (Stalker) | Burst (150 px) every 6 s: enemies hit become *weakened* and *vulnerable* at once. |
+
 ## Assassin (2nd class, level 10)
 
 | Skill | Kind | Tags | In the game | Upgrades / Lv 5 |
@@ -39,7 +49,7 @@ Rules, kinds, tags and statuses: [README.md](README.md). ★ = signature, grante
 |---|---|---|---|---|
 | **Cross Impact** ★ | strike | physical, melee | 7 crossing slashes on the toughest enemy within 120 px. | damage, cooldown |
 | Rolling Cutter | nova | physical, melee | Spin attack (100 px); each enemy hit adds a blade counter (max 10). | radius, damage |
-| Cross Ripper Slasher | projectile (fan) | physical, melee | Throws blades at enemies within 250 px: one per counter, spending all counters. | damage per counter |
+| Cross Ripper Slasher | projectile (fan) | physical, melee | Throws blades at enemies within 250 px: one per counter, spending all counters. Requires Rolling Cutter. | damage per counter |
 | Meteor Assault *(fold: Assassin Cross)* | nova | physical | Burst (150 px) with 20 % *stun* and *blind*. | radius, damage |
 | Soul Destroyer *(fold: Assassin Cross Soul Breaker)* | projectile | physical + magic | Long-range dark shot (500 px), half physical, half magic. | damage |
 | **Enchant Deadly Poison** (mastery, *fold: Assassin Cross*) | mastery | poison | Assassin skills: +8 % damage per level; poison stacks up to 3 times. | |

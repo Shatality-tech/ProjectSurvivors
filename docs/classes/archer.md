@@ -21,6 +21,17 @@ Bard/Dancer and Minstrel/Wanderer are one route with the same skills (see README
 | Improve Concentration | buff | arrow | Every 15 s: −30 % cooldown on arrow skills for 5 s. | duration, cooldown |
 | Vulture's Eye | passive | arrow | +10 % range and +3 % crit per level. | |
 
+
+## Evolutions
+
+A skill at Lv 5 + its partner owned (any level) → the evolution is offered in the next chest and replaces the skill in its slot ([README.md](README.md) §10).
+
+| Skill Lv 5 | + Partner | → Evolution | In the game |
+|---|---|---|---|
+| Double Strafe | Vulture's Eye | **Focused Arrow Strike** (Sniper) | One heavy arrow that pierces every enemy on a 500 px line, crit chance +20 %. |
+| Blitz Beat | Steel Crow | **Falcon Assault** (Sniper) | Every 3 s the falcon also dives once on the toughest enemy (boss first) for big damage. |
+| Dissonance + Frost Joker (both Lv 5) | — (union) | **Lullaby** (ensemble) | One song ring: enemies inside take Dissonance damage, and every 6 s fall *asleep* (stop until hit). Frees a slot. |
+
 ## Hunter (2nd class, level 10)
 
 | Skill | Kind | Tags | In the game | Upgrades / Lv 5 |

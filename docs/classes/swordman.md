@@ -20,6 +20,16 @@ Rules, kinds, tags and statuses: [README.md](README.md). ★ = signature, grante
 | Sword Mastery | passive | melee | +8 % melee damage per level. | |
 | Increase HP Recovery | passive | — | +0.5 HP/s per level. | |
 
+
+## Evolutions
+
+A skill at Lv 5 + its partner owned (any level) → the evolution is offered in the next chest and replaces the skill in its slot ([README.md](README.md) §10).
+
+| Skill Lv 5 | + Partner | → Evolution | In the game |
+|---|---|---|---|
+| Spear Stab | Peco Peco Ride | **Spiral Pierce** (Lord Knight) | Spinning spear that pierces everything on a 300 px line, ×1.5 damage vs bosses. Was a separate Rune Knight card. |
+| Shield Boomerang | Auto Guard | **Shield Chain** (Paladin) | The shield bounces between 6 enemies; every Auto Guard block throws one more. |
+
 ## Knight (2nd class, level 10)
 
 | Skill | Kind | Tags | In the game | Upgrades / Lv 5 |
@@ -38,7 +48,6 @@ Rules, kinds, tags and statuses: [README.md](README.md). ★ = signature, grante
 | **Dragon Breath** ★ | cone | physical, fire | Your dragon breathes a 160 px, 60° fire cone at the densest group every 4 s. Burns. | range, damage, cooldown |
 | Ignition Break | nova | physical, fire | Big burst (160 px); more damage in the inner 60 px. | radius, damage |
 | Hundred Spear | strike | physical, spear | 5 rapid hits on one target, preferring the boss. Each hit has a 10 % chance to throw a free Spear Boomerang. | hits 5 → 10 |
-| Spiral Pierce *(fold: Lord Knight)* | projectile | physical, spear | Spinning spear that pierces everything in a line, ×1.5 damage vs bosses. | damage, pierce |
 | Rune Mastery | buff | — | Every 20 s a random rune buff for 6 s (+damage, −cooldown or +speed). | duration, strength |
 | **Dragon Training** (mastery) | mastery | spear | Knight skills: +8 % damage per level, and Brandish Spear and Spear Stab burn. | Lv 5: Bowling Bash launches 3 |
 
@@ -62,4 +71,4 @@ Rules, kinds, tags and statuses: [README.md](README.md). ★ = signature, grante
 | Overbrand | line (cross) | physical, spear | Thrust forward plus a sideways slash, with knockback. | damage, length |
 | Earth Drive | nova | physical, shield, earth | Shield slam (140 px). Enemies become *vulnerable* (+20 %) for 4 s. | radius, % |
 | Reflect Damage | passive | shield | Contact damage you take is dealt back to the attacker ×(1 + level). | |
-| **Shield Spell** (mastery, *fold: Paladin's Shield Chain*) | mastery | shield, holy | Crusader skills: Shield Boomerang +1 bounce per level, Grand Cross +8 % damage per level. | Lv 5: an Auto Guard block casts a Grand Cross |
+| **Shield Spell** (mastery) | mastery | shield, holy | Crusader skills: Shield Boomerang +1 bounce per level, Grand Cross +8 % damage per level. | Lv 5: an Auto Guard block casts a Grand Cross |

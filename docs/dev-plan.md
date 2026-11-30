@@ -172,7 +172,10 @@ Prototype with colored shapes until Phase 6 so art never blocks gameplay.
 - Steam requires an AI-use disclosure and holds developers responsible for infringement.
 - Check itch.io's current AI policy before publishing.
 
-### 6.5 Asset hygiene
+### 6.5 Ragnarok Online assets
+Since 2026-11-30 the game is an RO fan project: RO sprites, music and sounds may be used when the owner picks them (`docs/ro-migration.md` §1). They stay Gravity's copyright, are used only non-commercially (no sales, ads or donations tied to the game), are not covered by the MIT license, and each gets an `ASSETS.md` row like any other file. Gravity can still ask for a takedown; keeping every RO file listed means it can be swapped out.
+
+### 6.6 Asset hygiene
 `ASSETS.md` table columns: file, source URL, author, license, date, modifications. Enforced by `npm run check:assets`.
 
 ---

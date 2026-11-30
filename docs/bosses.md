@@ -8,14 +8,14 @@ The four stage bosses, the iconic RO skills they use, and the boss engine rules.
 
 Each boss is an RO MVP from the same kind of place as its stage. Its summons are that stage's enemies.
 
-| Stage | Location (RO map) | Boss in game (RO MVP) | Element / type | Summons |
+| Stage | Location | Boss (MVP) | Element / type | Summons |
 |---|---|---|---|---|
-| 1 | **Sewers** (Prontera Culvert) | **Golden Beetle** (Golden Thief Bug) | fire, insect | Roaches |
-| 2 | **Forest** (Payon forest) | **Tiger King** (Eddga) | fire, beast | Bigfoots |
-| 3 | **Desert** (Sograt Desert) | **Sand Maw** (Phreeoni) | neutral, beast | Sand Worms |
-| 4 | **Haunted Castle** (Glast Heim) | **Dark Lord** (Dark Lord) | undead, demon | Wraiths, Ghouls |
+| 1 | **Prontera Culvert** | **Golden Thief Bug** | fire, insect | Thief Bugs |
+| 2 | **Payon Forest** | **Eddga** | fire, beast | Bigfoots |
+| 3 | **Sograt Desert** | **Phreeoni** | neutral, beast | Hodes |
+| 4 | **Glast Heim** | **Dark Lord** | undead, demon | Wraiths, Ghouls |
 
-In-game names follow the naming rule in ro-migration.md §1: RO skill names are kept, and RO-coined monster names are replaced by archetype names. "Dark Lord" is a generic title, so it stays.
+RO names are used as they are (fan project, ro-migration.md §1). Bosses fight on the open field: no arena walls (owner, 2026-11-30); the enrage at stage time 5:00 is what stops endless kiting.
 
 ## 2. Boss engine rules
 
@@ -27,12 +27,18 @@ In-game names follow the naming rule in ro-migration.md §1: RO skill names are 
   2. At most one telegraphed skill at a time per boss (Meteor Storm counts as one).
   3. Never cast from off-screen. A boss beyond the camera walks back first.
   4. Summons count against the stage's max alive, and summon count is capped.
+  5. The telegraph shows the **exact** hit area (a charge shows its real width, a ring its real radius).
+  6. The biggest skills (Meteor Storm, Hell's Judgement, Earthquake) also show a short countdown.
+  7. One tell vocabulary for every boss: red ground = leave it, ring around the boss = get out, line = step sideways.
+  8. A broken boss (break bar below) never lands a hit; its current telegraph is cancelled.
+- **Break bar:** statuses applied to the boss fill it, including the ones it is immune to; a full bar breaks the boss for 3 s (stunned, +30 % damage taken, Punish skills ×2). The bar is shown under the boss HP bar. Rules: [classes/README.md](classes/README.md) §5. Idea from Midgard Survivors' Poise ([genre-research.md](genre-research.md) P1).
+- **Companions vs bosses:** companion and summon damage +50 % against bosses (first guess), or companion routes fall off in boss fights.
 - **Status resistance:** see classes/README.md §5 (bosses are immune to freeze, root and blind, and take shorter stun and slow).
 - **Player statuses** (new, bosses only, because regular enemies stay simple): `slow` (−40 % speed), `stun` (at most 0.5 s), `burn` (damage over time), `curse` (−30 % damage dealt). Each has a visible icon above the player.
 - **Telegraph pool:** markers (lines, circles, cones) are pooled like everything else.
-- **No XP drop.** A boss kill clears the stage (or wins the run, for Dark Lord).
+- **No XP drop; MVP reward instead.** A boss kill shows an "MVP!" banner and drops the MVP chest: ready evolutions (at most two), then a card pick 1 of 3 (that boss's card is always one of the three). Then the stage clears. Dark Lord's kill wins the run, with no chest. Rules: [classes/README.md](classes/README.md) §10.
 
-## 3. Golden Beetle (stage 1, Sewers)
+## 3. Golden Thief Bug (stage 1, Prontera Culvert)
 
 Teaches the player to watch the boss. HP ~800 (today's boss).
 
@@ -40,11 +46,11 @@ Teaches the player to watch the boss. HP ~800 (today's boss).
 |---|---|---|---|---|
 | Golden Rush | charge (not an RO skill; insect rush) | Dashes 300 px along a line toward the player, 25 damage. | line, 900 ms | step sideways |
 | Golden Shell | GTB's famous magic resistance | Every 15 s, for 3 s: −75 % magic damage taken, shell glows gold. | glow, 500 ms | physical skills, or wait |
-| Summon Brood | Summon Slave (Thief Bugs) | 6 Roaches every 12 s around the boss. | — | area skills |
+| Summon Brood | Summon Slave (Thief Bugs) | 6 Thief Bugs every 12 s around the boss. | — | area skills |
 | Fire Wall *(phase 2)* | Fire Wall | A 200 px wall of fire across the player's path for 3 s; touching it *burns*. | line, 900 ms | walk around |
 | Power Up *(phase 2)* | Power Up | +25 % speed for the rest of the fight. | red flash | kite wider |
 
-## 4. Tiger King (stage 2, Forest)
+## 4. Eddga (stage 2, Payon Forest)
 
 Aggressive melee: punishes standing still. HP ~2 500.
 
@@ -56,7 +62,7 @@ Aggressive melee: punishes standing still. HP ~2 500.
 | Summon Bigfoot *(phase 2)* | Summon Slave (Bigfoot) | 3 Bigfoots. | — | kill or kite |
 | Fire Pillar *(phase 2)* | Fire Pillar | 4 fire pillars erupt around the player. | circles, 1 000 ms | move between them |
 
-## 5. Sand Maw (stage 3, Desert)
+## 5. Phreeoni (stage 3, Sograt Desert)
 
 Hides under the sand: the player can't just stand and shoot. HP ~5 000.
 
@@ -66,9 +72,9 @@ Hides under the sand: the player can't just stand and shoot. HP ~5 000.
 | Earthquake | Earthquake (MVP skill) | Shock ring (220 px) around itself on surfacing, 30 damage. | ring, 1 200 ms | get out of the ring |
 | Earth Spike | Earth Spike | Line of 5 spikes toward the player. | line, 800 ms | step sideways |
 | Quagmire | Quagmire | Sand swamp (150 px) under the player for 5 s: *slow*. | circle, 700 ms | step out |
-| Summon Sand Worms *(phase 2)* | Summon Slave | 3 Sand Worms erupt around the player. | circles, 900 ms | area skills |
+| Summon Hode *(phase 2)* | Summon Slave | 3 Hodes erupt around the player. | circles, 900 ms | area skills |
 
-## 6. Dark Lord (stage 4, Haunted Castle, final)
+## 6. Dark Lord (stage 4, Glast Heim, final)
 
 Final exam: everything at once. Undead, so holy skills hit it harder. HP ~10 000. Killing it wins the run.
 

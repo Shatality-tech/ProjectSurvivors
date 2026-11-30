@@ -41,30 +41,30 @@ Turns the game into a Ragnarok Online-inspired survivors game: 4 first classes, 
 
 - [x] **8. RO design** (doc only, owner approves): [classes/](classes/README.md) and [ro-migration.md](ro-migration.md). [bosses.md](bosses.md) and the per-class phases were added afterwards; bosses.md is approved with phase 16's spec at the latest.
   Done when: owner approves both; the open questions are answered and logged in decisions.md.
-- [ ] **9. Skills foundation** (main session in plan mode, like 6b): `weapons/` → `skills/`, `SkillDef` with kind + tags (damage type, element, family), one behaviour module per kind, the tag-based `skillStats` modifier pipeline, separate seeded RNG streams. Bolt/Orbit/Pulse are re-expressed as Fire Bolt/Sight/Magnum Break data. Behaviour unchanged.
+- [ ] **9. Skills foundation** (main session in plan mode, like 6b): `weapons/` → `skills/`, `SkillDef` with kind + tags (damage type, element, family), one behaviour module per kind, the tag-based `skillStats` modifier pipeline, separate seeded RNG streams, and room in `SkillDef` for `requires` (prerequisites gate the offer) and `evolution` (partner + evolved skill), validated but not used yet ([genre-research.md](genre-research.md) P2, P6). Bolt/Orbit/Pulse are re-expressed as Fire Bolt/Sight/Magnum Break data. Behaviour unchanged.
   Done when: unit tests for `skillStats` (tag filtering, stacking order) and skill data validation; `verify` and `test:soak` green with no assertion changed except owner-approved renames; `bench` no worse than before.
-- [ ] **10. Enemy statuses**: knockback, slow, root, freeze, stun, poison/burn, blind, vulnerable, weakened; boss resistance; `__test.applyStatus`.
+- [ ] **10. Enemy statuses**: knockback, slow, root, freeze, stun, poison/burn, blind, vulnerable, weakened; boss resistance; each status has a `breakPower` for the boss break bar (built in phase 16); `__test.applyStatus`.
   Done when: unit tests per status (duration, stacking, boss resistance, freeze breaks after 3 hits); e2e a frozen enemy doesn't move or deal contact damage for its duration; `bench` re-run with statuses on 150 enemies.
 
 #### 1st classes (one phase each)
 
 - [ ] **11. Swordman + character select**: start-menu class pick (only built classes selectable), kinds `strike` and `buff`, class passives, heavy-build bench scenario. [swordman.md](classes/swordman.md)
-- [ ] **12. Mage**: the MVP Wizard becomes the Mage; kind `line` (Frost Diver). [mage.md](classes/mage.md)
+- [ ] **12. Mage**: the MVP Wizard becomes the Mage; kinds `line` (Frost Diver) and `wall` (Fire Wall). [mage.md](classes/mage.md)
 - [ ] **13. Archer**: kind `barrage` (Arrow Shower). [archer.md](classes/archer.md)
 - [ ] **14. Thief**: kind `proc` (Double Attack, Steal), Hiding (skills pause while hidden), dodge. Extra: e2e Hiding stops contact damage for its duration. [thief.md](classes/thief.md)
 
 #### World I
 
-- [ ] **15. Stage engine + Sewers**: `data/stages.ts`, stage transition (clear, banner, new ground, music key, roster), Sewers roster, stage time and enrage rule, XP curve and gem values redone so level 10 lands at ~5:00 (the MVP boss stands in until phase 16).
+- [ ] **15. Stage engine + Prontera Culvert**: `data/stages.ts`, stage transition (clear, banner, new ground, music key, roster), Prontera Culvert roster, stage time and enrage rule, XP curve and gem values redone so level 10 lands at ~5:00 (the MVP boss stands in until phase 16); one elite per stage dropping a chest (free upgrade + pickup), pickups (Red Potion, Yggdrasil Berry, Awakening Potion), fused spawns at the max-alive cap.
   Done when: unit tests for `stageAt`, the transition sequence and the XP curve; e2e killing the stage boss loads stage 2 with a new roster; balance bot reaches level 8 by the stage 1 boss ± 1 min.
-- [ ] **16. Golden Beetle** (builds the boss engine): state machine, boss skill data, pooled telegraphs, boss kinds `charge` and `summon`, player statuses (slow, stun, burn, curse). [bosses.md §3](bosses.md)
-- [ ] **17. Forest**: stage 2 roster, ground, music key.
-  Done when: data validation; e2e `setStage(2)` spawns only Forest enemies; balance bot reaches level 10 by ~5:00 ± 1 min.
-- [ ] **18. Tiger King**: leap, Magnum Break, Stun Attack, summons, Fire Pillar. [bosses.md §4](bosses.md)
+- [ ] **16. Golden Thief Bug** (builds the boss engine): state machine, boss skill data, pooled telegraphs, boss kinds `charge` and `summon`, player statuses (slow, stun, burn, curse), break bar, MVP reward ("MVP!" banner, chest, card pick 1 of 3, `data/cards.ts`). [bosses.md §3](bosses.md)
+- [ ] **17. Payon Forest**: stage 2 roster, ground, music key.
+  Done when: data validation; e2e `setStage(2)` spawns only Payon Forest enemies; balance bot reaches level 10 by ~5:00 ± 1 min.
+- [ ] **18. Eddga**: leap, Magnum Break, Stun Attack, summons, Fire Pillar. [bosses.md §4](bosses.md)
 
 #### 2nd classes (level 10, one phase each)
 
-- [ ] **19. Knight + job change system** (vertical slice): `data/jobs.ts`, `jobTree` rules, Job Change overlay (pause mechanism, 2 branch cards), signature grant, pool unlock, masteries, kinds `cone` and `bounce`. Extra: unit tests for `jobChangeDue`, `branchesOf`, `poolFor`; e2e Swordman reaching level 10 opens the overlay with Knight and Crusader (Crusader shown as "coming soon" until phase 20).
+- [ ] **19. Knight + job change system** (vertical slice): `data/jobs.ts`, `jobTree` rules, Job Change overlay (pause mechanism, 2 branch cards), signature grant, pool unlock, masteries, kinds `cone` and `bounce`, evolutions (chests offer a ready evolution; first pair Spear Stab + Peco Peco Ride → Spiral Pierce), reroll and banish. Extra: unit tests for `jobChangeDue`, `branchesOf`, `poolFor`; e2e Swordman reaching level 10 opens the overlay with Knight and Crusader (Crusader shown as "coming soon" until phase 20).
 - [ ] **20. Crusader**: cross-shaped nova, block chance.
 - [ ] **21. Wizard**: kind `zone` (Storm Gust, Quagmire).
 - [ ] **22. Sage**: Hindsight (auto-cast proc), Double Casting.
@@ -75,11 +75,11 @@ Turns the game into a Ragnarok Online-inspired survivors game: 4 first classes, 
 
 #### World II
 
-- [ ] **27. Desert**: stage 3 roster, ground, music key.
-  Done when: data validation; e2e `setStage(3)` spawns only Desert enemies; balance bot reaches level 25 by ~11:30 ± 1:30.
-- [ ] **28. Sand Maw**: boss kind `burrow`, Earthquake, Earth Spike, Quagmire, summons. [bosses.md §5](bosses.md)
-- [ ] **29. Haunted Castle**: stage 4 roster (undead), ground, music key.
-  Done when: data validation; e2e `setStage(4)` spawns only castle enemies.
+- [ ] **27. Sograt Desert**: stage 3 roster, ground, music key.
+  Done when: data validation; e2e `setStage(3)` spawns only Sograt Desert enemies; balance bot reaches level 25 by ~11:30 ± 1:30.
+- [ ] **28. Phreeoni**: boss kind `burrow`, Earthquake, Earth Spike, Quagmire, summons. [bosses.md §5](bosses.md)
+- [ ] **29. Glast Heim**: stage 4 roster (undead), ground, music key.
+  Done when: data validation; e2e `setStage(4)` spawns only Glast Heim enemies.
 - [ ] **30. Dark Lord** (final boss): boss kind `teleport`, Meteor Storm, Dark Breath, Hell's Judgement; killing it wins the run. Extra: e2e `setStage(4)` and a kill wins; full 20-minute soak green in CI. [bosses.md §6](bosses.md)
 
 #### 3rd classes (level 25, one phase each)
@@ -97,14 +97,14 @@ Turns the game into a Ragnarok Online-inspired survivors game: 4 first classes, 
 
 - [ ] **39. Stats, slot caps, balance**: STR/AGI/VIT/INT/DEX/LUK replace Swiftness/Might/Haste/Magnet, crit, slot caps (6 active + 6 passive, signatures free), balance pass for all 20 classes and 4 bosses.
   Done when: unit tests for stat effects and slot caps; balance bot runs every 1st class to the final boss; owner plays one run per family with at least one win and one death overall (manual / QA); `test:soak` and `bench` green.
-- [ ] **40. Art and audio**: class sprites per job, skill effects, 4 location tilesets, enemy and boss sprites, music per stage, all from owner-chosen CC0 or AI-generated sources (no RO assets).
+- [ ] **40. Art and audio**: class sprites per job, skill effects, 4 location tilesets, enemy and boss sprites, music per stage, from owner-chosen sources: RO assets allowed (non-commercial fan use, ro-migration.md §1), or CC0 / AI-generated; every file in `ASSETS.md`.
   Done when: `check:assets` green; QA playtest has no major issues; `bench` re-run.
 - [ ] **41. Ship v1**: README, final QA on the deployed build.
   Done when: on the public URL, a full run for each 1st class plays from menu to win or loss with no console errors; `verify` and `test:soak` green.
 
 ## Next
 
-Phase 9, skills foundation (main session in plan mode, like 6b). The MVP shipped in phase 7 (slice 13) and stays the baseline on the Pages URL. Owner, one setting: Settings → Pages → Source = "GitHub Actions". Today Pages also publishes the raw `main` branch, so for about a minute after each push the live page loads `/src/main.ts` and shows nothing, until the CI deploy overwrites it (seen on the slice 13 push). The owner may tune volumes in `data/audio.ts` by ear (slice 12).
+Phase 9, skills foundation (main session in plan mode, like 6b). Genre research proposals P1–P8 are adopted (2026-11-30); phase 9 reserves `requires` and `evolution` in `SkillDef`. The MVP shipped in phase 7 (slice 13) and stays the baseline on the Pages URL. Owner, one setting: Settings → Pages → Source = "GitHub Actions". Today Pages also publishes the raw `main` branch, so for about a minute after each push the live page loads `/src/main.ts` and shows nothing, until the CI deploy overwrites it (seen on the slice 13 push). The owner may tune volumes in `data/audio.ts` by ear (slice 12).
 
 ## Post-MVP
 

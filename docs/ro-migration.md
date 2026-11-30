@@ -6,7 +6,7 @@ How Project Survivors becomes a Ragnarok Online-inspired survivors game. **Statu
 
 - **Same genre.** Auto-attacks, waves, gems, level-up cards. RO supplies the class fantasy, the job tree and the skill ideas.
 - **Owner decisions (2026-11-30):** 1st class picked on the menu; job change at set levels (2nd at 10, 3rd at 25, chosen to fit the stage pacing); a job change keeps old skills, grants the new signature, unlocks the new pool, and its mastery improves earlier-job skills; RO class and skill names; a longer run with several bosses, and a new location after each boss.
-- **IP boundary.** RO class and skill names are used as the owner asked. Monster and place names that RO coined (Poring, Eddga, Golden Thief Bug, Prontera, Glast Heim…) are not used in the game: enemies and bosses get archetype names, and this doc notes the RO inspiration. **Art and music never come from RO** (Gravity's copyright). They come from CC0 or AI-generated sources the owner chooses, logged in `ASSETS.md`.
+- **Fan project, RO names and assets allowed** (owner decision, 2026-11-30, replacing the earlier archetype-name rule). This is a free, non-commercial RO fan game. RO names are used everywhere: classes, skills, monsters, MVPs, places, items and cards. RO art, music and sound may be used when the owner picks them. Each such file still gets an `ASSETS.md` row (source, "Gravity Co., Ltd.", licence "© Gravity, non-commercial fan use", date, modifications). These files are not covered by the code's MIT licence, and the game never charges money or shows ads. CC0 and AI-generated assets stay fine as well.
 - **Vertical slice before breadth.** Build every system end to end with one route (Swordman → Knight) before filling in 20 classes.
 - **The project rules don't change:** pure `rules/` with unit tests, data-driven content, pooling, no hot-path allocations, seeded RNG, the run clock, test hooks, `verify` green per slice.
 
@@ -28,12 +28,13 @@ Each stage is a **location** with its own ground tiles, three regular enemies, m
 
 Each boss is the RO MVP of the same kind of place (owner request, 2026-11-30); its summons are its stage's enemies. Boss skills and engine: [bosses.md](bosses.md).
 
-| Stage | Location (RO map) | Regular enemies (role, RO inspiration) | Boss (RO MVP) |
+| Stage | Location | Regular enemies (role) | Boss (MVP) |
 |---|---|---|---|
-| 1 | **Sewers** (Prontera Culvert) | Sewer Rat (walker, Tarou), Roach (swarmer, Thief Bug), Armored Beetle (brute, Thief Bug male) | **Golden Beetle** (Golden Thief Bug) |
-| 2 | **Forest** (Payon forest) | Spore Cap (walker, Spore), Wolf (swarmer), Bigfoot (brute) | **Tiger King** (Eddga) |
-| 3 | **Desert** (Sograt Desert) | Sand Golem (walker, Sandman), Scorpion (swarmer), Sand Worm (brute, Hode) | **Sand Maw** (Phreeoni) |
-| 4 | **Haunted Castle** (Glast Heim) | Ghoul (walker), Wraith (swarmer), Living Armor (brute, Raydric) | **Dark Lord**, final boss (Dark Lord) |
+| 1 | **Prontera Culvert** | Tarou (walker), Thief Bug (swarmer), Thief Bug Male (brute) | **Golden Thief Bug** |
+| 2 | **Payon Forest** | Spore (walker), Wolf (swarmer), Bigfoot (brute) | **Eddga** |
+| 3 | **Sograt Desert** | Sandman (walker), Scorpion (swarmer), Hode (brute) | **Phreeoni** |
+| 4 | **Glast Heim** | Ghoul (walker), Wraith (swarmer), Raydric (brute) | **Dark Lord**, final boss |
+
 
 - **Regular enemies reuse the three existing roles** (walker, swarmer, brute) with new numbers, art and an element. Stages 1–4 are mostly data, not new behaviour.
 - **Difficulty grows by stage:** HP and density go up per stage (today difficulty comes only from density and mix).
@@ -54,7 +55,7 @@ Today's XP curve (`5 + 4·(L−1) + (L−1)²`) needs ~6 300 XP to reach level 2
 
 ## 4. Bosses
 
-Full design in [bosses.md](bosses.md): one state machine per boss, two HP phases, iconic RO skills (Meteor Storm, Earthquake, Hell's Judgement, Fire Pillar…) with telegraphs, fairness rules, player statuses. **Enrage:** a stage boss still alive at stage time 5:00 gets +30 % speed and damage and regular spawns speed up; there is no time loss, the run is lost only by death.
+Full design in [bosses.md](bosses.md): one state machine per boss, two HP phases, iconic RO skills (Meteor Storm, Earthquake, Hell's Judgement, Fire Pillar…) with telegraphs, fairness rules, player statuses, a **break bar** that statuses fill, and an **MVP reward** (card pick and evolutions) on the kill. Bosses fight on the open field, no arena walls (owner, 2026-11-30). **Enrage:** a stage boss still alive at stage time 5:00 gets +30 % speed and damage and regular spawns speed up; there is no time loss, the run is lost only by death.
 
 ## 5. Systems to build
 
@@ -70,6 +71,13 @@ Each one is a pure `rules/` module with unit tests plus a thin Phaser layer, in 
 8. **Stat passives, crit, slot caps** (`progression/`).
 9. **HUD**: job name, skill slots (icons later), stage name, boss HP bar.
 10. **Test hooks** (dev / `?test=1` only, as rule 6 says): `setJob(id)`, `setStage(n)`, `setSkills(...)` (`setWeapons` generalised), `state()` gets `job`, `stage`, `skills`, `statuses`.
+11. **Evolutions** (`progression/rules/evolutions.ts`): a skill at Lv 5 + its partner owned → its evolution is offered in the next chest. `SkillDef` carries `evolution` (partner id, evolved skill id) and `requires` (prerequisite skill ids, gating the level-up offer). Design: [classes/README.md](classes/README.md) §10.
+12. **Chests, cards, pickups, elites** (`run/` + `data/cards.ts`, `data/pickups.ts`): one elite per stage drops a chest (a free upgrade or an evolution, plus a pickup); the stage boss drops the MVP chest (evolutions, then a card pick 1 of 3). Cards are run-wide modifiers that go through the same tag pipeline as passives. Pickups: Red Potion, Yggdrasil Berry, Awakening Potion. All pooled.
+13. **Break bar** (`enemies/rules/breakBar.ts`): statuses fill a boss's bar; a full bar breaks the boss (bosses.md §2).
+14. **Reroll and banish** (`progression/`): per-run counts shown on the level-up overlay, drawn from the upgrades RNG stream.
+15. **Fused spawns** (`run/rules/`): a spawn over the stage's max alive merges into an existing enemy of the same kind (+HP, bigger), up to a limit.
+
+Where these ideas come from (other survivors-likes and Midgard Survivors): [genre-research.md](genre-research.md).
 
 ### Determinism
 
@@ -88,9 +96,9 @@ The phases are in roadmap.md. **Every class and every boss is its own phase** (o
 3. **Skills foundation with behaviour unchanged** (phase 9): the riskiest refactor, done while tests still describe today's game.
 4. **Enemy statuses** (phase 10) before any class, so skills like Frost Diver and Envenom are built complete, not switched on later.
 5. **1st classes, one phase each** (11–14): four playable characters on today's 5-minute run.
-6. **World I** (15–18): stage engine + Sewers, Golden Beetle (builds the boss engine), Forest, Tiger King. Level 10 at ~5:00 has to be reachable in real play before job change.
+6. **World I** (15–18): stage engine + Prontera Culvert, Golden Thief Bug (builds the boss engine), Payon Forest, Eddga. Level 10 at ~5:00 has to be reachable in real play before job change.
 7. **2nd classes, one phase each** (19–26). Knight comes first and builds the job change system: the vertical slice.
-8. **World II** (27–30): Desert, Sand Maw, Haunted Castle, Dark Lord (win, full 20-minute run). Level 25 needs the Desert.
+8. **World II** (27–30): Sograt Desert, Phreeoni, Glast Heim, Dark Lord (win, full 20-minute run). Level 25 needs the Sograt Desert.
 9. **3rd classes, one phase each** (31–38). Rune Knight comes first and adds the level 25 job change.
 10. **Finish** (39–41): stats and slot caps with the balance pass, art and audio, ship.
 
@@ -104,7 +112,7 @@ The phases are in roadmap.md. **Every class and every boss is its own phase** (o
 | Performance with many effects | Heavy-build bench scenario from phase 10; pooled everything |
 | 20-minute test runs | Per-stage soak with `setStage`; full soak in CI only |
 | Readability decay as content grows | One file per kind, data per family (`data/skills/<family>.ts`), code-rules review in every slice |
-| IP | RO names limited to classes and skills; no RO assets; archetype names for monsters and places (§1) |
+| IP: RO names and assets are Gravity's | Owner's call (§1): free, non-commercial fan project, no ads or payments, every RO file logged in `ASSETS.md`. Gravity can still ask for a takedown (of the repo or Pages site); keeping assets listed and the code separate (MIT) makes swapping them for CC0 art possible |
 
 ## 8. Answered questions (owner, 2026-11-30)
 
@@ -114,3 +122,7 @@ The phases are in roadmap.md. **Every class and every boss is its own phase** (o
 4. **Elements vs enemies:** visual and status only; no weakness table for now.
 5. **MVP Wizard:** becomes the Mage (same Fire Bolt start) once character select exists (phase 10).
 6. **Level 45 / further tiers:** not needed. Job gates moved to levels 10 and 25 to fit the stage pacing (§3).
+7. **Genre research proposals P1–P8** ([genre-research.md](genre-research.md) §6): all adopted (owner, 2026-11-30). They are written into this doc (§5 items 11–15), classes/README.md, the class files and bosses.md.
+8. **Mage wall skill:** Fire Wall replaces Increase SP Recovery (mage.md).
+9. **Boss arena:** open field, no fence ring.
+10. **Names and assets:** RO names everywhere, RO assets allowed (§1).

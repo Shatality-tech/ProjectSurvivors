@@ -20,7 +20,17 @@ The **bolt** tag ties the Sage route together: Fire, Cold and Lightning Bolt and
 | Lightning Bolt | projectile | magic, wind, bolt | Fast bolt that pierces 2 enemies. | count, pierce, damage |
 | Frost Diver | line | magic, water | Ice line toward the nearest enemy; *freezes* the first enemy hit for 2 s. | length, freeze time. Lv 5: freezes all on the line |
 | Sight | orbit | magic, fire | A flame circling you. Today's Orbit. | count, damage, radius (as today) |
-| Increase SP Recovery | passive | magic | −4 % cooldown on magic skills per level. | |
+| Fire Wall | wall | magic, fire | Every 6 s, a 120 px wall of fire 60 px ahead of you, across your movement direction, for 3 s. Enemies touching it take damage, are pushed back and *burn*. Replaced Increase SP Recovery, which overlapped AGI (owner, 2026-11-30). | length, duration, cooldown. Lv 5: two walls in a V |
+
+
+## Evolutions
+
+A skill at Lv 5 + its partner owned (any level) → the evolution is offered in the next chest and replaces the skill in its slot ([README.md](README.md) §10).
+
+| Skill Lv 5 | + Partner | → Evolution | In the game |
+|---|---|---|---|
+| Sight | Fire Wall | **Sightrasher** | Every 5 s the circling flames burst outward as a fire nova (130 px) that pushes enemies back. |
+| Cold Bolt | Frost Diver | **Frost Nova** (Wizard) | Every 4 s an ice burst around you (120 px) *freezes* enemies for 1.5 s. Keeps the bolt tag for Sage masteries. |
 
 ## Wizard (2nd class, level 10)
 
@@ -31,7 +41,7 @@ The **bolt** tag ties the Sage route together: Fire, Cold and Lightning Bolt and
 | Meteor Storm | barrage | magic, fire | 4 meteors at random spots within 250 px; 20 % *stun* for 1 s. | meteors 4 → 8, damage |
 | Jupitel Thunder | projectile | magic, wind | Thunder ball that hits one enemy 3 times and pushes it back. | hits 3 → 7 |
 | Quagmire | zone | magic, earth | Swamp (150 px) around you; enemies inside are *slowed* by 50 %. | radius, duration |
-| **Mystical Amplification** (mastery, *fold: High Wizard*) | mastery | magic | Mage skills: +8 % damage and +8 % area per level. | Lv 5: every 5 s Sight explodes as *Sightrasher* (fire nova) |
+| **Mystical Amplification** (mastery, *fold: High Wizard*) | mastery | magic | Mage skills: +8 % damage and +8 % area per level. | Lv 5: Fire Wall and Sight +30 % damage |
 
 ## Sage (2nd class, level 10)
 

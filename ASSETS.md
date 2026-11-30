@@ -1,6 +1,6 @@
 # Assets
 
-Every file under `public/assets/` needs one row here. `npm run check:assets` fails if a file has no row, a row points to a missing file, or a row has an empty source, author or license. Only CC0, other free licenses, or AI-generated assets (see `docs/dev-plan.md` §6).
+Every file under `public/assets/` needs one row here. `npm run check:assets` fails if a file has no row, a row points to a missing file, or a row has an empty source, author or license. Only CC0, other free licenses, AI-generated assets (see `docs/dev-plan.md` §6), or Ragnarok Online assets the owner picked for this non-commercial fan project (author "Gravity Co., Ltd.", license "© Gravity, non-commercial fan use"; `docs/ro-migration.md` §1). RO files are not covered by the code's MIT license.
 
 | File | Source URL | Author | License | Date | Modifications |
 |---|---|---|---|---|---|
