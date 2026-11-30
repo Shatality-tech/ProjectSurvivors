@@ -113,6 +113,16 @@ Round 2 (adds boss-seeking bolts and the boss at 3:30; owner run 1 on round 1: 5
 - Players who don't dodge die around 2:00; players who dodge rarely drop below 25 HP.
 - The boss loses ~200–400 HP in its first minute against bots. The owner playtest (slice 09 AC-5) decides whether a careful player kills it in time.
 
+## 9. Game feel (slice 10, 2026-11-30)
+
+Values live in `src/data/feel.ts`. Flash and damage numbers run on the run clock; the shake runs on Phaser's frame delta.
+
+| Effect | Value |
+|---|---|
+| Enemy hit flash | white tint fill for 80 ms after every damaging hit (a new hit restarts it) |
+| Damage numbers | pool of 60 (oldest reused, §6); text = damage rounded, at least 1; rise 30 px over 600 ms, full alpha until 300 ms then fade to 0; white digits with black outline (bold 14 px monospace, generated at boot); boss hits tinted yellow `0xffd84a` |
+| Hurt shake | 200 ms at intensity 0.006 (≈ 6 px horizontal, 3 px vertical) when the player takes damage; none on enemy hits or the boss kill; stopped by any pause and by the run end |
+
 ## Resolved questions
 
 1. Boss is a plain chaser in the MVP (no special attacks); revisit in 5b.

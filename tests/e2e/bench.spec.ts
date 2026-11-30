@@ -12,6 +12,7 @@ interface BenchResult {
   orbitBlades: number;
   pulses: number;
   orbitHits: number;
+  damageNumbers: number;
 }
 interface SliceState {
   overlayVisible: boolean;
@@ -170,4 +171,15 @@ test('AC-7: bench builds its formation around the player, so nothing is recycled
   );
   expect(result.enemies).toBe(300);
   expect((await recycledOf()) - recycledBefore).toBe(0);
+});
+
+test('AC-6: bench({ frames: 30 }) keeps the damage number pool nearly full during timed frames', async ({
+  page,
+}) => {
+  await open(page, '?test=1&bench=1&seed=1');
+  const result = await page.evaluate(() =>
+    (window.__test as unknown as BenchApi).bench({ frames: 30 }),
+  );
+  expect(result.damageNumbers).toBeGreaterThanOrEqual(50);
+  expect(result.damageNumbers).toBeLessThanOrEqual(60);
 });

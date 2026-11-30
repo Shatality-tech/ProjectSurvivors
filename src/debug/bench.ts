@@ -31,6 +31,8 @@ export interface BenchResult {
   gems: number;
   /** Minimum visible Orbit blades, read after each timed step (3 at Orbit L5). */
   orbitBlades: number;
+  /** Minimum active damage numbers, read after each timed step. */
+  damageNumbers: number;
   /** Pulses fired during warm-up and timed frames. */
   pulses: number;
   /** Orbit blade hits during warm-up and timed frames. */
@@ -193,6 +195,7 @@ export function runBench(
   let minProjectiles = Infinity;
   let minGems = Infinity;
   let minBlades = Infinity;
+  let minDamageNumbers = Infinity;
   try {
     for (let i = 0; i < warmup; i++) {
       nextSlot = topUpProjectiles(scene, point, nextSlot);
@@ -206,6 +209,7 @@ export function runBench(
       minProjectiles = Math.min(minProjectiles, scene.weapons.activeCount());
       minGems = Math.min(minGems, scene.gems.activeCount());
       minBlades = Math.min(minBlades, scene.weapons.visibleBladeCount());
+      minDamageNumbers = Math.min(minDamageNumbers, scene.damageNumbers.activeCount());
     }
   } finally {
     setInvincible(wasInvincible);
@@ -223,6 +227,7 @@ export function runBench(
     projectiles: minProjectiles,
     gems: minGems,
     orbitBlades: minBlades,
+    damageNumbers: minDamageNumbers,
     pulses: scene.weapons.pulseCount() - pulsesBefore,
     orbitHits: scene.weapons.orbitHitCount() - orbitHitsBefore,
     p50Ms: percentile(timings, 50),

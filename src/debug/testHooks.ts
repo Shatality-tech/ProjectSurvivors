@@ -80,6 +80,19 @@ export interface TestState {
   camera: { centerX: number; centerY: number } | null;
   /** Copy of what the HUD shows; null before ready. */
   hud: HudSnapshot | null;
+  /** Game-feel effects; null before ready. */
+  feel: {
+    /** Active enemies currently drawn with the white tint fill. */
+    flashing: number;
+    /** Damage numbers currently shown. */
+    damageNumbers: number;
+    /** Text of the newest damage number ('' at run start). */
+    lastDamageText: string;
+    /** y and alpha of the most recently shown number while still active, else null. */
+    newest: { y: number; alpha: number; fontScale: number } | null;
+    /** Camera shake in progress. */
+    shaking: boolean;
+  } | null;
   /** True while the browser still blocks audio (no user gesture has unlocked it yet). */
   audioLocked: boolean;
 }
@@ -354,6 +367,16 @@ export function installTestHooks(
         gameOver: api.ready ? scene.runSummary : null,
         camera: mid ? { centerX: mid.x, centerY: mid.y } : null,
         hud: api.ready && scene.hud ? { ...scene.hud.shown } : null,
+        feel:
+          api.ready && scene.feel && scene.damageNumbers
+            ? {
+                flashing: scene.feel.flashingCount(),
+                damageNumbers: scene.damageNumbers.activeCount(),
+                lastDamageText: scene.damageNumbers.lastText,
+                newest: scene.damageNumbers.newest(),
+                shaking: scene.feel.shaking,
+              }
+            : null,
         audioLocked: isAudioLocked(game),
       };
     },

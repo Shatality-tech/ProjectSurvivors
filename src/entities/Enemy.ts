@@ -15,6 +15,9 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   /** Id of the current life; a new one per spawn (not per recycle), so projectiles can tell lives apart. 0 until the first spawn. */
   lifeId = 0;
 
+  /** Run-clock ms when the current hit flash started; -1 when not flashing. */
+  flashStartMs = -1;
+
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, 'enemy-walker');
   }
@@ -23,6 +26,9 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   spawn(def: EnemyDef, x: number, y: number, hp: number = def.hp): void {
     this.def = def;
     this.hp = hp;
+    // A reused slot never starts white.
+    this.flashStartMs = -1;
+    this.clearTint();
     this.setTexture(`enemy-${def.id}`);
     this.enableBody(true, x, y, true, true);
     // After setTexture: textures are exactly 2r x 2r, so offset 0 centres the circle on the sprite.

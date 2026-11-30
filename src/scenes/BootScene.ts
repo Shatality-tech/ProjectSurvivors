@@ -3,6 +3,8 @@ import { ENEMIES } from '../data/enemies';
 import { GEM } from '../data/gems';
 import { PLAYER, PLAYER_COLOR } from '../data/player';
 import { WEAPONS } from '../data/weapons';
+import { FEEL } from '../data/feel';
+import { DAMAGE_LETTER_SPACING_KEY } from '../entities/DamageNumber';
 import { getStartWithMenu } from '../systems/runOptions';
 
 export class BootScene extends Phaser.Scene {
@@ -69,6 +71,60 @@ export class BootScene extends Phaser.Scene {
     g.generateTexture('ground', 64, 64);
     g.destroy();
 
+    this.createDamageDigitFont();
+
     this.scene.start(getStartWithMenu() ? 'Menu' : 'Game');
+  }
+
+  /**
+   * Generates the white, black-stroked digit font used by damage numbers (BitmapText: setText only
+   * rebuilds quads, a Text would re-upload a canvas texture on every hit). White so setTint can
+   * colour boss numbers. One cell per digit, sized from the measured glyph plus the stroke.
+   */
+  private createDamageDigitFont(): void {
+    const digits = '0123456789';
+    const strokeWidth = 3;
+    const fontCss = `bold ${FEEL.damageNumberFontPx}px monospace`;
+    const measureContext = document.createElement('canvas').getContext('2d')!;
+    measureContext.font = fontCss;
+    const glyphWidth = measureContext.measureText('0').width;
+    const cellWidth = Math.ceil(glyphWidth + strokeWidth + 2);
+    // Pull cells together by exactly what was added around the glyph (stroke + gutter + rounding).
+    this.registry.set(DAMAGE_LETTER_SPACING_KEY, -(cellWidth - glyphWidth));
+    const cellHeight = FEEL.damageNumberFontPx + strokeWidth + 3;
+    const texture = this.textures.createCanvas(
+      'damage-digits',
+      digits.length * cellWidth,
+      cellHeight,
+    );
+    if (texture === null) throw new Error('Could not create the damage digit texture');
+    const ctx = texture.getContext();
+    ctx.font = fontCss;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = strokeWidth;
+    ctx.strokeStyle = '#000000';
+    ctx.fillStyle = '#ffffff';
+    for (let i = 0; i < digits.length; i++) {
+      const centreX = i * cellWidth + cellWidth / 2;
+      const centreY = cellHeight / 2;
+      ctx.strokeText(digits[i]!, centreX, centreY);
+      ctx.fillText(digits[i]!, centreX, centreY);
+    }
+    texture.refresh();
+    const fontData = Phaser.GameObjects.RetroFont.Parse(this, {
+      image: 'damage-digits',
+      'offset.x': 0,
+      'offset.y': 0,
+      width: cellWidth,
+      height: cellHeight,
+      chars: digits,
+      charsPerRow: digits.length,
+      'spacing.x': 0,
+      'spacing.y': 0,
+      lineSpacing: 0,
+    });
+    this.cache.bitmapFont.add('damage', fontData);
   }
 }

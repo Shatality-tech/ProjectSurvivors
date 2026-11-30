@@ -8,7 +8,9 @@ import { RUN_LENGTH_MS } from '../data/waves';
 import { decideOutcome, type RunOutcome } from '../logic/runOutcome';
 import { createRunClock, type RunClock } from '../logic/runClock';
 import type { RunSummary } from '../logic/runSummary';
+import { DamageNumberSystem } from '../systems/DamageNumberSystem';
 import { EnemySystem } from '../systems/EnemySystem';
+import { FeelSystem } from '../systems/FeelSystem';
 import { GemSystem } from '../systems/GemSystem';
 import { PassiveSystem } from '../systems/PassiveSystem';
 import { ProgressionSystem } from '../systems/ProgressionSystem';
@@ -29,6 +31,10 @@ export class GameScene extends Phaser.Scene {
   /** Enemies killed this run. */
   kills = 0;
   gems!: GemSystem;
+  /** Hit flash and hurt shake; public for `state().feel`. */
+  feel!: FeelSystem;
+  /** Floating damage numbers; public for `state().feel` and the bench. */
+  damageNumbers!: DamageNumberSystem;
   progression!: ProgressionSystem;
   passives!: PassiveSystem;
   /** The single pause mechanism: level-up, Esc and tab blur all go through it. */
@@ -85,6 +91,8 @@ export class GameScene extends Phaser.Scene {
     // The Arcade World is rebuilt on restart, so colliders are created here and never cached.
     const options = getRunOptions();
     this.enemies = new EnemySystem(this, this.player, options.enemyPoolSize);
+    this.feel = new FeelSystem(cam, this.enemies);
+    this.damageNumbers = new DamageNumberSystem(this);
     this.spawner = new Spawner(this.enemies);
     this.weapons = new WeaponSystem(
       this,
@@ -125,6 +133,7 @@ export class GameScene extends Phaser.Scene {
       this.enemies.destroy();
       this.weapons.destroy();
       this.gems.destroy();
+      this.damageNumbers.destroy();
     });
   }
 
@@ -149,7 +158,9 @@ export class GameScene extends Phaser.Scene {
   ): void => {
     if (this.runEnded) return;
     const enemy = enemyObject as unknown as Enemy;
-    this.player.tryDamage(enemy.def.contactDamage, this.clock.elapsedMs);
+    if (this.player.tryDamage(enemy.def.contactDamage, this.clock.elapsedMs)) {
+      this.feel.hurtShake();
+    }
     this.checkOutcome();
   };
 
@@ -181,6 +192,16 @@ export class GameScene extends Phaser.Scene {
    */
   private readonly damageEnemy = (enemy: Enemy, amount: number): void => {
     if (this.runEnded || !enemy.active) return;
+    // Before takeDamage: a kill releases the sprite. A killed enemy's flash is cleared on respawn.
+    const nowMs = this.clock.elapsedMs;
+    this.damageNumbers.show(
+      enemy.x,
+      enemy.y - enemy.def.radius,
+      amount,
+      enemy === this.enemies.boss,
+      nowMs,
+    );
+    this.feel.flashEnemy(enemy, nowMs);
     if (enemy.takeDamage(amount)) {
       const deathX = enemy.x;
       const deathY = enemy.y;
@@ -220,6 +241,8 @@ export class GameScene extends Phaser.Scene {
    */
   private pauseRun(reason: PauseReason): void {
     if (this.runEnded || !this.pauseState.pause(reason)) return;
+    // A shake running when Game freezes would leave the world offset under the overlay.
+    this.feel.stopShake();
     this.scene.launch(reason === 'levelUp' ? 'LevelUp' : 'Pause');
     this.scene.pause();
   }
@@ -318,6 +341,7 @@ export class GameScene extends Phaser.Scene {
       level: this.level,
       outcome,
     };
+    this.feel.stopShake();
     this.player.setVelocity(0, 0);
     this.weapons.hideEffects();
     // update() returns early on the end frame, so refresh the frozen HUD here.
@@ -339,6 +363,8 @@ export class GameScene extends Phaser.Scene {
     this.weapons.updateAreaWeapons(tickedFrames, this.clock.elapsedMs);
     // A boss kill by Orbit or Pulse ends the run.
     if (this.runEnded) return;
+    this.feel.update(this.clock.elapsedMs);
+    this.damageNumbers.update(this.clock.elapsedMs);
     this.spawner.update(tickedFrames, this.clock.frames, this.clock.elapsedMs);
     // After physics and the runEnded check: a death in the same frame wins over a level-up.
     this.gems.update(tickedFrames);

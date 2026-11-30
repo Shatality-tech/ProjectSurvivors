@@ -22,14 +22,14 @@ The only list of phases and their progress. Architecture and quality rules are i
   Done when: unit tests for `waveAt(t)`, win/lose rules and data validation; e2e killing the boss wins; e2e reaching 5:00 with the boss alive loses; `test:soak` green (5:00 with invincibility, no errors, entity caps, boss spawns); `bench` re-run and logged.
 - [x] **5b. Balance pass** ([spec](slices/09-balance-pass.md)): tune `data/` and `design-numbers.md` against real play.
   Done when (manual / QA): owner plays 3 runs with at least 1 win and at least 1 death, no gap between level-ups longer than 45 s. Seeded e2e: a scripted run with a fixed `setMove` pattern reaches the level range set in the spec by 2:30.
-- [ ] **6. Art, audio, game feel**: Kenney/AI art, SFX, music, hit flash, screen shake, damage numbers (pooled).
+- [ ] **6. Art, audio, game feel** (slices [10](slices/10-game-feel.md) game feel, 11 art, 12 audio + phase close): Kenney/AI art, SFX, music, hit flash, screen shake, damage numbers (pooled).
   Done when: `check:assets` green; QA playtest has no major issues; `test:soak` green; `bench` re-run and p95 ≤ 12 ms.
 - [ ] **7. Ship**: README updated, final QA pass on the deployed build, fix-up of anything open.
   Done when: on the public URL, a full run plays from menu to win or loss to restart with no console errors; `verify` and `test:soak` green.
 
 ## Next
 
-Phase 6, art, audio and game feel. Still open from Phase 1 if not done yet: owner sets Settings → Pages → Source = "GitHub Actions", then check CI (now incl. the soak step on `main`) is green and the Pages URL loads with no console errors (manual).
+Phase 6 slice 11, art (Kenney.nl CC0; Claude fetches packs and shows previews first). Slice 10 (game feel) done. Still open from Phase 1 if not done yet: owner sets Settings → Pages → Source = "GitHub Actions", then check CI (now incl. the soak step on `main`) is green and the Pages URL loads with no console errors (manual).
 
 ## Post-MVP
 
@@ -47,4 +47,5 @@ Out-of-scope ideas noted during slices. Not implemented unless the user asks.
 - Orbit can't hit enemies parked on the player (inside 70 − 8 − enemy radius); Orbit-only builds stall against crowds. Balance in 5b (spec risk + QA, slice 07).
 - Pulse ring stays faintly visible (frozen mid-fade) under the level-up/pause overlay (QA, slice 07).
 - Late-game level-up gaps reach 50–94 s in bot runs (`xpToNext` keeps rising while kills plateau); the owner accepted the feel in 5b. Revisit if playtests complain (slice 09).
+- Damage numbers: 14 px is small on large screens and yellow boss numbers are hard to spot behind enemies; consider 16 px (QA, slice 10).
 - `scripts/balance-probe.mjs` uses a fixed port, so runs can't go in parallel; a free-port option would speed up tuning sweeps (slice 09).
