@@ -26,11 +26,11 @@ function passiveEntry(id: PassiveId): UpgradeDef {
   return { id, kind: 'passive', name: PASSIVES[id].name, maxLevel: PASSIVE_MAX_LEVEL };
 }
 
-/** The upgrade pool in catalog order (part of seeded determinism): bolt, orbit, pulse, swiftness, might, haste, magnet. */
+/** The upgrade pool in catalog order (part of seeded determinism): fireBolt, sight, magnumBreak, swiftness, might, haste, magnet. */
 export const UPGRADES: readonly UpgradeDef[] = [
-  skillEntry('bolt'),
-  skillEntry('orbit'),
-  skillEntry('pulse'),
+  skillEntry('fireBolt'),
+  skillEntry('sight'),
+  skillEntry('magnumBreak'),
   passiveEntry('swiftness'),
   passiveEntry('might'),
   passiveEntry('haste'),

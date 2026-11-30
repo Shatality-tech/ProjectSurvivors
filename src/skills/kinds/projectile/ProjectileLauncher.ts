@@ -15,7 +15,7 @@ import {
 import type { OwnedSkill } from '../../SkillLoadout';
 
 /**
- * Projectile skills (Bolt): owns the pooled projectiles, aims and fires shots, and releases
+ * Projectile skills (Fire Bolt): owns the pooled projectiles, aims and fires shots, and releases
  * projectiles that flew past their range. The projectile–enemy hit is resolved by CombatSystem.
  */
 export class ProjectileLauncher {
@@ -36,7 +36,7 @@ export class ProjectileLauncher {
     this.group = scene.physics.add.group({ classType: Projectile, maxSize: poolSize });
     // Two loops on purpose: a get-then-release loop would hand back the same member every time.
     for (let i = 0; i < poolSize; i++) {
-      this.group.create(0, 0, PROJECTILE_TEXTURE_KEYS.bolt, undefined, false, false);
+      this.group.create(0, 0, PROJECTILE_TEXTURE_KEYS.fireBolt, undefined, false, false);
     }
     const members = this.allProjectiles();
     for (let i = 0; i < members.length; i++) members[i]!.release();

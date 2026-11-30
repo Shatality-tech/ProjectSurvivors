@@ -1,16 +1,16 @@
 import type { UpgradeLabels, SkillStats, SkillUpgrade } from '../skills/rules/skillStats';
 
 /** Identifier of a skill; also the key in `SKILLS`. */
-export type SkillId = 'bolt' | 'orbit' | 'pulse';
+export type SkillId = 'fireBolt' | 'sight' | 'magnumBreak';
 
-/** How a skill attacks: flying projectiles, blades circling the player, or an area pulse. */
-export type SkillKind = 'projectile' | 'orbit' | 'pulse';
+/** How a skill attacks: flying projectiles, blades circling the player, or a burst around the player. */
+export type SkillKind = 'projectile' | 'orbit' | 'nova';
 
 /**
- * A skill type (docs/design-numbers.md section 7). Stat meaning per kind: range = Bolt travel /
- * Orbit radius / Pulse radius; cooldownMs = fire interval (Bolt, Pulse) / per-blade re-hit interval
- * (Orbit); speed = px/s (Bolt) / degrees per second (Orbit) / unused (Pulse); count = bolts / blades
- * / unused; pierce is unused outside Bolt.
+ * A skill type (docs/design-numbers.md section 7). Stat meaning per kind: range = projectile travel /
+ * orbit radius / nova radius; cooldownMs = fire interval (projectile, nova) / per-blade re-hit
+ * interval (orbit); speed = px/s (projectile) / degrees per second (orbit) / unused (nova); count =
+ * projectiles per shot / blades / unused; pierce is unused outside projectiles.
  */
 export interface SkillDef {
   readonly id: SkillId;
@@ -19,7 +19,7 @@ export interface SkillDef {
   /** Card text when offered as a new skill. */
   readonly description: string;
   readonly color: number;
-  /** projectile: body radius px; orbit: blade radius px; pulse: ring texture radius px (scaled to the pulse radius). */
+  /** projectile: body radius px; orbit: blade radius px; nova: ring texture radius px (scaled to the nova radius). */
   readonly radius: number;
   /** Nouns for upgrade card text. */
   readonly labels: UpgradeLabels;
@@ -31,14 +31,14 @@ export interface SkillDef {
 
 /** All skills. */
 export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
-  bolt: {
-    id: 'bolt',
+  fireBolt: {
+    id: 'fireBolt',
     kind: 'projectile',
-    name: 'Fireball',
+    name: 'Fire Bolt',
     description: 'Fires at the nearest enemy, 10 damage',
     color: 0xff8a2a,
     radius: 4,
-    labels: { count: 'fireball', range: 'range', speed: 'speed' },
+    labels: { count: 'fire bolt', range: 'range', speed: 'speed' },
     base: { damage: 10, cooldownMs: 800, count: 1, pierce: 1, speed: 400, range: 400 },
     upgrades: [
       { countAdd: 1 },
@@ -47,10 +47,10 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
       { countAdd: 1, pierceAdd: 1 },
     ],
   },
-  orbit: {
-    id: 'orbit',
+  sight: {
+    id: 'sight',
     kind: 'orbit',
-    name: 'Orbit',
+    name: 'Sight',
     description: '1 blade circles you, 8 damage',
     color: 0xe0e6f0,
     radius: 8,
@@ -63,14 +63,14 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
       { rangeAdd: 20, speedPercent: 25 },
     ],
   },
-  pulse: {
-    id: 'pulse',
-    kind: 'pulse',
-    name: 'Pulse',
+  magnumBreak: {
+    id: 'magnumBreak',
+    kind: 'nova',
+    name: 'Magnum Break',
     description: 'Hits every enemy within 90 px, 12 damage every 2 s',
     color: 0xff9f43,
     radius: 64,
-    labels: { count: 'pulse', range: 'radius', speed: 'speed' },
+    labels: { count: 'burst', range: 'radius', speed: 'speed' },
     base: { damage: 12, cooldownMs: 2000, count: 1, pierce: 0, speed: 0, range: 90 },
     upgrades: [
       { rangeAdd: 15 },
@@ -86,15 +86,15 @@ export function isSkillId(value: string): value is SkillId {
   return Object.prototype.hasOwnProperty.call(SKILLS, value);
 }
 
-/** Orbit blade pool size; at least Orbit's blade count at level 5. */
+/** Orbit blade pool size; at least Sight's blade count at level 5. */
 export const MAX_ORBIT_BLADES = 3;
 
-/** How long the Pulse ring stays visible, in run-clock ms. */
-export const PULSE_RING_MS = 250;
+/** How long the nova ring stays visible, in run-clock ms. */
+export const NOVA_RING_MS = 250;
 
 /** Upper bounds on a skill's pierce and projectiles per shot (sizes the hit list and exclusion list). */
 export const MAX_PIERCE = 8;
 export const MAX_PROJECTILE_COUNT = 8;
 
 /** The Wizard's starting skill, at level 1 (design-numbers section 1); see `characters.ts`. */
-export const STARTING_SKILL: SkillId = 'bolt';
+export const STARTING_SKILL: SkillId = 'fireBolt';

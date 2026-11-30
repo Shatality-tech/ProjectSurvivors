@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import {
-  bringBoltToLevel5,
+  bringFireBoltToLevel5,
   collectErrors,
   setMove,
   setPickup,
@@ -136,7 +136,7 @@ test('AC-4: Bolt L5 kills the boss and wins before time runs out', async ({ page
   await openWave(page);
   await setSpawning(page, false);
   await setPickup(page, false);
-  await bringBoltToLevel5(page);
+  await bringFireBoltToLevel5(page);
 
   await step(page, 240000);
   let s = await state(page);
@@ -163,7 +163,7 @@ test('AC-4: killing a hook-spawned boss early also wins, with no gem and one kil
   await openWave(page);
   await setSpawning(page, false);
   await setPickup(page, false);
-  await bringBoltToLevel5(page);
+  await bringFireBoltToLevel5(page);
   expect(await spawn(page, 'boss', 1, { x: 200, y: 0 })).toBe(1);
   for (let i = 0; i < 100 && (await state(page)).gameOver === null; i++) await step(page, 1000);
   const s = await state(page);

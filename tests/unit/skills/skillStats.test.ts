@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { levelStats } from '../../../src/skills/rules/skillStats';
 import { SKILLS } from '../../../src/data/skills';
 
-const at = (level: number) => levelStats(SKILLS.bolt.base, SKILLS.bolt.upgrades, level);
+const at = (level: number) => levelStats(SKILLS.fireBolt.base, SKILLS.fireBolt.upgrades, level);
 
 describe('skill stats per level (bolt)', () => {
   it('AC-1: L1 is the base stats', () => {
@@ -66,9 +66,9 @@ describe('skill stats per level (bolt)', () => {
     expect(() => levelStats(base, [], 2)).toThrow(RangeError);
   });
   it('AC-1: levelStats does not mutate the base and returns a new object', () => {
-    const before = { ...SKILLS.bolt.base };
+    const before = { ...SKILLS.fireBolt.base };
     const result = at(1);
-    expect(SKILLS.bolt.base).toEqual(before);
-    expect(result).not.toBe(SKILLS.bolt.base);
+    expect(SKILLS.fireBolt.base).toEqual(before);
+    expect(result).not.toBe(SKILLS.fireBolt.base);
   });
 });

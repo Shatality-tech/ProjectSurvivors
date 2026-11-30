@@ -5,7 +5,7 @@ import {
   dieByBrute,
   fullState,
   openRun,
-  setBoltOn,
+  setFireBoltOn,
   step,
 } from './helpers/audio';
 import { grantXp } from './helpers/runHooks';
@@ -121,7 +121,7 @@ test('AC-6: clicking the button during a run does not pause or change the scene'
   page,
 }) => {
   await openRun(page);
-  await setBoltOn(page, false);
+  await setFireBoltOn(page, false);
   const before = await fullState(page);
   await clickButton(page);
   const after = await fullState(page);
@@ -133,7 +133,7 @@ test('AC-6: clicking the button during a run does not pause or change the scene'
 
 test('AC-6: clicking the button with the level-up open does not pick a card', async ({ page }) => {
   await openRun(page);
-  await setBoltOn(page, false);
+  await setFireBoltOn(page, false);
   const s = await fullState(page);
   await grantXp(page, s.xpToNext - s.xp);
   await step(page, 17);

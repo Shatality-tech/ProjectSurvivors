@@ -1,31 +1,31 @@
 import type Phaser from 'phaser';
-import { FIREBALL_ART, GEM_ART } from '../data/art';
+import { FIRE_BOLT_ART, GEM_ART } from '../data/art';
 import { GEM } from '../data/gems';
 import { SKILLS } from '../data/skills';
 import { PROJECTILE_TEXTURE_KEYS, TEXTURE_KEYS } from '../shared/textureKeys';
 import { createCanvasTexture, cssColor, uploadAsPixelArt } from './canvasTexture';
 
 /**
- * Draws the skill textures that are not sheet art: the Fireball (Bolt) pixel sprite, a plain
- * circle for any other projectile skill, and the Pulse ring. Orbit's blade is sheet art.
- * The circle and the ring are 2r x 2r, so a circular body at offset 0 centres on them; the Fireball
+ * Draws the skill textures that are not sheet art: the Fire Bolt pixel sprite, a plain
+ * circle for any other projectile skill, and the nova ring. The orbit blade is sheet art.
+ * The circle and the ring are 2r x 2r, so a circular body at offset 0 centres on them; the Fire Bolt
  * follows its pixel pattern and `Projectile.launch` offsets its body to the centre.
  */
 export function createSkillTextures(scene: Phaser.Scene): void {
   const graphics = scene.make.graphics({}, false);
   for (const def of Object.values(SKILLS)) {
     const size = 2 * def.radius;
-    if (def.kind === 'projectile' && def.id === 'bolt') {
-      drawFireballTexture(scene.textures);
+    if (def.kind === 'projectile' && def.id === 'fireBolt') {
+      drawFireBoltTexture(scene.textures);
     } else if (def.kind === 'projectile') {
       graphics.fillStyle(def.color, 1);
       graphics.fillCircle(def.radius, def.radius, def.radius);
       graphics.generateTexture(PROJECTILE_TEXTURE_KEYS[def.id], size, size);
-    } else if (def.kind === 'pulse') {
+    } else if (def.kind === 'nova') {
       // Stroke inside the edge (r - 2, 3 px wide) so the ring is not clipped by the texture.
       graphics.lineStyle(3, def.color, 1);
       graphics.strokeCircle(def.radius, def.radius, def.radius - 2);
-      graphics.generateTexture(TEXTURE_KEYS.pulseRing, size, size);
+      graphics.generateTexture(TEXTURE_KEYS.novaRing, size, size);
     }
     graphics.clear();
   }
@@ -55,14 +55,14 @@ export function createGemTexture(textures: Phaser.Textures.TextureManager): void
   uploadAsPixelArt(texture);
 }
 
-/** Draws FIREBALL_ART cell by cell into the Bolt projectile texture. */
-function drawFireballTexture(textures: Phaser.Textures.TextureManager): void {
-  const { pixelSize, palette, rows } = FIREBALL_ART;
+/** Draws FIRE_BOLT_ART cell by cell into the Fire Bolt projectile texture. */
+function drawFireBoltTexture(textures: Phaser.Textures.TextureManager): void {
+  const { pixelSize, palette, rows } = FIRE_BOLT_ART;
   const firstRow = rows[0];
-  if (firstRow === undefined) throw new Error('FIREBALL_ART has no rows');
+  if (firstRow === undefined) throw new Error('FIRE_BOLT_ART has no rows');
   const width = firstRow.length * pixelSize;
   const height = rows.length * pixelSize;
-  const texture = createCanvasTexture(textures, PROJECTILE_TEXTURE_KEYS.bolt, width, height);
+  const texture = createCanvasTexture(textures, PROJECTILE_TEXTURE_KEYS.fireBolt, width, height);
   const context = texture.getContext();
   for (let row = 0; row < rows.length; row++) {
     const cells = rows[row]!;

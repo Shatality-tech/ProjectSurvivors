@@ -3,7 +3,7 @@ import {
   collectErrors,
   grantXp,
   open as openQuiet,
-  pickBolt,
+  pickFireBolt,
   pickUpgrade,
   setInvincible,
   setUpgradePool,
@@ -17,7 +17,7 @@ import {
 /** Slice 07 decision 1: Bolt-only level-up pool, so these Bolt/Heal tests keep their meaning. */
 async function open(page: Page, query?: string, quiet?: boolean): Promise<void> {
   await openQuiet(page, query, quiet);
-  await setUpgradePool(page, ['bolt']);
+  await setUpgradePool(page, ['fireBolt']);
 }
 
 /** Dispatches the window blur event the browser fires when the page loses focus. */
@@ -176,7 +176,7 @@ test('AC-5: Escape and blur are ignored while the level-up overlay is open', asy
   expect(s.overlay).toBe('levelUp');
   expect(s.elapsedMs).toBe(elapsed);
 
-  await pickBolt(page);
+  await pickFireBolt(page);
   await step(page, 1000);
   s = await state(page);
   expect(s.overlay).toBeNull();
@@ -193,7 +193,7 @@ test('AC-5: Escape pressed in the same frame window as a level-up does not leave
   await page.keyboard.press('Escape');
   await step(page, 100);
   expect((await state(page)).overlay).toBe('levelUp');
-  await pickBolt(page);
+  await pickFireBolt(page);
   await step(page, 100);
   const s = await state(page);
   expect(s.overlay).toBeNull();

@@ -36,6 +36,6 @@ describe('character data', () => {
       invulnerabilityMs: 500,
       gemPickupRadius: 100,
     });
-    expect(CHARACTERS.wizard.startingSkill).toBe('bolt');
+    expect(CHARACTERS.wizard.startingSkill).toBe('fireBolt');
   });
 });

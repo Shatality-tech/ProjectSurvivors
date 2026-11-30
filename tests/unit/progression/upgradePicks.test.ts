@@ -109,14 +109,14 @@ describe('pickUpgrades (synthetic 5-option catalog)', () => {
 });
 
 /** Slice 07 decision 1: the Bolt entry of the real catalog (the other entries join the pool in slice 07). */
-const BOLT_ONLY = UPGRADES.filter((u) => u.id === 'bolt');
+const BOLT_ONLY = UPGRADES.filter((u) => u.id === 'fireBolt');
 
 describe('pickUpgrades (real catalog)', () => {
   it('AC-2: Bolt at L1 offers exactly one bolt level 2 and two Heals', () => {
     for (let seed = 1; seed <= 20; seed++) {
-      const choices = pickUpgrades(BOLT_ONLY, { bolt: 1 }, createRng(seed), 3);
+      const choices = pickUpgrades(BOLT_ONLY, { fireBolt: 1 }, createRng(seed), 3);
       expect(choices).toHaveLength(3);
-      expect(choices.filter((c) => c.id === 'bolt')).toEqual([{ id: 'bolt', level: 2 }]);
+      expect(choices.filter((c) => c.id === 'fireBolt')).toEqual([{ id: 'fireBolt', level: 2 }]);
       expect(choices.filter((c) => c.id === HEAL_ID)).toEqual([
         { id: HEAL_ID, level: 0 },
         { id: HEAL_ID, level: 0 },
@@ -124,7 +124,7 @@ describe('pickUpgrades (real catalog)', () => {
     }
   });
   it('AC-2: Bolt at L5 offers 3 Heals', () => {
-    const choices = pickUpgrades(BOLT_ONLY, { bolt: 5 }, createRng(1), 3);
+    const choices = pickUpgrades(BOLT_ONLY, { fireBolt: 5 }, createRng(1), 3);
     expect(choices).toEqual([
       { id: HEAL_ID, level: 0 },
       { id: HEAL_ID, level: 0 },
@@ -151,7 +151,7 @@ describe('upgrades data', () => {
     expect(ids).not.toContain(HEAL_ID);
   });
   it('AC-2: Phase 4 catalog holds Bolt with max level 5', () => {
-    expect(UPGRADES.find((u) => u.id === 'bolt')?.maxLevel).toBe(5);
+    expect(UPGRADES.find((u) => u.id === 'fireBolt')?.maxLevel).toBe(5);
   });
   it('AC-2: Heal heals 30 HP', () => {
     expect(HEAL.amount).toBe(30);

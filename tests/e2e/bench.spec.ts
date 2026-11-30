@@ -10,7 +10,7 @@ interface BenchResult {
   maxMs: number;
   separation: string;
   orbitBlades: number;
-  pulses: number;
+  novas: number;
   orbitHits: number;
   damageNumbers: number;
 }
@@ -77,7 +77,7 @@ test('AC-5: bench({ frames: 30 }) runs with 3 Orbit blades, Pulse firing and Orb
     (window.__test as unknown as BenchApi).bench({ frames: 30 }),
   );
   expect(result.orbitBlades).toBe(3);
-  expect(result.pulses).toBeGreaterThanOrEqual(1);
+  expect(result.novas).toBeGreaterThanOrEqual(1);
   expect(result.orbitHits).toBeGreaterThanOrEqual(1);
 });
 
@@ -87,8 +87,8 @@ test('AC-5: after the bench the HUD loadout lists Orbit and Pulse at level 5', a
   const hud = await page.evaluate(
     () => (window.__test!.state() as unknown as { hud: { skills: string } }).hud,
   );
-  expect(hud.skills).toContain('Orbit 5');
-  expect(hud.skills).toContain('Pulse 5');
+  expect(hud.skills).toContain('Sight 5');
+  expect(hud.skills).toContain('Magnum Break 5');
 });
 
 test('AC-7: sep=arcade is reported in the bench result', async ({ page }) => {

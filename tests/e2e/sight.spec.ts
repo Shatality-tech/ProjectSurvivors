@@ -15,8 +15,8 @@ import {
 
 async function openWithOrbit(page: import('@playwright/test').Page): Promise<void> {
   await open(page);
-  await setSkillOn(page, false, 'bolt');
-  await takeUpgrade(page, 'orbit');
+  await setSkillOn(page, false, 'fireBolt');
+  await takeUpgrade(page, 'sight');
 }
 
 test('AC-3: L1 has one blade 70 px from the player that turns 90 degrees per 500 ms', async ({
@@ -38,7 +38,7 @@ test('AC-3: L1 has one blade 70 px from the player that turns 90 degrees per 500
 
 test('AC-3: L2 has two blades 180 degrees apart', async ({ page }) => {
   await openWithOrbit(page);
-  await takeUpgrade(page, 'orbit');
+  await takeUpgrade(page, 'sight');
   await step(page, 100);
   const s = await loadoutState(page);
   expect(s.orbitBlades).toHaveLength(2);
@@ -52,7 +52,7 @@ test('AC-3: L2 has two blades 180 degrees apart', async ({ page }) => {
 
 test('AC-3: L4 has three blades 120 degrees apart', async ({ page }) => {
   await openWithOrbit(page);
-  await takeUpgradeTimes(page, 'orbit', 3);
+  await takeUpgradeTimes(page, 'sight', 3);
   await step(page, 100);
   const s = await loadoutState(page);
   expect(s.orbitBlades).toHaveLength(3);
@@ -65,16 +65,16 @@ test('AC-3: L4 has three blades 120 degrees apart', async ({ page }) => {
 
 test('AC-3: L5 radius is 90 px and the turn is 112.5 degrees per 500 ms', async ({ page }) => {
   await openWithOrbit(page);
-  await takeUpgradeTimes(page, 'orbit', 4);
+  await takeUpgradeTimes(page, 'sight', 4);
   await step(page, 100);
   let s = await loadoutState(page);
-  expect(s.skills.find((w) => w.id === 'orbit')).toMatchObject({
+  expect(s.skills.find((w) => w.id === 'sight')).toMatchObject({
     level: 5,
     count: 3,
     range: 90,
     damage: 12,
   });
-  expect(s.skills.find((w) => w.id === 'orbit')!.speed).toBeCloseTo(225, 6);
+  expect(s.skills.find((w) => w.id === 'sight')!.speed).toBeCloseTo(225, 6);
   const center = { x: s.player!.x, y: s.player!.y };
   expect(s.orbitBlades).toHaveLength(3);
   for (const blade of s.orbitBlades) {
@@ -119,18 +119,18 @@ test('AC-3: an Orbit kill uses the normal kill path (kills counter and a gem dro
   expect(s.enemies!.active).toBe(0);
 });
 
-test('AC-3: setSkills(false, "orbit") hides the blades and stops damage; turning it on shows them again', async ({
+test('AC-3: setSkills(false, "sight") hides the blades and stops damage; turning it on shows them again', async ({
   page,
 }) => {
   await openWithOrbit(page);
   await spawn(page, 'walker', 1, { x: 70, y: 0 });
-  await setSkillOn(page, false, 'orbit');
+  await setSkillOn(page, false, 'sight');
   await step(page, 17);
   let s = await loadoutState(page);
   expect(s.orbitBlades).toEqual([]);
   expect(s.enemyList[0]!.hp).toBe(10);
 
-  await setSkillOn(page, true, 'orbit');
+  await setSkillOn(page, true, 'sight');
   await step(page, 17);
   s = await loadoutState(page);
   expect(s.orbitBlades).toHaveLength(1);

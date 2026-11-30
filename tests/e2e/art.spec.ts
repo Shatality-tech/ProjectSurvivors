@@ -66,9 +66,9 @@ async function setup(page: Page): Promise<void> {
 /** AC-3 / AC-4 setup: Bolt and Pulse off, Orbit taken, one of each enemy at 300 px, one step. */
 async function setupFullScene(page: Page): Promise<ArtState> {
   await setup(page);
-  await setSkillOn(page, false, 'bolt');
-  await setSkillOn(page, false, 'pulse');
-  await takeUpgrade(page, 'orbit');
+  await setSkillOn(page, false, 'fireBolt');
+  await setSkillOn(page, false, 'magnumBreak');
+  await takeUpgrade(page, 'sight');
   expect(await spawn(page, 'walker', 1, { x: 300, y: 0 })).toBe(1);
   expect(await spawn(page, 'swarmer', 1, { x: -300, y: 0 })).toBe(1);
   expect(await spawn(page, 'brute', 1, { x: 0, y: 300 })).toBe(1);
@@ -164,10 +164,10 @@ test.describe('AC-3: every entity shows its sprite', () => {
 
   test('AC-3: with Orbit L2 both blades use the blade art and point outward', async ({ page }) => {
     await setup(page);
-    await setSkillOn(page, false, 'bolt');
-    await setSkillOn(page, false, 'pulse');
-    await takeUpgrade(page, 'orbit');
-    await takeUpgrade(page, 'orbit');
+    await setSkillOn(page, false, 'fireBolt');
+    await setSkillOn(page, false, 'magnumBreak');
+    await takeUpgrade(page, 'sight');
+    await takeUpgrade(page, 'sight');
     await step(page, 100);
     const art = await readArt(page);
     expect(bladesOf(art)).toHaveLength(2);
@@ -184,7 +184,7 @@ test.describe('AC-3: every entity shows its sprite', () => {
       expect(await spawn(page, 'walker', 1, { x, y: 0 })).toBe(1);
     }
     expect(await stepUntilKills(page, 3)).toBe(3);
-    await setSkillOn(page, false, 'bolt');
+    await setSkillOn(page, false, 'fireBolt');
     expect(await spawn(page, 'brute', 1, { x: 300, y: 0 })).toBe(1);
     await step(page, 17);
     const art = await readArt(page);
@@ -229,8 +229,8 @@ test.describe('AC-4: hitboxes are unchanged', () => {
     page,
   }) => {
     await setup(page);
-    await setSkillOn(page, false, 'bolt');
-    await takeUpgrade(page, 'orbit');
+    await setSkillOn(page, false, 'fireBolt');
+    await takeUpgrade(page, 'sight');
     // Blade starts at +x, 70 px from the player (slice 07 AC-3).
     expect(await spawn(page, 'walker', 1, { x: 70, y: 0 })).toBe(1);
     await step(page, 100);
@@ -386,8 +386,8 @@ const readProjectiles = (page: Page): Promise<ArtProjectile[]> =>
 /** Orbit and Pulse off, one walker at `at`, small steps until a projectile is active. */
 async function firstShot(page: Page, at: { x: number; y: number }): Promise<ArtProjectile> {
   await setup(page);
-  await setSkillOn(page, false, 'orbit');
-  await setSkillOn(page, false, 'pulse');
+  await setSkillOn(page, false, 'sight');
+  await setSkillOn(page, false, 'magnumBreak');
   expect(await spawn(page, 'walker', 1, at)).toBe(1);
   let projectiles: ArtProjectile[] = [];
   for (let frame = 0; frame < 200 && projectiles.length === 0; frame++) {
@@ -404,14 +404,14 @@ test.describe('AC-8: Fireball', () => {
     const hud = await page.evaluate(
       () => (window.__test!.state() as unknown as { hud: { skills: string } | null }).hud,
     );
-    expect(hud!.skills).toBe('Fireball 1');
+    expect(hud!.skills).toBe('Fire Bolt 1');
   });
 
   test('AC-8: first shot at a walker on the right: texture, size, body and rotation', async ({
     page,
   }) => {
     const shot = await firstShot(page, { x: 200, y: 0 });
-    expect(shot.texture).toBe('projectile-bolt');
+    expect(shot.texture).toBe('projectile-fireBolt');
     expect(shot.displayWidth).toBe(16);
     expect(shot.displayHeight).toBe(12);
     expect(shot.bodyRadius).toBe(4);
@@ -421,7 +421,7 @@ test.describe('AC-8: Fireball', () => {
 
   test('AC-8: a walker above (0, -200) gives rotation of about -90 degrees', async ({ page }) => {
     const shot = await firstShot(page, { x: 0, y: -200 });
-    expect(shot.texture).toBe('projectile-bolt');
+    expect(shot.texture).toBe('projectile-fireBolt');
     expect(shot.bodyRadius).toBe(4);
     expect(shot.centreOffset).toBeLessThanOrEqual(0.5);
     expect(angleDiff(shot.rotation, -Math.PI / 2)).toBeLessThanOrEqual(ONE_DEGREE);

@@ -10,7 +10,11 @@ import type { Vec2 } from '../shared/vec2';
 let invincible = false;
 let spawningEnabled = true;
 let skillsEnabled = true;
-const skillEnabledById: Record<SkillId, boolean> = { bolt: true, orbit: true, pulse: true };
+const skillEnabledById: Record<SkillId, boolean> = {
+  fireBolt: true,
+  sight: true,
+  magnumBreak: true,
+};
 let pickupEnabled = true;
 let upgradePool: ReadonlySet<string> | null = null;
 const moveOverride: Vec2 = { x: 0, y: 0 };

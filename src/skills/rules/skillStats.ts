@@ -17,9 +17,9 @@ export interface SkillUpgrade {
   readonly countAdd?: number;
   readonly pierceAdd?: number;
   readonly cooldownPercent?: number;
-  /** px added to range (Bolt travel, Orbit radius, Pulse radius). */
+  /** px added to range (projectile travel, orbit radius, nova radius). */
   readonly rangeAdd?: number;
-  /** Speed change in percent: +25 = 25% faster (Orbit turn speed). */
+  /** Speed change in percent: +25 = 25% faster (orbit turn speed). */
   readonly speedPercent?: number;
 }
 

@@ -35,14 +35,14 @@ export interface SkillDescription {
 /**
  * The skills the player owns (levels 1..5) and their current stats after passives. No Phaser:
  * `SkillSystem` reads it each frame and hands each skill's stats to `ProjectileLauncher`,
- * `OrbitBlades` or `PulseEmitter`.
+ * `OrbitBlades` or `NovaEmitter`.
  */
 export class SkillLoadout {
   private readonly owned: OwnedSkill[] = [];
   private damageBonus = 0;
   private cooldownReduction = 0;
 
-  /** `onSkillAdded` runs after a skill is taken (e.g. to reset Orbit's blades). */
+  /** `onSkillAdded` runs after a skill is taken (e.g. to reset the orbit blades). */
   constructor(private readonly onSkillAdded: (def: SkillDef) => void) {}
 
   /** Owned skills in the order taken. Read-only view, no allocation (safe per frame). */
@@ -149,7 +149,7 @@ export class SkillLoadout {
 }
 
 /**
- * Fails at pick time, not mid-frame, if a level needs more Orbit blades or more projectiles per
+ * Fails at pick time, not mid-frame, if a level needs more orbit blades or more projectiles per
  * shot than the preallocated arrays hold.
  */
 function checkPoolLimits(def: SkillDef, stats: SkillStats): void {

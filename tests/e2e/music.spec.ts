@@ -6,7 +6,7 @@ import {
   dieByBrute,
   fullState,
   openRun,
-  setBoltOn,
+  setFireBoltOn,
   spawn,
   step,
   stepUntilGameOver,
@@ -123,7 +123,7 @@ test('AC-5: boss: the switch happens on the next frame, crossfades over 4 s with
   page,
 }) => {
   await openFullBattle(page);
-  await setBoltOn(page, false);
+  await setFireBoltOn(page, false);
   expect(await spawn(page, 'boss', 1, { x: 600, y: 0 })).toBe(1);
   await step(page, 17);
   let m = await music(page);
@@ -148,7 +148,7 @@ test('AC-5: the fade continues during level-up (volumes move with the overlay op
   page,
 }) => {
   await openFullBattle(page);
-  await setBoltOn(page, false);
+  await setFireBoltOn(page, false);
   await spawn(page, 'boss', 1, { x: 600, y: 0 });
   await step(page, 1000);
   const s = await fullState(page);
@@ -165,7 +165,7 @@ test('AC-5: the fade continues during level-up (volumes move with the overlay op
 
 test('AC-5: the fade also continues under the Esc pause', async ({ page }) => {
   await openFullBattle(page);
-  await setBoltOn(page, false);
+  await setFireBoltOn(page, false);
   await spawn(page, 'boss', 1, { x: 600, y: 0 });
   await step(page, 500);
   await page.keyboard.press('Escape');
@@ -181,7 +181,7 @@ test('AC-5: dying mid boss-crossfade: current null, volumes keep > 0, never rise
   page,
 }) => {
   await openFullBattle(page);
-  await setBoltOn(page, false);
+  await setFireBoltOn(page, false);
   await setInvincible(page, false);
   expect(await spawn(page, 'boss', 1, { x: 0, y: 0 })).toBe(1);
   await stepUntilGameOver(page, 100, 100);

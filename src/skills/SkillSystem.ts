@@ -7,7 +7,7 @@ import { isSkillEnabled } from '../run/runOverrides';
 import { ProjectileLauncher } from './kinds/projectile/ProjectileLauncher';
 import { OrbitBlades } from './kinds/orbit/OrbitBlades';
 import type { Projectile } from './kinds/projectile/Projectile';
-import { PulseEmitter } from './kinds/pulse/PulseEmitter';
+import { NovaEmitter } from './kinds/nova/NovaEmitter';
 import { SkillLoadout } from './SkillLoadout';
 
 /**
@@ -19,7 +19,7 @@ export class SkillSystem {
   readonly loadout: SkillLoadout;
   readonly projectiles: ProjectileLauncher;
   readonly orbit: OrbitBlades;
-  readonly pulse: PulseEmitter;
+  readonly nova: NovaEmitter;
 
   constructor(
     scene: Phaser.Scene,
@@ -33,7 +33,7 @@ export class SkillSystem {
     // whether or not it is taken.
     this.projectiles = new ProjectileLauncher(scene, player, enemies, projectilePoolSize);
     this.orbit = new OrbitBlades(scene, player, enemies, hitEnemy, isRunEnded);
-    this.pulse = new PulseEmitter(scene, player, enemies, hitEnemy, isRunEnded);
+    this.nova = new NovaEmitter(scene, player, enemies, hitEnemy, isRunEnded);
     this.loadout = new SkillLoadout((def) => {
       if (def.kind === 'orbit') this.orbit.activate();
     });
@@ -55,9 +55,9 @@ export class SkillSystem {
   }
 
   /**
-   * Runs from GameScene.update() after physics: moves Orbit's blades and resolves Orbit and Pulse
-   * hits. `tickedFrames` = run-clock frames that just ticked. Orbit goes before Pulse; once the run
-   * has ended (an Orbit kill of the boss) Pulse does nothing.
+   * Runs from GameScene.update() after physics: moves the orbit blades and resolves orbit and nova
+   * hits. `tickedFrames` = run-clock frames that just ticked. orbit goes before nova; once the run
+   * has ended (an orbit kill of the boss) the nova does nothing.
    */
   updateAreaSkills(tickedFrames: number, nowMs: number): void {
     const skills = this.loadout.skills;
@@ -72,8 +72,8 @@ export class SkillSystem {
     if (!orbitOwned) this.orbit.hideAll();
     for (let i = 0; i < skills.length; i++) {
       const skill = skills[i]!;
-      if (skill.def.kind === 'pulse' && !this.isRunEnded()) {
-        this.pulse.update(
+      if (skill.def.kind === 'nova' && !this.isRunEnded()) {
+        this.nova.update(
           skill.stats,
           skill.cooldown,
           tickedFrames,
@@ -93,15 +93,15 @@ export class SkillSystem {
     return this.projectiles.fireAt(this.loadout.require(id), fromX, fromY, toX, toY);
   }
 
-  /** Hides the Pulse ring (called when the run ends so a fading ring does not stay frozen). */
+  /** Hides the nova ring (called when the run ends so a fading ring does not stay frozen). */
   hideEffects(): void {
-    this.pulse.hideRing();
+    this.nova.hideRing();
   }
 
   /** Called on scene shutdown. The blades and the ring are plain objects that need destroying. */
   destroy(): void {
     this.projectiles.destroy();
     this.orbit.destroy();
-    this.pulse.destroy();
+    this.nova.destroy();
   }
 }

@@ -158,7 +158,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   /**
-   * One frame of the run, after physics. Order: clock → outcome → Orbit/Pulse → effects → spawns →
+   * One frame of the run, after physics. Order: clock → outcome → orbit/nova skills → effects → spawns →
    * sounds → gems/XP → HUD. Each `runEnded` check stops the frame at the point the run ended.
    */
   override update(_time: number, delta: number): void {
@@ -172,7 +172,7 @@ export class GameScene extends Phaser.Scene {
     // No spawns or pickups on the frame the run ended (time-up keeps elapsedMs at the limit).
     if (this.runEnded) return;
     this.skills.updateAreaSkills(tickedFrames, this.clock.elapsedMs);
-    // A boss kill by Orbit or Pulse ends the run.
+    // A boss kill by an orbit or nova skill ends the run.
     if (this.runEnded) return;
     this.feel.update(this.clock.elapsedMs);
     this.damageNumbers.update(this.clock.elapsedMs);

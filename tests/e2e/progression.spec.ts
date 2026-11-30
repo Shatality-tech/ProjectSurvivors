@@ -1,12 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
-  bringBoltToLevel5,
+  bringFireBoltToLevel5,
   choiceIndex,
   collectErrors,
   dropGem,
   grantXp,
   open as openQuiet,
-  pickBolt,
+  pickFireBolt,
   pickUpgrade,
   setInvincible,
   setUpgradePool,
@@ -21,7 +21,7 @@ import {
 /** Slice 07 decision 1: Bolt-only level-up pool, so these Bolt/Heal tests keep their meaning. */
 async function open(page: Page, query?: string, quiet?: boolean): Promise<void> {
   await openQuiet(page, query, quiet);
-  await setUpgradePool(page, ['bolt']);
+  await setUpgradePool(page, ['fireBolt']);
 }
 
 /**
@@ -176,7 +176,9 @@ test('AC-4: 4 XP does not level up; the 5th XP opens the overlay and pauses the 
   expect(s.paused).toBe(true);
   expect(s.elapsedMs).toBe(100);
   expect(s.levelUp!.choices).toHaveLength(3);
-  expect(s.levelUp!.choices.filter((c) => c.id === 'bolt')).toEqual([{ id: 'bolt', level: 2 }]);
+  expect(s.levelUp!.choices.filter((c) => c.id === 'fireBolt')).toEqual([
+    { id: 'fireBolt', level: 2 },
+  ]);
   expect(s.levelUp!.choices.filter((c) => c.id === 'heal')).toEqual([
     { id: 'heal', level: 0 },
     { id: 'heal', level: 0 },
@@ -191,8 +193,8 @@ test('AC-4: picking Bolt applies L2 (count 2) and the next step resumes the run'
   await step(page, 100);
   await grantXp(page, 1);
   await step(page, 1000);
-  await pickUpgrade(page, await choiceIndex(page, 'bolt'));
-  expect((await state(page)).skills[0]).toMatchObject({ id: 'bolt', level: 2, count: 2 });
+  await pickUpgrade(page, await choiceIndex(page, 'fireBolt'));
+  expect((await state(page)).skills[0]).toMatchObject({ id: 'fireBolt', level: 2, count: 2 });
   await step(page, 1000);
   const s = await state(page);
   expect(s.overlay).toBeNull();
@@ -212,16 +214,18 @@ test('AC-4: grantXp(15) queues two level-ups; the overlay stays until both are a
   expect(s.overlay).toBe('levelUp');
   expect(s.elapsedMs).toBe(0);
 
-  await pickBolt(page);
+  await pickFireBolt(page);
   s = await state(page);
   expect(s.overlay).toBe('levelUp');
-  expect(s.levelUp!.choices.filter((c) => c.id === 'bolt')).toEqual([{ id: 'bolt', level: 3 }]);
+  expect(s.levelUp!.choices.filter((c) => c.id === 'fireBolt')).toEqual([
+    { id: 'fireBolt', level: 3 },
+  ]);
 
-  await pickBolt(page);
+  await pickFireBolt(page);
   await step(page, 100);
   s = await state(page);
   expect(s.overlay).toBeNull();
-  expect(s.skills[0]).toMatchObject({ id: 'bolt', level: 3, damage: 15 });
+  expect(s.skills[0]).toMatchObject({ id: 'fireBolt', level: 3, damage: 15 });
 });
 
 test('AC-4: picking a Heal card heals 30 HP', async ({ page }) => {
@@ -259,16 +263,16 @@ test('AC-4: picking a Heal card leaves the skill level unchanged and the run res
   await pickUpgrade(page, await choiceIndex(page, 'heal'));
   await step(page, 100);
   const s = await state(page);
-  expect(s.skills[0]).toMatchObject({ id: 'bolt', level: 1, count: 1 });
+  expect(s.skills[0]).toMatchObject({ id: 'fireBolt', level: 1, count: 1 });
   expect(s.overlay).toBeNull();
   expect(s.paused).toBe(false);
 });
 
 test('AC-4: after Bolt L5 further level-ups offer only Heals', async ({ page }) => {
   await open(page);
-  await bringBoltToLevel5(page);
+  await bringFireBoltToLevel5(page);
   let s = await state(page);
-  expect(s.skills[0]).toMatchObject({ id: 'bolt', level: 5, count: 3, pierce: 2 });
+  expect(s.skills[0]).toMatchObject({ id: 'fireBolt', level: 5, count: 3, pierce: 2 });
   expect(s.overlay).toBeNull();
 
   // Level 5 needs 37 XP to reach 6.
@@ -352,7 +356,7 @@ test('AC-6: Bolt L2 fires two bolts at distinct targets, both walkers die by 600
   await open(page);
   await grantXp(page, 5);
   await step(page, 100);
-  await pickBolt(page);
+  await pickFireBolt(page);
   await step(page, 100);
   await spawn(page, 'walker', 1, { x: 200, y: 0 });
   await spawn(page, 'walker', 1, { x: -200, y: 0 });
@@ -366,7 +370,7 @@ test('AC-6: with one enemy in range both L2 bolts go at it', async ({ page }) =>
   await open(page);
   await grantXp(page, 5);
   await step(page, 100);
-  await pickBolt(page);
+  await pickFireBolt(page);
   await step(page, 100);
   await spawn(page, 'walker', 1, { x: 200, y: 0 });
   await step(page, 17);
@@ -377,7 +381,7 @@ test('AC-6: Bolt L5 pierce 2 hits each enemy once per bolt (first volley 45 dama
   page,
 }) => {
   await open(page);
-  await bringBoltToLevel5(page);
+  await bringFireBoltToLevel5(page);
   await spawn(page, 'brute', 1, { x: 300, y: 0 });
   await step(page, 1000);
   let s = await state(page);
@@ -413,7 +417,7 @@ test('AC-7: restart after death resets level, XP, skill, gems and the pause stat
   await open(page);
   await grantXp(page, 5);
   await step(page, 100);
-  await pickBolt(page);
+  await pickFireBolt(page);
   await step(page, 100);
   expect((await state(page)).skills[0]!.level).toBe(2);
 

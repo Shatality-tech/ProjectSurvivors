@@ -113,7 +113,7 @@ test.describe('AC-2: enemy hit flash', () => {
     await setup(page);
     const boltHit = await hitBruteWithBolt(page, 60);
     const boltTime = boltHit.elapsedMs;
-    await takeUpgrade(page, 'pulse');
+    await takeUpgrade(page, 'magnumBreak');
     const pulseHit = await stepUntil(page, bruteHitTwice, 20);
     const pulseTime = pulseHit.elapsedMs;
     // Without the restart the Bolt flash would be over by boltTime + 80, so flashing === 1 here proves the Pulse hit restarted it.
@@ -204,8 +204,8 @@ test.describe('AC-3: damage numbers', () => {
 
   test('AC-3: Pulse L1 hitting 5 walkers at once shows 5 numbers', async ({ page }) => {
     await setup(page);
-    await setSkillOn(page, false, 'bolt');
-    await takeUpgrade(page, 'pulse');
+    await setSkillOn(page, false, 'fireBolt');
+    await takeUpgrade(page, 'magnumBreak');
     for (const at of [
       { x: 30, y: 0 },
       { x: 0, y: 30 },
@@ -226,8 +226,8 @@ test.describe('AC-3: damage numbers', () => {
   }) => {
     const errors = collectErrors(page);
     await setup(page);
-    await setSkillOn(page, false, 'bolt');
-    await takeUpgrade(page, 'pulse');
+    await setSkillOn(page, false, 'fireBolt');
+    await takeUpgrade(page, 'magnumBreak');
     await setInvincible(page, true);
     for (let i = 0; i < 70; i++) {
       const angle = (i / 70) * Math.PI * 2;

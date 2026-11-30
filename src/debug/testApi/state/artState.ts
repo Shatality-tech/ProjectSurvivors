@@ -16,7 +16,7 @@ const ART_TEXTURE_KEYS = [
   ...Object.values(CHARACTER_TEXTURE_KEYS),
   ...Object.values(ENEMY_TEXTURE_KEYS),
   TEXTURE_KEYS.orbitBlade,
-  PROJECTILE_TEXTURE_KEYS.bolt,
+  PROJECTILE_TEXTURE_KEYS.fireBolt,
   TEXTURE_KEYS.ground,
   TEXTURE_KEYS.gem,
 ];

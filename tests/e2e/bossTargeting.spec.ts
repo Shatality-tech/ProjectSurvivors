@@ -39,9 +39,13 @@ test('AC-2: a boss beyond bolt range is ignored; the walker dies first and the b
 
 test('AC-2: Bolt L2 with only the boss in range sends both bolts at the boss', async ({ page }) => {
   await openQuiet(page);
-  await takeUpgrade(page, 'bolt');
+  await takeUpgrade(page, 'fireBolt');
   await step(page, 100);
-  expect((await loadoutState(page)).skills[0]).toMatchObject({ id: 'bolt', level: 2, count: 2 });
+  expect((await loadoutState(page)).skills[0]).toMatchObject({
+    id: 'fireBolt',
+    level: 2,
+    count: 2,
+  });
   expect(await spawn(page, 'boss', 1, { x: 300, y: 0 })).toBe(1);
   await step(page, 1000);
   expect((await bossOf(page)).hp).toBe(780);
@@ -51,7 +55,7 @@ test('AC-2: Bolt L2 with a boss and a nearer walker: one bolt each, the walker d
   page,
 }) => {
   await openQuiet(page);
-  await takeUpgrade(page, 'bolt');
+  await takeUpgrade(page, 'fireBolt');
   await step(page, 100);
   expect(await spawn(page, 'boss', 1, { x: 300, y: 0 })).toBe(1);
   expect(await spawn(page, 'walker', 1, { x: 0, y: 150 })).toBe(1);

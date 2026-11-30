@@ -87,12 +87,12 @@ export const spawn = (page: Page, type: string, count: number, at?: { x: number;
     { type, count, at },
   );
 
-export const setBoltOn = (page: Page, on: boolean) =>
+export const setFireBoltOn = (page: Page, on: boolean) =>
   page.evaluate(
     (v) =>
       (window.__test as unknown as { setSkills(on: boolean, id?: string): void }).setSkills(
         v,
-        'bolt',
+        'fireBolt',
       ),
     on,
   );
@@ -136,7 +136,7 @@ export async function stepUntilGameOver(page: Page, chunkMs: number, maxChunks: 
 
 /** Idle player, invincibility off, Bolt off, a brute on the player: dies in about 3.5 s. */
 export async function dieByBrute(page: Page, chunkMs = 100): Promise<void> {
-  await setBoltOn(page, false);
+  await setFireBoltOn(page, false);
   await setInvincible(page, false);
   expect(await spawn(page, 'brute', 1, { x: 0, y: 0 })).toBe(1);
   await stepUntilGameOver(page, chunkMs, 200);

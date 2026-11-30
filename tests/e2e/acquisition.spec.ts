@@ -6,28 +6,28 @@ import { errorNameOf, loadoutState } from './helpers/loadout';
 
 const HEAL = { id: 'heal', level: 0 };
 
-test('AC-2: Orbit pool offers { orbit, 1 } plus 2 Heals; picking adds Orbit L1 and resumes', async ({
+test('AC-2: Orbit pool offers { sight, 1 } plus 2 Heals; picking adds Orbit L1 and resumes', async ({
   page,
 }) => {
   await open(page);
-  await setUpgradePool(page, ['orbit']);
+  await setUpgradePool(page, ['sight']);
   await grantXp(page, 5);
   await step(page, 100);
   let s = await loadoutState(page);
   expect(s.overlay).toBe('levelUp');
   const choices = s.levelUp!.choices;
   expect(choices).toHaveLength(3);
-  expect(choices.filter((c) => c.id === 'orbit')).toEqual([{ id: 'orbit', level: 1 }]);
+  expect(choices.filter((c) => c.id === 'sight')).toEqual([{ id: 'sight', level: 1 }]);
   expect(choices.filter((c) => c.id === 'heal')).toEqual([HEAL, HEAL]);
 
   await pickUpgrade(
     page,
-    choices.findIndex((c) => c.id === 'orbit'),
+    choices.findIndex((c) => c.id === 'sight'),
   );
   s = await loadoutState(page);
   expect(s.skills).toHaveLength(2);
-  expect(s.skills[0]).toMatchObject({ id: 'bolt', level: 1 });
-  expect(s.skills[1]).toMatchObject({ id: 'orbit', level: 1, damage: 8, count: 1, range: 70 });
+  expect(s.skills[0]).toMatchObject({ id: 'fireBolt', level: 1 });
+  expect(s.skills[1]).toMatchObject({ id: 'sight', level: 1, damage: 8, count: 1, range: 70 });
 
   const before = s.elapsedMs;
   await step(page, 100);
@@ -36,50 +36,50 @@ test('AC-2: Orbit pool offers { orbit, 1 } plus 2 Heals; picking adds Orbit L1 a
   expect(s.elapsedMs).toBeGreaterThan(before);
 });
 
-test('AC-2: the next level-up offers { orbit, 2 }; picking it gives 2 blades', async ({ page }) => {
+test('AC-2: the next level-up offers { sight, 2 }; picking it gives 2 blades', async ({ page }) => {
   await open(page);
-  await setUpgradePool(page, ['orbit']);
+  await setUpgradePool(page, ['sight']);
   await grantXp(page, 5);
   await step(page, 100);
   let s = await loadoutState(page);
   await pickUpgrade(
     page,
-    s.levelUp!.choices.findIndex((c) => c.id === 'orbit'),
+    s.levelUp!.choices.findIndex((c) => c.id === 'sight'),
   );
   await step(page, 100);
 
   await grantXp(page, 10);
   await step(page, 100);
   s = await loadoutState(page);
-  expect(s.levelUp!.choices.filter((c) => c.id === 'orbit')).toEqual([{ id: 'orbit', level: 2 }]);
+  expect(s.levelUp!.choices.filter((c) => c.id === 'sight')).toEqual([{ id: 'sight', level: 2 }]);
   await pickUpgrade(
     page,
-    s.levelUp!.choices.findIndex((c) => c.id === 'orbit'),
+    s.levelUp!.choices.findIndex((c) => c.id === 'sight'),
   );
   s = await loadoutState(page);
-  const orbit = s.skills.find((w) => w.id === 'orbit')!;
+  const orbit = s.skills.find((w) => w.id === 'sight')!;
   expect(orbit).toMatchObject({ level: 2, count: 2 });
 });
 
-test('AC-2: Pulse pool offers { pulse, 1 }; picking adds Pulse L1 with its stats', async ({
+test('AC-2: Pulse pool offers { magnumBreak, 1 }; picking adds Pulse L1 with its stats', async ({
   page,
 }) => {
   await open(page);
-  await setUpgradePool(page, ['pulse']);
+  await setUpgradePool(page, ['magnumBreak']);
   await grantXp(page, 5);
   await step(page, 100);
   let s = await loadoutState(page);
   const choices = s.levelUp!.choices;
-  expect(choices.filter((c) => c.id === 'pulse')).toEqual([{ id: 'pulse', level: 1 }]);
+  expect(choices.filter((c) => c.id === 'magnumBreak')).toEqual([{ id: 'magnumBreak', level: 1 }]);
   expect(choices.filter((c) => c.id === 'heal')).toEqual([HEAL, HEAL]);
   await pickUpgrade(
     page,
-    choices.findIndex((c) => c.id === 'pulse'),
+    choices.findIndex((c) => c.id === 'magnumBreak'),
   );
   s = await loadoutState(page);
-  expect(s.skills[0]).toMatchObject({ id: 'bolt', level: 1 });
+  expect(s.skills[0]).toMatchObject({ id: 'fireBolt', level: 1 });
   expect(s.skills[1]).toMatchObject({
-    id: 'pulse',
+    id: 'magnumBreak',
     level: 1,
     damage: 12,
     cooldownMs: 2000,
@@ -100,7 +100,7 @@ test('AC-2: full catalog offers 3 distinct non-Heal choices, each at current + 1
   for (const choice of choices) {
     expect(choice.id).not.toBe('heal');
     // Bolt is owned at L1, everything else is unowned.
-    expect(choice.level).toBe(choice.id === 'bolt' ? 2 : 1);
+    expect(choice.level).toBe(choice.id === 'fireBolt' ? 2 : 1);
   }
 });
 
@@ -126,14 +126,14 @@ test('AC-2: setUpgradePool with an unknown id throws TypeError, with a non-array
 }) => {
   await open(page);
   expect(await errorNameOf(page, 'setUpgradePool', [['nope']])).toBe('TypeError');
-  expect(await errorNameOf(page, 'setUpgradePool', [['bolt', 'toString']])).toBe('TypeError');
-  expect(await errorNameOf(page, 'setUpgradePool', ['bolt'])).toBe('TypeError');
-  expect(await errorNameOf(page, 'setUpgradePool', [['bolt']])).toBe('none');
+  expect(await errorNameOf(page, 'setUpgradePool', [['fireBolt', 'toString']])).toBe('TypeError');
+  expect(await errorNameOf(page, 'setUpgradePool', ['fireBolt'])).toBe('TypeError');
+  expect(await errorNameOf(page, 'setUpgradePool', [['fireBolt']])).toBe('none');
 });
 
 test('AC-2: setUpgradePool(null) restores the full catalog', async ({ page }) => {
   await open(page);
-  await setUpgradePool(page, ['orbit']);
+  await setUpgradePool(page, ['sight']);
   await setUpgradePool(page, null);
   await grantXp(page, 5);
   await step(page, 100);
@@ -153,14 +153,14 @@ test('AC-2: setSkills with an unknown skill id throws TypeError', async ({ page 
   await open(page);
   expect(await errorNameOf(page, 'setSkills', [false, 'nope'])).toBe('TypeError');
   expect(await errorNameOf(page, 'setSkills', [false, 'toString'])).toBe('TypeError');
-  expect(await errorNameOf(page, 'setSkills', [true, 'orbit'])).toBe('none');
+  expect(await errorNameOf(page, 'setSkills', [true, 'sight'])).toBe('none');
 });
 
 test('AC-2: a skill at max level is not offered again (Orbit L5 leaves only Heals in an Orbit-only pool)', async ({
   page,
 }) => {
   await open(page);
-  await setUpgradePool(page, ['orbit']);
+  await setUpgradePool(page, ['sight']);
   for (let level = 1; level <= 5; level++) {
     const s = await loadoutState(page);
     await grantXp(page, s.xpToNext - s.xp);
@@ -168,10 +168,10 @@ test('AC-2: a skill at max level is not offered again (Orbit L5 leaves only Heal
     const choices = (await loadoutState(page)).levelUp!.choices;
     await pickUpgrade(
       page,
-      choices.findIndex((c) => c.id === 'orbit'),
+      choices.findIndex((c) => c.id === 'sight'),
     );
   }
-  expect((await loadoutState(page)).skills.find((w) => w.id === 'orbit')!.level).toBe(5);
+  expect((await loadoutState(page)).skills.find((w) => w.id === 'sight')!.level).toBe(5);
   await step(page, 100);
   const s = await loadoutState(page);
   await grantXp(page, s.xpToNext - s.xp);

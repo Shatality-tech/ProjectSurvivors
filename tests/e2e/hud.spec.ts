@@ -23,7 +23,7 @@ const FRESH_HUD: HudState = {
   hpFraction: 1,
   level: 'Lv 1',
   kills: 'Kills 0',
-  skills: 'Fireball 1',
+  skills: 'Fire Bolt 1',
   passives: '',
 };
 
@@ -64,19 +64,19 @@ test('AC-2: killing a walker with Bolt shows Kills 1', async ({ page }) => {
 
 test('AC-2: taking Orbit then Might shows both in the loadout lines', async ({ page }) => {
   await open(page);
-  await takeUpgrade(page, 'orbit');
+  await takeUpgrade(page, 'sight');
   await step(page, 100);
   await takeUpgrade(page, 'might');
   await step(page, 100);
   const hud = (await hudOf(page))!;
-  expect(hud.skills).toBe('Fireball 1  Orbit 1');
+  expect(hud.skills).toBe('Fire Bolt 1  Sight 1');
   expect(hud.passives).toBe('Might 1');
   expect((await loadoutState(page)).passives!.might).toBe(1);
 });
 
 test('AC-2: restart after GameOver returns the HUD to the fresh-run values', async ({ page }) => {
   await open(page);
-  await takeUpgrade(page, 'orbit');
+  await takeUpgrade(page, 'sight');
   await step(page, 100);
   await takeUpgrade(page, 'might');
   await step(page, 100);

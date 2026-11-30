@@ -25,7 +25,7 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite {
   private readonly hits = createHitList(MAX_PIERCE);
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
-    super(scene, x, y, 'projectile-bolt');
+    super(scene, x, y, 'projectile-fireBolt');
   }
 
   /** Brings this pooled projectile to life at (x, y) with the skill's texture, body and stats, moving at (vx, vy) px/s. */
@@ -41,7 +41,7 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite {
     this.setTexture(PROJECTILE_TEXTURE_KEYS[def.id]);
     this.enableBody(true, x, y, true, true);
     // After setTexture: offset centres the circle on the sprite (0 for generic 2r x 2r textures,
-    // (4, 2) for the 16 x 12 fireball). Whole pixels, so the body radius stays exact.
+    // (4, 2) for the 16 x 12 Fire Bolt sprite). Whole pixels, so the body radius stays exact.
     (this.body as Phaser.Physics.Arcade.Body).setCircle(
       def.radius,
       this.width / 2 - def.radius,

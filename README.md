@@ -18,10 +18,10 @@ A small Vampire Survivors-like browser game. Your hero attacks on their own; you
 
 ## How a run works
 
-- You start with **Fireball**, which fires at the nearest enemy.
+- You start with **Fire Bolt**, which fires at the nearest enemy.
 - Enemies spawn off-screen in waves that grow over time: **walkers**, fast **swarmers** and tough **brutes**.
 - Kills drop XP gems. Each level-up offers 3 cards:
-  - weapons: **Fireball**, **Orbit** (blades circle you) and **Pulse** (hits everything near you), each up to level 5;
+  - skills: **Fire Bolt**, **Sight** (blades circle you) and **Magnum Break** (hits everything near you), each up to level 5;
   - passives: **Swiftness** (move speed), **Might** (damage), **Haste** (cooldowns) and **Magnet** (pickup radius);
   - **Heal** fills a card slot once there aren't enough upgrades left to offer.
 - The **boss** arrives at 4:00. Kill it to win. Dying loses, and so does reaching 5:00 with the boss still alive.

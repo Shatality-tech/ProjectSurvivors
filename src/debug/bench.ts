@@ -32,12 +32,12 @@ export interface BenchResult {
   projectiles: number;
   /** Minimum gems on the ground, read after each timed step. */
   gems: number;
-  /** Minimum visible Orbit blades, read after each timed step (3 at Orbit L5). */
+  /** Minimum visible Orbit blades, read after each timed step (3 at Sight L5). */
   orbitBlades: number;
   /** Minimum active damage numbers, read after each timed step. */
   damageNumbers: number;
-  /** Pulses fired during warm-up and timed frames. */
-  pulses: number;
+  /** Novas fired during warm-up and timed frames. */
+  novas: number;
   /** Orbit blade hits during warm-up and timed frames. */
   orbitHits: number;
   p50Ms: number;
@@ -55,10 +55,10 @@ const RING_SPACING = 60;
 const BENCH_ENEMY_HP = 1e9;
 /** Bench bolts pierce everything and fly their full range. */
 const BENCH_PROJECTILE_HITS = 1e9;
-/** Walkers placed on the inner ring, inside the reach of Pulse L5 (120 px) and Orbit L5 (112 px). */
+/** Walkers placed on the inner ring, inside the reach of Magnum Break L5 (120 px) and Sight L5 (112 px). */
 const INNER_RING_ENEMIES = 12;
 const INNER_RING_RADIUS = 100;
-/** Bolt start offsets are spread over this many frames of travel so expiries do not coincide. */
+/** Projectile start offsets are spread over this many frames of travel so expiries do not coincide. */
 const STAGGER_STEPS = 60;
 
 /**
@@ -89,7 +89,7 @@ function topUpProjectiles(scene: GameScene, point: Vec2, nextSlot: number): numb
   let slot = nextSlot;
   while (skills.projectiles.activeCount() < poolSize) {
     benchFormationPoint(slot % poolSize, point);
-    const bolt = skills.fireAt('bolt', playerX, playerY, playerX + point.x, playerY + point.y);
+    const bolt = skills.fireAt('fireBolt', playerX, playerY, playerX + point.x, playerY + point.y);
     if (bolt === null) break;
     bolt.hitsLeft = BENCH_PROJECTILE_HITS;
     const body = bolt.body as Phaser.Physics.Arcade.Body;
@@ -124,10 +124,10 @@ function checkCount(name: string, value: number, minimum: number): void {
 
 /**
  * Fills the enemy pool with walkers with an HP override so none dies: 12 on an inner ring at 100 px
- * so Orbit and Pulse have targets, the rest in a formation centred on the player's current
+ * so Sight and Magnum Break have targets, the rest in a formation centred on the player's current
  * position so nothing is recycled. Turns invincibility on, tops the projectile pool up before
- * every frame (see topUpProjectiles) and forces the global skills flag plus the Orbit and Pulse
- * flags on. Gives the player Orbit L5 and Pulse L5, which stay owned afterwards. Runs `warmup`
+ * every frame (see topUpProjectiles) and forces the global skills flag plus the Sight and Magnum Break
+ * flags on. Gives the player Sight L5 and Magnum Break L5, which stay owned afterwards. Runs `warmup`
  * untimed frames then `frames` timed frames through `stepFrame` (each a rendering game step) and
  * returns step-time percentiles. The debug overlay sleeps meanwhile: its text update would sit
  * right in p95. `enemies` is the active count after timing. Timing is CPU side (async GPU work
@@ -156,13 +156,13 @@ export function runBench(
   // Gems collected mid-bench could open a level-up and pause the timed frames.
   setPickupEnabled(false);
   setInvincible(true);
-  // The run requires Orbit and Pulse activity, so force them on and restore afterwards.
+  // The run requires Sight and Magnum Break activity, so force them on and restore afterwards.
   const skillsWereEnabled = areSkillsEnabled();
-  const orbitFlagWasOn = isSkillFlagOn('orbit');
-  const pulseFlagWasOn = isSkillFlagOn('pulse');
+  const sightFlagWasOn = isSkillFlagOn('sight');
+  const magnumBreakFlagWasOn = isSkillFlagOn('magnumBreak');
   setSkillsEnabled(true);
-  setSkillEnabled('orbit', true);
-  setSkillEnabled('pulse', true);
+  setSkillEnabled('sight', true);
+  setSkillEnabled('magnumBreak', true);
 
   const centreX = scene.player.x;
   const centreY = scene.player.y;
@@ -184,13 +184,13 @@ export function runBench(
     scene.gems.drop(centreX + point.x, centreY + point.y, 1);
   }
 
-  // Worst case for the area skills: 3 blades and a 120 px pulse among 300 enemies.
-  for (const id of ['orbit', 'pulse'] as const) {
+  // Worst case for the area skills: 3 blades and a 120 px nova among 300 enemies.
+  for (const id of ['sight', 'magnumBreak'] as const) {
     if (scene.skills.loadout.levelOf(id) === 0) scene.skills.loadout.addSkill(id);
     scene.skills.loadout.setLevel(id, 5);
   }
   scene.refreshLoadout();
-  const pulsesBefore = scene.skills.pulse.firedCount;
+  const novasBefore = scene.skills.nova.firedCount;
   const orbitHitsBefore = scene.skills.orbit.hitCount;
 
   const timings: number[] = new Array<number>(frames);
@@ -218,8 +218,8 @@ export function runBench(
     setInvincible(wasInvincible);
     setPickupEnabled(wasPickupEnabled);
     setSkillsEnabled(skillsWereEnabled);
-    setSkillEnabled('orbit', orbitFlagWasOn);
-    setSkillEnabled('pulse', pulseFlagWasOn);
+    setSkillEnabled('sight', sightFlagWasOn);
+    setSkillEnabled('magnumBreak', magnumBreakFlagWasOn);
     if (overlayWasActive) manager.wake(SCENE_KEYS.debugOverlay);
   }
   timings.sort((a, b) => a - b);
@@ -231,7 +231,7 @@ export function runBench(
     gems: minGems,
     orbitBlades: minBlades,
     damageNumbers: minDamageNumbers,
-    pulses: scene.skills.pulse.firedCount - pulsesBefore,
+    novas: scene.skills.nova.firedCount - novasBefore,
     orbitHits: scene.skills.orbit.hitCount - orbitHitsBefore,
     p50Ms: percentile(timings, 50),
     p95Ms: percentile(timings, 95),

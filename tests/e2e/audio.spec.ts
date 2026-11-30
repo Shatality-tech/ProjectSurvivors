@@ -8,7 +8,7 @@ import {
   fullState,
   openRun,
   played,
-  setBoltOn,
+  setFireBoltOn,
   setInvincible,
   spawn,
   step,
@@ -136,10 +136,10 @@ test('AC-4: gate: Pulse hitting 5 brutes on one frame plays pulse once and hit o
   page,
 }) => {
   await openRun(page);
-  await setBoltOn(page, false);
-  await setUpgradePool(page, ['pulse']);
+  await setFireBoltOn(page, false);
+  await setUpgradePool(page, ['magnumBreak']);
   await openLevelUp(page);
-  await pickUpgrade(page, await choiceIndex(page, 'pulse'));
+  await pickUpgrade(page, await choiceIndex(page, 'magnumBreak'));
   const spots = [
     { x: 30, y: 0 },
     { x: -30, y: 0 },
@@ -159,7 +159,7 @@ test('AC-4: gate: Pulse hitting 5 brutes on one frame plays pulse once and hit o
 
 test('AC-4: pickup: a gem on the player with pickup on plays pickup', async ({ page }) => {
   await openRun(page);
-  await setBoltOn(page, false);
+  await setFireBoltOn(page, false);
   await setPickup(page, true);
   await page.evaluate(() =>
     (window.__test as unknown as { dropGem(x: number, y: number, xp: number): void }).dropGem(
@@ -176,7 +176,7 @@ test('AC-4: levelUp plays when the overlay opens and select when a card is picke
   page,
 }) => {
   await openRun(page);
-  await setBoltOn(page, false);
+  await setFireBoltOn(page, false);
   const s = await fullState(page);
   await grantXp(page, s.xpToNext - s.xp);
   await step(page, 17);
@@ -192,7 +192,7 @@ test('AC-4: levelUp plays when the overlay opens and select when a card is picke
 
 test('AC-4: hurt plays when a walker on the player deals contact damage', async ({ page }) => {
   await openRun(page);
-  await setBoltOn(page, false);
+  await setFireBoltOn(page, false);
   await setInvincible(page, false);
   expect(await spawn(page, 'walker', 1, { x: 0, y: 0 })).toBe(1);
   await step(page, 17);
@@ -201,7 +201,7 @@ test('AC-4: hurt plays when a walker on the player deals contact damage', async 
 
 test('AC-4: hurt is not played while invincible', async ({ page }) => {
   await openRun(page);
-  await setBoltOn(page, false);
+  await setFireBoltOn(page, false);
   await spawn(page, 'walker', 1, { x: 0, y: 0 });
   await step(page, 1000);
   expect((await played(page)).hurt).toBe(0);
@@ -209,7 +209,7 @@ test('AC-4: hurt is not played while invincible', async ({ page }) => {
 
 test('AC-4: spawning the boss plays bossSpawn after the next step', async ({ page }) => {
   await openRun(page);
-  await setBoltOn(page, false);
+  await setFireBoltOn(page, false);
   expect(await spawn(page, 'boss', 1, { x: 600, y: 0 })).toBe(1);
   await step(page, 17);
   expect((await played(page)).bossSpawn).toBe(1);
@@ -243,7 +243,7 @@ test('AC-4: dying plays lose and not win', async ({ page }) => {
 test('AC-4: reaching 5:00 with spawning and skills off plays lose (timeUp)', async ({ page }) => {
   test.setTimeout(120000);
   await openRun(page);
-  await setBoltOn(page, false);
+  await setFireBoltOn(page, false);
   for (let i = 0; i < 5; i += 1) await step(page, 60000);
   await step(page, 100);
   const s = await fullState(page);

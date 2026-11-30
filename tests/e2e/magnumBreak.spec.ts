@@ -12,8 +12,8 @@ import {
 
 async function openWithPulse(page: import('@playwright/test').Page): Promise<void> {
   await open(page);
-  await setSkillOn(page, false, 'bolt');
-  await takeUpgrade(page, 'pulse');
+  await setSkillOn(page, false, 'fireBolt');
+  await takeUpgrade(page, 'magnumBreak');
 }
 
 test('AC-4: pulse hits only enemies inside 90 px, then waits out the 2000 ms cooldown', async ({
@@ -84,9 +84,9 @@ test('AC-4: Pulse L5 shows damage 24, range 120 and cooldown 1600 ms in skills',
   page,
 }) => {
   await openWithPulse(page);
-  await takeUpgradeTimes(page, 'pulse', 4);
+  await takeUpgradeTimes(page, 'magnumBreak', 4);
   await step(page, 100);
-  const pulse = await skillOf(page, 'pulse');
+  const pulse = await skillOf(page, 'magnumBreak');
   expect(pulse.level).toBe(5);
   expect(pulse.damage).toBeCloseTo(24, 6);
   expect(pulse.range).toBeCloseTo(120, 6);
@@ -95,15 +95,15 @@ test('AC-4: Pulse L5 shows damage 24, range 120 and cooldown 1600 ms in skills',
 
 test('AC-4: Pulse L5 reaches an enemy 110 px away that L1 would miss', async ({ page }) => {
   await openWithPulse(page);
-  await takeUpgradeTimes(page, 'pulse', 4);
+  await takeUpgradeTimes(page, 'magnumBreak', 4);
   await spawn(page, 'brute', 1, { x: 110, y: 0 });
   await step(page, 100);
   expect((await enemiesOfType(page, 'brute'))[0]!.hp).toBeCloseTo(26, 6);
 });
 
-test('AC-4: setSkills(false, "pulse") stops the pulse', async ({ page }) => {
+test('AC-4: setSkills(false, "magnumBreak") stops the pulse', async ({ page }) => {
   await openWithPulse(page);
-  await setSkillOn(page, false, 'pulse');
+  await setSkillOn(page, false, 'magnumBreak');
   await spawn(page, 'brute', 1, { x: 60, y: 0 });
   await step(page, 500);
   expect((await enemiesOfType(page, 'brute'))[0]!.hp).toBeCloseTo(50, 6);

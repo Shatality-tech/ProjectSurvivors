@@ -13,7 +13,7 @@ const CARD_HEIGHT = 160;
 const CARD_GAP = 30;
 
 /**
- * Title and effect text for one card. A skill at level 1 is a new skill ("Orbit (new)" + what it
+ * Title and effect text for one card. A skill at level 1 is a new skill ("Sight (new)" + what it
  * does); higher levels and passives read "Name Lv N" + the effect of that step.
  */
 function describeChoice(choice: UpgradeChoice): { title: string; effect: string } {

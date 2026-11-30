@@ -70,11 +70,11 @@ export const GROUND_ART = {
 } as const;
 
 /**
- * The Fireball (skill id 'bolt'): a generated pixel sprite pointing right (+x), 8 x 6 pixels drawn
- * at `pixelSize` px each, giving the 16 x 12 texture `projectile-bolt`. Letters index `palette`,
+ * The Fire Bolt (skill id 'fireBolt'): a generated pixel sprite pointing right (+x), 8 x 6 pixels drawn
+ * at `pixelSize` px each, giving the 16 x 12 texture `projectile-fireBolt`. Letters index `palette`,
  * `.` is transparent.
  */
-export const FIREBALL_ART = {
+export const FIRE_BOLT_ART = {
   pixelSize: 2,
   palette: { D: 0x3f2631, R: 0xc8402c, O: 0xff8a2a, Y: 0xffe066 } as Readonly<
     Record<string, number>

@@ -10,7 +10,7 @@ import { VOLUME_LEVELS } from '../data/audio';
  */
 export const TEXTURE_KEYS = {
   orbitBlade: 'orbit-blade',
-  pulseRing: 'pulse-ring',
+  novaRing: 'nova-ring',
   gem: 'gem',
   ground: 'ground',
   /** Canvas the damage digit glyphs are drawn on (source of the `damageFont` bitmap font). */

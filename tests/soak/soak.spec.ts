@@ -45,8 +45,8 @@ test('AC-4: 5:00 soak survives with bounded pools, boss at 4:00 and no errors', 
 
   await open(page, '?test=1&seed=1', false);
   await setInvincible(page, true);
-  await takeUpgrade(page, 'orbit');
-  await takeUpgrade(page, 'pulse');
+  await takeUpgrade(page, 'sight');
+  await takeUpgrade(page, 'magnumBreak');
   await setUpgradePool(page, null);
 
   const firstPoolTotals = new Map<string, number>();
@@ -105,6 +105,6 @@ test('AC-4: 5:00 soak survives with bounded pools, boss at 4:00 and no errors', 
   expect(['won', 'timeUp']).toContain(current.gameOver!.outcome);
   expect(current.elapsedMs).toBeLessThanOrEqual(RUN_LENGTH_MS);
   const ids = current.skills.map((w) => w.id);
-  expect(ids).toEqual(expect.arrayContaining(['bolt', 'orbit', 'pulse']));
+  expect(ids).toEqual(expect.arrayContaining(['fireBolt', 'sight', 'magnumBreak']));
   expect(errors).toEqual([]);
 });

@@ -100,8 +100,8 @@ export async function choiceIndex(page: Page, id: string): Promise<number> {
 }
 
 /** Picks the Bolt card of the open level-up overlay. */
-export async function pickBolt(page: Page): Promise<void> {
-  await pickUpgrade(page, await choiceIndex(page, 'bolt'));
+export async function pickFireBolt(page: Page): Promise<void> {
+  await pickUpgrade(page, await choiceIndex(page, 'fireBolt'));
 }
 
 /** Console errors and uncaught page errors collected so far. */
@@ -118,12 +118,12 @@ export function collectErrors(page: Page): string[] {
  * Brings Bolt to level 5: grantXp(58) gives 4 level-ups, each answered with the Bolt card, then one
  * step so the run resumes. Leaves the overlay closed.
  */
-export async function bringBoltToLevel5(page: Page): Promise<void> {
-  await setUpgradePool(page, ['bolt']);
+export async function bringFireBoltToLevel5(page: Page): Promise<void> {
+  await setUpgradePool(page, ['fireBolt']);
   await grantXp(page, 58);
   await step(page, 100);
   for (let pick = 0; pick < 4; pick++) {
-    await pickBolt(page);
+    await pickFireBolt(page);
   }
   await step(page, 100);
 }

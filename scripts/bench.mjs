@@ -63,7 +63,7 @@ try {
   const commit = execSync('git rev-parse --short HEAD').toString().trim();
   console.log(`commit ${commit}, ${FRAMES} timed frames, pool ${EXPECTED_ENEMIES}`);
   console.log(
-    'separation  enemies  projectiles  gems  blades  numbers  pulses  orbitHits  p50(ms)  p95(ms)  max(ms)',
+    'separation  enemies  projectiles  gems  blades  numbers  novas  orbitHits  p50(ms)  p95(ms)  max(ms)',
   );
   let renderer = 'unknown';
   for (const separation of SEPARATIONS) {
@@ -78,7 +78,7 @@ try {
         String(result.gems).padEnd(5),
         String(result.orbitBlades).padEnd(7),
         String(result.damageNumbers).padEnd(8),
-        String(result.pulses).padEnd(7),
+        String(result.novas).padEnd(7),
         String(result.orbitHits).padEnd(10),
         result.p50Ms.toFixed(2).padEnd(8),
         result.p95Ms.toFixed(2).padEnd(8),
@@ -111,8 +111,8 @@ try {
       );
       failed = true;
     }
-    if (result.pulses < 1) {
-      console.error(`expected at least 1 pulse, got ${result.pulses}`);
+    if (result.novas < 1) {
+      console.error(`expected at least 1 nova, got ${result.novas}`);
       failed = true;
     }
     if (result.orbitHits < 1) {

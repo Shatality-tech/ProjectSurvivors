@@ -16,7 +16,7 @@ import type { EnemySystem } from '../../../enemies/EnemySystem';
 import { TEXTURE_KEYS } from '../../../shared/textureKeys';
 
 /**
- * The Orbit skill's blades: a pool of body-less Images circling the player. Hits are distance
+ * The orbit kind's blades: a pool of body-less Images circling the player. Hits are distance
  * checks (blade circle touches enemy circle), gated per blade and enemy life by a RehitGate.
  */
 export class OrbitBlades {
@@ -57,7 +57,7 @@ export class OrbitBlades {
     });
   }
 
-  /** Called when Orbit is taken: phase back to 0 degrees (+x) and no remembered hits. */
+  /** Called when the orbit skill is taken: phase back to 0 degrees (+x) and no remembered hits. */
   activate(): void {
     this.phase = 0;
     for (let i = 0; i < this.gates.length; i++) this.gates[i]!.reset();
@@ -95,7 +95,7 @@ export class OrbitBlades {
     }
     if (tickedFrames <= 0) return;
 
-    const bladeRadius = SKILLS.orbit.radius;
+    const bladeRadius = SKILLS.sight.radius;
     const targets = this.enemies.members();
     for (let k = 0; k < stats.count; k++) {
       for (let slot = 0; slot < targets.length; slot++) {
@@ -114,12 +114,12 @@ export class OrbitBlades {
     }
   }
 
-  /** Blades currently shown (0 when Orbit is off or not owned). */
+  /** Blades currently shown (0 when the orbit skill is off or not owned). */
   get shownCount(): number {
     return this.visibleCount;
   }
 
-  /** Hides every blade (Orbit disabled or not owned). */
+  /** Hides every blade (orbit skill disabled or not owned). */
   hideAll(): void {
     const blades = this.blades();
     for (let i = 0; i < blades.length; i++) blades[i]!.setActive(false).setVisible(false);

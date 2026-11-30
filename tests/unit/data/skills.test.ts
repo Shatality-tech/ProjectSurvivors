@@ -14,12 +14,12 @@ import { WORLD } from '../../../src/data/world';
 
 describe('skill data', () => {
   it('AC-1: bolt exists, id matches key, has 4 upgrades (5 levels) and is the starting skill', () => {
-    expect(SKILLS.bolt.id).toBe('bolt');
-    expect(SKILLS.bolt.upgrades).toHaveLength(4);
-    expect(STARTING_SKILL).toBe('bolt');
+    expect(SKILLS.fireBolt.id).toBe('fireBolt');
+    expect(SKILLS.fireBolt.upgrades).toHaveLength(4);
+    expect(STARTING_SKILL).toBe('fireBolt');
   });
   it('AC-1: bolt base numbers match design-numbers (L1)', () => {
-    expect(SKILLS.bolt.base).toEqual({
+    expect(SKILLS.fireBolt.base).toEqual({
       damage: 10,
       cooldownMs: 800,
       count: 1,
@@ -30,8 +30,8 @@ describe('skill data', () => {
   });
   // Colour changed from cyan 0x5ad1ff to orange by the owner in slice 11 (Fireball, AC-8).
   it('AC-1: bolt projectile radius is 4 and colour is orange 0xff8a2a', () => {
-    expect(SKILLS.bolt.radius).toBe(4);
-    expect(SKILLS.bolt.color).toBe(0xff8a2a);
+    expect(SKILLS.fireBolt.radius).toBe(4);
+    expect(SKILLS.fireBolt.color).toBe(0xff8a2a);
   });
   it('AC-1: every skill def has a numeric colour and a positive radius', () => {
     for (const def of Object.values(SKILLS)) {
@@ -74,9 +74,9 @@ describe('skill data', () => {
     }
   });
   it('AC-6: bolt at level 5 has count 3 and pierce 2; level 2 has count 2', () => {
-    const upgrades = SKILLS.bolt.upgrades;
-    expect(levelStats(SKILLS.bolt.base, upgrades, 2).count).toBe(2);
-    const top = levelStats(SKILLS.bolt.base, upgrades, 5);
+    const upgrades = SKILLS.fireBolt.upgrades;
+    expect(levelStats(SKILLS.fireBolt.base, upgrades, 2).count).toBe(2);
+    const top = levelStats(SKILLS.fireBolt.base, upgrades, 5);
     expect(top.count).toBe(3);
     expect(top.pierce).toBe(2);
     expect(top.damage).toBe(15);

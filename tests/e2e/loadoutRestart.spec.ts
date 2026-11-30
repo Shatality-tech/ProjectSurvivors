@@ -28,7 +28,7 @@ async function expectBaseline(page: Page): Promise<void> {
   const s = await loadoutState(page);
   expect(s.scene).toBe('Game');
   expect(s.skills).toHaveLength(1);
-  expect(s.skills[0]).toMatchObject({ id: 'bolt', level: 1, damage: 10 });
+  expect(s.skills[0]).toMatchObject({ id: 'fireBolt', level: 1, damage: 10 });
   expect(s.passives).toEqual({ swiftness: 0, might: 0, haste: 0, magnet: 0 });
   expect(s.player!.speed).toBeCloseTo(160, 3);
   expect(s.pickupRadius).toBeCloseTo(100, 3);
@@ -45,7 +45,7 @@ test('AC-6: restart after taking Orbit and Might gives the Bolt-only baseline', 
 }) => {
   const errors = collectErrors(page);
   await open(page);
-  await takeUpgrade(page, 'orbit');
+  await takeUpgrade(page, 'sight');
   await step(page, 100);
   await takeUpgrade(page, 'might');
   await step(page, 100);
@@ -88,16 +88,16 @@ test('AC-6: restart resets Swiftness, Magnet and Haste', async ({ page }) => {
 
 test('AC-6: Orbit can be taken again after a restart', async ({ page }) => {
   await open(page);
-  await takeUpgrade(page, 'orbit');
+  await takeUpgrade(page, 'sight');
   await step(page, 100);
   await dieOnce(page);
   await page.keyboard.press('Enter');
   await step(page, 100);
   await setSkills(page, true);
   await setInvincible(page, true);
-  await takeUpgrade(page, 'orbit');
+  await takeUpgrade(page, 'sight');
   await step(page, 100);
   const s = await loadoutState(page);
-  expect(s.skills.find((w) => w.id === 'orbit')).toMatchObject({ level: 1, count: 1 });
+  expect(s.skills.find((w) => w.id === 'sight')).toMatchObject({ level: 1, count: 1 });
   expect(s.orbitBlades).toHaveLength(1);
 });

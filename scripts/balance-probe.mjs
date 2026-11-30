@@ -13,7 +13,16 @@ const MAX_RUN_MS = 330000;
 const USAGE =
   'Usage: npm run balance -- <circle|roam|kite|idle> <integer seed> [smart|first] [inv] [--chunk <ms>]';
 const MAX_PLAYER_HP = 100;
-const PRIORITY = ['orbit', 'pulse', 'bolt', 'might', 'haste', 'swiftness', 'magnet', 'heal'];
+const PRIORITY = [
+  'sight',
+  'magnumBreak',
+  'fireBolt',
+  'might',
+  'haste',
+  'swiftness',
+  'magnet',
+  'heal',
+];
 const POLICIES = ['circle', 'roam', 'kite', 'idle'];
 
 /**
