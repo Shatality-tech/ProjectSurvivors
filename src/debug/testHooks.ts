@@ -8,7 +8,7 @@ import type { RunSummary } from '../run/rules/runSummary';
 import { isUpgradeId } from '../data/upgrades';
 import { isWeaponId } from '../data/weapons';
 import type { UpgradeChoice } from '../progression/rules/upgradePicks';
-import type { WeaponDescription } from '../weapons/WeaponSystem';
+import type { WeaponDescription } from '../weapons/WeaponLoadout';
 import {
   getMoveOverride,
   setInvincible,
@@ -228,7 +228,7 @@ function buildArtState(game: Phaser.Game, scene: GameScene): ArtState {
     });
     bodies.push({ kind: enemy.kind, radius: enemy.radius, centreOffset: enemy.centreOffset });
   }
-  for (const blade of scene.weapons.orbitBladeArt()) {
+  for (const blade of scene.weapons.orbit.artList()) {
     sprites.push({
       kind: 'orbitBlade',
       x: blade.x,
@@ -246,10 +246,32 @@ function buildArtState(game: Phaser.Game, scene: GameScene): ArtState {
     nearest: allArtTexturesNearest(game),
     cameraRoundPixels: scene.cameras.main.roundPixels,
     groundSample: readGroundSample(game),
-    projectiles: scene.weapons.projectileArt(),
+    projectiles: projectileArt(scene),
     sprites,
     bodies,
   };
+}
+
+/** Art and body data of the active projectiles, for `state().art`. Allocates: state only. */
+function projectileArt(scene: GameScene): ArtState['projectiles'] {
+  const list: ArtState['projectiles'] = [];
+  const projectiles = scene.weapons.bolts.projectiles();
+  for (let i = 0; i < projectiles.length; i++) {
+    const projectile = projectiles[i]!;
+    if (!projectile.active) continue;
+    const body = projectile.body as Phaser.Physics.Arcade.Body;
+    list.push({
+      texture: projectile.texture.key,
+      displayWidth: projectile.displayWidth,
+      displayHeight: projectile.displayHeight,
+      rotation: projectile.rotation,
+      vx: body.velocity.x,
+      vy: body.velocity.y,
+      bodyRadius: body.halfWidth,
+      centreOffset: Math.hypot(body.center.x - projectile.x, body.center.y - projectile.y),
+    });
+  }
+  return list;
 }
 
 /** Builds `state().audio`; null before the AudioDirector exists. Allocates: state only. */
@@ -497,7 +519,7 @@ export function installTestHooks(
           : null,
         pickupRadius: gems ? gems.pickupRadius : null,
         enemyList: enemies ? enemies.activeList() : [],
-        orbitBlades: weapons ? weapons.orbitBladePositions() : [],
+        orbitBlades: weapons ? weapons.orbit.positions() : [],
         passives: passives ? passives.levels() : null,
         enemyTypes: enemies ? enemies.countByType() : null,
         boss: enemies
@@ -511,7 +533,7 @@ export function installTestHooks(
             }
           : null,
         projectiles: weapons
-          ? { active: weapons.activeCount(), total: weapons.totalCount() }
+          ? { active: weapons.bolts.activeCount(), total: weapons.bolts.totalCount() }
           : null,
         pools: getPools().map((pool) => ({
           name: pool.name,
@@ -529,7 +551,7 @@ export function installTestHooks(
         gems: gems
           ? { active: gems.activeCount(), total: gems.totalCount(), xpTotal: gems.xpTotal() }
           : null,
-        weapons: weapons ? weapons.describe() : [],
+        weapons: weapons ? weapons.loadout.describe() : [],
         gameOver: api.ready ? scene.runSummary : null,
         camera: mid ? { centerX: mid.x, centerY: mid.y } : null,
         hud: api.ready && scene.hud ? { ...scene.hud.shown } : null,

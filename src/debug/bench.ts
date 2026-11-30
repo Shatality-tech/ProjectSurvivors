@@ -85,9 +85,9 @@ function topUpProjectiles(scene: GameScene, point: Vec2, nextSlot: number): numb
   const weapons = scene.weapons;
   const playerX = scene.player.x;
   const playerY = scene.player.y;
-  const poolSize = weapons.totalCount();
+  const poolSize = weapons.bolts.totalCount();
   let slot = nextSlot;
-  while (weapons.activeCount() < poolSize) {
+  while (weapons.bolts.activeCount() < poolSize) {
     benchFormationPoint(slot % poolSize, point);
     const bolt = weapons.fireAt('bolt', playerX, playerY, playerX + point.x, playerY + point.y);
     if (bolt === null) break;
@@ -186,12 +186,12 @@ export function runBench(
 
   // Worst case for the area weapons: 3 blades and a 120 px pulse among 300 enemies.
   for (const id of ['orbit', 'pulse'] as const) {
-    if (scene.weapons.levelOf(id) === 0) scene.weapons.addWeapon(id);
-    scene.weapons.setLevel(id, 5);
+    if (scene.weapons.loadout.levelOf(id) === 0) scene.weapons.loadout.addWeapon(id);
+    scene.weapons.loadout.setLevel(id, 5);
   }
   scene.refreshLoadout();
-  const pulsesBefore = scene.weapons.pulseCount();
-  const orbitHitsBefore = scene.weapons.orbitHitCount();
+  const pulsesBefore = scene.weapons.pulse.firedCount;
+  const orbitHitsBefore = scene.weapons.orbit.hitCount;
 
   const timings: number[] = new Array<number>(frames);
   let nextSlot = 0;
@@ -209,9 +209,9 @@ export function runBench(
       const startMs = performance.now();
       stepFrame();
       timings[i] = performance.now() - startMs;
-      minProjectiles = Math.min(minProjectiles, scene.weapons.activeCount());
+      minProjectiles = Math.min(minProjectiles, scene.weapons.bolts.activeCount());
       minGems = Math.min(minGems, scene.gems.activeCount());
-      minBlades = Math.min(minBlades, scene.weapons.visibleBladeCount());
+      minBlades = Math.min(minBlades, scene.weapons.orbit.shownCount);
       minDamageNumbers = Math.min(minDamageNumbers, scene.damageNumbers.activeCount());
     }
   } finally {
@@ -231,8 +231,8 @@ export function runBench(
     gems: minGems,
     orbitBlades: minBlades,
     damageNumbers: minDamageNumbers,
-    pulses: scene.weapons.pulseCount() - pulsesBefore,
-    orbitHits: scene.weapons.orbitHitCount() - orbitHitsBefore,
+    pulses: scene.weapons.pulse.firedCount - pulsesBefore,
+    orbitHits: scene.weapons.orbit.hitCount - orbitHitsBefore,
     p50Ms: percentile(timings, 50),
     p95Ms: percentile(timings, 95),
     maxMs: percentile(timings, 100),

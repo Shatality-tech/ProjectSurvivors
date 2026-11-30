@@ -19,8 +19,8 @@ export class RunAudioCues {
 
   /** Call once per run frame; `nowMs` is run-clock time. */
   update(nowMs: number): void {
-    const shots = this.weapons.shotCount;
-    const pulses = this.weapons.pulseCount();
+    const shots = this.weapons.bolts.shotCount;
+    const pulses = this.weapons.pulse.firedCount;
     const bossSpawns = this.enemies.bossSpawns;
     const newShot = shots > this.lastShotCount;
     const newPulse = pulses > this.lastPulseCount;

@@ -3,7 +3,7 @@ import { PLAYER } from '../data/player';
 import type { Player } from '../player/Player';
 import { statModifiers, type PassiveId, type PassiveLevels } from './rules/passives';
 import type { GemSystem } from './GemSystem';
-import type { WeaponSystem } from '../weapons/WeaponSystem';
+import type { WeaponLoadout } from '../weapons/WeaponLoadout';
 
 /** Passive levels for the run, and the code that applies their combined modifiers. */
 export class PassiveSystem {
@@ -16,7 +16,7 @@ export class PassiveSystem {
 
   constructor(
     private readonly player: Player,
-    private readonly weapons: WeaponSystem,
+    private readonly loadout: WeaponLoadout,
     private readonly gems: GemSystem,
   ) {}
 
@@ -44,7 +44,7 @@ export class PassiveSystem {
     const levels: PassiveLevels = this.current;
     const modifiers = statModifiers(levels, PASSIVE_PERCENTS, PASSIVE_MAX_LEVEL);
     this.player.setMoveSpeed(PLAYER.speed * modifiers.moveSpeedMultiplier);
-    this.weapons.setModifiers(modifiers.damageBonus, modifiers.cooldownReduction);
+    this.loadout.setModifiers(modifiers.damageBonus, modifiers.cooldownReduction);
     this.gems.setPickupRadius(PLAYER.gemPickupRadius * modifiers.pickupRadiusMultiplier);
   }
 }

@@ -153,7 +153,7 @@ export class GameScene extends Phaser.Scene {
 
   /** Rewrites the HUD's weapons and passives lines. Allocates: run start and after picks only. */
   refreshLoadout(): void {
-    this.hud.showLoadout(this.weapons.ownedLevels(), this.passives.levels());
+    this.hud.showLoadout(this.weapons.loadout.ownedLevels(), this.passives.levels());
   }
 
   /**
@@ -214,8 +214,8 @@ export class GameScene extends Phaser.Scene {
       isRunEnded: () => this.runEnded,
       checkOutcome: () => this.checkOutcome(),
     });
-    this.passives = new PassiveSystem(this.player, this.weapons, this.gems);
-    this.progression = new ProgressionSystem(this.weapons, this.passives, this.player);
+    this.passives = new PassiveSystem(this.player, this.weapons.loadout, this.gems);
+    this.progression = new ProgressionSystem(this.weapons.loadout, this.passives, this.player);
     this.pauseState = createPauseState();
     this.audioCues = new RunAudioCues(this.weapons, this.enemies);
   }
@@ -231,7 +231,11 @@ export class GameScene extends Phaser.Scene {
     if (getRunOptions().separation === 'arcade') {
       this.physics.add.collider(this.enemies.group, this.enemies.group);
     }
-    this.physics.add.overlap(this.weapons.group, this.enemies.group, this.combat.onProjectileHit);
+    this.physics.add.overlap(
+      this.weapons.bolts.group,
+      this.enemies.group,
+      this.combat.onProjectileHit,
+    );
   }
 
   private listenForInputAndShutdown(): void {
