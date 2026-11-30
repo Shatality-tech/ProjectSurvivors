@@ -5,11 +5,18 @@ import { GameScene } from './scenes/GameScene';
 import { GameOverScene } from './scenes/GameOverScene';
 import { LevelUpScene } from './scenes/LevelUpScene';
 import { PauseScene } from './scenes/PauseScene';
+import { BeginScene } from './scenes/BeginScene';
+import { SoundButtonScene } from './scenes/SoundButtonScene';
 import { ENEMY_SEPARATION, WORLD } from './data/world';
-import { setProjectilePoolSize, setRunOptions, setStartWithMenu } from './systems/runOptions';
+import {
+  setProjectilePoolSize,
+  setRunOptions,
+  setStartWithClickToBegin,
+  setStartWithMenu,
+} from './systems/runOptions';
 import { DebugOverlayScene } from './debug/DebugOverlayScene';
 import { installTestHooks } from './debug/testHooks';
-import { parseLaunchParams, wantsMenu } from './util/launchParams';
+import { parseLaunchParams, wantsClickToBegin, wantsMenu } from './util/launchParams';
 import { setGameSeed } from './util/rng';
 
 const params = parseLaunchParams(window.location.search);
@@ -19,6 +26,7 @@ const seed =
   params.seedProvided || params.test ? params.seed : crypto.getRandomValues(new Uint32Array(1))[0]!;
 setGameSeed(seed);
 setStartWithMenu(wantsMenu(window.location.search));
+setStartWithClickToBegin(wantsClickToBegin(window.location.search));
 if (params.test && params.bench) {
   setRunOptions({
     enemyPoolSize: WORLD.benchEnemyPoolSize,
@@ -42,7 +50,8 @@ const config: Phaser.Types.Core.GameConfig = {
     default: 'arcade',
     arcade: { fixedStep: true, fps: 60 },
   },
-  // Overlays before the debug overlay so their backdrops do not cover it.
+  // Overlays before the debug overlay so their backdrops do not cover it. The sound button is last:
+  // it renders above and gets input before every other scene.
   scene: [
     BootScene,
     MenuScene,
@@ -51,6 +60,8 @@ const config: Phaser.Types.Core.GameConfig = {
     PauseScene,
     GameOverScene,
     DebugOverlayScene,
+    BeginScene,
+    SoundButtonScene,
   ],
   callbacks: {
     postBoot: (g) => {

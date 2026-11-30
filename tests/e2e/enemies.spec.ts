@@ -1,5 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 
+/** Waits (real time, background loading) until all music tracks are cached, so state().audio matches across pages. */
+const waitMusicLoaded = (p: Page) =>
+  p.waitForFunction(() => {
+    const loaded = window.__test?.state().audio?.loaded ?? [];
+    return ['menu', 'battle', 'boss'].every((key) => loaded.includes(key));
+  });
+
 // Local shapes of the slice 03 hook API and state additions, so this file compiles
 // independently of how testHooks.ts types them.
 interface EnemyStats {
@@ -171,11 +178,13 @@ test('AC-3: two pages with seed 1 have identical state after step(5000)', async 
   context,
 }) => {
   await open(page);
+  await waitMusicLoaded(page);
   await setInvincible(page, true);
   await step(page, 5000);
   const first = await state(page);
   const second = await context.newPage();
   await open(second);
+  await waitMusicLoaded(second);
   await setInvincible(second, true);
   await step(second, 5000);
   const other = await state(second);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseLaunchParams, wantsMenu } from '../../src/util/launchParams';
+import { parseLaunchParams, wantsClickToBegin, wantsMenu } from '../../src/util/launchParams';
 
 describe('launch params', () => {
   it('AC-2: seed=42 gives 42', () => {
@@ -113,6 +113,26 @@ describe('wantsMenu (slice 08)', () => {
 
   it('AC-3: wantsMenu is not a LaunchParams field', () => {
     expect(Object.keys(parseLaunchParams('?test=1&menu=1')).sort()).toEqual(
+      ['bench', 'seed', 'seedProvided', 'separation', 'test'].sort(),
+    );
+  });
+});
+
+describe('wantsClickToBegin (slice 12)', () => {
+  it('AC-6: production URLs (no test=1) want the click-to-begin screen', () => {
+    for (const s of ['', '?', '?seed=5', '?bench=1', '?test=0', '?test=true', '?menu=1']) {
+      expect(wantsClickToBegin(s)).toBe(true);
+    }
+  });
+
+  it('AC-6: test=1 skips click-to-begin, with or without menu=1', () => {
+    for (const s of ['?test=1', '?test=1&seed=1', '?test=1&menu=1', '?menu=1&test=1', 'test=1']) {
+      expect(wantsClickToBegin(s)).toBe(false);
+    }
+  });
+
+  it('AC-6: wantsClickToBegin is not a LaunchParams field', () => {
+    expect(Object.keys(parseLaunchParams('?test=1')).sort()).toEqual(
       ['bench', 'seed', 'seedProvided', 'separation', 'test'].sort(),
     );
   });

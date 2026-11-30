@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { MENU_START_BUTTON, UI_COLORS } from '../data/ui';
+import { getAudio } from '../systems/AudioDirector';
 
 /**
  * Start menu: title, Start button and a hint. Start (button click, Enter or Space) begins the run.
@@ -14,6 +15,7 @@ export class MenuScene extends Phaser.Scene {
 
   create(): void {
     this.starting = false;
+    getAudio()?.playMusic('menu');
     const centerX = this.scale.width / 2;
     this.add
       .text(centerX, 190, 'Project Survivors', {
@@ -44,7 +46,7 @@ export class MenuScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
     this.add
-      .text(centerX, 380, 'WASD / arrows to move · Esc to pause', {
+      .text(centerX, 380, 'WASD / arrows to move · Esc to pause · M: mute', {
         fontFamily: 'monospace',
         fontSize: '16px',
         color: UI_COLORS.hintText,
@@ -65,6 +67,7 @@ export class MenuScene extends Phaser.Scene {
   private readonly start = (): void => {
     if (this.starting) return;
     this.starting = true;
+    getAudio()?.playSfx('select', 0);
     this.scene.start('Game');
   };
 }

@@ -18,10 +18,12 @@ import { runBench, type BenchOptions, type BenchResult } from './bench';
 import { getPools } from './debugStats';
 import type { GameScene } from '../scenes/GameScene';
 import type { HudSnapshot } from '../scenes/Hud';
+import type { SoundButtonScene } from '../scenes/SoundButtonScene';
+import { getAudio, type AudioSnapshot } from '../systems/AudioDirector';
 import type { DebugOverlayScene } from './DebugOverlayScene';
 
 export interface TestState {
-  scene: 'Menu' | 'Game' | 'GameOver';
+  scene: 'Begin' | 'Menu' | 'Game' | 'GameOver';
   ready: boolean;
   seed: number;
   frames: number;
@@ -51,7 +53,7 @@ export interface TestState {
   /**
    * The boss (reserved slot, not counted in `enemies`); null before ready. hp, x, y are 0 while it
    * is not alive. `spawns` counts hook spawns too, and killing ANY boss (also a hook-spawned one
-   * before 3:30) wins the run.
+   * before 4:00) wins the run.
    */
   boss: {
     alive: boolean;
@@ -99,7 +101,17 @@ export interface TestState {
   art: ArtState | null;
   /** True while the browser still blocks audio (no user gesture has unlocked it yet). */
   audioLocked: boolean;
+  /**
+   * Audio (slice 12): cache keys loaded, plays per sound this run, music state, volume and the
+   * sound button. Null until Boot has created the AudioDirector; available on the menu too.
+   */
+  audio: AudioState | null;
 }
+
+/** `state().audio`: the director's snapshot plus the sound button (frame 3 = muted). */
+export type AudioState = Omit<AudioSnapshot, 'iconFrame'> & {
+  button: { x: number; y: number; visible: boolean; frame: number };
+};
 
 /** Art snapshot returned in `state().art` (slice 11). */
 export interface ArtState {
@@ -231,6 +243,15 @@ function buildArtState(game: Phaser.Game, scene: GameScene): ArtState {
     sprites,
     bodies,
   };
+}
+
+/** Builds `state().audio`; null before the AudioDirector exists. Allocates: state only. */
+function buildAudioState(game: Phaser.Game): AudioState | null {
+  const audio = getAudio();
+  if (audio === null) return null;
+  const { iconFrame, ...snapshot } = audio.snapshot();
+  const buttonScene = game.scene.getScene('SoundButton') as SoundButtonScene;
+  return { ...snapshot, button: { ...buttonScene.buttonState(), frame: iconFrame } };
 }
 
 export interface TestApi {
@@ -436,11 +457,13 @@ export function installTestHooks(
         : null;
       const mid = p ? scene.cameras.main.midPoint : undefined;
       return {
-        scene: game.scene.isActive('Menu')
-          ? 'Menu'
-          : game.scene.isActive('GameOver')
-            ? 'GameOver'
-            : 'Game',
+        scene: game.scene.isActive('Begin')
+          ? 'Begin'
+          : game.scene.isActive('Menu')
+            ? 'Menu'
+            : game.scene.isActive('GameOver')
+              ? 'GameOver'
+              : 'Game',
         ready: api.ready && clock !== undefined,
         seed: opts.seed,
         frames: clock ? clock.frames : 0,
@@ -515,6 +538,7 @@ export function installTestHooks(
             : null,
         art: api.ready && p && enemies && weapons ? buildArtState(game, scene) : null,
         audioLocked: isAudioLocked(game),
+        audio: buildAudioState(game),
       };
     },
   };

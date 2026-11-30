@@ -53,3 +53,16 @@ export function setStartWithMenu(on: boolean): void {
 export function getStartWithMenu(): boolean {
   return startWithMenu;
 }
+
+// Separate from `options` for the same exact-shape reason as the projectile pool size.
+let startWithClickToBegin = false;
+
+/** Sets whether the menu is preceded by the "Click to begin" screen (production only). */
+export function setStartWithClickToBegin(on: boolean): void {
+  startWithClickToBegin = on;
+}
+
+/** True when Boot should show the "Click to begin" screen before the menu. */
+export function getStartWithClickToBegin(): boolean {
+  return startWithClickToBegin;
+}

@@ -29,7 +29,7 @@ describe('wave data', () => {
   });
 
   it('AC-1: boss spawn time is before the run length; both match design-numbers', () => {
-    expect(BOSS_SPAWN_MS).toBe(210000);
+    expect(BOSS_SPAWN_MS).toBe(240000);
     expect(RUN_LENGTH_MS).toBe(300000);
     expect(BOSS_SPAWN_MS).toBeLessThan(RUN_LENGTH_MS);
   });

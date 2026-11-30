@@ -35,8 +35,8 @@ export const WAVES: readonly WaveRow[] = [
   },
 ];
 
-/** The boss spawns once, at this run-clock time (3:30). */
-export const BOSS_SPAWN_MS = 210000;
+/** The boss spawns once, at this run-clock time (4:00). */
+export const BOSS_SPAWN_MS = 240000;
 
 /** The run is lost when the run clock reaches this time unless the boss was killed. */
 export const RUN_LENGTH_MS = 300000;

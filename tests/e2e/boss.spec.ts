@@ -12,14 +12,14 @@ import { bossDistance, bossOf, openWave, quietRun, setSpawning, state } from './
 
 // Slice 06 AC-3 (boss) and AC-4 (killing the boss wins).
 
-test('AC-3: boss spawns once at 3:30 even with spawning off, 600 px from the player', async ({
+test('AC-3: boss spawns once at 4:00 even with spawning off, 600 px from the player', async ({
   page,
 }) => {
   test.setTimeout(120_000);
   await openWave(page);
   await quietRun(page);
 
-  await step(page, 209000);
+  await step(page, 239000);
   let boss = await bossOf(page);
   expect(boss.alive).toBe(false);
   expect(boss.spawns).toBe(0);
@@ -37,14 +37,14 @@ test('AC-3: boss spawns once at 3:30 even with spawning off, 600 px from the pla
   expect(boss.alive).toBe(true);
 });
 
-test('AC-3: boss has its own slot outside the 150 regular slots (heavy 210 s run, spawning on)', async ({
+test('AC-3: boss has its own slot outside the 150 regular slots (heavy 240 s run, spawning on)', async ({
   page,
 }) => {
   test.setTimeout(300_000);
   await openWave(page);
   await setWeapons(page, false);
   await setPickup(page, false);
-  await step(page, 210000);
+  await step(page, 240000);
   const s = await state(page);
   expect(s.enemies!.active).toBe(150);
   expect(s.enemies!.total).toBe(150);
@@ -138,7 +138,7 @@ test('AC-4: Bolt L5 kills the boss and wins before time runs out', async ({ page
   await setPickup(page, false);
   await bringBoltToLevel5(page);
 
-  await step(page, 210000);
+  await step(page, 240000);
   let s = await state(page);
   expect(s.boss!.alive).toBe(true);
   expect(s.gameOver).toBeNull();
@@ -170,6 +170,6 @@ test('AC-4: killing a hook-spawned boss early also wins, with no gem and one kil
   expect(s.gameOver!.outcome).toBe('won');
   expect(s.gameOver!.kills).toBe(1);
   expect(s.gems!.active).toBe(0);
-  expect(s.elapsedMs).toBeLessThan(210000);
+  expect(s.elapsedMs).toBeLessThan(240000);
   expect(errors).toEqual([]);
 });

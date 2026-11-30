@@ -1,5 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 
+/** Waits (real time, background loading) until all music tracks are cached, so state().audio matches across pages. */
+const waitMusicLoaded = (p: Page) =>
+  p.waitForFunction(() => {
+    const loaded = window.__test?.state().audio?.loaded ?? [];
+    return ['menu', 'battle', 'boss'].every((key) => loaded.includes(key));
+  });
+
 // Local shapes of the slice 04 hook API and state additions (see docs/slices/04-weapons.md).
 interface SliceState {
   scene: string;
@@ -146,6 +153,7 @@ test('AC-4: two pages with seed 1 have identical state after step(5000)', async 
 }) => {
   const setup = async (p: Page): Promise<void> => {
     await open(p);
+    await waitMusicLoaded(p);
     await p.evaluate(() => {
       const api = window.__test as unknown as SliceApi;
       for (let k = 0; k < 10; k++) {

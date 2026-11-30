@@ -51,6 +51,8 @@ export class WeaponSystem {
   private readonly owned: OwnedWeapon[] = [];
   private readonly orbit: OrbitBlades;
   private readonly pulse: PulseEmitter;
+  /** Projectile-weapon shots fired this run (one per shot, however many bolts it has). */
+  shotCount = 0;
   private damageBonus = 0;
   private cooldownReduction = 0;
   private readonly scratch: Vec2 = { x: 0, y: 0 };
@@ -280,7 +282,10 @@ export class WeaponSystem {
         if (fired === null) break; // pool full
         firedAny = true;
       }
-      if (firedAny) weapon.cooldown.tryFire(nowMs);
+      if (firedAny) {
+        weapon.cooldown.tryFire(nowMs);
+        this.shotCount++;
+      }
     }
   }
 

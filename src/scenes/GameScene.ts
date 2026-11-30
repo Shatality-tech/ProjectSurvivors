@@ -17,6 +17,7 @@ import { ProgressionSystem } from '../systems/ProgressionSystem';
 import { WORLD } from '../data/world';
 import { PlayerController } from '../systems/PlayerController';
 import { getProjectilePoolSize, getRunOptions } from '../systems/runOptions';
+import { getAudio } from '../systems/AudioDirector';
 import { Spawner } from '../systems/Spawner';
 import { WeaponSystem } from '../systems/WeaponSystem';
 import { UPGRADES } from '../data/upgrades';
@@ -60,6 +61,10 @@ export class GameScene extends Phaser.Scene {
   private runEnded = false;
   /** True once any boss has been killed this run (the win condition). */
   private bossKilled = false;
+  /** Counters seen by the last audio check, to play one sound per new shot, pulse or boss spawn. */
+  private lastShotCount = 0;
+  private lastPulseCount = 0;
+  private lastBossSpawns = 0;
 
   constructor() {
     super('Game');
@@ -76,6 +81,12 @@ export class GameScene extends Phaser.Scene {
     this.runSummary = null;
     this.runEnded = false;
     this.bossKilled = false;
+    this.lastShotCount = 0;
+    this.lastPulseCount = 0;
+    this.lastBossSpawns = 0;
+    const audio = getAudio();
+    audio?.resetRun();
+    audio?.playMusic('battle');
     this.bg = this.add
       .tileSprite(0, 0, this.scale.width, this.scale.height, 'ground')
       .setOrigin(0)
@@ -162,6 +173,7 @@ export class GameScene extends Phaser.Scene {
     const enemy = enemyObject as unknown as Enemy;
     if (this.player.tryDamage(enemy.def.contactDamage, this.clock.elapsedMs)) {
       this.feel.hurtShake();
+      getAudio()?.playSfx('hurt', this.clock.elapsedMs);
     }
     this.checkOutcome();
   };
@@ -212,12 +224,15 @@ export class GameScene extends Phaser.Scene {
       this.enemies.kill(enemy);
       this.kills++;
       if (isBoss) {
-        // The boss drops no gem and ends the run as a win.
+        // The boss drops no gem and ends the run as a win (the win jingle plays from endRun).
         this.bossKilled = true;
         this.checkOutcome();
       } else {
+        getAudio()?.playSfx('kill', nowMs);
         this.gems.drop(deathX, deathY, xp);
       }
+    } else {
+      getAudio()?.playSfx('hit', nowMs);
     }
   };
 
@@ -245,6 +260,7 @@ export class GameScene extends Phaser.Scene {
     if (this.runEnded || !this.pauseState.pause(reason)) return;
     // A shake running when Game freezes would leave the world offset under the overlay.
     this.feel.stopShake();
+    if (reason === 'levelUp') getAudio()?.playSfx('levelUp', this.clock.elapsedMs);
     this.scene.launch(reason === 'levelUp' ? 'LevelUp' : 'Pause');
     this.scene.pause();
   }
@@ -268,6 +284,7 @@ export class GameScene extends Phaser.Scene {
   chooseUpgrade(index: number): void {
     if (this.pauseState.reason !== 'levelUp') throw new Error('No level-up is open');
     const moreToPick = this.progression.choose(index);
+    getAudio()?.playSfx('select', this.clock.elapsedMs);
     if (moreToPick) this.events.emit('choices-changed');
     else this.resumeRun('levelUp');
     // Game is paused, so its update() will not refresh the HUD.
@@ -344,6 +361,9 @@ export class GameScene extends Phaser.Scene {
       outcome,
     };
     this.feel.stopShake();
+    const audio = getAudio();
+    audio?.stopMusic();
+    audio?.playSfx(outcome === 'won' ? 'win' : 'lose', this.clock.elapsedMs);
     this.player.setVelocity(0, 0);
     this.weapons.hideEffects();
     // update() returns early on the end frame, so refresh the frozen HUD here.
@@ -368,10 +388,37 @@ export class GameScene extends Phaser.Scene {
     this.feel.update(this.clock.elapsedMs);
     this.damageNumbers.update(this.clock.elapsedMs);
     this.spawner.update(tickedFrames, this.clock.frames, this.clock.elapsedMs);
+    this.playEventSounds();
     // After physics and the runEnded check: a death in the same frame wins over a level-up.
     this.gems.update(tickedFrames);
     const collectedXp = this.gems.collect();
-    if (collectedXp > 0) this.grantXp(collectedXp);
+    if (collectedXp > 0) {
+      getAudio()?.playSfx('pickup', this.clock.elapsedMs);
+      this.grantXp(collectedXp);
+    }
     this.refreshHud();
+  }
+
+  /**
+   * Plays the sounds of events that happen inside systems: a new shot (Bolt fires on PRE_UPDATE), a
+   * new Pulse, and the boss spawning (switches the music to the boss track). Compares counters, so
+   * each event plays once however many happened in the frame. Reads state only, never changes it.
+   */
+  private playEventSounds(): void {
+    const audio = getAudio();
+    if (audio === null) return;
+    const nowMs = this.clock.elapsedMs;
+    const shots = this.weapons.shotCount;
+    if (shots > this.lastShotCount) audio.playSfx('shoot', nowMs);
+    this.lastShotCount = shots;
+    const pulses = this.weapons.pulseCount();
+    if (pulses > this.lastPulseCount) audio.playSfx('pulse', nowMs);
+    this.lastPulseCount = pulses;
+    const bossSpawns = this.enemies.bossSpawns;
+    if (bossSpawns > this.lastBossSpawns) {
+      audio.playSfx('bossSpawn', nowMs);
+      audio.playMusic('boss');
+    }
+    this.lastBossSpawns = bossSpawns;
   }
 }

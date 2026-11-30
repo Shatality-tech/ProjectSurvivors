@@ -53,7 +53,11 @@ const server = await preview({
   preview: { port: PORT, strictPort: true },
   logLevel: 'error',
 });
-const browser = await chromium.launch({ headless: process.argv.includes('--headless') });
+const browser = await chromium.launch({
+  headless: process.argv.includes('--headless'),
+  // Real audio playback during the measurement (no click to unlock it).
+  args: ['--autoplay-policy=no-user-gesture-required'],
+});
 let failed = false;
 try {
   const commit = execSync('git rev-parse --short HEAD').toString().trim();

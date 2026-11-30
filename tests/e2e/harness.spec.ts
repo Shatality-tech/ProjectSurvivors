@@ -1,4 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
+
+/** Waits (real time, background loading) until all music tracks are cached, so state().audio matches across pages. */
+const waitMusicLoaded = (p: Page) =>
+  p.waitForFunction(() => {
+    const loaded = window.__test?.state().audio?.loaded ?? [];
+    return ['menu', 'battle', 'boss'].every((key) => loaded.includes(key));
+  });
 import type { TestState } from '../../src/debug/testHooks';
 
 async function open(page: Page, query = '?test=1&seed=1'): Promise<void> {
@@ -66,10 +73,12 @@ test('AC-1: ready state reports scene Game and ready true', async ({ page }) => 
 
 test('AC-2: same seed, same run', async ({ page, context }) => {
   await open(page, '?test=1&seed=7');
+  await waitMusicLoaded(page);
   await step(page, 5000);
   const a = await state(page);
   const page2 = await context.newPage();
   await open(page2, '?test=1&seed=7');
+  await waitMusicLoaded(page2);
   await step(page2, 5000);
   const b = await state(page2);
   // A focus change between the pages would pause one of them (blur): fail clearly, not as a diff.
@@ -224,7 +233,7 @@ test('AC-1: step() rejects ms above 600000', async ({ page }) => {
   await page.evaluate(() =>
     (window.__test as unknown as { setSpawning(on: boolean): void }).setSpawning(false),
   );
-  // Slice 09: the boss spawns at 3:30 and idle Bolt L1 would kill it (a win); weapons off keeps timeUp.
+  // Slice 09: the boss spawns at 4:00 and idle Bolt L1 would kill it (a win); weapons off keeps timeUp.
   await page.evaluate(() =>
     (window.__test as unknown as { setWeapons(on: boolean): void }).setWeapons(false),
   );

@@ -44,3 +44,11 @@ export function wantsMenu(search: string): boolean {
   const params = new URLSearchParams(search);
   return params.get('test') !== '1' || params.get('menu') === '1';
 }
+
+/**
+ * Whether Boot shows the "Click to begin" screen first (so the first gesture can unlock audio):
+ * everywhere except test mode. Separate from `LaunchParams` for the same exact-shape reason.
+ */
+export function wantsClickToBegin(search: string): boolean {
+  return new URLSearchParams(search).get('test') !== '1';
+}

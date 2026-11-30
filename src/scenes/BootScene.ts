@@ -14,7 +14,9 @@ import { GEM } from '../data/gems';
 import { WEAPONS } from '../data/weapons';
 import { FEEL } from '../data/feel';
 import { DAMAGE_LETTER_SPACING_KEY } from '../entities/DamageNumber';
-import { getStartWithMenu } from '../systems/runOptions';
+import { SFX, SFX_KEYS, SOUND_BUTTON, VOLUME_LEVELS } from '../data/audio';
+import { AudioDirector, setAudio } from '../systems/AudioDirector';
+import { getStartWithClickToBegin, getStartWithMenu } from '../systems/runOptions';
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -26,6 +28,8 @@ export class BootScene extends Phaser.Scene {
       frameWidth: SHEET.tileSize,
       frameHeight: SHEET.tileSize,
     });
+    // Only the small sound effects block boot; the music loads later in the background.
+    for (const key of SFX_KEYS) this.load.audio(key, SFX[key].path);
   }
 
   create(): void {
@@ -64,7 +68,50 @@ export class BootScene extends Phaser.Scene {
 
     this.createDamageDigitFont();
 
-    this.scene.start(getStartWithMenu() ? 'Menu' : 'Game');
+    this.makeSoundIcons();
+    setAudio(new AudioDirector(this.game));
+    // Runs for the whole session, above every other scene (it is last in the scene list).
+    this.scene.launch('SoundButton');
+
+    if (getStartWithMenu()) {
+      this.scene.start(getStartWithClickToBegin() ? 'Begin' : 'Menu');
+    } else {
+      this.scene.start('Game');
+    }
+  }
+
+  /**
+   * Draws the four sound button icons (`sound-icon-0..3`): a speaker with 3, 2 or 1 sound waves,
+   * and a speaker with an X when muted. 32 x 32 on a dark disc so they read on any background.
+   */
+  private makeSoundIcons(): void {
+    const size = SOUND_BUTTON.iconSize;
+    const centre = size / 2;
+    const g = this.make.graphics({}, false);
+    for (let frame = 0; frame < VOLUME_LEVELS.length; frame++) {
+      const waves = VOLUME_LEVELS.length - 1 - frame; // 3, 2, 1, 0
+      g.clear();
+      g.fillStyle(0x000000, 0.45);
+      g.fillCircle(centre, centre, centre);
+      g.fillStyle(0xffffff, 1);
+      g.fillRect(7, 12, 4, 8); // speaker body
+      g.fillTriangle(11, 12, 17, 7, 17, 25); // cone, upper part
+      g.fillTriangle(11, 12, 17, 25, 11, 20); // cone, lower part
+      g.lineStyle(2, 0xffffff, 1);
+      for (let wave = 1; wave <= waves; wave++) {
+        const radius = 3 + wave * 4;
+        g.beginPath();
+        g.arc(14, centre, radius, -0.7, 0.7);
+        g.strokePath();
+      }
+      if (waves === 0) {
+        g.lineStyle(3, 0xff5050, 1);
+        g.lineBetween(20, 11, 28, 21);
+        g.lineBetween(28, 11, 20, 21);
+      }
+      g.generateTexture(`sound-icon-${frame}`, size, size);
+    }
+    g.destroy();
   }
 
   /**
