@@ -59,17 +59,16 @@ Small slice, 3 code files plus docs; no plan mode, no critic.
 Order: tests (test-author) → steps 1–3 (implementer) → steps 4–5 (main session) → `verify` → `test:soak` → QA on `vite preview` of `dist` (AC-4 local part) → code review → docs (roadmap item 7 checked once the live check passes; CLAUDE.md status line: Phase 7 done) → Report → hand-off, commit, push, live QA.
 
 ## Report
-**Status:** PARTIAL (local work done; live check waits for the push) · **Date:** 2026-11-30
+**Status:** DONE · **Date:** 2026-11-30
 
 | AC | Test | Result |
 |---|---|---|
 | AC-1 | manual / review: README checked against the AC-1 list by the main session (claims verified in code: controls, Heal rule, content names) | pass |
 | AC-2 | tests/e2e/build.spec.ts "AC-2: dist/index.html declares an inline data: icon"; tests/e2e/boot.spec.ts "AC-2: production boot makes no failed or >= 400 requests" | pass (boot test passed before the fix too: headless never requests the favicon) |
 | AC-3 | tests/unit/ui/endScreenText.test.ts "AC-3: ..." (4 tests) | pass; QA saw the hint on the end overlay |
-| AC-4 | manual / QA: local production build (`vite preview`, no query): click to begin → menu → run → Game Over at 2:20 → Space restart → clean HUD; Esc, M, card click and 1/2/3 work; no console errors, no failed requests | local pass; **public URL: not checked yet** (needs push); audio not audible to headless QA (all files 200) |
-| AC-5 | `npm run verify` green (497 unit, 301 e2e); `npm run test:soak` green (2 passed) | local pass; CI on the pushed commit: not checked yet |
+| AC-4 | manual / QA: local production build (`vite preview`, no query): click to begin → menu → run → Game Over at 2:20 → Space restart → clean HUD; Esc, M, card click and 1/2/3 work; no console errors, no failed requests | pass: local build and public URL (`9013f48`, bundle `index-DVFX5H50.js`, fresh context): 37 requests all 200, no `/favicon.ico` request, no console or page errors; death at 1:33 → Enter restart → clean HUD; Esc, M work. Not checked live: click/Space restart (Space checked locally), boss/win, audible audio |
+| AC-5 | `npm run verify` green (497 unit, 301 e2e); `npm run test:soak` green (2 passed) | pass: local, and CI run 46404400477 on `9013f48` (verify, soak, deploy all success) |
 
 **Done vs plan:** as planned. Prettier rewrapped the icon `<link>` over several lines (href unchanged).
 **Problems:** Stop hook failed once mid-slice (test imported `endScreenText` before the implementer created it; expected, resolved). Code review (low) flagged a missing Space handler: false positive, `GameOverScene.ts:49` binds `keydown-SPACE` and QA restarted with Space.
-**Open:** QA polish note: the end overlay text sits over the frozen swarm (existing Idea, slice 03). Boss/win path and music not exercised in this QA run (covered by e2e and soak). Two Ideas removed from the roadmap (favicon, GameOver hint) as done.
-**Resume from:** after the owner approves, commit and push; check CI on `main` (verify, soak, deploy) via the GitHub API; run qa-playtester on https://shatality-tech.github.io/ProjectSurvivors/ (full run to end + restart, console errors, no `/favicon.ico` request); then check roadmap item 7, update the CLAUDE.md status line (Phase 7 done, next phase 9), set this Report to DONE.
+**Open:** QA polish note: the end overlay text sits over the frozen swarm (existing Idea, slice 03). Boss/win path and music not exercised in this QA run (covered by e2e and soak). Two Ideas removed from the roadmap (favicon, GameOver hint) as done. Pages publishes from the `main` branch as well as the CI deploy ("pages build and deployment" run on each push), so the live page is the raw source page for ~1 min after a push; the owner must set Settings → Pages → Source = GitHub Actions (noted in roadmap Next).

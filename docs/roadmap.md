@@ -26,7 +26,7 @@ The only list of phases and their progress. Architecture and quality rules are i
   Done when: `check:assets` green; QA playtest has no major issues; `test:soak` green; `bench` re-run and p95 ≤ 12 ms.
 - [x] **6b. Readability refactor** ([plan](refactor-plan.md), main session in plan mode, not `/slice`): feature-first folders, named keys, split GameScene / WeaponSystem / testHooks / BootScene, conventions in [code-rules.md](code-rules.md). Behaviour unchanged.
   Done when: `verify`, `test:soak` green with no test assertion changed (except as the owner approves); `bench` p95 no worse than the R1 baseline; QA smoke run clean; docs updated.
-- [~] **7. Ship** ([spec](slices/13-ship.md)): README updated, final QA pass on the deployed build, fix-up of anything open.
+- [x] **7. Ship** ([spec](slices/13-ship.md)): README updated, final QA pass on the deployed build, fix-up of anything open.
   Done when: on the public URL, a full run plays from menu to win or loss to restart with no console errors; `verify` and `test:soak` green.
 
 ### RO migration (post-MVP)
@@ -104,7 +104,7 @@ Turns the game into a Ragnarok Online-inspired survivors game: 4 first classes, 
 
 ## Next
 
-Phase 7, ship: slice 13 is implemented locally (README, MIT license, inline favicon, GameOver hint; verify, soak and local QA green). Left: push, CI green on the pushed commit, a full run on the public URL with no console errors, then check item 7. Pages via GitHub Actions already works (Phase 1 leftover closed). The owner may tune volumes in `data/audio.ts` by ear (slice 12). After that: phase 9, skills foundation.
+Phase 9, skills foundation (main session in plan mode, like 6b). The MVP shipped in phase 7 (slice 13) and stays the baseline on the Pages URL. Owner, one setting: Settings → Pages → Source = "GitHub Actions". Today Pages also publishes the raw `main` branch, so for about a minute after each push the live page loads `/src/main.ts` and shows nothing, until the CI deploy overwrites it (seen on the slice 13 push). The owner may tune volumes in `data/audio.ts` by ear (slice 12).
 
 ## Post-MVP
 
