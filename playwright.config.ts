@@ -6,6 +6,9 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   // Flaky tests must fail loudly, not hide behind retries.
   retries: 0,
+  // Locally each worker is a Chromium rendering WebGL on the CPU; the default (half the cores) can
+  // lag the whole machine. Override with PW_WORKERS=8 (or --workers). CI keeps the default.
+  workers: process.env.CI ? undefined : Number(process.env.PW_WORKERS ?? 4),
   reporter: process.env.CI ? 'github' : 'list',
   use: {
     baseURL: `http://localhost:${PORT}`,

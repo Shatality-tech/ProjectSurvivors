@@ -3,6 +3,7 @@
 // Written in Node (not bash) so it runs on Windows.
 import { execSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
+import { constants, setPriority } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -55,7 +56,13 @@ const codeChanges = status
   .filter((path) => !isDocsOnly(path));
 if (codeChanges.length === 0) process.exit(0);
 
-// 3. Run the fast gate.
+// 3. Run the fast gate at below-normal priority (inherited by tsc, eslint and Vitest) so it doesn't
+//    lag the desktop while the user works in other apps.
+try {
+  setPriority(constants.priority.PRIORITY_BELOW_NORMAL);
+} catch {
+  // Not permitted: run at normal priority.
+}
 const result = spawnSync('npm run verify:fast', {
   shell: true,
   encoding: 'utf8',

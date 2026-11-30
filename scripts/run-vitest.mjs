@@ -4,6 +4,14 @@
 // Starting Vitest from a cwd with an uppercase drive letter avoids it. Setting `root` in the
 // config does not help, because module resolution already used the lowercase cwd.
 import { spawnSync } from 'node:child_process';
+import { constants, setPriority } from 'node:os';
+
+// Below-normal priority (inherited by the Vitest workers) so a test run doesn't lag the desktop.
+try {
+  setPriority(constants.priority.PRIORITY_BELOW_NORMAL);
+} catch {
+  // Not permitted: run at normal priority.
+}
 
 const cwd = process.cwd();
 const fixedCwd = /^[a-z]:/.test(cwd) ? cwd.charAt(0).toUpperCase() + cwd.slice(1) : cwd;

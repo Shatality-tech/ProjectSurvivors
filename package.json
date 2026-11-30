@@ -17,9 +17,9 @@
     "check:assets": "node scripts/check-assets.mjs",
     "gen:sfx": "node scripts/gen-sfx.mjs",
     "verify:fast": "npm run typecheck && npm run lint && npm run test && npm run check:assets",
-    "test:e2e": "npm run build && playwright test --project=e2e",
+    "test:e2e": "npm run build && node scripts/low-priority.mjs playwright test --project=e2e",
     "verify": "npm run verify:fast && npm run test:e2e",
-    "test:soak": "npm run build && playwright test --project=soak --pass-with-no-tests",
+    "test:soak": "npm run build && node scripts/low-priority.mjs playwright test --project=soak --pass-with-no-tests",
     "bench": "npm run build && node scripts/bench.mjs",
     "balance": "npm run build && node scripts/balance-probe.mjs",
     "prepare": "simple-git-hooks"

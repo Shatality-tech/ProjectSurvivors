@@ -7,5 +7,7 @@ export default defineConfig({
   build: { chunkSizeWarningLimit: 1400 },
   test: {
     include: ['tests/unit/**/*.test.ts'],
+    // Leave cores free for the desktop on local runs; CI keeps the default.
+    maxWorkers: process.env.CI ? undefined : '25%',
   },
 });

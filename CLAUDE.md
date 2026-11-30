@@ -36,7 +36,7 @@ TypeScript (strict, `noUncheckedIndexedAccess`) · Vite · **Phaser 3.90.0, exac
 npm run dev           # dev server on :5173; ?test=1&seed=N sleeps the loop at ready for __test.step() (add &menu=1 to start on the menu); backtick toggles the debug overlay
 npm run build
 npm run verify:fast   # typecheck + lint + unit tests + asset check (Stop hook, pre-commit)
-npm run verify        # verify:fast + build + e2e. Must be green before a slice is done
+npm run verify        # verify:fast + build + e2e. Must be green before a slice is done. Tests run at low CPU priority, 4 e2e workers (PW_WORKERS=N to change)
 npm run test:soak     # full 5:00 soak run; at the end of each phase from Phase 5, and CI
 npm run bench         # perf benchmark in headed Chromium (300 enemies, both separations); log result in docs/perf.md
 npm run balance -- <circle|roam|kite|idle> <seed> [smart|first] [inv] [--chunk ms]   # bot plays one seeded run on dist/, prints a JSON balance summary (one run at a time: fixed port 4175)
