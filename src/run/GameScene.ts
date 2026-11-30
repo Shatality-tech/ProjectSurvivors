@@ -10,6 +10,7 @@ import type { StatusApplication, StatusId, StatusOutcome } from '../enemies/rule
 import { Spawner } from '../enemies/Spawner';
 import { DamageNumberSystem } from '../feel/DamageNumberSystem';
 import { FeelSystem } from '../feel/FeelSystem';
+import { StatusLookSystem } from '../feel/StatusLookSystem';
 import { Player } from '../player/Player';
 import { PlayerController } from '../player/PlayerController';
 import { GemSystem } from '../progression/GemSystem';
@@ -41,6 +42,7 @@ export class GameScene extends Phaser.Scene {
   gems!: GemSystem;
   feel!: FeelSystem;
   damageNumbers!: DamageNumberSystem;
+  statusLooks!: StatusLookSystem;
   progression!: ProgressionSystem;
   passives!: PassiveSystem;
   /** The single pause mechanism: level-up, Esc and tab blur all go through it. */
@@ -213,6 +215,7 @@ export class GameScene extends Phaser.Scene {
     this.enemies = new EnemySystem(this, this.player, options.enemyPoolSize);
     this.feel = new FeelSystem(camera, this.enemies);
     this.damageNumbers = new DamageNumberSystem(this);
+    this.statusLooks = new StatusLookSystem(this, this.enemies);
     this.spawner = new Spawner(this.enemies);
     this.skills = new SkillSystem(
       this,
@@ -264,16 +267,19 @@ export class GameScene extends Phaser.Scene {
     this.game.events.on(Phaser.Core.Events.BLUR, this.onBlur);
     this.game.events.on(Phaser.Core.Events.HIDDEN, this.onBlur);
     this.events.on(Phaser.Scenes.Events.PRE_UPDATE, this.onPreUpdate);
+    this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.onPostUpdate);
     // Phaser does not clear listeners on scene.events at shutdown, so remove ours.
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.ground.stopFollowingCamera();
       this.events.off(Phaser.Scenes.Events.PRE_UPDATE, this.onPreUpdate);
+      this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.onPostUpdate);
       this.game.events.off(Phaser.Core.Events.BLUR, this.onBlur);
       this.game.events.off(Phaser.Core.Events.HIDDEN, this.onBlur);
       this.enemies.destroy();
       this.skills.destroy();
       this.gems.destroy();
       this.damageNumbers.destroy();
+      this.statusLooks.destroy();
     });
   }
 
@@ -283,6 +289,15 @@ export class GameScene extends Phaser.Scene {
     this.enemies.update(this.clock.elapsedMs);
     this.skills.update(this.clock.elapsedMs);
     this.player.setAlpha(this.player.isInvulnerable(this.clock.elapsedMs) ? 0.5 : 1);
+  };
+
+  /**
+   * Status looks follow the enemies after Arcade has written the bodies back to the sprites (its
+   * own POST_UPDATE listener is registered before create, so it runs first). It does not fire
+   * while the scene is paused, so looks freeze with the run.
+   */
+  private readonly onPostUpdate = (): void => {
+    this.statusLooks.update(this.clock.elapsedMs);
   };
 
   /** Ignores key auto-repeat: holding Esc must not toggle the pause overlay. */

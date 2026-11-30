@@ -13,7 +13,7 @@ const EXPECTED_GEMS = 200;
 const EXPECTED_BLADES = 3;
 const MIN_DAMAGE_NUMBERS = 50;
 const SEPARATIONS = ['none', 'arcade'];
-/** Scenarios: the standard bench, and the one with statuses on half the enemies. */
+/** Scenarios: the standard bench, and the one with statuses (and every status look) on half the enemies. */
 const SCENARIOS = [
   { name: 'standard', statuses: false },
   { name: 'statuses', statuses: true },
@@ -80,7 +80,7 @@ try {
   const commit = execSync('git rev-parse --short HEAD').toString().trim();
   console.log(`commit ${commit}, ${FRAMES} timed frames, pool ${EXPECTED_ENEMIES}`);
   console.log(
-    'scenario  separation  enemies  projectiles  gems  blades  numbers  novas  orbitHits  statusTicks  p50(ms)  p95(ms)  max(ms)',
+    'scenario  separation  enemies  projectiles  gems  blades  numbers  novas  orbitHits  statusTicks  ice  stars  zzz  mark  snare  p50(ms)  p95(ms)  max(ms)',
   );
   let renderer = 'unknown';
   for (const { scenario, separation } of runs()) {
@@ -99,6 +99,11 @@ try {
         String(result.novas).padEnd(7),
         String(result.orbitHits).padEnd(10),
         String(result.statusTicks).padEnd(12),
+        String(result.overlayMin.iceBlock).padEnd(5),
+        String(result.overlayMin.stunStars).padEnd(7),
+        String(result.overlayMin.sleepZ).padEnd(5),
+        String(result.overlayMin.provokeMark).padEnd(6),
+        String(result.overlayMin.snare).padEnd(7),
         result.p50Ms.toFixed(2).padEnd(8),
         result.p95Ms.toFixed(2).padEnd(8),
         result.maxMs.toFixed(2),
@@ -137,6 +142,15 @@ try {
     if (scenario.statuses && result.statusTicks < 1) {
       console.error('expected status ticks in the status scenario, got none');
       failed = true;
+    }
+    if (scenario.statuses) {
+      // Provoke marks are on all 150 slots and would hide a missing overlay, so they are not checked.
+      for (const name of /** @type {const} */ (['iceBlock', 'stunStars', 'sleepZ', 'snare'])) {
+        if (result.overlayMin[name] < 1) {
+          console.error(`expected every ${name} overlay to stay visible, minimum was 0`);
+          failed = true;
+        }
+      }
     }
     if (result.orbitHits < 1) {
       console.error(`expected at least 1 orbit hit, got ${result.orbitHits}`);

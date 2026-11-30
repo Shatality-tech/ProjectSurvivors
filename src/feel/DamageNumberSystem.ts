@@ -2,18 +2,34 @@ import type Phaser from 'phaser';
 import { FEEL } from '../data/feel';
 import { registerPool } from '../shared/poolRegistry';
 import { DamageNumber } from './DamageNumber';
-import { damageNumberAlpha, damageNumberOffset, formatDamage } from './rules/feel';
+import { ELEMENT_PALETTE } from '../data/elements';
+import type { Element } from '../skills/rules/skillTypes';
+import { damageNumberAlpha, damageNumberDrift, damageNumberHop, formatDamage } from './rules/feel';
 import { findOldestActive } from '../shared/pooling';
+
+/** What `newest()` reports (for `state().feel`). */
+export interface NewestDamageNumber {
+  x: number;
+  y: number;
+  startX: number;
+  startY: number;
+  ageMs: number;
+  alpha: number;
+  fontScale: number;
+  tint: number;
+}
 
 /** Values below this use the lazily filled string cache; larger ones are formatted on demand. */
 const TEXT_CACHE_SIZE = 10000;
 
-/** Owns the pool of floating damage numbers: show on a hit, rise and fade on the run clock. */
+/** Owns the pool of floating damage numbers: show on a hit, hop, drift and fade on the run clock. */
 export class DamageNumberSystem {
   /** Text of the most recently shown number; '' at run start. */
   lastText = '';
   private readonly numbers: DamageNumber[] = [];
   private nextSpawnOrder = 0;
+  /** Run-clock time of the last `update`; the age `newest()` reports is measured to it. */
+  private lastUpdateMs = 0;
   private newestNumber: DamageNumber | null = null;
   private readonly textCache: (string | undefined)[] = [];
 
@@ -33,9 +49,9 @@ export class DamageNumberSystem {
 
   /**
    * Shows a number for `amount` at (x, y): the first free slot, or the oldest when all are busy.
-   * Boss hits are yellow. `nowMs` is run-clock time.
+   * `tint` colours the digits (see `tintFor`). `nowMs` is run-clock time.
    */
-  show(x: number, y: number, amount: number, isBoss: boolean, nowMs: number): void {
+  show(x: number, y: number, amount: number, tint: number, nowMs: number): void {
     let slot: DamageNumber | null = null;
     for (let i = 0; i < this.numbers.length; i++) {
       const candidate = this.numbers[i]!;
@@ -50,14 +66,23 @@ export class DamageNumberSystem {
       slot = this.numbers[oldestIndex]!;
     }
     const text = this.textFor(amount);
-    const tint = isBoss ? FEEL.damageNumberBossColor : FEEL.damageNumberColor;
     slot.show(x, y, text, tint, nowMs, this.nextSpawnOrder++);
     this.newestNumber = slot;
     this.lastText = text;
   }
 
+  /**
+   * Digit colour for a hit: the element's colour for a damage-over-time tick, else yellow on the
+   * boss, else white.
+   */
+  tintFor(isBoss: boolean, element: Element | null): number {
+    if (element !== null) return ELEMENT_PALETTE[element].main;
+    return isBoss ? FEEL.damageNumberBossColor : FEEL.damageNumberColor;
+  }
+
   /** Moves, fades and releases the active numbers for run-clock time `nowMs`. No allocation. */
   update(nowMs: number): void {
+    this.lastUpdateMs = nowMs;
     for (let i = 0; i < this.numbers.length; i++) {
       const number = this.numbers[i]!;
       if (!number.active) continue;
@@ -66,9 +91,16 @@ export class DamageNumberSystem {
         number.release();
         continue;
       }
+      number.x =
+        number.startX +
+        damageNumberDrift(
+          ageMs,
+          FEEL.damageNumberLifetimeMs,
+          FEEL.damageNumberDriftPx,
+          number.spawnOrder,
+        );
       number.y =
-        number.startY +
-        damageNumberOffset(ageMs, FEEL.damageNumberLifetimeMs, FEEL.damageNumberRisePx);
+        number.startY + damageNumberHop(ageMs, FEEL.damageNumberLifetimeMs, FEEL.damageNumberHopPx);
       number.setAlpha(
         damageNumberAlpha(ageMs, FEEL.damageNumberFadeStartMs, FEEL.damageNumberLifetimeMs),
       );
@@ -87,11 +119,23 @@ export class DamageNumberSystem {
     return this.numbers.length;
   }
 
-  /** The most recently shown number's y, alpha and fontScale (fontSize / fontData.size; 1 = crisp) while it is still active, else null. */
-  newest(): { y: number; alpha: number; fontScale: number } | null {
+  /**
+   * The most recently shown number while it is still active, else null: position, start position,
+   * age at the last `update`, alpha, fontScale (fontSize / fontData.size; 1 = crisp) and tint.
+   */
+  newest(): NewestDamageNumber | null {
     const number = this.newestNumber;
     if (number === null || !number.active) return null;
-    return { y: number.y, alpha: number.alpha, fontScale: number.fontSize / number.fontData.size };
+    return {
+      x: number.x,
+      y: number.y,
+      startX: number.startX,
+      startY: number.startY,
+      ageMs: this.lastUpdateMs - number.startMs,
+      alpha: number.alpha,
+      fontScale: number.fontSize / number.fontData.size,
+      tint: number.tintTopLeft,
+    };
   }
 
   /** Drops the references; the display list destroys the objects with the scene. */

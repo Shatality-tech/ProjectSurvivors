@@ -1,5 +1,7 @@
 import type { AudioSnapshot } from '../../audio/AudioDirector';
 import type { EnemyId } from '../../data/enemies';
+import type { NewestDamageNumber } from '../../feel/DamageNumberSystem';
+import type { HeadIcon } from '../../feel/rules/statusLooks';
 import type { StatusId } from '../../enemies/rules/statusTypes';
 import type { UpgradeChoice } from '../../progression/rules/upgradePicks';
 import type { RunSummary } from '../../run/rules/runSummary';
@@ -78,8 +80,11 @@ export interface TestState {
     damageNumbers: number;
     /** Text of the newest damage number ('' at run start). */
     lastDamageText: string;
-    /** y and alpha of the most recently shown number while still active, else null. */
-    newest: { y: number; alpha: number; fontScale: number } | null;
+    /**
+     * The most recently shown number while still active, else null: position and start position,
+     * ms since it appeared (at the last frame), alpha, font scale and tint.
+     */
+    newest: NewestDamageNumber | null;
     /** Camera shake in progress. */
     shaking: boolean;
   } | null;
@@ -88,6 +93,8 @@ export interface TestState {
     list: StatusId[][];
     boss: StatusId[];
     counts: Record<StatusId, number>;
+    /** What the status looks show, read off the sprites and look images. */
+    looks: StatusLooksState;
   };
   /** Sprite art, bodies, filters and camera rounding; null before ready. */
   art: ArtState | null;
@@ -98,6 +105,42 @@ export interface TestState {
    * sound button. Null until Boot has created the AudioDirector; available on the menu too.
    */
   audio: AudioState | null;
+}
+
+/** One enemy's status looks (see `StatusLookSystem`). Positions are the images' world positions. */
+export interface StatusLookEntry {
+  head: HeadIcon | null;
+  body: 'iceBlock' | null;
+  feet: 'snare' | null;
+  headX: number;
+  /** Bottom edge of the head icon, including the Zzz bob. */
+  headY: number;
+  bodyX: number;
+  bodyY: number;
+  /** Width of the ice block; 0 without one. */
+  bodyWidth: number;
+  /** Frame of the stun stars; -1 unless stars are shown. */
+  starFrame: number;
+  /** The Zzz bob offset in px; 0 unless Zzz is shown. */
+  zOffsetY: number;
+}
+
+/**
+ * `state().statuses.looks`. `tints` follow `enemyList` order: 'flash' while drawn with the white
+ * hit flash, null when untinted, else the tint colour. `overlays` count visible images, boss included.
+ */
+export interface StatusLooksState {
+  tints: (number | 'flash' | null)[];
+  bossTint: number | 'flash' | null;
+  overlays: {
+    iceBlock: number;
+    stunStars: number;
+    sleepZ: number;
+    provokeMark: number;
+    snare: number;
+  };
+  list: StatusLookEntry[];
+  boss: StatusLookEntry | null;
 }
 
 /** `state().audio`: the director's snapshot plus the sound button (frame 3 = muted). */

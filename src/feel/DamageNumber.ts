@@ -9,7 +9,8 @@ import { TEXTURE_KEYS } from '../shared/textureKeys';
 export class DamageNumber extends Phaser.GameObjects.BitmapText {
   /** Run-clock ms when it was shown. */
   startMs = 0;
-  /** World y it started from; the rise is applied on top. */
+  /** World x and y it started from; the hop and drift are applied on top. */
+  startX = 0;
   startY = 0;
   /** Order it was shown in (lower = older); the oldest is reused when the pool is full. */
   spawnOrder = 0;
@@ -38,6 +39,7 @@ export class DamageNumber extends Phaser.GameObjects.BitmapText {
     this.setTint(tint);
     this.setAlpha(1);
     this.startMs = startMs;
+    this.startX = x;
     this.startY = y;
     this.spawnOrder = spawnOrder;
     this.setActive(true).setVisible(true);

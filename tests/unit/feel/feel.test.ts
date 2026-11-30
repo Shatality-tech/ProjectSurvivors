@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   damageNumberAlpha,
-  damageNumberOffset,
+  damageNumberDrift,
+  damageNumberHop,
   formatDamage,
   isEffectActive,
 } from '../../../src/feel/rules/feel';
@@ -28,20 +29,43 @@ describe('formatDamage', () => {
   });
 });
 
-describe('damageNumberOffset (age, 600, 30)', () => {
-  const offset = (age: number) => damageNumberOffset(age, 600, 30);
-  it('AC-1: starts at 0 and rises linearly to -30', () => {
-    expect(offset(0)).toBeCloseTo(0, 10);
-    expect(offset(300)).toBeCloseTo(-15, 10);
-    expect(offset(150)).toBeCloseTo(-7.5, 10);
-    expect(offset(600)).toBeCloseTo(-30, 10);
+describe('damageNumberHop (age, 600, 28)', () => {
+  const hop = (age: number) => damageNumberHop(age, 600, 28);
+  it('AC-4: starts at 0, peaks at -28 at 300 ms, -21 at 150 and 450', () => {
+    expect(hop(0)).toBeCloseTo(0, 10);
+    expect(hop(300)).toBeCloseTo(-28, 10);
+    expect(hop(150)).toBeCloseTo(-21, 10);
+    expect(hop(450)).toBeCloseTo(-21, 10);
   });
-  it('AC-1: clamped at -30 after the lifetime', () => {
-    expect(offset(601)).toBeCloseTo(-30, 10);
-    expect(offset(100000)).toBeCloseTo(-30, 10);
+  it('AC-4: is back within 0.5 px of the start at 599 ms and exactly there at 600', () => {
+    expect(Math.abs(hop(599))).toBeLessThan(0.5);
+    expect(hop(600)).toBeCloseTo(0, 10);
   });
-  it('AC-1: negative age gives 0 (never below the start)', () => {
-    expect(Math.abs(offset(-50))).toBe(0);
+  it('AC-4: clamped outside the lifetime (never below the start)', () => {
+    expect(hop(601)).toBeCloseTo(0, 10);
+    expect(hop(100000)).toBeCloseTo(0, 10);
+    expect(hop(-50)).toBeCloseTo(0, 10);
+  });
+});
+
+describe('damageNumberDrift (age, 600, 14, spawnOrder)', () => {
+  const drift = (age: number, order: number) => damageNumberDrift(age, 600, 14, order);
+  it('AC-4: +7 px at 300 ms for even spawn order, -7 px for odd', () => {
+    expect(drift(300, 0)).toBeCloseTo(7, 10);
+    expect(drift(300, 2)).toBeCloseTo(7, 10);
+    expect(drift(300, 1)).toBeCloseTo(-7, 10);
+    expect(drift(300, 7)).toBeCloseTo(-7, 10);
+  });
+  it('AC-4: +-14 px at 600 ms, 0 at the start', () => {
+    expect(drift(600, 0)).toBeCloseTo(14, 10);
+    expect(drift(600, 1)).toBeCloseTo(-14, 10);
+    expect(Math.abs(drift(0, 0))).toBe(0);
+    expect(Math.abs(drift(0, 1))).toBe(0);
+  });
+  it('AC-4: clamped at the full drift after the lifetime, 0 before the start', () => {
+    expect(drift(5000, 0)).toBeCloseTo(14, 10);
+    expect(drift(5000, 1)).toBeCloseTo(-14, 10);
+    expect(Math.abs(drift(-50, 0))).toBe(0);
   });
 });
 
@@ -106,8 +130,9 @@ describe('FEEL data', () => {
     expect(FEEL.flashMs).toBe(80);
     expect(FEEL.flashColor).toBe(0xffffff);
   });
-  it('AC-3: numbers rise 30 px over 600 ms, boss hits are yellow', () => {
-    expect(FEEL.damageNumberRisePx).toBe(30);
+  it('AC-4: numbers hop 28 px and drift 14 px over 600 ms, boss hits are yellow', () => {
+    expect(FEEL.damageNumberHopPx).toBe(28);
+    expect(FEEL.damageNumberDriftPx).toBe(14);
     expect(FEEL.damageNumberLifetimeMs).toBe(600);
     expect(FEEL.damageNumberBossColor).toBe(0xffd84a);
   });

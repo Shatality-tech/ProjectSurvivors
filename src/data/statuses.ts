@@ -1,3 +1,4 @@
+import type { Element } from '../skills/rules/skillTypes';
 import type {
   BossResistance,
   StatusDef,
@@ -41,6 +42,12 @@ export const STATUS_TUNING: StatusTuning = {
   tickIntervalMs: 500,
   freezeHits: 3,
   blindSpeedFactor: 0.5,
+};
+
+/** Element of each damage-over-time status; its tick numbers take that element's colour. */
+export const TICK_ELEMENTS: Readonly<Record<'poison' | 'burn', Element>> = {
+  poison: 'poison',
+  burn: 'fire',
 };
 
 /** A status that only needs a duration (no strength). */

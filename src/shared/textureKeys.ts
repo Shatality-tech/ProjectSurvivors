@@ -2,6 +2,7 @@ import type { CharacterId } from '../data/characters';
 import { ENEMIES, type EnemyId } from '../data/enemies';
 import { SKILLS, type SkillId } from '../data/skills';
 import { VOLUME_LEVELS } from '../data/audio';
+import { STATUS_LOOKS } from '../data/statusLooks';
 
 /**
  * Keys of the textures (and the one bitmap font) BootScene creates. Every texture is drawn at boot,
@@ -40,6 +41,30 @@ export const PROJECTILE_TEXTURE_KEYS: Readonly<Record<SkillId, string>> = keyPer
 export const SOUND_ICON_KEYS: readonly string[] = VOLUME_LEVELS.map(
   (_level, index) => `sound-icon-${index}`,
 );
+
+/** Ice block texture per enemy type (a square of the enemy's draw size). */
+export const ICE_BLOCK_TEXTURE_KEYS: Readonly<Record<EnemyId, string>> = keyPerId(
+  ENEMIES,
+  'status-ice-',
+);
+
+/** Snare ring texture per enemy type (an ellipse scaled to the enemy's draw size). */
+export const SNARE_TEXTURE_KEYS: Readonly<Record<EnemyId, string>> = keyPerId(
+  ENEMIES,
+  'status-snare-',
+);
+
+/** The frames of the stun star cycle, in order. */
+export const STUN_STAR_TEXTURE_KEYS: readonly string[] = Array.from(
+  { length: STATUS_LOOKS.starFrameCount },
+  (_unused, frame) => `status-stun-${frame}`,
+);
+
+/** The "Zzz" over a sleeping enemy and the Provoke mark over a vulnerable one. */
+export const STATUS_ICON_KEYS = {
+  sleep: 'status-sleep',
+  provoke: 'status-provoke',
+} as const;
 
 /** Builds `{ id: prefix + id }` for every entry of a content table. */
 function keyPerId<Id extends string>(

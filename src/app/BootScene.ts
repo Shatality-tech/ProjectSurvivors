@@ -3,6 +3,7 @@ import { createDamageDigitFont } from '../art/damageFont';
 import { createGemTexture, createSkillTextures } from '../art/generatedTextures';
 import { createSheetTextures } from '../art/sheetTextures';
 import { createSoundIcons } from '../art/soundIcons';
+import { createStatusLookTextures } from '../art/statusLookTextures';
 import { AudioDirector, setAudio } from '../audio/AudioDirector';
 import { SHEET } from '../data/art';
 import { SFX, SFX_KEYS } from '../data/audio';
@@ -31,6 +32,7 @@ export class BootScene extends Phaser.Scene {
   create(): void {
     this.registry.set(REGISTRY_KEYS.artSourceFrames, createSheetTextures(this.textures));
     createSkillTextures(this);
+    createStatusLookTextures(this);
     createGemTexture(this.textures);
     this.registry.set(REGISTRY_KEYS.damageLetterSpacing, createDamageDigitFont(this));
     createSoundIcons(this);

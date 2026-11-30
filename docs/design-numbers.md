@@ -120,7 +120,7 @@ Values live in `src/data/feel.ts`. Flash and damage numbers run on the run clock
 | Effect | Value |
 |---|---|
 | Enemy hit flash | white tint fill for 80 ms after every damaging hit (a new hit restarts it) |
-| Damage numbers | pool of 60 (oldest reused, §6); text = damage rounded, at least 1; rise 30 px over 600 ms, full alpha until 300 ms then fade to 0; white digits with black outline (bold 14 px monospace, generated at boot); boss hits tinted yellow `0xffd84a` |
+| Damage numbers | pool of 60 (oldest reused, §6); text = damage rounded, at least 1; RO-style hop (slice 15): offset −28 px × 4p(1 − p), p = age / 600 ms (peak 28 px at 300 ms, back at the start at 600 ms), drift 14 px × p sideways (right for even spawn order, left for odd); full alpha until 300 ms then fade to 0; white digits with black outline (bold 14 px monospace, generated at boot); boss hits tinted yellow `0xffd84a`; poison / burn ticks in poison / fire `main` (§13) |
 | Hurt shake | 200 ms at intensity 0.006 (≈ 6 px horizontal, 3 px vertical) when the player takes damage; none on enemy hits or the boss kill; stopped by any pause and by the run end |
 
 ## 10. Art (slice 11, 2026-11-30)
@@ -187,6 +187,34 @@ Values live in `src/data/statuses.ts`. First guesses (owner approved as such); s
 | sleep | can't move or hit; ends on the first skill hit | 3000 ms | – | immune | 25 |
 
 Break bar size, drain and the break itself come in phase 16; `breakPower` is counted per application, immune ones included.
+
+## 13. Element palette and status looks (slice 15, 2026-11-30)
+
+Values live in `src/data/elements.ts` and `src/data/statusLooks.ts`. First guesses; colours are 24-bit RGB. Every effect takes its colours from the palette (skill effects switch to it when their looks are rebuilt in phases 11 and 12).
+
+| Element | main | light | dark |
+|---|---|---|---|
+| neutral | `0xd8d8d8` | `0xffffff` | `0x8a8a8a` |
+| fire | `0xff8a2a` | `0xffe066` | `0xc8402c` |
+| water | `0x5aa8ff` | `0xbfe6ff` | `0x2a5a9a` |
+| wind | `0xf2e85a` | `0xfffbd0` | `0xa89a2a` |
+| earth | `0xa0703a` | `0xd2a868` | `0x5a3a1a` |
+| holy | `0xffe9a0` | `0xfffbe8` | `0xc8a040` |
+| shadow | `0x6a3a8a` | `0x9a7ab8` | `0x4a3a5a` |
+| ghost | `0xc8b8ff` | `0xeee8ff` | `0x7a6aa8` |
+| poison | `0x8fd14f` | `0xd0f0a0` | `0x6a3a7a` |
+
+| Status | Look |
+|---|---|
+| freeze | ice block the size of the sprite (water `light` fill at 0.45 alpha, water `main` outline, white highlights) + tint water `light` |
+| stun | 3 yellow (fire `light`) 4 px stars on a 10 × 3 px ellipse over the head, 4 frames × 100 ms |
+| sleep | "Zzz" over the head, bobbing ±2 px on a 1000 ms sine |
+| vulnerable | red Provoke mark (`0xe02a2a`, 10 px) over the head |
+| root | snare ring at the feet, 0.9 × 0.3 of the draw size, earth `main` / `dark` |
+| poison / burn / blind | tint poison `main` / fire `main` / shadow `dark` |
+| slow, weakened, knockback | no look |
+
+- One head icon (stun > sleep > vulnerable), bottom edge 6 px above the sprite top; one tint (freeze > poison > burn > blind). The 80 ms hit flash shows over any tint; the status tint returns when it ends.
 
 ## Resolved questions
 

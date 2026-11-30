@@ -5,7 +5,9 @@ export const FEEL = {
   damageNumberPoolSize: 60,
   damageNumberLifetimeMs: 600,
   damageNumberFadeStartMs: 300,
-  damageNumberRisePx: 30,
+  /** Peak height of the RO-style hop arc and sideways drift over the lifetime. */
+  damageNumberHopPx: 28,
+  damageNumberDriftPx: 14,
   damageNumberColor: 0xffffff,
   damageNumberBossColor: 0xffd84a,
   /** Font size the digit glyphs are rasterised at in BootScene (the bitmap font then draws 1:1). */

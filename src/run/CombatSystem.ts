@@ -1,4 +1,6 @@
 import type Phaser from 'phaser';
+import { TICK_ELEMENTS } from '../data/statuses';
+import type { Element } from '../skills/rules/skillTypes';
 import { getAudio } from '../audio/AudioDirector';
 import type { Enemy } from '../enemies/Enemy';
 import type { EnemySystem } from '../enemies/EnemySystem';
@@ -104,16 +106,27 @@ export class CombatSystem {
    * hit flash; on a kill releases the enemy, counts it, and either drops its gem or, for the boss,
    * ends the run as a win. Vulnerable raises the amount. A surviving enemy counts a skill hit
    * toward freeze and sleep (`source` 'hit'); ticks never do. Ignored after the run ended or for an
-   * inactive enemy.
+   * inactive enemy. `element` colours the damage number (poison and burn ticks pass theirs).
    */
-  readonly damageEnemy = (enemy: Enemy, rawAmount: number, source: DamageSource = 'hit'): void => {
+  readonly damageEnemy = (
+    enemy: Enemy,
+    rawAmount: number,
+    source: DamageSource = 'hit',
+    element: Element | null = null,
+  ): void => {
     const { clock, enemies, gems, feel, damageNumbers, isRunEnded, checkOutcome } = this.parts;
     if (isRunEnded() || !enemy.active) return;
     const nowMs = clock.elapsedMs;
     const amount = rawAmount * enemy.statuses.damageTakenMultiplier(nowMs);
     // Before takeDamage: a kill releases the sprite. A killed enemy's flash is cleared on respawn.
     const isBoss = enemy === enemies.boss;
-    damageNumbers.show(enemy.x, enemy.y - enemy.def.radius, amount, isBoss, nowMs);
+    damageNumbers.show(
+      enemy.x,
+      enemy.y - enemy.def.radius,
+      amount,
+      damageNumbers.tintFor(isBoss, element),
+      nowMs,
+    );
     feel.flashEnemy(enemy, nowMs);
     if (!enemy.takeDamage(amount)) {
       getAudio().playSfx('hit', nowMs);
@@ -177,7 +190,7 @@ export class CombatSystem {
       const damage = enemy.statuses.takeDueTick(status, nowMs);
       if (damage <= 0) return;
       this.statusTicks++;
-      this.damageEnemy(enemy, damage, 'tick');
+      this.damageEnemy(enemy, damage, 'tick', TICK_ELEMENTS[status]);
     }
   }
 }

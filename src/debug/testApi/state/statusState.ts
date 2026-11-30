@@ -1,10 +1,11 @@
 import { STATUS_IDS, type StatusId } from '../../../enemies/rules/statusTypes';
 import type { GameScene } from '../../../run/GameScene';
 import type { TestState } from '../types';
+import { buildLooksState, emptyLooksState } from './statusLookState';
 
 /** `state().statuses` before any run exists. */
 export function emptyStatusState(): TestState['statuses'] {
-  return { list: [], boss: [], counts: zeroCounts() };
+  return { list: [], boss: [], counts: zeroCounts(), looks: emptyLooksState() };
 }
 
 /**
@@ -29,7 +30,7 @@ export function buildStatusState(run: GameScene): TestState['statuses'] {
     run.enemies.boss.statuses.appendActiveIds(nowMs, boss);
     for (const id of boss) counts[id]++;
   }
-  return { list, boss, counts };
+  return { list, boss, counts, looks: buildLooksState(run) };
 }
 
 function zeroCounts(): Record<StatusId, number> {

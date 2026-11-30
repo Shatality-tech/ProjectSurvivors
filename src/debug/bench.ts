@@ -15,6 +15,8 @@ import {
   setSkillsEnabled,
 } from '../run/runOverrides';
 import { percentile } from './stats';
+import { countVisibleOverlays } from './testApi/state/statusLookState';
+import type { StatusLooksState } from './testApi/types';
 import { SCENE_KEYS } from '../shared/sceneKeys';
 
 /** Frame counts for a benchmark run. */
@@ -24,7 +26,8 @@ export interface BenchOptions {
   /** Untimed warm-up frames (integer >= 0, default 60). */
   warmup?: number;
   /**
-   * Put slow, poison, vulnerable and weakened on half the walkers, refreshed every 60 frames
+   * Put slow, poison, vulnerable, weakened and root on half the walkers (plus freeze, stun or
+   * sleep on a third each), refreshed every 60 frames, so every status look draws
    * (default false, so the standard bench stays comparable). Needs a warm-up of at least 30 frames.
    */
   statuses?: boolean;
@@ -46,6 +49,8 @@ export interface BenchResult {
   novas: number;
   /** Orbit blade hits during warm-up and timed frames. */
   orbitHits: number;
+  /** Lowest visible count of each status overlay after a timed frame (all 0 without statuses). */
+  overlayMin: StatusLooksState['overlays'];
   /** Poison ticks delivered during warm-up and timed frames (0 without statuses). */
   statusTicks: number;
   p50Ms: number;
@@ -79,7 +84,14 @@ const BENCH_STATUSES: readonly { id: StatusId; strength: number }[] = [
   { id: 'poison', strength: 2 },
   { id: 'vulnerable', strength: 0.2 },
   { id: 'weakened', strength: 0.3 },
+  { id: 'root', strength: 0 },
 ];
+/**
+ * One more status per slot range so every look draws: freeze on 0..49, stun on 50..99, sleep on
+ * 100..149 (the last block of `STATUS_ENEMIES`).
+ */
+const BENCH_LOOK_STATUSES: readonly StatusId[] = ['freeze', 'stun', 'sleep'];
+const SLOTS_PER_LOOK_STATUS = 50;
 
 /** Projectile start offsets are spread over this many frames of travel so expiries do not coincide. */
 const STAGGER_STEPS = 60;
@@ -139,6 +151,16 @@ function innerRingPoint(index: number, out: Vec2): Vec2 {
   return out;
 }
 
+/** Folds the current overlay counts into the running minimums. */
+function foldOverlayMinimums(minimums: StatusLooksState['overlays'], scene: GameScene): void {
+  const counts = countVisibleOverlays(scene.statusLooks);
+  minimums.iceBlock = Math.min(minimums.iceBlock, counts.iceBlock);
+  minimums.stunStars = Math.min(minimums.stunStars, counts.stunStars);
+  minimums.sleepZ = Math.min(minimums.sleepZ, counts.sleepZ);
+  minimums.provokeMark = Math.min(minimums.provokeMark, counts.provokeMark);
+  minimums.snare = Math.min(minimums.snare, counts.snare);
+}
+
 /**
  * Applies the status set to every slot whose turn it is at the given frame: slot i first at frame
  * i % 30, then every 60 frames. Untimed: called between frames.
@@ -153,6 +175,26 @@ function applyDueStatuses(scene: GameScene, application: StatusApplication, fram
       const status = BENCH_STATUSES[i]!;
       application.strength = status.strength;
       scene.applyStatus(enemy, status.id, application);
+    }
+    application.strength = 0;
+    const lookStatus = BENCH_LOOK_STATUSES[Math.floor(slot / SLOTS_PER_LOOK_STATUS)]!;
+    scene.applyStatus(enemy, lookStatus, application);
+  }
+  reapplyHitBrokenStatuses(scene, application);
+}
+
+/**
+ * Puts freeze (slots 0..49) and sleep (slots 100..149) back before every frame. Bench bolts pierce
+ * everything, so freeze breaks after 3 hits and sleep after 1; the 60-frame cadence alone would
+ * leave no ice block or Zzz visible at times. Untimed: called between frames.
+ */
+function reapplyHitBrokenStatuses(scene: GameScene, application: StatusApplication): void {
+  const members = scene.enemies.members();
+  application.strength = 0;
+  for (const status of ['freeze', 'sleep'] as const) {
+    const first = BENCH_LOOK_STATUSES.indexOf(status) * SLOTS_PER_LOOK_STATUS;
+    for (let slot = first; slot < first + SLOTS_PER_LOOK_STATUS; slot++) {
+      scene.applyStatus(members[slot]!, status, application);
     }
   }
 }
@@ -254,6 +296,13 @@ export function runBench(
   let minGems = Infinity;
   let minBlades = Infinity;
   let minDamageNumbers = Infinity;
+  const overlayMin = {
+    iceBlock: Infinity,
+    stunStars: Infinity,
+    sleepZ: Infinity,
+    provokeMark: Infinity,
+    snare: Infinity,
+  };
   try {
     for (let i = 0; i < warmup; i++) {
       nextSlot = topUpProjectiles(scene, point, nextSlot);
@@ -272,6 +321,7 @@ export function runBench(
       minGems = Math.min(minGems, scene.gems.activeCount());
       minBlades = Math.min(minBlades, scene.skills.orbit.shownCount);
       minDamageNumbers = Math.min(minDamageNumbers, scene.damageNumbers.activeCount());
+      foldOverlayMinimums(overlayMin, scene);
     }
   } finally {
     setInvincible(wasInvincible);
@@ -292,6 +342,7 @@ export function runBench(
     damageNumbers: minDamageNumbers,
     novas: scene.skills.nova.firedCount - novasBefore,
     orbitHits: scene.skills.orbit.hitCount - orbitHitsBefore,
+    overlayMin,
     statusTicks: scene.statusTicks - ticksBefore,
     p50Ms: percentile(timings, 50),
     p95Ms: percentile(timings, 95),

@@ -11,6 +11,7 @@ import {
   type ProgressionState,
 } from './helpers/runHooks';
 import { setSkillOn, takeUpgrade } from './helpers/loadout';
+import { applyStatus } from './helpers/statuses';
 
 // Slice 10 (docs/slices/10-game-feel.md). Assumes state().feel and the 'damageNumbers' pool.
 
@@ -358,5 +359,136 @@ test.describe('AC-4: screen shake', () => {
     const s = await read(page);
     expect(s.overlay).toBe('pause');
     expect(s.feel!.shaking).toBe(false);
+  });
+});
+
+// Slice 15 (docs/slices/15-status-looks.md), AC-4: RO hop. Readings are picked by newest.ageMs,
+// never by counting steps (projectile-hit numbers start one frame older than tick / nova ones).
+interface HopNumber {
+  x: number;
+  y: number;
+  startX: number;
+  startY: number;
+  ageMs: number;
+  alpha: number;
+  fontScale: number;
+}
+const newestOf = async (page: Page): Promise<HopNumber | null> =>
+  page.evaluate(() => window.__test!.state().feel!.newest);
+
+/** One frame at a time until the newest number has aged to at least `ageMs`; returns that reading. */
+async function stepToAge(page: Page, ageMs: number, maxFrames = 120): Promise<HopNumber> {
+  for (let frame = 0; frame < maxFrames; frame++) {
+    const newest = await newestOf(page);
+    if (newest !== null && newest.ageMs >= ageMs) return newest;
+    await step(page, 17);
+  }
+  throw new Error('no number reached age ' + ageMs);
+}
+
+/**
+ * A brute poisoned (2 per tick, survives): one number every 500 ms, no other source. With
+ * `durationMs` 700 only the tick at 500 ms lands, so exactly one number exists.
+ */
+async function poisonedBruteQuiet(page: Page, durationMs = 3000): Promise<void> {
+  await setup(page);
+  await setSkillOn(page, false, 'fireBolt');
+  await spawn(page, 'brute', 1, { x: 300, y: 0 });
+  await applyStatus(page, 0, 'poison', { damagePerTick: 2, durationMs });
+}
+
+test.describe('AC-4: RO hop (slice 15)', () => {
+  test('AC-4: at ageMs 300 a poison-tick number is 28 px above and 7 px sideways from its start', async ({
+    page,
+  }) => {
+    await poisonedBruteQuiet(page);
+    const at = await stepToAge(page, 292);
+    expect(at.ageMs).toBeLessThan(310);
+    expect(Math.abs(at.startY - at.y - 28)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(Math.abs(at.x - at.startX) - 7)).toBeLessThanOrEqual(0.5);
+  });
+
+  test('AC-4: at ageMs 300 a Bolt-hit number (starts a frame older) is 28 px above and 7 px sideways', async ({
+    page,
+  }) => {
+    await setup(page);
+    await spawn(page, 'brute', 1, { x: 100, y: 0 });
+    await stepUntil(page, bruteHit);
+    const at = await stepToAge(page, 292);
+    expect(at.ageMs).toBeLessThan(310);
+    expect(Math.abs(at.startY - at.y - 28)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(Math.abs(at.x - at.startX) - 7)).toBeLessThanOrEqual(0.5);
+  });
+
+  test('AC-4: the position follows the hop and drift formulas at every frame of its life', async ({
+    page,
+  }) => {
+    await poisonedBruteQuiet(page, 700);
+    await stepToAge(page, 1); // the only tick lands at 500 ms: start reading when the number exists
+    let readings = 0;
+    for (let frame = 0; frame < 60; frame++) {
+      const n = await newestOf(page);
+      if (n === null) break;
+      {
+        const p = n.ageMs / 600;
+        expect(Math.abs(n.y - (n.startY - 28 * 4 * p * (1 - p)))).toBeLessThanOrEqual(0.05);
+        expect(Math.abs(Math.abs(n.x - n.startX) - 14 * p)).toBeLessThanOrEqual(0.05);
+        expect(n.fontScale).toBe(1);
+        readings++;
+      }
+      await step(page, 17);
+    }
+    expect(readings).toBeGreaterThan(20);
+  });
+
+  test('AC-4: on its last visible frame the number is at most 3.1 px above its start; it is released at 600 ms', async ({
+    page,
+  }) => {
+    await poisonedBruteQuiet(page, 700);
+    await stepToAge(page, 1);
+    let last: HopNumber | null = null;
+    for (let frame = 0; frame < 60; frame++) {
+      const n = await newestOf(page);
+      if (n === null) break;
+      last = n;
+      await step(page, 17);
+    }
+    expect(last).not.toBeNull();
+    expect(last!.ageMs).toBeLessThan(600);
+    expect(last!.ageMs).toBeGreaterThan(560);
+    expect(last!.startY - last!.y).toBeLessThanOrEqual(3.1);
+    expect(last!.startY - last!.y).toBeGreaterThanOrEqual(-0.5);
+    expect(await newestOf(page)).toBeNull(); // released: the next reading has no number
+  });
+
+  test('AC-4: two numbers in a row drift opposite ways', async ({ page }) => {
+    await poisonedBruteQuiet(page);
+    const first = await stepToAge(page, 60);
+    const firstSide = Math.sign(first.x - first.startX);
+    expect(firstSide).not.toBe(0);
+    // The next tick (500 ms later) shows a younger newest number than the one just read.
+    let second: HopNumber | null = null;
+    for (let frame = 0; frame < 60 && second === null; frame++) {
+      await step(page, 17);
+      const n = await newestOf(page);
+      if (n !== null && n.ageMs < first.ageMs) second = n;
+    }
+    expect(second).not.toBeNull();
+    const later = await stepToAge(page, 60);
+    expect(Math.sign(later.x - later.startX)).toBe(-firstSide);
+  });
+
+  test('AC-4: a single number is released after 600 ms and drawn at font scale 1', async ({
+    page,
+  }) => {
+    await poisonedBruteQuiet(page, 700);
+    const early = await stepToAge(page, 100);
+    expect(early.fontScale).toBe(1);
+    await step(page, 450); // age about 550: still shown
+    expect((await feelOf(page)).damageNumbers).toBe(1);
+    await step(page, 120); // age about 670: released
+    const s = await feelOf(page);
+    expect(s.damageNumbers).toBe(0);
+    expect(s.newest).toBeNull();
   });
 });
