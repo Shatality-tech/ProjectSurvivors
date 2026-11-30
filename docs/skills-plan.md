@@ -2,7 +2,7 @@
 
 Written 2026-11-30. Goal: turn `weapons/` into the skills engine the RO migration needs ([ro-migration.md](ro-migration.md) §5.1, [classes/README.md](classes/README.md) §3–4), **without changing how the game plays**. Runs in the main session in plan mode, like the 6b refactor ([refactor-plan.md](refactor-plan.md)): there are no new acceptance criteria, the existing tests are the spec.
 
-Status: **approved 2026-11-30** (owner: plan, test changes per step, `MAX_COOLDOWN_REDUCTION = 0.75`, `MAX_NOVA_SKILLS = 6`, one commit per step). Progress: K1–K4 done.
+Status: **approved 2026-11-30** (owner: plan, test changes per step, `MAX_COOLDOWN_REDUCTION = 0.75`, `MAX_NOVA_SKILLS = 6`, one commit per step). Progress: K1–K5 done.
 
 Owner answers (2026-11-30, before this plan):
 1. Rename ids **and** display names now: `bolt/orbit/pulse` → `fireBolt/sight/magnumBreak`, "Fireball/Orbit/Pulse" → "Fire Bolt/Sight/Magnum Break", kind `pulse` → `nova`.
@@ -169,8 +169,10 @@ export function skillStats(skill: { kind; base; upgrades; tags }, level: number,
 3. Flat adds before percentages; percentages add up (two +10 % = +20 %, not +21 %). Exactly one formula per stat:
    - `damage = scaledDamage(level damage + Σadd, Σbonus)` (RangeError on a negative total bonus, as today);
    - `cooldownMs = scaledCooldown(level cooldown + Σadd, min(−Σbonus, maxCooldownReduction))`. The reduction is **capped** so stacked AGI, Awakening Potion and masteries can never reach 100 % and crash a run. A net positive cooldown bonus (a slowdown) stays a RangeError: no source exists;
-   - `count`, `pierce`, `speed`, `range` = `(level value + Σadd) × (1 + Σbonus)`; RangeError if negative or not finite.
-4. The pool-size check (blades, projectiles per shot) runs on the **final** stats at every refresh, not only on level stats, so a future `+1 count` card fails at pick time instead of mid-frame.
+   - `speed`, `range` = `(level value + Σadd) × (1 + Σbonus)`; `count`, `pierce` the same, **rounded down** (whole blades, projectiles, hits); RangeError if negative or not finite, or a count below 1.
+4. The pool-size check (blades, projectiles per shot) runs on the **final** stats, and `setModifiers` checks new modifiers against **every skill at every level**, owned or not, so a future card fails when it is applied, never later at a pick or mid-frame.
+
+*K5 review fixes:* the cooldown is also floored at `level cooldown × (1 − cap)`, so flat adds can't pass the cap and a cooldown is never 0 (`Math.max` returns one argument unchanged, so the bit-identity holds); `setLevel` changes the level only after the stats apply. Left open (nit): speed or range 0 is allowed, since novas legitimately have speed 0; a minimum belongs to the kind that needs one.
 
 `MAX_COOLDOWN_REDUCTION = 0.75` in `data/skills.ts` (cooldowns never drop below 25 % of the level value; first guess, retuned in phase 39). Today's maximum is Haste L5 = 0.40, so the cap changes nothing now.
 

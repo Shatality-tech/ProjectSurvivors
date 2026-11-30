@@ -1,3 +1,5 @@
+import type { StatModifier } from '../../skills/rules/skillStats';
+
 /** Identifier of a passive; also the key in `PASSIVES` (data). */
 export type PassiveId = 'swiftness' | 'might' | 'haste' | 'magnet';
 
@@ -41,4 +43,15 @@ export function statModifiers(
     cooldownReduction: fraction('haste'),
     pickupRadiusMultiplier: 1 + fraction('magnet'),
   };
+}
+
+/**
+ * The passives' effect on skills as stat modifiers for the skill pipeline: Might = damage bonus,
+ * Haste = cooldown bonus (negative), both for every skill. Allocates (pick time only).
+ */
+export function passiveSkillModifiers(modifiers: StatModifiers): StatModifier[] {
+  return [
+    { stat: 'damage', filter: {}, add: 0, bonus: modifiers.damageBonus },
+    { stat: 'cooldownMs', filter: {}, add: 0, bonus: -modifiers.cooldownReduction },
+  ];
 }

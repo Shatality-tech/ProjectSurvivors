@@ -114,3 +114,10 @@ export const MAX_PROJECTILE_COUNT = 8;
 
 /** The Wizard's starting skill, at level 1 (design-numbers section 1); see `characters.ts`. */
 export const STARTING_SKILL: SkillId = 'fireBolt';
+
+/**
+ * Highest total cooldown reduction from all modifiers together (0.75: a cooldown never drops below
+ * 25 % of its level value), so stacked AGI, Awakening Potion and masteries can't reach 100 %.
+ * First guess, retuned in phase 39. Today's maximum is Haste L5 = 0.40.
+ */
+export const MAX_COOLDOWN_REDUCTION = 0.75;

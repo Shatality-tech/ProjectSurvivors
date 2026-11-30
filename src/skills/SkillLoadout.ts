@@ -1,4 +1,5 @@
 import {
+  MAX_COOLDOWN_REDUCTION,
   MAX_ORBIT_BLADES,
   MAX_PROJECTILE_COUNT,
   SKILLS,
@@ -6,16 +7,18 @@ import {
   type SkillId,
 } from '../data/skills';
 import { createCooldown, type Cooldown } from './rules/cooldown';
-import { scaledCooldown, scaledDamage } from './rules/skillMath';
-import { levelStats, type SkillStats } from './rules/skillStats';
+import {
+  skillStats,
+  type SkillStats,
+  type StatLimits,
+  type StatModifier,
+} from './rules/skillStats';
 
 /** One skill the player owns: its level, its stats and its fire gate. */
 export interface OwnedSkill {
   readonly def: SkillDef;
   level: number;
-  /** Stats of the level as the skill data defines them (no passives). */
-  levelStats: SkillStats;
-  /** `levelStats` with the Might and Haste modifiers applied; what the skill actually uses. */
+  /** Stats of the level with every matching stat modifier applied; what the skill actually uses. */
   stats: SkillStats;
   readonly cooldown: Cooldown;
 }
@@ -32,15 +35,16 @@ export interface SkillDescription {
   speed: number;
 }
 
+const STAT_LIMITS: StatLimits = { maxCooldownReduction: MAX_COOLDOWN_REDUCTION };
+
 /**
- * The skills the player owns (levels 1..5) and their current stats after passives. No Phaser:
+ * The skills the player owns (levels 1..5) and their current stats after modifiers. No Phaser:
  * `SkillSystem` reads it each frame and hands each skill's stats to `ProjectileLauncher`,
  * `OrbitBlades` or `NovaEmitter`.
  */
 export class SkillLoadout {
   private readonly owned: OwnedSkill[] = [];
-  private damageBonus = 0;
-  private cooldownReduction = 0;
+  private modifiers: readonly StatModifier[] = [];
 
   /** `onSkillAdded` runs after a skill is taken (e.g. to reset the orbit blades). */
   constructor(private readonly onSkillAdded: (def: SkillDef) => void) {}
@@ -57,16 +61,8 @@ export class SkillLoadout {
   addSkill(id: SkillId): void {
     if (this.find(id) !== null) throw new Error(`Skill already owned: ${id}`);
     const def = SKILLS[id];
-    const statsAtLevel = levelStats(def.base, def.upgrades, 1);
-    const skill: OwnedSkill = {
-      def,
-      level: 1,
-      levelStats: statsAtLevel,
-      stats: statsAtLevel,
-      cooldown: createCooldown(statsAtLevel.cooldownMs),
-    };
-    checkPoolLimits(def, statsAtLevel);
-    this.refreshStats(skill);
+    const stats = finalStats(def, 1, this.modifiers);
+    const skill: OwnedSkill = { def, level: 1, stats, cooldown: createCooldown(stats.cooldownMs) };
     this.owned.push(skill);
     this.onSkillAdded(def);
   }
@@ -77,21 +73,28 @@ export class SkillLoadout {
    */
   setLevel(id: SkillId, level: number): void {
     const skill = this.require(id);
-    const statsAtLevel = levelStats(skill.def.base, skill.def.upgrades, level);
-    checkPoolLimits(skill.def, statsAtLevel);
-    skill.levelStats = statsAtLevel;
+    const stats = finalStats(skill.def, level, this.modifiers);
+    this.applyStats(skill, stats);
     skill.level = level;
-    this.refreshStats(skill);
   }
 
   /**
-   * Stores the passive modifiers (Might damage bonus, Haste cooldown reduction, as fractions) and
-   * applies them to every owned skill, and to skills taken later.
+   * Replaces the stat modifiers (each applies to the skills its filter matches) and recomputes every
+   * owned skill; skills taken later use them too. The modifiers are first checked against every
+   * skill at every level, owned or not, so a RangeError leaves the loadout as it was and a later
+   * pick can't fail because of them.
    */
-  setModifiers(damageBonus: number, cooldownReduction: number): void {
-    this.damageBonus = damageBonus;
-    this.cooldownReduction = cooldownReduction;
-    for (let i = 0; i < this.owned.length; i++) this.refreshStats(this.owned[i]!);
+  setModifiers(modifiers: readonly StatModifier[]): void {
+    for (const def of Object.values(SKILLS)) {
+      for (let level = 1; level <= def.upgrades.length + 1; level++) {
+        finalStats(def, level, modifiers);
+      }
+    }
+    this.modifiers = modifiers;
+    for (let i = 0; i < this.owned.length; i++) {
+      const skill = this.owned[i]!;
+      this.applyStats(skill, finalStats(skill.def, skill.level, modifiers));
+    }
   }
 
   /** The owned skill `id`, or null if not owned. */
@@ -137,15 +140,21 @@ export class SkillLoadout {
     }));
   }
 
-  /** Recomputes `stats` from `levelStats` and the modifiers, and resizes the cooldown. */
-  private refreshStats(skill: OwnedSkill): void {
-    skill.stats = {
-      ...skill.levelStats,
-      damage: scaledDamage(skill.levelStats.damage, this.damageBonus),
-      cooldownMs: scaledCooldown(skill.levelStats.cooldownMs, this.cooldownReduction),
-    };
-    skill.cooldown.setDuration(skill.stats.cooldownMs);
+  /** Sets a skill's stats and resizes its cooldown to match. */
+  private applyStats(skill: OwnedSkill, stats: SkillStats): void {
+    skill.stats = stats;
+    skill.cooldown.setDuration(stats.cooldownMs);
   }
+}
+
+/**
+ * Final stats of `def` at `level` under `modifiers`, checked against the pool sizes, so an
+ * over-limit level or modifier fails at pick time, not mid-frame.
+ */
+function finalStats(def: SkillDef, level: number, modifiers: readonly StatModifier[]): SkillStats {
+  const stats = skillStats(def, level, modifiers, STAT_LIMITS);
+  checkPoolLimits(def, stats);
+  return stats;
 }
 
 /**

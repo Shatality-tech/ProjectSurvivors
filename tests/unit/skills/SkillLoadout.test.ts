@@ -1,9 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import type { SkillDef } from '../../../src/data/skills';
 import { SkillLoadout } from '../../../src/skills/SkillLoadout';
+import type { StatModifier } from '../../../src/skills/rules/skillStats';
 
 function newLoadout(added: SkillDef[] = []): SkillLoadout {
   return new SkillLoadout((def) => added.push(def));
+}
+
+/** Might and Haste as stat modifiers for every skill (fractions, as PassiveSystem passes them). */
+function mightAndHaste(damageBonus: number, cooldownReduction: number): StatModifier[] {
+  return [
+    { stat: 'damage', filter: {}, add: 0, bonus: damageBonus },
+    { stat: 'cooldownMs', filter: {}, add: 0, bonus: -cooldownReduction },
+  ];
 }
 
 describe('SkillLoadout', () => {
@@ -50,7 +59,7 @@ describe('SkillLoadout', () => {
   it('modifiers apply to owned skills and to skills taken later, cooldown included', () => {
     const loadout = newLoadout();
     loadout.addSkill('fireBolt');
-    loadout.setModifiers(0.5, 0.25);
+    loadout.setModifiers(mightAndHaste(0.5, 0.25));
     expect(loadout.require('fireBolt').stats.damage).toBe(15);
     expect(loadout.require('fireBolt').stats.cooldownMs).toBe(600);
     const cooldown = loadout.require('fireBolt').cooldown;
@@ -61,7 +70,7 @@ describe('SkillLoadout', () => {
     expect(loadout.require('magnumBreak').stats.damage).toBe(18);
     expect(loadout.require('magnumBreak').stats.cooldownMs).toBe(1500);
     // Level stats stay unmodified, so removing the modifiers restores them.
-    loadout.setModifiers(0, 0);
+    loadout.setModifiers(mightAndHaste(0, 0));
     expect(loadout.require('fireBolt').stats.damage).toBe(10);
   });
 
@@ -81,5 +90,64 @@ describe('SkillLoadout', () => {
       ['fireBolt', 1],
       ['sight', 3],
     ]);
+  });
+});
+
+describe('SkillLoadout: modifiers and pool limits (phase 9)', () => {
+  const extraBlade: StatModifier[] = [
+    { stat: 'count', filter: { kind: 'orbit' }, add: 1, bonus: 0 },
+  ];
+
+  it('modifiers apply only to the skills their filter matches', () => {
+    const loadout = newLoadout();
+    loadout.addSkill('fireBolt');
+    loadout.addSkill('magnumBreak');
+    loadout.setModifiers([
+      { stat: 'damage', filter: { damageType: 'physical' }, add: 0, bonus: 0.5 },
+    ]);
+    expect(loadout.require('fireBolt').stats.damage).toBe(10);
+    expect(loadout.require('magnumBreak').stats.damage).toBe(18);
+  });
+
+  it('a modifier that would pass the blade pool throws at pick time and changes nothing', () => {
+    const loadout = newLoadout();
+    loadout.addSkill('sight');
+    loadout.setLevel('sight', 4);
+    expect(loadout.require('sight').stats.count).toBe(3);
+    expect(() => loadout.setModifiers(extraBlade)).toThrow(RangeError);
+    expect(loadout.require('sight').stats.count).toBe(3);
+    // The rejected modifiers are not kept for skills taken later.
+    loadout.addSkill('fireBolt');
+    expect(loadout.require('fireBolt').stats.count).toBe(1);
+  });
+
+  it('a modifier that would pass the blade pool at a higher level is rejected up front', () => {
+    const loadout = newLoadout();
+    loadout.addSkill('sight');
+    expect(() => loadout.setModifiers(extraBlade)).toThrow(RangeError);
+    loadout.setLevel('sight', 4);
+    expect(loadout.require('sight').stats.count).toBe(3);
+  });
+});
+
+describe('SkillLoadout: review fixes (phase 9 K5)', () => {
+  it('setModifiers rejects a modifier that breaks a skill not owned yet, and keeps nothing', () => {
+    const loadout = newLoadout();
+    loadout.addSkill('fireBolt');
+    const tooManyBlades: StatModifier[] = [
+      { stat: 'count', filter: { kind: 'orbit' }, add: 8, bonus: 0 },
+    ];
+    expect(() => loadout.setModifiers(tooManyBlades)).toThrow(RangeError);
+    loadout.addSkill('sight');
+    expect(loadout.require('sight').stats.count).toBe(1);
+  });
+
+  it('a flat cooldown modifier that would reach 0 ms leaves level and stats consistent', () => {
+    const loadout = newLoadout();
+    loadout.addSkill('sight');
+    loadout.setModifiers([{ stat: 'cooldownMs', filter: { kind: 'orbit' }, add: -500, bonus: 0 }]);
+    loadout.setLevel('sight', 3);
+    expect(loadout.levelOf('sight')).toBe(3);
+    expect(loadout.require('sight').stats.cooldownMs).toBe(125);
   });
 });

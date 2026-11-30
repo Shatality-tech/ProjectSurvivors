@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   PASSIVE_IDS,
+  passiveSkillModifiers,
   statModifiers,
   type PassiveLevels,
 } from '../../../src/progression/rules/passives';
@@ -71,5 +72,15 @@ describe('statModifiers', () => {
         expect(() => modifiers({ ...ZERO, [id]: bad })).toThrow(RangeError);
       }
     }
+  });
+});
+
+describe('passiveSkillModifiers (phase 9)', () => {
+  it('Might becomes a damage bonus and Haste a negative cooldown bonus, for every skill', () => {
+    const passives = modifiers({ ...ZERO, might: 3, haste: 2 });
+    expect(passiveSkillModifiers(passives)).toEqual([
+      { stat: 'damage', filter: {}, add: 0, bonus: passives.damageBonus },
+      { stat: 'cooldownMs', filter: {}, add: 0, bonus: -passives.cooldownReduction },
+    ]);
   });
 });

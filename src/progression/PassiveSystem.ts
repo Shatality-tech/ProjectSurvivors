@@ -1,6 +1,11 @@
 import { PASSIVE_MAX_LEVEL, PASSIVE_PERCENTS } from '../data/passives';
 import type { Player } from '../player/Player';
-import { statModifiers, type PassiveId, type PassiveLevels } from './rules/passives';
+import {
+  passiveSkillModifiers,
+  statModifiers,
+  type PassiveId,
+  type PassiveLevels,
+} from './rules/passives';
 import type { GemSystem } from './GemSystem';
 import type { SkillLoadout } from '../skills/SkillLoadout';
 
@@ -44,7 +49,7 @@ export class PassiveSystem {
     const modifiers = statModifiers(levels, PASSIVE_PERCENTS, PASSIVE_MAX_LEVEL);
     const stats = this.player.character.stats;
     this.player.setMoveSpeed(stats.speed * modifiers.moveSpeedMultiplier);
-    this.loadout.setModifiers(modifiers.damageBonus, modifiers.cooldownReduction);
+    this.loadout.setModifiers(passiveSkillModifiers(modifiers));
     this.gems.setPickupRadius(stats.gemPickupRadius * modifiers.pickupRadiusMultiplier);
   }
 }
