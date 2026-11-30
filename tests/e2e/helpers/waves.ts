@@ -9,7 +9,7 @@ import {
 } from './runHooks';
 
 // Local shapes of the slice 06 state additions (docs/slices/06-waves-boss-win-lose.md, "Test hooks").
-// Kept local, like the earlier slice specs, so these files do not depend on testHooks.ts typing.
+// Kept local, like the earlier slice specs, so these files do not depend on debug/testApi/types.ts typing.
 
 export interface EnemyTypeCounts {
   walker: number;

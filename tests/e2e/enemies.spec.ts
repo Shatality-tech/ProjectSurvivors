@@ -8,7 +8,7 @@ const waitMusicLoaded = (p: Page) =>
   });
 
 // Local shapes of the slice 03 hook API and state additions, so this file compiles
-// independently of how testHooks.ts types them.
+// independently of how debug/testApi/types.ts types them.
 interface EnemyStats {
   active: number;
   total: number;

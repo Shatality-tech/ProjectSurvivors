@@ -15,7 +15,7 @@ import {
   setStartWithMenu,
 } from './app/runOptions';
 import { DebugOverlayScene } from './debug/DebugOverlayScene';
-import { installTestHooks } from './debug/testHooks';
+import { installTestHooks } from './debug/testApi/install';
 import { parseLaunchParams, wantsClickToBegin, wantsMenu } from './app/launchParams';
 import { setGameSeed } from './shared/rng';
 import { SCENE_KEYS } from './shared/sceneKeys';

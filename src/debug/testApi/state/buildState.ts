@@ -1,0 +1,136 @@
+import type Phaser from 'phaser';
+import type { GameScene } from '../../../run/GameScene';
+import { getMoveOverride } from '../../../run/runOverrides';
+import { getPools } from '../../../shared/poolRegistry';
+import { SCENE_KEYS } from '../../../shared/sceneKeys';
+import type { DebugOverlayScene } from '../../DebugOverlayScene';
+import type { TestState } from '../types';
+import { buildArtState } from './artState';
+import { buildAudioState, isAudioLocked } from './audioState';
+
+/** XP needed for level 2; what `state().xpToNext` reports before the first run exists. */
+const XP_TO_LEVEL_2 = 5;
+
+/**
+ * Builds `window.__test.state()`. Before `ready` (no run created yet, e.g. on the menu) every
+ * run field has its empty value. Allocates: tests only.
+ */
+export function buildState(game: Phaser.Game, ready: boolean, seed: number): TestState {
+  // `ready` turns true when Game's create() first ran. Game only ever restarts within one step
+  // (shutdown and create in the same queue pass), so between steps every run part exists. A path
+  // that stops Game without restarting it would need `ready` reset on SHUTDOWN.
+  const run = ready ? (game.scene.getScene(SCENE_KEYS.game) as GameScene) : null;
+  const pauseReason = run?.pauseState.reason ?? null;
+  const move = getMoveOverride();
+  return {
+    scene: activeSceneName(game),
+    ready,
+    seed,
+    frames: run?.clock.frames ?? 0,
+    elapsedMs: run?.clock.elapsedMs ?? 0,
+    move: { x: move.x, y: move.y },
+    overlayVisible: isDebugOverlayVisible(game),
+    player: run ? playerState(run) : null,
+    enemies: run ? enemiesState(run) : null,
+    pickupRadius: run?.gems.pickupRadius ?? null,
+    enemyList: run?.enemies.activeList() ?? [],
+    orbitBlades: run?.weapons.orbit.positions() ?? [],
+    passives: run?.passives.levels() ?? null,
+    enemyTypes: run?.enemies.countByType() ?? null,
+    boss: run ? bossState(run) : null,
+    projectiles: run
+      ? { active: run.weapons.bolts.activeCount(), total: run.weapons.bolts.totalCount() }
+      : null,
+    pools: getPools().map((pool) => ({
+      name: pool.name,
+      active: pool.active(),
+      total: pool.total(),
+    })),
+    kills: run?.kills ?? 0,
+    level: run?.level ?? 1,
+    xp: run?.progression.progression.xp ?? 0,
+    xpToNext: run?.progression.progression.xpToNext ?? XP_TO_LEVEL_2,
+    paused: pauseReason !== null,
+    overlay: pauseReason === 'levelUp' ? 'levelUp' : pauseReason === 'menu' ? 'pause' : null,
+    levelUp: run && pauseReason === 'levelUp' ? { choices: [...run.progression.choices] } : null,
+    gems: run
+      ? {
+          active: run.gems.activeCount(),
+          total: run.gems.totalCount(),
+          xpTotal: run.gems.xpTotal(),
+        }
+      : null,
+    weapons: run?.weapons.loadout.describe() ?? [],
+    gameOver: run?.runSummary ?? null,
+    camera: run ? cameraState(run) : null,
+    hud: run ? { ...run.hud.shown } : null,
+    feel: run ? feelState(run) : null,
+    art: run ? buildArtState(game, run) : null,
+    audioLocked: isAudioLocked(game),
+    audio: buildAudioState(game),
+  };
+}
+
+/** The topmost screen that matters to tests (Game also covers its paused overlays). */
+function activeSceneName(game: Phaser.Game): TestState['scene'] {
+  if (game.scene.isActive(SCENE_KEYS.begin)) return SCENE_KEYS.begin;
+  if (game.scene.isActive(SCENE_KEYS.menu)) return SCENE_KEYS.menu;
+  if (game.scene.isActive(SCENE_KEYS.gameOver)) return SCENE_KEYS.gameOver;
+  return SCENE_KEYS.game;
+}
+
+function isDebugOverlayVisible(game: Phaser.Game): boolean {
+  if (!game.scene.isActive(SCENE_KEYS.debugOverlay)) return false;
+  return (game.scene.getScene(SCENE_KEYS.debugOverlay) as DebugOverlayScene).overlayVisible;
+}
+
+function playerState(run: GameScene): TestState['player'] {
+  const player = run.player;
+  return {
+    x: player.x,
+    y: player.y,
+    hp: player.health.hp,
+    maxHp: player.health.maxHp,
+    speed: player.speed,
+    invulnerable: player.isInvulnerable(run.clock.elapsedMs),
+  };
+}
+
+function enemiesState(run: GameScene): TestState['enemies'] {
+  const enemies = run.enemies;
+  return {
+    active: enemies.activeCount(),
+    total: enemies.totalCount(),
+    recycled: enemies.recycledCount,
+    maxDistance: enemies.maxDistanceFromPlayer(),
+  };
+}
+
+/** The boss slot; position and HP are 0 while it is not alive. */
+function bossState(run: GameScene): TestState['boss'] {
+  const enemies = run.enemies;
+  const alive = enemies.bossAlive();
+  return {
+    alive,
+    hp: alive ? enemies.boss.hp : 0,
+    x: alive ? enemies.boss.x : 0,
+    y: alive ? enemies.boss.y : 0,
+    spawns: enemies.bossSpawns,
+    recycled: enemies.bossRecycledCount,
+  };
+}
+
+function cameraState(run: GameScene): TestState['camera'] {
+  const middle = run.cameras.main.midPoint;
+  return { centerX: middle.x, centerY: middle.y };
+}
+
+function feelState(run: GameScene): TestState['feel'] {
+  return {
+    flashing: run.feel.flashingCount(),
+    damageNumbers: run.damageNumbers.activeCount(),
+    lastDamageText: run.damageNumbers.lastText,
+    newest: run.damageNumbers.newest(),
+    shaking: run.feel.shaking,
+  };
+}

@@ -7,7 +7,7 @@ model: sonnet
 You write tests for a Phaser 3 + TypeScript game. You work from the SPEC, not the implementation.
 
 Input: a path to a slice spec in docs/slices/. Read it, CLAUDE.md, and the public interfaces
-it touches (src/<feature>/rules/, src/data/, src/debug/testHooks.ts). Do not tailor tests to how the
+it touches (src/<feature>/rules/, src/data/, src/debug/testApi/). Do not tailor tests to how the
 code currently happens to work. Test what the spec says.
 
 Rules:

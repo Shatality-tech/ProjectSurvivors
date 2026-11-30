@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 // Local shapes (the spec's TestState additions), so this file does not depend on
-// testHooks.ts typing for the new fields.
+// debug/testApi/types.ts typing for the new fields.
 interface PlayerState {
   x: number;
   y: number;

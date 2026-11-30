@@ -9,11 +9,11 @@ description: Phaser 3.90 conventions for this project: scene lifecycle, object p
 - Overlaps: `physics.add.overlap(player, enemies.group, this.onEnemyContact)` with the callback as an arrow-function class field; create overlaps/colliders in `create()` (the World is rebuilt on restart). Overlap callbacks fire during `UPDATE`, after bodies move, before `scene.update`. Enemy separation is `physics.add.collider(group, group)` (benchmarked, decisions.md).
 - Hot path rules: no `new`, no array spread/filter/map in update; reuse Vector2s.
 - RNG: import from shared/rng.ts. Never Math.random, Phaser.Math.RND / Between / FloatBetween / RandomXY, Phaser.Utils.Array.Shuffle / GetRandom (lint bans them).
-- Test hooks (`src/debug/testHooks.ts`, rules in docs/dev-plan.md §3.1):
+- Test hooks (`src/debug/testApi/`: `types.ts` for `TestApi`/`TestState`, `install.ts`, `commands.ts`, `stepping.ts`, `state/`; rules in docs/dev-plan.md §3.1):
   - Installed from `callbacks.postBoot` in main.ts when `import.meta.env.DEV || ?test=1`. Seed from `?seed=N` (`app/launchParams.ts`) → `setGameSeed` before the game is built.
   - `ready` is set on the Game scene's `create` event (`.on`, so restarts re-run it). With `?test=1` the hooks sleep the RAF loop on the first PRE_STEP and drive boot with synthetic `FRAME_MS` steps until ready, so the Game creation step is deterministic too; in dev without it, the first `step()` sleeps the loop.
   - `step(ms)`: `round(ms / FRAME_MS)` frames (max `ms` 600000), synthetic `t` continuing monotonically from `game.loop.time`; `game.headlessStep` for all but the last frame, `game.step` (renders) for the last. Throws before ready or on negative/non-finite ms.
-  - `state()` returns a fresh plain object (`TestState`). Adding a hook: extend `TestApi`/`TestState`, implement in testHooks.ts by calling game/system APIs. Never add `if (test)` branches to game code.
+  - `state()` returns a fresh plain object (`TestState`). Adding a hook: extend `TestApi`/`TestState` in `types.ts`, implement it in `install.ts` (validation in `commands.ts`, state in `state/`) by calling game/system APIs. Never add `if (test)` branches to game code.
   - The run clock (`run/rules/runClock.ts`) lives on `GameScene.clock`, recreated in `create`; GameScene skips its first `update` (same step as `create`).
 - Known pitfalls:
   - Keyboard: Phaser handles keydown inside the DOM handler (even while the loop sleeps); the queue clears on POST_STEP. In tests, `step()` between key presses or one press can be processed twice.

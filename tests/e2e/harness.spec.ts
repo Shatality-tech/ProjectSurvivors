@@ -6,7 +6,7 @@ const waitMusicLoaded = (p: Page) =>
     const loaded = window.__test?.state().audio?.loaded ?? [];
     return ['menu', 'battle', 'boss'].every((key) => loaded.includes(key));
   });
-import type { TestState } from '../../src/debug/testHooks';
+import type { TestState } from '../../src/debug/testApi/types';
 
 async function open(page: Page, query = '?test=1&seed=1'): Promise<void> {
   await page.goto('/' + query);

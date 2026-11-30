@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import { open, setInvincible, setPickup, setWeapons, state as baseState } from './runHooks';
 
 // Shared helpers for the slice 12 specs (docs/slices/12-audio.md). Local shapes of state().audio,
-// like the earlier slice specs, so these files do not depend on testHooks.ts typing.
+// like the earlier slice specs, so these files do not depend on debug/testApi/types.ts typing.
 
 export const SFX_KEYS = [
   'shoot',

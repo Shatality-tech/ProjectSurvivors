@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
 // Local shapes of the slice 05 hook API and state additions (docs/slices/05-progression-pause.md).
-// Kept local, like the earlier slice specs, so these files do not depend on testHooks.ts typing.
+// Kept local, like the earlier slice specs, so these files do not depend on debug/testApi/types.ts typing.
 
 export interface UpgradeChoiceState {
   id: string;

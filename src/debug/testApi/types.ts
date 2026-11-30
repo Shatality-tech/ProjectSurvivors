@@ -1,0 +1,194 @@
+import type { AudioSnapshot } from '../../audio/AudioDirector';
+import type { EnemyId } from '../../data/enemies';
+import type { UpgradeChoice } from '../../progression/rules/upgradePicks';
+import type { RunSummary } from '../../run/rules/runSummary';
+import type { HudSnapshot } from '../../ui/Hud';
+import type { WeaponDescription } from '../../weapons/WeaponLoadout';
+import type { BenchOptions, BenchResult } from '../bench';
+
+/** What `window.__test.state()` returns: plain JSON describing the game right now. */
+export interface TestState {
+  scene: 'Begin' | 'Menu' | 'Game' | 'GameOver';
+  ready: boolean;
+  seed: number;
+  frames: number;
+  elapsedMs: number;
+  move: { x: number; y: number };
+  overlayVisible: boolean;
+  player: {
+    x: number;
+    y: number;
+    hp: number;
+    maxHp: number;
+    speed: number;
+    /** Inside the hit window (not the setInvincible flag). */
+    invulnerable: boolean;
+  } | null;
+  enemies: { active: number; total: number; recycled: number; maxDistance: number } | null;
+  /** Gem magnet radius in px (Magnet passive); null before ready. */
+  pickupRadius: number | null;
+  /** Active regular enemies in slot order; empty before ready. */
+  enemyList: { type: string; x: number; y: number; hp: number }[];
+  /** Visible Orbit blades in blade order (empty when not owned or off). */
+  orbitBlades: { x: number; y: number }[];
+  /** Passive levels; null before ready. */
+  passives: { swiftness: number; might: number; haste: number; magnet: number } | null;
+  /** Active regular enemies by type; null before ready. */
+  enemyTypes: { walker: number; swarmer: number; brute: number } | null;
+  /**
+   * The boss (reserved slot, not counted in `enemies`); null before ready. hp, x, y are 0 while it
+   * is not alive. `spawns` counts hook spawns too, and killing ANY boss (also a hook-spawned one
+   * before 4:00) wins the run.
+   */
+  boss: {
+    alive: boolean;
+    hp: number;
+    x: number;
+    y: number;
+    spawns: number;
+    recycled: number;
+  } | null;
+  projectiles: { active: number; total: number } | null;
+  pools: { name: string; active: number; total: number }[];
+  kills: number;
+  level: number;
+  /** XP into the current level. */
+  xp: number;
+  /** XP needed to finish the current level. */
+  xpToNext: number;
+  /** True while any overlay pauses the run (level-up or Esc/blur). */
+  paused: boolean;
+  /** Which pause overlay is open, if any. */
+  overlay: 'levelUp' | 'pause' | null;
+  /** The open level-up cards; null unless the level-up overlay is open. */
+  levelUp: { choices: UpgradeChoice[] } | null;
+  gems: { active: number; total: number; xpTotal: number } | null;
+  weapons: WeaponDescription[];
+  /** Run summary once the run has ended, else null. */
+  gameOver: RunSummary | null;
+  camera: { centerX: number; centerY: number } | null;
+  /** Copy of what the HUD shows; null before ready. */
+  hud: HudSnapshot | null;
+  /** Game-feel effects; null before ready. */
+  feel: {
+    /** Active enemies currently drawn with the white tint fill. */
+    flashing: number;
+    /** Damage numbers currently shown. */
+    damageNumbers: number;
+    /** Text of the newest damage number ('' at run start). */
+    lastDamageText: string;
+    /** y and alpha of the most recently shown number while still active, else null. */
+    newest: { y: number; alpha: number; fontScale: number } | null;
+    /** Camera shake in progress. */
+    shaking: boolean;
+  } | null;
+  /** Sprite art, bodies, filters and camera rounding (slice 11); null before ready. */
+  art: ArtState | null;
+  /** True while the browser still blocks audio (no user gesture has unlocked it yet). */
+  audioLocked: boolean;
+  /**
+   * Audio (slice 12): cache keys loaded, plays per sound this run, music state, volume and the
+   * sound button. Null until Boot has created the AudioDirector; available on the menu too.
+   */
+  audio: AudioState | null;
+}
+
+/** `state().audio`: the director's snapshot plus the sound button (frame 3 = muted). */
+export type AudioState = Omit<AudioSnapshot, 'iconFrame'> & {
+  button: { x: number; y: number; visible: boolean; frame: number };
+};
+
+/** Art snapshot returned in `state().art` (slice 11). */
+export interface ArtState {
+  /** Frames of the loaded sheet (without Phaser's __BASE frame). */
+  sheetFrames: number;
+  /** Every art texture is uploaded with the NEAREST filter. */
+  nearest: boolean;
+  /** The Game camera rounds to whole pixels. */
+  cameraRoundPixels: boolean;
+  /** RGB int of the ground texture's pixel (0, 0). */
+  groundSample: number;
+  sprites: {
+    kind: 'player' | EnemyId | 'orbitBlade';
+    x: number;
+    y: number;
+    texture: string;
+    /** Sheet frame the texture was drawn from. */
+    sourceFrame: number;
+    displayWidth: number;
+    rotation: number;
+    flipX: boolean;
+    /** Null for blades. */
+    facing: 'left' | 'right' | null;
+  }[];
+  /** Active projectiles: texture, size, rotation, body velocity and body radius/centring. */
+  projectiles: {
+    texture: string;
+    displayWidth: number;
+    displayHeight: number;
+    rotation: number;
+    vx: number;
+    vy: number;
+    bodyRadius: number;
+    centreOffset: number;
+  }[];
+  /** Arcade body radius (halfWidth) and distance from body centre to sprite position. */
+  bodies: { kind: 'player' | EnemyId; radius: number; centreOffset: number }[];
+}
+
+/**
+ * `window.__test`: hooks that drive and inspect the game in dev builds and with `?test=1` only.
+ * Deterministic stepping rules: docs/dev-plan.md section 3.1.
+ */
+export interface TestApi {
+  ready: boolean;
+  step(ms: number): void;
+  setMove(x: number, y: number): void;
+  setInvincible(on: boolean): void;
+  /** Turns the enemy Spawner on or off (default on; survives restarts). */
+  setSpawning(on: boolean): void;
+  /**
+   * Turns weapons on or off (default on; survives restarts). Without `id` it is the global flag;
+   * with `id` it switches that one weapon (a weapon acts only when both are on). TypeError on an
+   * unknown weapon id.
+   */
+  setWeapons(on: boolean, id?: string): void;
+  /**
+   * Restricts which catalog entries level-ups may offer (applied at the next roll; survives
+   * restarts). null restores the full catalog; [] leaves only Heal cards. TypeError unless null or
+   * an array of catalog ids.
+   */
+  setUpgradePool(ids: string[] | null): void;
+  /** Turns gem magnet and collection on or off (default on; survives restarts). */
+  setPickup(on: boolean): void;
+  /**
+   * Grants XP as if collected (may open the level-up overlay on the next step). Error before ready
+   * or after the run ended; RangeError unless a non-negative integer.
+   */
+  grantXp(amount: number): void;
+  /**
+   * Picks card `index` of the open level-up. Error before ready or when no level-up is open;
+   * RangeError unless an integer in 0..2.
+   */
+  pickUpgrade(index: number): void;
+  /**
+   * Drops an XP gem at (x, y) worth `xp`, through the same path as a kill. Error before ready or
+   * after the run ended; TypeError unless x and y are finite; RangeError unless xp is a positive integer.
+   */
+  dropGem(x: number, y: number, xp: number): void;
+  /**
+   * Spawns `count` enemies of `type` at `at`, or on the ring (seeded angles) without `at`.
+   * Returns how many spawned (the pool may be full; a second boss while one lives returns 0, and a hook-spawned boss counts in `boss.spawns` and wins when killed). TypeError on an unknown type, RangeError unless
+   * count is a non-negative integer, TypeError unless `at.x` and `at.y` are finite numbers, Error before ready or once the run has ended.
+   */
+  spawn(type: string, count: number, at?: { x: number; y: number }): number;
+  /** Runs the benchmark with synthetic stepping (same clock as step()). Error before ready or once the run has ended. */
+  bench(options?: BenchOptions): BenchResult;
+  state(): TestState;
+}
+
+declare global {
+  interface Window {
+    __test?: TestApi;
+  }
+}
