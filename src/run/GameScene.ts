@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { getProjectilePoolSize, getRunOptions } from '../app/runOptions';
 import { getAudio } from '../audio/AudioDirector';
 import { RunAudioCues } from '../audio/RunAudioCues';
+import { CHARACTERS, DEFAULT_CHARACTER } from '../data/characters';
 import { RUN_LENGTH_MS } from '../data/waves';
 import { WORLD } from '../data/world';
 import { EnemySystem } from '../enemies/EnemySystem';
@@ -84,7 +85,7 @@ export class GameScene extends Phaser.Scene {
 
     const camera = this.cameras.main;
     this.ground = new ScrollingGround(this, camera);
-    this.player = new Player(this, 0, 0).setDepth(1);
+    this.player = new Player(this, 0, 0, CHARACTERS[DEFAULT_CHARACTER]).setDepth(1);
     this.controller = new PlayerController(this, this.player);
     this.controller.update();
     camera.startFollow(this.player, false, 1, 1);

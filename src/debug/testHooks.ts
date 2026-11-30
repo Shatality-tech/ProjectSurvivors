@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { FRAME_MS } from '../run/rules/runClock';
 import { isEnemyId, type EnemyId } from '../data/enemies';
-import { ENEMY_ART, PLAYER_ART, SHEET } from '../data/art';
+import { ENEMY_ART, SHEET } from '../data/art';
 import { REGISTRY_KEYS } from '../shared/registryKeys';
 import { facingOf } from '../player/rules/facing';
 import type { RunSummary } from '../run/rules/runSummary';
@@ -27,7 +27,12 @@ import type { SoundButtonScene } from '../ui/SoundButtonScene';
 import { getAudio, type AudioSnapshot } from '../audio/AudioDirector';
 import type { DebugOverlayScene } from './DebugOverlayScene';
 import { SCENE_KEYS } from '../shared/sceneKeys';
-import { TEXTURE_KEYS, ENEMY_TEXTURE_KEYS, PROJECTILE_TEXTURE_KEYS } from '../shared/textureKeys';
+import {
+  TEXTURE_KEYS,
+  ENEMY_TEXTURE_KEYS,
+  PROJECTILE_TEXTURE_KEYS,
+  CHARACTER_TEXTURE_KEYS,
+} from '../shared/textureKeys';
 
 export interface TestState {
   scene: 'Begin' | 'Menu' | 'Game' | 'GameOver';
@@ -160,7 +165,7 @@ export interface ArtState {
 
 /** Texture keys whose NEAREST filter `state().art.nearest` checks. */
 const ART_TEXTURE_KEYS = [
-  TEXTURE_KEYS.player,
+  ...Object.values(CHARACTER_TEXTURE_KEYS),
   ...Object.values(ENEMY_TEXTURE_KEYS),
   TEXTURE_KEYS.orbitBlade,
   PROJECTILE_TEXTURE_KEYS.bolt,
@@ -207,7 +212,7 @@ function buildArtState(game: Phaser.Game, scene: GameScene): ArtState {
     displayWidth: player.displayWidth,
     rotation: player.rotation,
     flipX: player.flipX,
-    facing: facingOf(player.flipX, PLAYER_ART.facesRight),
+    facing: facingOf(player.flipX, player.character.art.facesRight),
   });
   bodies.push({
     kind: 'player',

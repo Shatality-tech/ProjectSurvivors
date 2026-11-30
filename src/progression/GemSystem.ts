@@ -1,6 +1,5 @@
 import Phaser from 'phaser';
 import { GEM } from '../data/gems';
-import { PLAYER } from '../data/player';
 import { registerPool } from '../shared/poolRegistry';
 import { Gem } from './Gem';
 import type { Player } from '../player/Player';
@@ -11,15 +10,15 @@ import { FRAME_MS } from '../run/rules/runClock';
 import { isPickupEnabled } from '../run/runOverrides';
 import { TEXTURE_KEYS } from '../shared/textureKeys';
 
-const COLLECT_RADIUS = PLAYER.radius + GEM.radius;
-const COLLECT_RADIUS_SQUARED = COLLECT_RADIUS * COLLECT_RADIUS;
-
 /** Owns the XP gem pool: drops, magnet movement and collection. Gems have no physics bodies. */
 export class GemSystem {
   readonly group: Phaser.GameObjects.Group;
   private nextSpawnOrder = 0;
-  private radius: number = PLAYER.gemPickupRadius;
-  private radiusSquared = PLAYER.gemPickupRadius * PLAYER.gemPickupRadius;
+  /** Magnet radius in px (character base times the Magnet passive). */
+  private radius: number;
+  private radiusSquared: number;
+  /** A gem is collected when its centre is this close to the player's (player + gem radius). */
+  private readonly collectRadiusSquared: number;
   private readonly scratch: Vec2 = { x: 0, y: 0 };
 
   constructor(
@@ -27,6 +26,11 @@ export class GemSystem {
     private readonly player: Player,
     poolSize: number,
   ) {
+    const stats = player.character.stats;
+    this.radius = stats.gemPickupRadius;
+    this.radiusSquared = stats.gemPickupRadius * stats.gemPickupRadius;
+    const collectRadius = stats.radius + GEM.radius;
+    this.collectRadiusSquared = collectRadius * collectRadius;
     this.group = scene.add.group({ classType: Gem, maxSize: poolSize });
     // Two loops on purpose: a get-then-release loop would hand back the same member every time.
     for (let i = 0; i < poolSize; i++) {
@@ -101,7 +105,7 @@ export class GemSystem {
       if (!gem.active) continue;
       const dx = gem.x - playerX;
       const dy = gem.y - playerY;
-      if (dx * dx + dy * dy <= COLLECT_RADIUS_SQUARED) {
+      if (dx * dx + dy * dy <= this.collectRadiusSquared) {
         xp += gem.xp;
         gem.release();
       }

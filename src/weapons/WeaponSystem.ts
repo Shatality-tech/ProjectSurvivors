@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { STARTING_WEAPON, type WeaponId } from '../data/weapons';
+import type { WeaponId } from '../data/weapons';
 import type { Enemy } from '../enemies/Enemy';
 import type { EnemySystem } from '../enemies/EnemySystem';
 import type { Player } from '../player/Player';
@@ -37,7 +37,7 @@ export class WeaponSystem {
     this.loadout = new WeaponLoadout((def) => {
       if (def.kind === 'orbit') this.orbit.activate();
     });
-    this.loadout.addWeapon(STARTING_WEAPON);
+    this.loadout.addWeapon(player.character.startingWeapon);
   }
 
   /**

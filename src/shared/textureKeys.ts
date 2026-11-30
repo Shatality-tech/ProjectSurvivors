@@ -1,3 +1,4 @@
+import type { CharacterId } from '../data/characters';
 import { ENEMIES, type EnemyId } from '../data/enemies';
 import { WEAPONS, type WeaponId } from '../data/weapons';
 import { VOLUME_LEVELS } from '../data/audio';
@@ -8,7 +9,6 @@ import { VOLUME_LEVELS } from '../data/audio';
  * that draws a texture and the code that uses it.
  */
 export const TEXTURE_KEYS = {
-  player: 'player',
   orbitBlade: 'orbit-blade',
   pulseRing: 'pulse-ring',
   gem: 'gem',
@@ -18,6 +18,14 @@ export const TEXTURE_KEYS = {
   /** Bitmap font key (in the bitmap font cache, not the texture manager). */
   damageFont: 'damage',
 } as const;
+
+/**
+ * Texture key per playable character. Every new character needs an entry (the type demands it).
+ * The wizard keeps the key `player`, which tests and `state().art` use.
+ */
+export const CHARACTER_TEXTURE_KEYS: Readonly<Record<CharacterId, string>> = {
+  wizard: 'player',
+};
 
 /** Texture key per enemy type. Precomputed so spawning never builds a string. */
 export const ENEMY_TEXTURE_KEYS: Readonly<Record<EnemyId, string>> = keyPerId(ENEMIES, 'enemy-');

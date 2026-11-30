@@ -1,7 +1,7 @@
 /**
- * Player constants (docs/design-numbers.md section 1). Speed px/s, radius px,
- * invulnerabilityMs = window after a hit during which no further damage lands,
- * gemPickupRadius = px within which XP gems start flying to the player.
+ * The Wizard's base stats (docs/design-numbers.md section 1), used by `CHARACTERS.wizard` in
+ * `characters.ts`. Speed px/s, radius px, invulnerabilityMs = window after a hit during which no
+ * further damage lands, gemPickupRadius = px within which XP gems start flying to the player.
  */
 export const PLAYER = {
   speed: 160,

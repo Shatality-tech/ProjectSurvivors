@@ -1,24 +1,35 @@
 import Phaser from 'phaser';
-import { PLAYER_ART } from '../data/art';
-import { PLAYER } from '../data/player';
+import type { CharacterDef } from '../data/characters';
 import { createHealth, type Health } from './rules/health';
 import { createHitGate, type HitGate } from './rules/hitGate';
 import { isInvincible } from '../run/runOverrides';
-import { TEXTURE_KEYS } from '../shared/textureKeys';
+import { CHARACTER_TEXTURE_KEYS } from '../shared/textureKeys';
 
+/**
+ * The hero the human controls, built from the chosen character: an Arcade sprite with a circular
+ * body, a move speed, HP and a short invulnerability window after each hit.
+ */
 export class Player extends Phaser.Physics.Arcade.Sprite {
   readonly health: Health;
-  private moveSpeed: number = PLAYER.speed;
-  private readonly hitGate: HitGate = createHitGate(PLAYER.invulnerabilityMs);
+  private moveSpeed: number;
+  private readonly hitGate: HitGate;
 
-  constructor(scene: Phaser.Scene, x: number, y: number) {
-    super(scene, x, y, TEXTURE_KEYS.player);
+  constructor(
+    scene: Phaser.Scene,
+    x: number,
+    y: number,
+    readonly character: CharacterDef,
+  ) {
+    super(scene, x, y, CHARACTER_TEXTURE_KEYS[character.id]);
     scene.add.existing(this);
     scene.physics.add.existing(this);
-    // The texture is PLAYER_ART.size wide, so offset the circle to keep it centred on the sprite.
-    const bodyOffset = PLAYER_ART.size / 2 - PLAYER.radius;
-    (this.body as Phaser.Physics.Arcade.Body).setCircle(PLAYER.radius, bodyOffset, bodyOffset);
-    this.health = createHealth(PLAYER.maxHp);
+    const { stats, art } = character;
+    // The texture is art.size wide, so offset the circle to keep it centred on the sprite.
+    const bodyOffset = art.size / 2 - stats.radius;
+    (this.body as Phaser.Physics.Arcade.Body).setCircle(stats.radius, bodyOffset, bodyOffset);
+    this.health = createHealth(stats.maxHp);
+    this.moveSpeed = stats.speed;
+    this.hitGate = createHitGate(stats.invulnerabilityMs);
   }
 
   /** Current move speed in px/s (base speed times the Swiftness modifier). */

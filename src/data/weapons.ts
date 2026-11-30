@@ -96,5 +96,5 @@ export const PULSE_RING_MS = 250;
 export const MAX_PIERCE = 8;
 export const MAX_PROJECTILE_COUNT = 8;
 
-/** Weapon every run starts with, at level 1 (design-numbers section 1). */
+/** The Wizard's starting weapon, at level 1 (design-numbers section 1); see `characters.ts`. */
 export const STARTING_WEAPON: WeaponId = 'bolt';

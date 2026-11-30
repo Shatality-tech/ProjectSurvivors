@@ -1,11 +1,12 @@
 import type Phaser from 'phaser';
-import { ENEMY_ART, GROUND_ART, ORBIT_BLADE_ART, PLAYER_ART, SHEET } from '../data/art';
+import { ENEMY_ART, GROUND_ART, ORBIT_BLADE_ART, SHEET } from '../data/art';
+import { CHARACTERS } from '../data/characters';
 import { ENEMIES } from '../data/enemies';
-import { ENEMY_TEXTURE_KEYS, TEXTURE_KEYS } from '../shared/textureKeys';
+import { CHARACTER_TEXTURE_KEYS, ENEMY_TEXTURE_KEYS, TEXTURE_KEYS } from '../shared/textureKeys';
 import { createCanvasTexture, uploadAsPixelArt } from './canvasTexture';
 
 /**
- * Draws every texture that comes from the sprite sheet: the player, each enemy type, the Orbit
+ * Draws every texture that comes from the sprite sheet: each character, each enemy type, the Orbit
  * blade and the tiled ground. Returns texture key → sheet frame, for `state().art`.
  * Throws if the sheet did not load.
  */
@@ -17,14 +18,10 @@ export function createSheetTextures(
   }
   const sheet = textures.get(SHEET.key);
   const sourceFrames: Record<string, number> = {};
-  drawSpriteTexture(
-    textures,
-    sheet,
-    TEXTURE_KEYS.player,
-    PLAYER_ART.frame,
-    PLAYER_ART.size,
-    sourceFrames,
-  );
+  for (const character of Object.values(CHARACTERS)) {
+    const key = CHARACTER_TEXTURE_KEYS[character.id];
+    drawSpriteTexture(textures, sheet, key, character.art.frame, character.art.size, sourceFrames);
+  }
   for (const def of Object.values(ENEMIES)) {
     const art = ENEMY_ART[def.id];
     drawSpriteTexture(

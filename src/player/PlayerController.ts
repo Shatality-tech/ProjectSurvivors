@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { FACING_DEAD_ZONE_PX, PLAYER_ART } from '../data/art';
+import { FACING_DEAD_ZONE_PX } from '../data/art';
 import type { Player } from './Player';
 import { faceFlipX } from './rules/facing';
 import { moveDirection, type Vec2 } from './rules/movement';
@@ -7,40 +7,51 @@ import { getMoveOverride } from '../run/runOverrides';
 
 type WasdKeys = Record<'up' | 'down' | 'left' | 'right', Phaser.Input.Keyboard.Key>;
 
+/**
+ * Turns WASD / arrow keys (or the test move override) into the player's velocity and facing.
+ * Runs on PRE_UPDATE, before Arcade integrates.
+ */
 export class PlayerController {
-  private readonly keys: WasdKeys;
-  private readonly cursors: Phaser.Types.Input.Keyboard.CursorKeys;
-  private readonly dir: Vec2 = { x: 0, y: 0 };
+  private readonly wasd: WasdKeys;
+  private readonly arrows: Phaser.Types.Input.Keyboard.CursorKeys;
+  private readonly direction: Vec2 = { x: 0, y: 0 };
   private readonly body: Phaser.Physics.Arcade.Body;
 
   constructor(
     scene: Phaser.Scene,
     private readonly player: Player,
   ) {
-    const kb = scene.input.keyboard!;
-    const K = Phaser.Input.Keyboard.KeyCodes;
-    this.keys = kb.addKeys({ up: K.W, down: K.S, left: K.A, right: K.D }) as WasdKeys;
-    this.cursors = kb.createCursorKeys();
+    const keyboard = scene.input.keyboard!;
+    const keyCodes = Phaser.Input.Keyboard.KeyCodes;
+    this.wasd = keyboard.addKeys({
+      up: keyCodes.W,
+      down: keyCodes.S,
+      left: keyCodes.A,
+      right: keyCodes.D,
+    }) as WasdKeys;
+    this.arrows = keyboard.createCursorKeys();
     this.body = player.body as Phaser.Physics.Arcade.Body;
   }
 
   readonly update = (): void => {
-    const k = this.keys;
-    const c = this.cursors;
-    const o = getMoveOverride();
-    const d = moveDirection(
-      c.left.isDown || k.left.isDown,
-      c.right.isDown || k.right.isDown,
-      c.up.isDown || k.up.isDown,
-      c.down.isDown || k.down.isDown,
-      o.x,
-      o.y,
-      this.dir,
+    const wasd = this.wasd;
+    const arrows = this.arrows;
+    const override = getMoveOverride();
+    const direction = moveDirection(
+      arrows.left.isDown || wasd.left.isDown,
+      arrows.right.isDown || wasd.right.isDown,
+      arrows.up.isDown || wasd.up.isDown,
+      arrows.down.isDown || wasd.down.isDown,
+      override.x,
+      override.y,
+      this.direction,
     );
-    this.body.setVelocity(d.x * this.player.speed, d.y * this.player.speed);
-    // Sign of d.x scaled to the dead zone edge: any horizontal input turns, vertical-only keeps the facing.
+    const speed = this.player.speed;
+    this.body.setVelocity(direction.x * speed, direction.y * speed);
+    // Sign of x scaled to the dead zone edge: any horizontal input turns, vertical-only keeps facing.
+    const facesRight = this.player.character.art.facesRight;
     this.player.setFlipX(
-      faceFlipX(FACING_DEAD_ZONE_PX * Math.sign(d.x), PLAYER_ART.facesRight, this.player.flipX),
+      faceFlipX(FACING_DEAD_ZONE_PX * Math.sign(direction.x), facesRight, this.player.flipX),
     );
   };
 }
