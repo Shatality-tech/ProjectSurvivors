@@ -24,7 +24,7 @@ The only list of phases and their progress. Architecture and quality rules are i
   Done when (manual / QA): owner plays 3 runs with at least 1 win and at least 1 death, no gap between level-ups longer than 45 s. Seeded e2e: a scripted run with a fixed `setMove` pattern reaches the level range set in the spec by 2:30.
 - [x] **6. Art, audio, game feel** (slices [10](slices/10-game-feel.md) game feel, [11](slices/11-art.md) art, [12](slices/12-audio.md) audio + phase close): Kenney/AI art, SFX, music, hit flash, screen shake, damage numbers (pooled).
   Done when: `check:assets` green; QA playtest has no major issues; `test:soak` green; `bench` re-run and p95 ≤ 12 ms.
-- [ ] **6b. Readability refactor** ([plan](refactor-plan.md), main session in plan mode, not `/slice`): feature-first folders, named keys, split GameScene / WeaponSystem / testHooks / BootScene, conventions in [code-rules.md](code-rules.md). Behaviour unchanged.
+- [x] **6b. Readability refactor** ([plan](refactor-plan.md), main session in plan mode, not `/slice`): feature-first folders, named keys, split GameScene / WeaponSystem / testHooks / BootScene, conventions in [code-rules.md](code-rules.md). Behaviour unchanged.
   Done when: `verify`, `test:soak` green with no test assertion changed (except as the owner approves); `bench` p95 no worse than the R1 baseline; QA smoke run clean; docs updated.
 - [ ] **7. Ship**: README updated, final QA pass on the deployed build, fix-up of anything open.
   Done when: on the public URL, a full run plays from menu to win or loss to restart with no console errors; `verify` and `test:soak` green.
@@ -56,3 +56,5 @@ Out-of-scope ideas noted during slices. Not implemented unless the user asks.
 - Sound button is small in narrow windows (≈ 20 px icon at 600 px width); `select` is louder (RMS) than other SFX; Start's `select` isn't visible in `state().audio.played` (reset at run start) (QA, slice 12).
 - Music has OGG only: older Safari / iOS get no music; an MP3/M4A fallback would fix it (code review, slice 12).
 - Saved volume setting across reloads (`localStorage`), separate music/SFX volumes (slice 12).
+- Level-up overlay title shows the level being picked for ("Level 2") while the HUD already shows the final level after a multi-level XP gain (QA, refactor 6b).
+- Unconfirmed: once, `state().audio.volumeLevel` read 1 after a win and Enter restart without a sound-button click; not reproduced (QA, refactor 6b).
