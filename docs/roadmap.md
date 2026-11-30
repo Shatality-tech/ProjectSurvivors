@@ -43,13 +43,13 @@ Turns the game into a Ragnarok Online-inspired survivors game: 4 first classes, 
   Done when: owner approves both; the open questions are answered and logged in decisions.md.
 - [x] **9. Skills foundation** ([plan](skills-plan.md), main session in plan mode, like 6b): `weapons/` → `skills/`, `SkillDef` with kind + tags (damage type, element, family), one behaviour module per kind, the tag-based `skillStats` modifier pipeline, separate seeded RNG streams, and room in `SkillDef` for `requires` (prerequisites gate the offer) and `evolution` (partner + evolved skill), validated but not used yet ([genre-research.md](genre-research.md) P2, P6). Bolt/Orbit/Pulse are re-expressed as Fire Bolt/Sight/Magnum Break data. Behaviour unchanged.
   Done when: unit tests for `skillStats` (tag filtering, stacking order) and skill data validation; `verify` and `test:soak` green with no assertion changed except owner-approved renames; `bench` no worse than before.
-- [ ] **10. Enemy statuses**: knockback, slow, root, freeze, stun, poison/burn, blind, vulnerable, weakened; boss resistance; each status has a `breakPower` for the boss break bar (built in phase 16); `__test.applyStatus`.
+- [ ] **10. Enemy statuses**: RO looks per status (frozen ice block, stun stars, sleep Zzz, poison/stone tints), the element palette in `data/`, RO-style damage numbers (hop arc, "Miss"), all from [skill-look.md](skill-look.md); knockback, slow, root, freeze, stun, poison/burn, blind, vulnerable, weakened; boss resistance; each status has a `breakPower` for the boss break bar (built in phase 16); `__test.applyStatus`.
   Done when: unit tests per status (duration, stacking, boss resistance, freeze breaks after 3 hits); e2e a frozen enemy doesn't move or deal contact damage for its duration; `bench` re-run with statuses on 150 enemies.
 
 #### 1st classes (one phase each)
 
-- [ ] **11. Swordman + character select**: start-menu class pick (only built classes selectable), kinds `strike` and `buff`, class passives, heavy-build bench scenario. [swordman.md](classes/swordman.md)
-- [ ] **12. Mage**: the MVP Wizard becomes the Mage; kinds `line` (Frost Diver) and `wall` (Fire Wall). [mage.md](classes/mage.md)
+- [ ] **11. Swordman + character select**: Magnum Break as in RO (flame burst, knockback ~40 px, short fire bonus) and the casting circle + skill name call-out ([skill-look.md](skill-look.md) §3, §7); start-menu class pick (only built classes selectable), kinds `strike` and `buff`, class passives, heavy-build bench scenario. [swordman.md](classes/swordman.md)
+- [ ] **12. Mage**: Fire Bolt becomes an RO sky-drop (bolts fall onto the target one after another; no pierce; new kind shared by Cold/Lightning Bolt, so revisit Lightning Bolt's pierce), Sight becomes fire orbs ([skill-look.md](skill-look.md) §3); the MVP Wizard becomes the Mage; kinds `line` (Frost Diver) and `wall` (Fire Wall). [mage.md](classes/mage.md)
 - [ ] **13. Archer**: kind `barrage` (Arrow Shower). [archer.md](classes/archer.md)
 - [ ] **14. Thief**: kind `proc` (Double Attack, Steal), Hiding (skills pause while hidden), dodge. Extra: e2e Hiding stops contact damage for its duration. [thief.md](classes/thief.md)
 
@@ -95,9 +95,9 @@ Turns the game into a Ragnarok Online-inspired survivors game: 4 first classes, 
 
 #### Finish
 
-- [ ] **39. Stats, slot caps, balance**: STR/AGI/VIT/INT/DEX/LUK replace Swiftness/Might/Haste/Magnet, crit, slot caps (6 active + 6 passive, signatures free), balance pass for all 20 classes and 4 bosses.
+- [ ] **39. Stats, slot caps, balance**: crit numbers with the RO burst ([skill-look.md](skill-look.md)); STR/AGI/VIT/INT/DEX/LUK replace Swiftness/Might/Haste/Magnet, crit, slot caps (6 active + 6 passive, signatures free), balance pass for all 20 classes and 4 bosses.
   Done when: unit tests for stat effects and slot caps; balance bot runs every 1st class to the final boss; owner plays one run per family with at least one win and one death overall (manual / QA); `test:soak` and `bench` green.
-- [ ] **40. Art and audio**: class sprites per job, skill effects, 4 location tilesets, enemy and boss sprites, music per stage, from owner-chosen sources: RO assets allowed (non-commercial fan use, ro-migration.md §1), or CC0 / AI-generated; every file in `ASSETS.md`.
+- [ ] **40. Art and audio**: owner-picked RO effect art may replace the generated effects (STR/SPR extraction, [skill-look.md](skill-look.md) §5); class sprites per job, skill effects, 4 location tilesets, enemy and boss sprites, music per stage, from owner-chosen sources: RO assets allowed (non-commercial fan use, ro-migration.md §1), or CC0 / AI-generated; every file in `ASSETS.md`.
   Done when: `check:assets` green; QA playtest has no major issues; `bench` re-run.
 - [ ] **41. Ship v1**: README, final QA on the deployed build.
   Done when: on the public URL, a full run for each 1st class plays from menu to win or loss with no console errors; `verify` and `test:soak` green.

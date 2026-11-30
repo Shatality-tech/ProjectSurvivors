@@ -56,6 +56,7 @@ A skill is a data entry in `data/skills.ts` (`SkillDef`, built in phase 9) with:
 - **statuses** it can apply (§5).
 - **requires** (optional): skill ids that must be owned before this skill is offered, like an RO skill tree. Only for skills that do nothing alone (Cross Ripper Slasher needs Rolling Cutter).
 - **evolution** (optional): the partner id and the evolved skill id (§10).
+- **look and behaviour**: how it looks and acts in RO and the variation we keep, from [../skill-look.md](../skill-look.md) (owner: remind of the original RO wherever we can, but gameplay comes first; behaviour may change for better play).
 
 ★ in the class files marks the signature skill. "Lv 5" notes describe the level-5 upgrade.
 

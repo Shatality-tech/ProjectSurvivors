@@ -17,6 +17,7 @@ Project Survivors: a small Vampire Survivors-like browser game (auto-attacking h
 - `docs/claude-setup.md`: agents, skills, hooks, MCP, the `/slice` workflow, best practices, file templates.
 - `docs/roadmap.md`: the only list of phases; progress and the next item.
 - `docs/ro-migration.md`: the RO migration plan (run structure, stages, bosses, systems, risks, open questions). `docs/classes/`: job rules, skill kinds, statuses and one file per class family. `docs/bosses.md`: stage bosses, their RO skills and the boss engine rules. `docs/genre-research.md`: ideas from other survivors-likes and Midgard Survivors, RO skill translation rules, proposals P1–P8 (adopted 2026-11-30, now in the design docs above); check its RO skill translation rules before each class spec.
+- `docs/skill-look.md`: how each RO skill looks and behaves in RO and the variation we keep (owner: remind of RO wherever we can, but gameplay comes first). Class specs take each skill's look/behaviour/variation lines from it.
 - `docs/design-numbers.md`: balance numbers specs and `src/data/` take their values from.
 - `docs/perf.md`: benchmark and step-cost log.
 - `docs/decisions.md`: one line per decision (date, decision, reason). Read it before revisiting a choice, and append when you make one.
