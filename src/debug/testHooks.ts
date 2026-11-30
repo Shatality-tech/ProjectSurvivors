@@ -15,7 +15,7 @@ import type { UpgradeChoice } from '../logic/upgradePicks';
 import type { WeaponDescription } from '../systems/WeaponSystem';
 import { getMoveOverride, setMoveOverride } from '../systems/moveInput';
 import { runBench, type BenchOptions, type BenchResult } from './bench';
-import { getPools } from './debugStats';
+import { getPools } from '../shared/poolRegistry';
 import type { GameScene } from '../scenes/GameScene';
 import type { HudSnapshot } from '../scenes/Hud';
 import type { SoundButtonScene } from '../scenes/SoundButtonScene';

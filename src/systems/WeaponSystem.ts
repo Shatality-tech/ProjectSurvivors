@@ -7,7 +7,7 @@ import {
   type WeaponDef,
   type WeaponId,
 } from '../data/weapons';
-import { registerPool } from '../debug/debugStats';
+import { registerPool } from '../shared/poolRegistry';
 import { Projectile } from '../entities/Projectile';
 import type { Player } from '../entities/Player';
 import { createCooldown, type Cooldown } from '../logic/cooldown';

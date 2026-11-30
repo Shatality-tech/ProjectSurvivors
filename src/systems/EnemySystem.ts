@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { ENEMY_ART } from '../data/art';
 import { ENEMIES, type EnemyId } from '../data/enemies';
 import { WORLD } from '../data/world';
-import { registerPool } from '../debug/debugStats';
+import { registerPool } from '../shared/poolRegistry';
 import { Enemy } from '../entities/Enemy';
 import type { Player } from '../entities/Player';
 import { faceFlipX } from '../logic/facing';

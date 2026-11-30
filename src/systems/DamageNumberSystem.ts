@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { FEEL } from '../data/feel';
-import { registerPool } from '../debug/debugStats';
+import { registerPool } from '../shared/poolRegistry';
 import { DamageNumber } from '../entities/DamageNumber';
 import { damageNumberAlpha, damageNumberOffset, formatDamage } from '../logic/feel';
 import { findOldestActive } from '../logic/pooling';

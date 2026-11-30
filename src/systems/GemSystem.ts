@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { GEM } from '../data/gems';
 import { PLAYER } from '../data/player';
-import { registerPool } from '../debug/debugStats';
+import { registerPool } from '../shared/poolRegistry';
 import { Gem } from '../entities/Gem';
 import type { Player } from '../entities/Player';
 import { chaseVelocity } from '../logic/enemyMotion';

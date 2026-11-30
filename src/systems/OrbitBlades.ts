@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { MAX_ORBIT_BLADES, WEAPONS } from '../data/weapons';
-import { registerPool } from '../debug/debugStats';
+import { registerPool } from '../shared/poolRegistry';
 import type { Enemy } from '../entities/Enemy';
 import type { Player } from '../entities/Player';
 import type { Vec2 } from '../logic/movement';

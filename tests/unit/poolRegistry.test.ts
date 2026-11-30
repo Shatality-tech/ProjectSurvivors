@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getPools, registerPool } from '../../src/debug/debugStats';
+import { getPools, registerPool } from '../../src/shared/poolRegistry';
 
 describe('debug pool registry', () => {
   it('AC-6: registering the same name twice keeps one entry, the newer', () => {

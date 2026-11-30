@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { GameScene } from '../scenes/GameScene';
-import { getPools } from './debugStats';
+import { getPools } from '../shared/poolRegistry';
 
 export class DebugOverlayScene extends Phaser.Scene {
   private text!: Phaser.GameObjects.Text;
