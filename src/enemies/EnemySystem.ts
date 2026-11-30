@@ -93,7 +93,7 @@ export class EnemySystem {
 
   /** spawnAt on the spawn ring around the player, at a seeded random angle. */
   spawnOnRing(id: EnemyId): Enemy | null {
-    const angle = gameRng().float(0, Math.PI * 2);
+    const angle = gameRng('spawns').float(0, Math.PI * 2);
     const point = pointOnRing(
       this.player.x,
       this.player.y,
@@ -116,7 +116,7 @@ export class EnemySystem {
       const enemy = members[i]!;
       if (!enemy.active) continue;
       if (isBeyondRadius(enemy.x, enemy.y, playerX, playerY, WORLD.recycleRadius)) {
-        const angle = gameRng().float(0, Math.PI * 2);
+        const angle = gameRng('spawns').float(0, Math.PI * 2);
         const point = pointOnRing(playerX, playerY, WORLD.spawnRingRadius, angle, this.scratch);
         enemy.body!.reset(point.x, point.y);
         if (enemy === this.bossSlot) {

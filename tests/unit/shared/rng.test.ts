@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createRng, gameRng, setGameSeed } from '../../../src/shared/rng';
+import { createRng, deriveSeed, gameRng, setGameSeed } from '../../../src/shared/rng';
 
 const take = (seed: number, n: number): number[] => {
   const r = createRng(seed);
@@ -59,11 +59,11 @@ describe('seeded rng', () => {
 
   it('AC-2: setGameSeed replaces the game-wide instance deterministically', () => {
     setGameSeed(7);
-    const a = [gameRng().next(), gameRng().next()];
+    const a = [gameRng('spawns').next(), gameRng('spawns').next()];
     setGameSeed(7);
-    const b = [gameRng().next(), gameRng().next()];
+    const b = [gameRng('spawns').next(), gameRng('spawns').next()];
     expect(a).toEqual(b);
-    expect(gameRng().seed).toBe(7);
+    expect(gameRng('spawns').seed).toBe(7);
     setGameSeed(1);
   });
 
@@ -72,5 +72,50 @@ describe('seeded rng', () => {
     expect(() => r.int(5, 3)).toThrow(RangeError);
     expect(() => r.int(0, 2.5)).toThrow(RangeError);
     expect(() => r.int(0.5, 3)).toThrow(RangeError);
+  });
+});
+
+describe('named RNG streams (phase 9 K7)', () => {
+  const draw = (rng: { next(): number }, n: number): number[] =>
+    Array.from({ length: n }, () => rng.next());
+
+  it("the spawns stream is exactly the run seed's generator (the pre-stream sequence)", () => {
+    setGameSeed(42);
+    expect(draw(gameRng('spawns'), 20)).toEqual(take(42, 20));
+    setGameSeed(1);
+  });
+
+  it('drawing from one stream does not change the next values of another', () => {
+    setGameSeed(7);
+    const untouched = draw(gameRng('spawns'), 10);
+    setGameSeed(7);
+    draw(gameRng('upgrades'), 25);
+    expect(draw(gameRng('spawns'), 10)).toEqual(untouched);
+    setGameSeed(1);
+  });
+
+  it('the streams differ from each other and the upgrades seed differs from the run seed', () => {
+    setGameSeed(7);
+    expect(gameRng('upgrades').seed).not.toBe(7);
+    expect(draw(gameRng('upgrades'), 10)).not.toEqual(draw(gameRng('spawns'), 10));
+    setGameSeed(1);
+  });
+
+  it('the same seed gives the same streams', () => {
+    setGameSeed(99);
+    const first = draw(gameRng('upgrades'), 10);
+    setGameSeed(99);
+    expect(draw(gameRng('upgrades'), 10)).toEqual(first);
+    setGameSeed(1);
+  });
+
+  it('deriveSeed: index 0 is the seed itself, other indices are fixed and distinct', () => {
+    expect(deriveSeed(123, 0)).toBe(123);
+    expect(deriveSeed(123, 1)).toBe(deriveSeed(123, 1));
+    expect(new Set([deriveSeed(123, 1), deriveSeed(123, 2), deriveSeed(124, 1), 123]).size).toBe(4);
+    for (const index of [1, 2, 3]) {
+      const derived = deriveSeed(0xffffffff, index);
+      expect(Number.isInteger(derived) && derived >= 0 && derived <= 0xffffffff).toBe(true);
+    }
   });
 });

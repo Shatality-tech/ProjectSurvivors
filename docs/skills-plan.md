@@ -2,7 +2,7 @@
 
 Written 2026-11-30. Goal: turn `weapons/` into the skills engine the RO migration needs ([ro-migration.md](ro-migration.md) §5.1, [classes/README.md](classes/README.md) §3–4), **without changing how the game plays**. Runs in the main session in plan mode, like the 6b refactor ([refactor-plan.md](refactor-plan.md)): there are no new acceptance criteria, the existing tests are the spec.
 
-Status: **approved 2026-11-30** (owner: plan, test changes per step, `MAX_COOLDOWN_REDUCTION = 0.75`, `MAX_NOVA_SKILLS = 6`, one commit per step). Progress: K1–K6 done.
+Status: **approved 2026-11-30** (owner: plan, test changes per step, `MAX_COOLDOWN_REDUCTION = 0.75`, `MAX_NOVA_SKILLS = 6`, one commit per step). Progress: K1–K7 done.
 
 Owner answers (2026-11-30, before this plan):
 1. Rename ids **and** display names now: `bolt/orbit/pulse` → `fireBolt/sight/magnumBreak`, "Fireball/Orbit/Pulse" → "Fire Bolt/Sight/Magnum Break", kind `pulse` → `nova`.

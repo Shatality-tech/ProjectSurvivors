@@ -51,7 +51,7 @@ type PhaserSound = Phaser.Sound.BaseSound & {
  * Game-wide audio: the sound effects (with their spacing gate), the three music tracks with their
  * crossfades, and the master volume. Created once in Boot and kept across scene restarts.
  *
- * It only reads the run clock times it is given and never touches game state or `gameRng()`, so
+ * It only reads the run clock times it is given and never touches game state or any `gameRng` stream, so
  * seeded runs are identical with and without sound. Fades run on game steps, not on the run clock,
  * so they continue through level-up and Esc pauses and stay deterministic under `__test.step()`.
  * The mixer advances on POST_STEP (not STEP) because that fires after the scene updates: a fade

@@ -35,7 +35,7 @@ export class Spawner {
     const due = this.accumulator.advance(tickedFrames * FRAME_MS, row.spawnsPerSecond);
     for (let i = 0; i < due; i++) {
       if (!isSpawningEnabled() || this.enemies.activeCount() >= row.maxAlive) continue;
-      const type = soleType(row.mix) ?? pickWeighted(row.mix, gameRng().float(0, 100));
+      const type = soleType(row.mix) ?? pickWeighted(row.mix, gameRng('spawns').float(0, 100));
       this.enemies.spawnOnRing(type);
     }
   }

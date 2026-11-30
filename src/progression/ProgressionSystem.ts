@@ -79,6 +79,6 @@ export class ProgressionSystem {
         (upgrade.kind !== 'skill' || this.loadout.hasRoomFor(upgrade.id)),
     );
     const levels = { ...this.loadout.ownedLevels(), ...this.passives.levels() };
-    this.choices = pickUpgrades(catalog, levels, gameRng(), CHOICES_PER_LEVEL_UP);
+    this.choices = pickUpgrades(catalog, levels, gameRng('upgrades'), CHOICES_PER_LEVEL_UP);
   }
 }
