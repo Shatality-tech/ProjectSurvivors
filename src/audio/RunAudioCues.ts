@@ -25,12 +25,10 @@ export class RunAudioCues {
     const newShot = shots > this.lastShotCount;
     const newPulse = pulses > this.lastPulseCount;
     const newBoss = bossSpawns > this.lastBossSpawns;
-    // Counters are saved even without audio, so audio that appears later never replays old events.
     this.lastShotCount = shots;
     this.lastPulseCount = pulses;
     this.lastBossSpawns = bossSpawns;
     const audio = getAudio();
-    if (audio === null) return;
     if (newShot) audio.playSfx('shoot', nowMs);
     if (newPulse) audio.playSfx('pulse', nowMs);
     if (newBoss) {

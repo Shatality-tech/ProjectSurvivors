@@ -1,5 +1,4 @@
 import Phaser from 'phaser';
-import { getProjectilePoolSize, getRunOptions } from '../app/runOptions';
 import { getAudio } from '../audio/AudioDirector';
 import { RunAudioCues } from '../audio/RunAudioCues';
 import { CHARACTERS, DEFAULT_CHARACTER } from '../data/characters';
@@ -14,6 +13,7 @@ import { PlayerController } from '../player/PlayerController';
 import { GemSystem } from '../progression/GemSystem';
 import { PassiveSystem } from '../progression/PassiveSystem';
 import { ProgressionSystem } from '../progression/ProgressionSystem';
+import { getLaunchOptions } from '../shared/launchOptions';
 import { SCENE_KEYS } from '../shared/sceneKeys';
 import { Hud, type HudValues } from '../ui/Hud';
 import { WeaponSystem } from '../weapons/WeaponSystem';
@@ -80,8 +80,8 @@ export class GameScene extends Phaser.Scene {
     this.runSummary = null;
     this.runEnded = false;
     const audio = getAudio();
-    audio?.resetRun();
-    audio?.playMusic('battle');
+    audio.resetRun();
+    audio.playMusic('battle');
 
     const camera = this.cameras.main;
     this.ground = new ScrollingGround(this, camera);
@@ -144,7 +144,7 @@ export class GameScene extends Phaser.Scene {
   chooseUpgrade(index: number): void {
     if (this.pauseState.reason !== 'levelUp') throw new Error('No level-up is open');
     const moreToPick = this.progression.choose(index);
-    getAudio()?.playSfx('select', this.clock.elapsedMs);
+    getAudio().playSfx('select', this.clock.elapsedMs);
     if (moreToPick) this.events.emit('choices-changed');
     else this.resumeRun('levelUp');
     // Game is paused, so its update() will not refresh the HUD.
@@ -182,7 +182,7 @@ export class GameScene extends Phaser.Scene {
     this.gems.update(tickedFrames);
     const collectedXp = this.gems.collect();
     if (collectedXp > 0) {
-      getAudio()?.playSfx('pickup', this.clock.elapsedMs);
+      getAudio().playSfx('pickup', this.clock.elapsedMs);
       this.grantXp(collectedXp);
     }
     this.refreshHud();
@@ -190,7 +190,7 @@ export class GameScene extends Phaser.Scene {
 
   /** Builds the run's systems. The order fixes pool registration and RNG use; keep it. */
   private createSystems(camera: Phaser.Cameras.Scene2D.Camera): void {
-    const options = getRunOptions();
+    const options = getLaunchOptions();
     this.enemies = new EnemySystem(this, this.player, options.enemyPoolSize);
     this.feel = new FeelSystem(camera, this.enemies);
     this.damageNumbers = new DamageNumberSystem(this);
@@ -199,7 +199,7 @@ export class GameScene extends Phaser.Scene {
       this,
       this.player,
       this.enemies,
-      getProjectilePoolSize(),
+      options.projectilePoolSize,
       // Combat is created below; weapons only hit enemies once the run is stepping.
       (enemy, amount) => this.combat.damageEnemy(enemy, amount),
       () => this.runEnded,
@@ -229,7 +229,7 @@ export class GameScene extends Phaser.Scene {
    */
   private createColliders(): void {
     this.physics.add.overlap(this.player, this.enemies.group, this.combat.onEnemyContact);
-    if (getRunOptions().separation === 'arcade') {
+    if (getLaunchOptions().separation === 'arcade') {
       this.physics.add.collider(this.enemies.group, this.enemies.group);
     }
     this.physics.add.overlap(
@@ -285,7 +285,7 @@ export class GameScene extends Phaser.Scene {
     if (this.runEnded || !this.pauseState.pause(reason)) return;
     // A shake running when Game freezes would leave the world offset under the overlay.
     this.feel.stopShake();
-    if (reason === 'levelUp') getAudio()?.playSfx('levelUp', this.clock.elapsedMs);
+    if (reason === 'levelUp') getAudio().playSfx('levelUp', this.clock.elapsedMs);
     this.scene.launch(reason === 'levelUp' ? SCENE_KEYS.levelUp : SCENE_KEYS.pause);
     this.scene.pause();
   }
@@ -317,8 +317,8 @@ export class GameScene extends Phaser.Scene {
     };
     this.feel.stopShake();
     const audio = getAudio();
-    audio?.stopMusic();
-    audio?.playSfx(outcome === 'won' ? 'win' : 'lose', this.clock.elapsedMs);
+    audio.stopMusic();
+    audio.playSfx(outcome === 'won' ? 'win' : 'lose', this.clock.elapsedMs);
     this.player.setVelocity(0, 0);
     this.weapons.hideEffects();
     // update() returns early on the end frame, so refresh the frozen HUD here.

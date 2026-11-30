@@ -6,9 +6,9 @@ import { createSoundIcons } from '../art/soundIcons';
 import { AudioDirector, setAudio } from '../audio/AudioDirector';
 import { SHEET } from '../data/art';
 import { SFX, SFX_KEYS } from '../data/audio';
+import { getLaunchOptions } from '../shared/launchOptions';
 import { REGISTRY_KEYS } from '../shared/registryKeys';
 import { SCENE_KEYS } from '../shared/sceneKeys';
-import { getStartWithClickToBegin, getStartWithMenu } from './runOptions';
 
 /**
  * First scene: loads the sprite sheet and sound effects, draws every texture, creates the
@@ -35,12 +35,14 @@ export class BootScene extends Phaser.Scene {
     this.registry.set(REGISTRY_KEYS.damageLetterSpacing, createDamageDigitFont(this));
     createSoundIcons(this);
 
+    // Before any scene that plays sound starts: getAudio() throws until this has run.
     setAudio(new AudioDirector(this.game));
     // Runs for the whole session, above every other scene (it is last in the scene list).
     this.scene.launch(SCENE_KEYS.soundButton);
 
-    if (getStartWithMenu()) {
-      this.scene.start(getStartWithClickToBegin() ? SCENE_KEYS.begin : SCENE_KEYS.menu);
+    const { startWithMenu, startWithClickToBegin } = getLaunchOptions();
+    if (startWithMenu) {
+      this.scene.start(startWithClickToBegin ? SCENE_KEYS.begin : SCENE_KEYS.menu);
     } else {
       this.scene.start(SCENE_KEYS.game);
     }

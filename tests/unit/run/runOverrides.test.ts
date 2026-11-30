@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { getMoveOverride, setMoveOverride } from '../../../src/run/runOverrides';
+import {
+  getMoveOverride,
+  isInvincible,
+  setInvincible,
+  setMoveOverride,
+} from '../../../src/run/runOverrides';
 
 afterEach(() => setMoveOverride(0, 0));
 
@@ -22,5 +27,15 @@ describe('move override', () => {
       expect(() => setMoveOverride(x, y)).toThrow(TypeError);
     }
     expect({ ...getMoveOverride() }).toEqual({ x: 0.5, y: -1 });
+  });
+});
+
+describe('invincibility flag', () => {
+  it('AC-2: false by default, settable', () => {
+    expect(isInvincible()).toBe(false);
+    setInvincible(true);
+    expect(isInvincible()).toBe(true);
+    setInvincible(false);
+    expect(isInvincible()).toBe(false);
   });
 });

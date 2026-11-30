@@ -271,8 +271,14 @@ function fadeMsFor(track: MusicTrack): number {
 
 let instance: AudioDirector | null = null;
 
-/** The game's AudioDirector, or null before Boot has created it (callers treat null as "no audio"). */
-export function getAudio(): AudioDirector | null {
+/** The game's AudioDirector. Error if called before Boot has created it. */
+export function getAudio(): AudioDirector {
+  if (instance === null) throw new Error('getAudio called before Boot created the AudioDirector');
+  return instance;
+}
+
+/** The AudioDirector, or null before Boot has created it. For debug readers that may run earlier. */
+export function findAudio(): AudioDirector | null {
   return instance;
 }
 

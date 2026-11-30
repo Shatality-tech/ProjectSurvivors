@@ -1,12 +1,12 @@
 import type Phaser from 'phaser';
-import { getAudio } from '../../../audio/AudioDirector';
+import { findAudio } from '../../../audio/AudioDirector';
 import { SCENE_KEYS } from '../../../shared/sceneKeys';
 import type { SoundButtonScene } from '../../../ui/SoundButtonScene';
 import type { AudioState } from '../types';
 
 /** Builds `state().audio`; null before the AudioDirector exists. Allocates: state only. */
 export function buildAudioState(game: Phaser.Game): AudioState | null {
-  const audio = getAudio();
+  const audio = findAudio();
   if (audio === null) return null;
   const { iconFrame, ...snapshot } = audio.snapshot();
   const buttonScene = game.scene.getScene(SCENE_KEYS.soundButton) as SoundButtonScene;

@@ -21,11 +21,11 @@ Last updated: 2026-11-30 (after slice 12: audio, Click to begin, sound button).
 Feature-first (full rules in [code-rules.md](code-rules.md)): each top-level folder is one part of the game, and inside it the pure game rules sit in `rules/`.
 
 ```
-main.ts ─► app/ (config, Boot, launch options)
+main.ts ─► app/ (URL params, Boot)
              └─► run/GameScene ─► player/ enemies/ weapons/ progression/ feel/ audio/ ui/
                                     each: Phaser classes + rules/ (pure TS)
                                          ▼
-                              data/ (content tables)   shared/ (rng, pools)
+                              data/ (content tables)   shared/ (rng, pools, keys, launch options)
 debug/ (overlay, bench, test hooks) reads everything; nothing imports it.
 ```
 
@@ -66,13 +66,13 @@ The core rule: **game rules are plain TypeScript in `rules/` folders and never i
 | `weapons/PulseEmitter.ts` | One ring Image: when the cooldown is ready and an enemy centre is within the radius, damages every enemy in range and shows the ring for 250 ms of run clock. |
 | `feel/DamageNumberSystem.ts` | Pool of 60 damage numbers (`damageNumbers` pool entry): `show(x, y, amount, isBoss, nowMs)` takes the first free slot, else the oldest (`findOldestActive`); text from a per-value string cache; boss hits tinted yellow; `update(nowMs)` rises and fades them on the run clock and releases them after 600 ms; `newest()`, `lastText` for `state()`. |
 | `feel/FeelSystem.ts` | Enemy hit flash (`flashEnemy` sets `flashStartMs` + white `setTintFill`; `update(nowMs)` clears it after 80 ms of run clock; `flashingCount` counts sprites with `tintFill`) and the hurt shake (Phaser camera Shake, 200 ms at 0.006; `stopShake` via `shakeEffect.reset()`). Takes `cameras.main` in `create()` (cameras are rebuilt on restart). |
-| `audio/AudioDirector.ts` | Game-wide audio (created once in Boot, `getAudio()`): preallocated SFX voices per key behind an `SfxGate` (run-clock min gap; `played` counts per run, `resetRun`), three looping music tracks loaded in the background on the SoundButton scene's loader, a `MusicMixer` advanced on `game.events` `POST_STEP` (so fades run under `step()` and while Game is paused), master volume/mute from `audio/rules/volumeControl`, `snapshot()` for `state().audio`. GameScene calls it: hit/kill in `damageEnemy`, hurt, levelUp, select, shoot/pulse/bossSpawn from counters polled in `update()`, pickup, battle/boss music, `stopMusic` + win/lose in `endRun`. |
+| `audio/AudioDirector.ts` | Game-wide audio (created once in Boot; `getAudio()` throws before that, `findAudio()` returns null for debug readers): preallocated SFX voices per key behind an `SfxGate` (run-clock min gap; `played` counts per run, `resetRun`), three looping music tracks loaded in the background on the SoundButton scene's loader, a `MusicMixer` advanced on `game.events` `POST_STEP` (so fades run under `step()` and while Game is paused), master volume/mute from `audio/rules/volumeControl`, `snapshot()` for `state().audio`. GameScene calls it: hit/kill in `damageEnemy`, hurt, levelUp, select, shoot/pulse/bossSpawn from counters polled in `update()`, pickup, battle/boss music, `stopMusic` + win/lose in `endRun`. |
 | `progression/PassiveSystem.ts` | Passive levels (Swiftness, Might, Haste, Magnet); `setLevel` re-applies `progression/rules/passives` modifiers to player speed, weapon damage/cooldowns and gem pickup radius. |
 | `progression/GemSystem.ts` | Owns the gem pool (200): `drop` (full pool → XP added to the oldest gem), magnet (gems within the pickup radius, 100 px, more with Magnet, fly to the player at 300 px/s, moved by the frames the run clock ticked), `collect` within 19 px. |
 | `progression/ProgressionSystem.ts` | XP and level (`progression/rules/progression`), pending level-ups, the current 3 choices (`pickUpgrades` over the 7-entry `data/upgrades` catalog, optionally narrowed by `setUpgradePool`), applying a pick (new weapon, weapon level, passive level or Heal). |
 | `enemies/Spawner.ts` | Follows the wave table (`data/waves.ts`): spawn rate and max alive of the row the frame started in, type by weighted mix (rolled only when the row has several types), angle on the ring. Spawns the boss once at 4:00 of run-clock time, even with spawning off. |
 | `run/runOverrides.ts`, `run/runOverrides.ts`, `run/runOverrides.ts`, `run/runOverrides.ts`, `run/runOverrides.ts`, `run/runOverrides.ts` | Module-level flags set by `__test.setMove` / `setInvincible` / `setSpawning` / `setWeapons` (global and per weapon) / `setPickup` / `setUpgradePool`; they survive restarts. |
-| `app/runOptions.ts` | Enemy and projectile pool sizes, separation and start-with-menu for this page load (bench mode overrides the pools). |
+| `shared/launchOptions.ts` | One `LaunchOptions` object for this page load (enemy and projectile pool sizes, separation, start with menu, "Click to begin"), set in `main.ts` from the URL (bench mode overrides pools and separation); `getLaunchOptions()` everywhere else. |
 | `run/rules/runClock.ts` | Game time: integer `frames` and `elapsedMs`, advanced by frame deltas. The only source of game time. |
 | `player/rules/movement.ts` | Turns key states or an override vector into a normalised direction (no allocation). |
 | `player/rules/health.ts` | HP model: damage, heal, dead. |

@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import type { Separation } from '../data/world';
 import type { Vec2 } from '../player/rules/movement';
 import type { GameScene } from '../run/GameScene';
-import { getRunOptions } from '../app/runOptions';
+import { getLaunchOptions } from '../shared/launchOptions';
 import {
   areWeaponsEnabled,
   isInvincible,
@@ -236,6 +236,6 @@ export function runBench(
     p50Ms: percentile(timings, 50),
     p95Ms: percentile(timings, 95),
     maxMs: percentile(timings, 100),
-    separation: getRunOptions().separation,
+    separation: getLaunchOptions().separation,
   };
 }

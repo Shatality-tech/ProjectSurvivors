@@ -8,15 +8,10 @@ import { PauseScene } from './ui/PauseScene';
 import { BeginScene } from './ui/BeginScene';
 import { SoundButtonScene } from './ui/SoundButtonScene';
 import { ENEMY_SEPARATION, WORLD } from './data/world';
-import {
-  setProjectilePoolSize,
-  setRunOptions,
-  setStartWithClickToBegin,
-  setStartWithMenu,
-} from './app/runOptions';
 import { DebugOverlayScene } from './debug/DebugOverlayScene';
 import { installTestHooks } from './debug/testApi/install';
 import { parseLaunchParams, wantsClickToBegin, wantsMenu } from './app/launchParams';
+import { setLaunchOptions } from './shared/launchOptions';
 import { setGameSeed } from './shared/rng';
 import { SCENE_KEYS } from './shared/sceneKeys';
 
@@ -26,16 +21,18 @@ const params = parseLaunchParams(window.location.search);
 const seed =
   params.seedProvided || params.test ? params.seed : crypto.getRandomValues(new Uint32Array(1))[0]!;
 setGameSeed(seed);
-setStartWithMenu(wantsMenu(window.location.search));
-setStartWithClickToBegin(wantsClickToBegin(window.location.search));
+setLaunchOptions({
+  startWithMenu: wantsMenu(window.location.search),
+  startWithClickToBegin: wantsClickToBegin(window.location.search),
+});
 if (params.test && params.bench) {
-  setRunOptions({
+  setLaunchOptions({
     enemyPoolSize: WORLD.benchEnemyPoolSize,
+    projectilePoolSize: WORLD.benchProjectilePoolSize,
     separation: params.separation ?? ENEMY_SEPARATION,
   });
-  setProjectilePoolSize(WORLD.benchProjectilePoolSize);
 }
-const hooks = import.meta.env.DEV || params.test;
+const withTestHooks = import.meta.env.DEV || params.test;
 
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
@@ -65,10 +62,10 @@ const config: Phaser.Types.Core.GameConfig = {
     SoundButtonScene,
   ],
   callbacks: {
-    postBoot: (g) => {
-      if (!hooks) return;
-      installTestHooks(g, { seed, sleepOnReady: params.test });
-      g.scene.start(SCENE_KEYS.debugOverlay);
+    postBoot: (game) => {
+      if (!withTestHooks) return;
+      installTestHooks(game, { seed, sleepOnReady: params.test });
+      game.scene.start(SCENE_KEYS.debugOverlay);
     },
   },
 };

@@ -16,7 +16,7 @@ export class MenuScene extends Phaser.Scene {
 
   create(): void {
     this.starting = false;
-    getAudio()?.playMusic('menu');
+    getAudio().playMusic('menu');
     const centerX = this.scale.width / 2;
     this.add
       .text(centerX, 190, 'Project Survivors', {
@@ -68,7 +68,7 @@ export class MenuScene extends Phaser.Scene {
   private readonly start = (): void => {
     if (this.starting) return;
     this.starting = true;
-    getAudio()?.playSfx('select', 0);
+    getAudio().playSfx('select', 0);
     this.scene.start(SCENE_KEYS.game);
   };
 }

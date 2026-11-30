@@ -25,7 +25,7 @@ Feature-first: the top level of `src/` says what the game *is*, not which engine
 ```
 src/
   main.ts            Entry point: reads launch options, builds the Phaser game. Nothing else.
-  app/               Game-wide wiring: launch options, BootScene.
+  app/               Game-wide wiring: URL parsing (launch params), BootScene.
   run/               One run: GameScene (composition root), run lifecycle, pause, outcome, combat (the one kill path).
   player/            Player sprite, PlayerController (input → velocity), movement/health/hit-gate rules.
   enemies/           Enemy sprite, EnemySystem (pool, chase, recycle), Spawner, wave rules.
@@ -36,7 +36,7 @@ src/
   ui/                HUD and every menu/overlay scene (Begin, Menu, LevelUp, Pause, GameOver, SoundButton).
   art/               Texture generation at boot (sheet frames, generated sprites, fonts, icons).
   data/              Typed content tables (numbers from design-numbers.md). One place to tune balance.
-  shared/            Pure modules every feature may use: seeded RNG, pool registry, scene/texture/registry keys.
+  shared/            Pure modules every feature may use: seeded RNG, pool registry, launch options, scene/texture/registry keys.
   debug/             Debug overlay, benchmark, test API (`window.__test`). Never imported by game code.
 ```
 

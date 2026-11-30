@@ -28,12 +28,12 @@ export class SoundButtonScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true });
     hitArea.on('pointerdown', this.onClick);
     this.input.keyboard!.on('keydown-M', this.onMuteKey);
-    getAudio()?.loadMusic(this.load);
+    getAudio().loadMusic(this.load);
   }
 
   /** Keeps the icon in step with the volume level (a cheap compare; swaps the texture on change). */
   override update(): void {
-    const frame = getAudio()?.iconFrame() ?? 0;
+    const frame = getAudio().iconFrame();
     if (frame === this.shownFrame) return;
     this.shownFrame = frame;
     this.icon?.setTexture(SOUND_ICON_KEYS[frame]!);
@@ -48,7 +48,7 @@ export class SoundButtonScene extends Phaser.Scene {
 
   /** Changes only the volume: stopPropagation keeps lower scenes (Start, restart, cards) from also getting the click. */
   private readonly onClick = (): void => {
-    getAudio()?.clickVolume();
+    getAudio().clickVolume();
     this.input.stopPropagation();
   };
 
@@ -59,6 +59,6 @@ export class SoundButtonScene extends Phaser.Scene {
   private readonly onMuteKey = (event: KeyboardEvent): void => {
     if (event.repeat || event.timeStamp <= this.lastMuteEventStamp) return;
     this.lastMuteEventStamp = event.timeStamp;
-    getAudio()?.toggleMute();
+    getAudio().toggleMute();
   };
 }

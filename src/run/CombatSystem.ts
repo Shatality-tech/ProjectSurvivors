@@ -46,7 +46,7 @@ export class CombatSystem {
     const enemy = enemyObject as unknown as Enemy;
     if (player.tryDamage(enemy.def.contactDamage, clock.elapsedMs)) {
       feel.hurtShake();
-      getAudio()?.playSfx('hurt', clock.elapsedMs);
+      getAudio().playSfx('hurt', clock.elapsedMs);
     }
     checkOutcome();
   };
@@ -87,7 +87,7 @@ export class CombatSystem {
     damageNumbers.show(enemy.x, enemy.y - enemy.def.radius, amount, isBoss, nowMs);
     feel.flashEnemy(enemy, nowMs);
     if (!enemy.takeDamage(amount)) {
-      getAudio()?.playSfx('hit', nowMs);
+      getAudio().playSfx('hit', nowMs);
       return;
     }
     const deathX = enemy.x;
@@ -100,7 +100,7 @@ export class CombatSystem {
       this.bossKilled = true;
       checkOutcome();
     } else {
-      getAudio()?.playSfx('kill', nowMs);
+      getAudio().playSfx('kill', nowMs);
       gems.drop(deathX, deathY, xp);
     }
   };
