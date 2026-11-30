@@ -7,10 +7,41 @@ import {
   type SkillId,
 } from '../../../src/data/skills';
 import { levelStats } from '../../../src/skills/rules/skillStats';
+import { skillDataProblems } from '../../../src/skills/rules/skillValidation';
 import { GEM } from '../../../src/data/gems';
 import { ENEMIES } from '../../../src/data/enemies';
 import { PLAYER, PLAYER_COLOR } from '../../../src/data/player';
 import { WORLD } from '../../../src/data/world';
+
+describe('skill data: kind, tags, requires, evolution (phase 9)', () => {
+  it('the skill table has no tag, requires or evolution problems', () => {
+    expect(skillDataProblems(Object.values(SKILLS))).toEqual([]);
+  });
+
+  it('the three skills keep their kinds and carry their RO tags', () => {
+    expect(SKILLS.fireBolt.kind).toBe('projectile');
+    expect(SKILLS.fireBolt.tags).toEqual({
+      damageType: 'magic',
+      element: 'fire',
+      families: ['bolt'],
+    });
+    expect(SKILLS.sight.kind).toBe('orbit');
+    expect(SKILLS.sight.tags).toEqual({ damageType: 'magic', element: 'fire', families: [] });
+    expect(SKILLS.magnumBreak.kind).toBe('nova');
+    expect(SKILLS.magnumBreak.tags).toEqual({
+      damageType: 'physical',
+      element: 'fire',
+      families: ['melee'],
+    });
+  });
+
+  it('no skill has prerequisites or an evolution yet', () => {
+    for (const def of Object.values(SKILLS)) {
+      expect(def.requires).toEqual([]);
+      expect(def.evolution).toBeNull();
+    }
+  });
+});
 
 describe('skill data', () => {
   it('AC-1: bolt exists, id matches key, has 4 upgrades (5 levels) and is the starting skill', () => {

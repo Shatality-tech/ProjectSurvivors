@@ -1,10 +1,8 @@
 import type { UpgradeLabels, SkillStats, SkillUpgrade } from '../skills/rules/skillStats';
+import type { SkillEvolution, SkillKind, SkillTags } from '../skills/rules/skillTypes';
 
 /** Identifier of a skill; also the key in `SKILLS`. */
 export type SkillId = 'fireBolt' | 'sight' | 'magnumBreak';
-
-/** How a skill attacks: flying projectiles, blades circling the player, or a burst around the player. */
-export type SkillKind = 'projectile' | 'orbit' | 'nova';
 
 /**
  * A skill type (docs/design-numbers.md section 7). Stat meaning per kind: range = projectile travel /
@@ -23,10 +21,19 @@ export interface SkillDef {
   readonly radius: number;
   /** Nouns for upgrade card text. */
   readonly labels: UpgradeLabels;
+  /** Damage type, element and families; stat modifiers pick their targets by these. */
+  readonly tags: SkillTags;
   /** Level 1 stats. */
   readonly base: SkillStats;
   /** What levels 2..5 add, in order. */
   readonly upgrades: readonly SkillUpgrade[];
+  /**
+   * Skills that must be owned before this one is offered (genre-research P6). Validated by the data
+   * tests; nothing reads it until a class needs it.
+   */
+  readonly requires: readonly SkillId[];
+  /** How this skill evolves, or null. Validated by the data tests; unused until phase 19. */
+  readonly evolution: SkillEvolution<SkillId> | null;
 }
 
 /** All skills. */
@@ -39,6 +46,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     color: 0xff8a2a,
     radius: 4,
     labels: { count: 'fire bolt', range: 'range', speed: 'speed' },
+    tags: { damageType: 'magic', element: 'fire', families: ['bolt'] },
     base: { damage: 10, cooldownMs: 800, count: 1, pierce: 1, speed: 400, range: 400 },
     upgrades: [
       { countAdd: 1 },
@@ -46,6 +54,8 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
       { cooldownPercent: -20 },
       { countAdd: 1, pierceAdd: 1 },
     ],
+    requires: [],
+    evolution: null,
   },
   sight: {
     id: 'sight',
@@ -55,6 +65,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     color: 0xe0e6f0,
     radius: 8,
     labels: { count: 'blade', range: 'radius', speed: 'turn speed' },
+    tags: { damageType: 'magic', element: 'fire', families: [] },
     base: { damage: 8, cooldownMs: 500, count: 1, pierce: 0, speed: 180, range: 70 },
     upgrades: [
       { countAdd: 1 },
@@ -62,6 +73,8 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
       { countAdd: 1 },
       { rangeAdd: 20, speedPercent: 25 },
     ],
+    requires: [],
+    evolution: null,
   },
   magnumBreak: {
     id: 'magnumBreak',
@@ -71,6 +84,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     color: 0xff9f43,
     radius: 64,
     labels: { count: 'burst', range: 'radius', speed: 'speed' },
+    tags: { damageType: 'physical', element: 'fire', families: ['melee'] },
     base: { damage: 12, cooldownMs: 2000, count: 1, pierce: 0, speed: 0, range: 90 },
     upgrades: [
       { rangeAdd: 15 },
@@ -78,6 +92,8 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
       { cooldownPercent: -20 },
       { rangeAdd: 15, damageAdd: 6 },
     ],
+    requires: [],
+    evolution: null,
   },
 };
 
