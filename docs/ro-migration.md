@@ -16,7 +16,7 @@ How Project Survivors becomes a Ragnarok Online-inspired survivors game. **Statu
 |---|---|---|
 | Character | Wizard only (becomes the Mage) | Pick Swordman, Mage, Archer or Thief on the menu |
 | Progression | levels and upgrade cards | + skill evolutions (two max-level entries → a transcendent or 3rd-class skill) |
-| Weapons | Bolt, Orbit, Pulse | ~75 skills and ~50 evolutions across 5 classes, 16 skill kinds (Bolt → Fire Bolt, Orbit → Sight, Pulse → Magnum Break) |
+| Weapons | Bolt, Orbit, Pulse | ~75 skills and ~68 evolutions across 5 classes, 16 skill kinds (Bolt → Fire Bolt, Orbit → Sight, Pulse → Magnum Break) |
 | Passives | Swiftness, Might, Haste, Magnet | class passives, passive evolutions, and the RO stats STR/AGI/VIT/INT/DEX/LUK |
 | Enemy effects | damage, death | + statuses: knockback, slow, root, freeze, stun, poison/burn, blind, vulnerable, weakened |
 | Run | 5:00, one boss at 4:00, one map | ~20:00, 4 stages, each with its own location, enemies, music and boss |
@@ -106,7 +106,7 @@ Order changed by the owner on 2026-12-01: classes first, then the world (it was 
 
 | Risk | Mitigation |
 |---|---|
-| Scope: ~75 skills + ~50 evolutions | Vertical slice first; one class per phase; skills of an existing kind are data only; cut skills per class if the playtest doesn't miss them |
+| Scope: ~75 skills + ~68 evolutions | Vertical slice first; one class per phase; skills of an existing kind are data only; cut skills per class if the playtest doesn't miss them |
 | Balance across 5 classes and their evolutions | Balance bot (`npm run balance`) extended with a class argument; owner playtests per class |
 | Seeded tests churn | Separate RNG streams (§5) |
 | Performance with many effects | Heavy-build bench scenario from phase 10; pooled everything |

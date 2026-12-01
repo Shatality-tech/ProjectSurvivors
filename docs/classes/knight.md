@@ -48,14 +48,19 @@ Both entries at Lv 5 → the evolution replaces the base in its slot; the partne
 | Bowling Bash | Two-Hand Quicken | **Wind Cutter** (Rune Knight) | A two-handed spin (120 px) that hits twice and launches enemies outward. RO: hits around you, twice with a two-handed sword. |
 | Provoke | Endure | **Frenzy** (Lord Knight), union | One buff, every 15 s for 6 s: +40 % damage, −30 % cooldowns, Endure's −50 % contact damage, and Provoke's mark on enemies within 150 px. Frees a slot. |
 | Two-Hand Quicken | Spear Mastery | **Spear Dynamo** (Lord Knight), passive | All your skills: +15 % damage and −10 % cooldowns. RO: ATK and hit up with any weapon. |
-| Counter Attack | Increase HP Recovery | **Death Bound** (Rune Knight), passive | Contact damage you take is cut by 30 % and dealt back ×3 to the attacker. RO: reflects damage, half still received. |
+| Counter Attack | Increase HP Recovery | **Death Bound** (Rune Knight) | Every 10 s for 3 s: contact damage you take is cut by 50 %, and each hit is dealt back ×5 as a 100 px burst around you. Counter Attack's blocks keep working outside it. RO: reflects damage, half still received. |
+| Bowling Bash | Sword Mastery | **Storm Blast** (Rune Knight) | Second road for Bowling Bash: the smash launches the 3 nearest enemies within 100 px, and each one lands with an 80 px wind blast that pushes enemies back. RO: a rune-powered blast around the knight. |
+| Sword Mastery | Two-Hand Quicken | **Aura Blade** (Lord Knight), passive | Melee skills +25 % damage, and each melee hit adds a flat bonus that ignores bosses' damage cuts. RO: adds damage that ignores DEF. |
+| Spear Mastery | Sword Mastery | **Enchant Blade** (Rune Knight), passive | Spear and melee skills +15 % damage, and each of their hits adds a small magic hit (INT scales it). RO: adds MATK-based damage to weapon hits. |
+| Peco Peco Ride | Spear Mastery | **Dragon Training** (Rune Knight), passive | You ride a dragon: +20 % move speed, spear skills +20 % range and +15 % damage. RO: dragon mount, no speed penalty. |
+| Increase HP Recovery | Sword Mastery | **Tension Relax** (Lord Knight), passive | +3 HP/s; regen ×3 after 2 s without taking a hit. RO: triples HP regen while resting. |
 
-**Shared partners:** Spear Mastery (Clashing Spiral, Hundred Spears, Spear Dynamo), Peco Peco Ride (Phantom Thrust, Dragon Breath), Two-Hand Quicken (Wind Cutter, base of Spear Dynamo), Counter Attack (Ignition Break, base of Death Bound). A spear build and a fire build both want Peco Peco Ride; a bruiser build wants Counter Attack.
+**Shared partners:** Spear Mastery (Clashing Spiral, Hundred Spears, Spear Dynamo, Dragon Training, base of Enchant Blade), Sword Mastery (Sonic Wave, Storm Blast, Enchant Blade, Tension Relax, base of Aura Blade), Peco Peco Ride (Phantom Thrust, Dragon Breath, base of Dragon Training), Two-Hand Quicken (Wind Cutter, Aura Blade, base of Spear Dynamo), Counter Attack (Ignition Break, base of Death Bound), Increase HP Recovery (Death Bound, base of Tension Relax). Bowling Bash has two roads (two-handed spin or wind blasts). A spear build and a fire build both want Peco Peco Ride; a bruiser build wants Counter Attack.
 
 ## RO skills left out
 
 - **Two-Handed Sword Mastery** (Swordman): overlaps Sword Mastery.
 - **Cavalier Mastery**: only removes RO's mount attack-speed penalty.
-- **Vital Strike, Traumatic Blow, Aura Blade, Parry, Relax** (Lord Knight): weaker or overlapping in a survivors game; Frenzy and Spear Dynamo carry the Lord Knight buffs.
-- **Dragon Water Breath, Dragon Howling, Enchant Blade, Rune Mastery, Full Throttle** (Rune Knight): a second breath or rune buffs add little next to Dragon Breath and Frenzy. Dragon Howling (fear) can come back as an idea.
+- **Vital Strike, Traumatic Blow, Parry** (Lord Knight): weaker or overlapping in a survivors game; Frenzy, Spear Dynamo and Aura Blade carry the Lord Knight buffs.
+- **Dragon Water Breath, Dragon Howling, Rune Mastery, Full Throttle** (Rune Knight): a second breath or rune buffs add little next to Dragon Breath and Frenzy. Dragon Howling (fear) can come back as an idea.
 - **Charge Attack** (quest): a dash; movement stays the player's.

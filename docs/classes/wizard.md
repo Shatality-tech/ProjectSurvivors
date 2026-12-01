@@ -48,12 +48,15 @@ Both entries at Lv 5 → the evolution replaces the base in its slot; the partne
 | Quagmire | Sense | **Marsh of Abyss** (Warlock) | The swamp follows you: −60 % speed, and enemies inside are *vulnerable* (+20 %). |
 | Increase SP Recovery | Sense | **Mystical Amplification** (High Wizard), passive | Every 6 s your next skill deals +50 % damage with +30 % area. RO: the next spell gets +50 % MATK. |
 | Energy Coat | Increase SP Recovery | **Soul Drain** (High Wizard), passive | Each kill by a magic skill heals 1 HP (at most 4 HP/s) and takes 0.1 s off every running cooldown. RO: SP back on kills. |
+| Frost Diver | Quagmire | **Sienna Execrate** (Warlock) | The ice line becomes a 300 px wave of stone: enemies on it are *petrified* for 2.5 s (freeze rules, stone look). RO: petrifies an area. |
+| Fire Wall | Sight | **Hell Inferno** (Warlock) | Every 7 s a ring of dark fire (130 px) around you for 4 s: enemies crossing it are pushed back and *burn*, and that burn ticks twice as hard. RO: fire plus shadow damage. |
+| Sense | Energy Coat | **Recognized Spell** (Warlock), passive | Magic skills +20 % damage and +10 % crit; crits on elites and bosses deal ×2 instead of ×1.5. RO: spells always roll max damage. |
 
-**Shared partners:** Fire Bolt (Summon Fire Ball, base of Crimson Rock), Frost Diver (Jack Frost, Frost Misty), Jupitel Thunder (Chain Lightning, base of Tetra Vortex), Sense (Tetra Vortex, Marsh of Abyss, Mystical Amplification), Increase SP Recovery (Soul Drain, base of Mystical Amplification).
+**Shared partners:** Fire Bolt (Summon Fire Ball, base of Crimson Rock), Frost Diver (Jack Frost, Frost Misty, base of Sienna Execrate), Jupitel Thunder (Chain Lightning, base of Tetra Vortex), Sense (Tetra Vortex, Marsh of Abyss, Mystical Amplification, base of Recognized Spell), Increase SP Recovery (Soul Drain, base of Mystical Amplification), Energy Coat (Recognized Spell, base of Soul Drain), Quagmire (Sienna Execrate, base of Marsh of Abyss), Sight (Hell Inferno, base of Summon Fire Ball).
 
 ## RO skills left out
 
 - **Napalm Beat, Soul Strike, Fire Ball, Thunderstorm** (Mage): overlap the bolts and Lord of Vermilion; a pool of 14 entries is enough.
 - **Safety Wall, Stone Curse, Ice Wall** (Mage/Wizard): blocking cells and petrify on single targets play poorly against hordes. Stone Curse can come back with an earth build.
 - **Earth Spike, Heaven's Drive, Fire Pillar, Water Ball, Frost Nova, Sightrasher, Sight Blaster** (Wizard): cut to keep the pool small; Frost Nova lives on as Jack Frost, Sightrasher as Summon Fire Ball. Earth Spike and Heaven's Drive return with Sage.
-- **Napalm Vulcan, Gravitational Field, Ganbantein, Stave Crasher** (High Wizard), **Reading Spell Book, Release, Freezing Spell, Intensification, Radius, Drain Life, Soul Expansion, White Imprison, Stasis, Recognized Spell, Hell Inferno, Sienna Execrate, Earth Strain, Full Throttle** (Warlock): overlap the evolutions or need SP/spell books. Release is folded into Summon Fire Ball.
+- **Napalm Vulcan, Gravitational Field, Ganbantein, Stave Crasher** (High Wizard), **Reading Spell Book, Release, Freezing Spell, Intensification, Radius, Drain Life, Soul Expansion, White Imprison, Stasis, Earth Strain, Full Throttle** (Warlock): overlap the evolutions or need SP/spell books. Release is folded into Summon Fire Ball.

@@ -49,8 +49,12 @@ Both entries at Lv 5 → the evolution replaces the base in its slot; the partne
 | Poison React | Double Attack | **Counter Slash** (Guillotine Cross) | Every counter becomes a slash around you (120 px), not a single stab. |
 | Hiding | Improve Dodge | **Hallucination Walk** (Guillotine Cross) | Every 12 s for 4 s: +50 % move speed, 50 % dodge, enemies lose track of you; your skills keep firing. |
 | Enchant Poison | Katar Mastery | **Enchant Deadly Poison** (Assassin Cross), passive | All your skills poison; poison stacks up to 3 times; melee skills +30 % damage. RO's EDP: the reason Assassin Crosses hit so hard. |
+| Double Attack | Katar Mastery | **Dark Claw** (Guillotine Cross) | 40 % double-hit chance; a double hit leaves a claw mark: the target takes +30 % melee damage for 3 s. RO: the target takes more melee damage. |
+| Katar Mastery | Improve Dodge | **Advanced Katar Mastery** (Assassin Cross), passive | Melee skills +30 % damage and +10 % crit. |
+| Improve Dodge | Enchant Poison | **Weapon Blocking** (Guillotine Cross), passive | 30 % dodge, +10 % move speed; each dodge makes your next strike skill deal ×2 and *poison*. RO: blocks a melee hit and empowers the next attack. |
+| Steal | Enchant Poison | **Create Deadly Poison** (Assassin Cross) | 15 % chance on hit to drop a small XP gem and 2 % to drop a *Poison Bottle*: picking it up gives 8 s in which all your skills *poison* and deal +20 %. RO: crafts the Poison Bottles that EDP needs. |
 
-**Shared partners:** Katar Mastery (Cross Impact, Soul Destroyer, Enchant Deadly Poison), Enchant Poison (Poisonous Smoke, Venom Impression, base of Enchant Deadly Poison), Double Attack (Dark Illusion, Counter Slash), Improve Dodge (Rolling Cutter, Hallucination Walk), Hiding (Meteor Assault, base of Hallucination Walk). Sonic Blow has two roads (single-target burst or blade spin). Steal has no recipe: it is an XP pick.
+**Shared partners:** Katar Mastery (Cross Impact, Soul Destroyer, Enchant Deadly Poison, Dark Claw, base of Advanced Katar Mastery), Enchant Poison (Poisonous Smoke, Venom Impression, Create Deadly Poison, Weapon Blocking, base of Enchant Deadly Poison), Double Attack (Dark Illusion, Counter Slash, base of Dark Claw), Improve Dodge (Rolling Cutter, Hallucination Walk, Advanced Katar Mastery, base of Weapon Blocking), Hiding (Meteor Assault, base of Hallucination Walk). Sonic Blow has two roads (single-target burst or blade spin).
 
 ## RO skills left out
 
@@ -58,5 +62,4 @@ Both entries at Lv 5 → the evolution replaces the base in its slot; the partne
 - **Righthand / Lefthand Mastery** (Assassin): dual-wield penalties don't exist here; Double Attack covers extra hits.
 - **Cloaking** (Assassin): a passive that only works during 1.5–3 s of hiding is a wasted slot; its "keep moving and attacking while hidden" lives on in Hallucination Walk.
 - **Sonic Acceleration** (Assassin quest): its +damage is part of Cross Impact.
-- **Advanced Katar Mastery, Create Deadly Poison** (Assassin Cross): Enchant Deadly Poison takes their place; no crafting.
-- **Dark Claw, Phantom Menace, Cloaking Exceed, Weapon Blocking, Weapon Crush, New Poison Research, New Poison Creation, Poisonous Weapon, Venom Pressure, Antidote, Full Throttle** (Guillotine Cross): overlap the evolutions or need crafted poisons. Weapon Blocking (block a melee hit) is close to Poison React.
+- **Phantom Menace, Cloaking Exceed, Weapon Crush, New Poison Research, New Poison Creation, Poisonous Weapon, Venom Pressure, Antidote, Full Throttle** (Guillotine Cross): overlap the evolutions or need crafted poisons. Weapon Blocking (block a melee hit) is close to Poison React.

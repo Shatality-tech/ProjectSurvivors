@@ -49,13 +49,18 @@ Both entries at Lv 5 → the evolution replaces the base in its slot; the partne
 | Provoke | Endure | **Battle Chant** (Paladin), union | Every 10 s: enemies within 160 px get a random status (stun, blind, slow or vulnerable) and you get a random 6 s buff (damage, cooldowns, speed or −50 % contact damage). Frees a slot. |
 | Faith | Increase HP Recovery | **King's Grace** (Royal Guard), passive | +2 HP/s, and once every 20 s a hit that would take you below 25 % HP is blocked and gives 2 s of invulnerability. |
 | Reflect Shield | Increase HP Recovery | **Reflect Damage** (Royal Guard), passive | Reflected damage ×4, and each reflect heals 1 HP (at most 5 HP/s). |
+| Heal | Faith | **Hesperus Lit** (Royal Guard) | Every 8 s a column of holy light on you: 160 px, heals 20 HP, strong holy damage (×2 vs undead), 30 % *blind*. |
+| Auto Guard | Reflect Shield | **Prestige** (Royal Guard), passive | Block chance 45 %, and damage from boss skills −20 %. RO: DEF up and a chance to avoid magic. |
+| Spear Quicken | Sword Mastery | **Inspiration** (Royal Guard), passive | All skills −15 % cooldown, +10 % damage and +10 % crit. RO: a self buff that raises every stat. |
+| Sword Mastery | Auto Guard | **Force of Vanguard** (Royal Guard), passive | +40 max HP; each contact hit you take adds a rage counter (max 5, +6 % melee damage each), losing one every 3 s. RO: max HP up, rage counters when hit. |
+| Increase HP Recovery | Auto Guard | **Piety** (Royal Guard), passive | +2 HP/s, regen ×2 below 50 % HP, and each block heals 3 HP. RO: holy armour blessing. |
 
-**Shared partners:** Auto Guard (Shield Chain, Earth Drive), Spear Quicken (Vanishing Point, Overbrand), Faith (Genesis Ray, base of King's Grace), Increase HP Recovery (King's Grace, Reflect Damage). Holy Cross has two roads (holy magic or spear burst).
+**Shared partners:** Auto Guard (Shield Chain, Earth Drive, Force of Vanguard, Piety, base of Prestige), Spear Quicken (Vanishing Point, Overbrand, base of Inspiration), Faith (Genesis Ray, Hesperus Lit, base of King's Grace), Increase HP Recovery (King's Grace, Reflect Damage, base of Piety), Heal (Gloria Domini, base of Hesperus Lit), Sword Mastery (Shield Press, Inspiration, base of Force of Vanguard). Holy Cross has two roads (holy magic or spear burst).
 
 ## RO skills left out
 
 - **Two-Handed Sword Mastery** (Swordman): overlaps Sword Mastery.
 - **Spear Mastery, Peco Peco Ride, Cavalier Mastery**: they are the Knight's identity; Spear Quicken covers the Crusader's spear side.
 - **Demon Bane, Divine Protection**: bonuses vs demon/undead only; Grand Cross's undead bonus covers it.
-- **Cure, Resistant Souls, Defending Aura, Sacrifice, Devotion** (Crusader/Paladin), **Banding, Piety, Inspiration, Hesperus Lit** (Royal Guard): party or status-cure skills; single player.
-- **Martyr's Reckoning, Cannon Spear, Moon Slasher, Pinpoint Attack, Exceed Break, Vanguard Force, Prestige, Shield Spell, Full Throttle** (Paladin/Royal Guard): overlap the evolutions above. Cannon Spear and Martyr's Reckoning (spend HP for damage) can come back as ideas.
+- **Cure, Resistant Souls, Defending Aura, Sacrifice, Devotion** (Crusader/Paladin), **Banding** (Royal Guard): party or status-cure skills; single player.
+- **Martyr's Reckoning, Cannon Spear, Moon Slasher, Pinpoint Attack, Exceed Break, Shield Spell, Full Throttle** (Paladin/Royal Guard): overlap the evolutions above. Cannon Spear and Martyr's Reckoning (spend HP for damage) can come back as ideas.

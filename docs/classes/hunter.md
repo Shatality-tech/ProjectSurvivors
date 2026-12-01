@@ -44,8 +44,10 @@ Both entries at Lv 5 → the evolution replaces the base in its slot; the partne
 | Freezing Trap | Vulture's Eye | **Ice Trap** (Ranger) | The trap is thrown onto the densest group within range instead of dropped at your feet; 160 px freezing burst. |
 | Ankle Snare | Steel Crow | **Warg Mastery** (Ranger) | The snare's slot becomes a warg (tags + beast) that runs from enemy to enemy biting and *roots* each for 1 s, so it still feeds Aimed Bolt. Buffed by Steel Crow. RO: Warg Mastery calls the warg; Warg Bite immobilizes. |
 | Owl's Eye | Vulture's Eye | **Falcon Eyes** (Sniper), passive | +20 % damage and +10 % crit for all skills. RO: all stats, damage, hit and crit up. |
+| Vulture's Eye | Steel Crow | **Unlimit** (Ranger), passive | Arrow skills, traps and the falcon +30 % range and +25 % damage. RO: a huge boost to ranged damage. |
+| Steel Crow | Owl's Eye | **Main Ranger** (Ranger), passive | Beast skills (falcon, warg) +30 % damage, attack 25 % faster, and can crit. RO: the Ranger's mastery passive. |
 
-**Shared partners:** Vulture's Eye (Focused Arrow Strike, Ice Trap, Falcon Eyes), Ankle Snare (Aimed Bolt, Cluster Bomb, base of Warg Mastery; the warg still counts as Ankle Snare), Steel Crow (Falcon Assault, Warg Mastery), Double Strafe (Fear Breeze), Owl's Eye (Arrow Storm, base of Falcon Eyes).
+**Shared partners:** Vulture's Eye (Focused Arrow Strike, Ice Trap, Falcon Eyes, base of Unlimit), Ankle Snare (Aimed Bolt, Cluster Bomb, base of Warg Mastery; the warg still counts as Ankle Snare), Steel Crow (Falcon Assault, Warg Mastery, Unlimit, base of Main Ranger), Double Strafe (Fear Breeze, base of Focused Arrow Strike), Owl's Eye (Arrow Storm, Main Ranger, base of Falcon Eyes), Improve Concentration (base of Fear Breeze).
 
 ## RO skills left out
 
@@ -53,4 +55,4 @@ Both entries at Lv 5 → the evolution replaces the base in its slot; the partne
 - **Beast Bane** (Hunter): damage only vs insect and brute races; it needs race tags on every enemy and is a dead pick in stage 4 (undead), so it's a trap card under slot caps.
 - **Blast Mine, Land Mine, Sandman, Flasher, Skid Trap, Shockwave Trap, Spring Trap, Talkie Box, Remove Trap, Detect, Falconry Mastery, Phantasmic Arrow** (Hunter): three traps are enough for one class; Sandman (sleep) and Land Mine (stun) can return as ideas.
 - **Wind Walker** (Sniper): party speed buff.
-- **Camouflage, No Limits, Main Ranger, Trap Research, Detonator, Fire Trap, the element-change traps, Warg Ride, Warg Dash, Warg Bite, Warg Strike, Warg Teeth, Keen Nose, Electric Shocker, Full Throttle** (Ranger): overlap the evolutions or the player's own movement. Warg Bite's root is part of Warg Mastery.
+- **Camouflage, Trap Research, Detonator, Fire Trap, the element-change traps, Warg Ride, Warg Dash, Warg Bite, Warg Strike, Warg Teeth, Keen Nose, Electric Shocker, Full Throttle** (Ranger): overlap the evolutions or the player's own movement. Warg Bite's root is part of Warg Mastery.
