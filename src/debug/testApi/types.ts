@@ -2,6 +2,7 @@ import type { AudioSnapshot } from '../../audio/AudioDirector';
 import type { CharacterId } from '../../data/characters';
 import type { EnemyId } from '../../data/enemies';
 import type { SkillId } from '../../data/skills';
+import type { EvolutionId } from '../../data/evolutions';
 import type { PassiveId } from '../../progression/rules/passives';
 import type { NewestDamageNumber } from '../../feel/DamageNumberSystem';
 import type { HeadIcon } from '../../feel/rules/statusLooks';
@@ -144,6 +145,10 @@ export interface TestState {
   orbitBlades: { x: number; y: number }[];
   /** Levels of the passives the run's class can be offered (4 shared, plus its class passives); null before ready. */
   passives: Partial<Record<PassiveId, number>> | null;
+  /** Evolutions owned this run, in the order taken (empty before ready). */
+  evolutions: EvolutionId[];
+  /** Current HP regeneration per second, rest bonus included; 0 with no regeneration or before ready. */
+  regenPerSecond: number;
   /** Active regular enemies by type; null before ready. */
   enemyTypes: { walker: number; swarmer: number; brute: number } | null;
   /**
@@ -172,7 +177,12 @@ export interface TestState {
   /** Which pause overlay is open, if any. */
   overlay: 'levelUp' | 'pause' | null;
   /** The open level-up cards; null unless the level-up overlay is open. */
-  levelUp: { choices: UpgradeChoice[]; layout: LevelUpLayout | null } | null;
+  levelUp: {
+    choices: UpgradeChoice[];
+    /** The evolution offered as the extra 4th card, or null (3 cards). */
+    evolution: EvolutionId | null;
+    layout: LevelUpLayout | null;
+  } | null;
   gems: { active: number; total: number; xpTotal: number } | null;
   skills: SkillDescription[];
   /** Run summary once the run has ended, else null. */

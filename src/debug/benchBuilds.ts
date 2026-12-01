@@ -4,15 +4,15 @@ import { isSkillFlagOn, setSkillEnabled } from '../run/runOverrides';
 import { countVisibleOverlays } from './testApi/state/statusLookState';
 
 /** The skill sets the benchmark can run with. */
-export type BenchBuild = 'wizard' | 'swordman';
+export type BenchBuild = 'wizard' | 'knight';
 
 /** Skills a build owns at level 5, in the order added. */
 const BUILD_SKILLS: Readonly<Record<BenchBuild, readonly SkillId[]>> = {
   wizard: ['sight', 'magnumBreak'],
-  swordman: ['bash', 'magnumBreak', 'provoke', 'endure'],
+  knight: ['bash', 'magnumBreak', 'provoke', 'endure'],
 };
 
-/** Fire Bolt's flag is turned off in the Swordman build: it only sources the bench's own bolts (`fireAt` ignores flags). */
+/** Fire Bolt's flag is turned off in the Knight build: it only sources the bench's own bolts (`fireAt` ignores flags). */
 const BOLT_SOURCE: SkillId = 'fireBolt';
 
 /** What a build did during one bench run, read after the last frame. */
@@ -53,7 +53,7 @@ export function setUpBenchBuild(scene: GameScene, build: BenchBuild): BenchBuild
     loadout.setLevel(id, 5);
   }
   let addedBoltSource = false;
-  if (build === 'swordman') {
+  if (build === 'knight') {
     if (loadout.levelOf(BOLT_SOURCE) === 0) {
       loadout.addSkill(BOLT_SOURCE);
       addedBoltSource = true;
@@ -66,9 +66,9 @@ export function setUpBenchBuild(scene: GameScene, build: BenchBuild): BenchBuild
   const callOutsBefore = scene.skills.castLooks.callOutCount();
   let provokeMarksMax = 0;
   return {
-    keepsWalkersInReach: build === 'swordman',
+    keepsWalkersInReach: build === 'knight',
     afterTimedFrame: () => {
-      if (build !== 'swordman') return;
+      if (build !== 'knight') return;
       provokeMarksMax = Math.max(
         provokeMarksMax,
         countVisibleOverlays(scene.statusLooks).provokeMark,
@@ -82,8 +82,8 @@ export function setUpBenchBuild(scene: GameScene, build: BenchBuild): BenchBuild
     restore: () => {
       skillIds.forEach((id, index) => setSkillEnabled(id, flagsBefore[index]!));
       // A Fire Bolt the build added stays owned, so its flag stays off: turning it on would make the
-      // Swordman fire a magic skill of its own.
-      if (build === 'swordman' && !addedBoltSource) setSkillEnabled(BOLT_SOURCE, boltFlagBefore);
+      // Knight fire a magic skill of its own.
+      if (build === 'knight' && !addedBoltSource) setSkillEnabled(BOLT_SOURCE, boltFlagBefore);
     },
   };
 }

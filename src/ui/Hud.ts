@@ -4,6 +4,7 @@ import { UPGRADES } from '../data/upgrades';
 import {
   formatHp,
   formatKills,
+  formatEvolutionLine,
   formatLoadout,
   hpFraction,
   type LoadoutEntry,
@@ -152,12 +153,13 @@ export class Hud {
 
   /**
    * Rewrites the skills and passives lines from the owned levels (by upgrade id), in catalog
-   * order; an empty passives line is hidden. Allocates (strings, entry lists): call at run start and
+   * order, then the owned evolutions by name after the passives; an empty passives line is hidden. Allocates (strings, entry lists): call at run start and
    * after picks, not per frame.
    */
   showLoadout(
     skillLevels: Readonly<Record<string, number>>,
     passiveLevels: Readonly<Record<string, number>>,
+    evolutionNames: readonly string[],
   ): void {
     const skillEntries: LoadoutEntry[] = [];
     const passiveEntries: LoadoutEntry[] = [];
@@ -169,7 +171,9 @@ export class Hud {
       }
     }
     this.shown.skills = formatLoadout(skillEntries);
-    this.shown.passives = formatLoadout(passiveEntries);
+    // Owned evolutions follow the passives by name, with no level.
+    const passiveLine = formatLoadout(passiveEntries);
+    this.shown.passives = formatEvolutionLine(passiveLine, evolutionNames);
     this.skillsText.setText(this.shown.skills);
     this.passivesText.setText(this.shown.passives);
   }

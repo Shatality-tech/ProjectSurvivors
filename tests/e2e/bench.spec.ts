@@ -25,7 +25,7 @@ interface SliceState {
   pools: { name: string; active: number; total: number }[];
 }
 interface BenchApi {
-  bench(options?: { frames?: number; warmup?: number; build?: 'wizard' | 'swordman' }): BenchResult;
+  bench(options?: { frames?: number; warmup?: number; build?: 'wizard' | 'knight' }): BenchResult;
 }
 
 async function open(page: Page, query: string): Promise<void> {
@@ -188,16 +188,16 @@ test('AC-6: bench({ frames: 30 }) keeps the damage number pool nearly full durin
   expect(result.damageNumbers).toBeLessThanOrEqual(60);
 });
 
-// Slice 18 AC-5: the swordman bench scenario (few frames here; the floors of 660 frames are for npm run bench).
+// Slice 18 AC-5: the knight bench scenario (few frames here; the floors of 660 frames are for npm run bench).
 
-test('AC-5: bench({ build: "swordman" }) runs with the Swordman kit and reports build, strikes, provokeMarksMax, callOuts', async ({
+test('AC-5: bench({ build: "knight" }) runs with the Knight kit and reports build, strikes, provokeMarksMax, callOuts', async ({
   page,
 }) => {
-  await open(page, '?test=1&bench=1&seed=1&class=swordman');
+  await open(page, '?test=1&bench=1&seed=1&class=knight');
   const result = await page.evaluate(() =>
-    (window.__test as unknown as BenchApi).bench({ frames: 90, warmup: 30, build: 'swordman' }),
+    (window.__test as unknown as BenchApi).bench({ frames: 90, warmup: 30, build: 'knight' }),
   );
-  expect(result.build).toBe('swordman');
+  expect(result.build).toBe('knight');
   expect(result.frames).toBe(90);
   expect(result.enemies).toBe(300);
   expect(Number.isFinite(result.p95Ms)).toBe(true);
@@ -206,12 +206,12 @@ test('AC-5: bench({ build: "swordman" }) runs with the Swordman kit and reports 
   expect(result.callOuts).toBeGreaterThanOrEqual(1);
 });
 
-test('AC-5: after the swordman bench the HUD lists Bash, Magnum Break, Provoke and Endure at level 5', async ({
+test('AC-5: after the knight bench the HUD lists Bash, Magnum Break, Provoke and Endure at level 5', async ({
   page,
 }) => {
-  await open(page, '?test=1&bench=1&seed=1&class=swordman');
+  await open(page, '?test=1&bench=1&seed=1&class=knight');
   await page.evaluate(() =>
-    (window.__test as unknown as BenchApi).bench({ frames: 10, build: 'swordman' }),
+    (window.__test as unknown as BenchApi).bench({ frames: 10, build: 'knight' }),
   );
   const hud = await page.evaluate(
     () => (window.__test!.state() as unknown as { hud: { skills: string } }).hud,
@@ -229,11 +229,11 @@ test('AC-5: the default bench build stays wizard', async ({ page }) => {
   expect(result.build ?? 'wizard').toBe('wizard');
 });
 
-test('AC-5: sep=arcade is reported for the swordman bench too', async ({ page }) => {
-  await open(page, '?test=1&bench=1&seed=1&sep=arcade&class=swordman');
+test('AC-5: sep=arcade is reported for the knight bench too', async ({ page }) => {
+  await open(page, '?test=1&bench=1&seed=1&sep=arcade&class=knight');
   const result = await page.evaluate(() =>
-    (window.__test as unknown as BenchApi).bench({ frames: 10, build: 'swordman' }),
+    (window.__test as unknown as BenchApi).bench({ frames: 10, build: 'knight' }),
   );
   expect(result.separation).toBe('arcade');
-  expect(result.build).toBe('swordman');
+  expect(result.build).toBe('knight');
 });

@@ -8,6 +8,7 @@ import {
 } from './rules/passives';
 import type { GemSystem } from './GemSystem';
 import type { SkillLoadout } from '../skills/SkillLoadout';
+import type { EvolutionTracker } from './EvolutionTracker';
 
 /**
  * Passive levels for the run (all of them, also the ones the class is never offered), and the
@@ -27,6 +28,7 @@ export class PassiveSystem {
     private readonly player: Player,
     private readonly loadout: SkillLoadout,
     private readonly gems: GemSystem,
+    private readonly evolutions: EvolutionTracker,
   ) {}
 
   /** Level of a passive (0 = not taken). */
@@ -49,6 +51,12 @@ export class PassiveSystem {
     this.apply();
   }
 
+  /** The passive `base` evolved: its level drops to 0 (the tracker keeps it from being offered). */
+  evolve(base: PassiveId): void {
+    this.current[base] = 0;
+    this.apply();
+  }
+
   private apply(): void {
     const levels: PassiveLevels = this.current;
     const modifiers = statModifiers(levels, PASSIVE_PER_LEVEL, PASSIVE_MAX_LEVEL);
@@ -57,5 +65,6 @@ export class PassiveSystem {
     this.loadout.setModifiers(passiveSkillModifiers(modifiers));
     this.gems.setPickupRadius(stats.gemPickupRadius * modifiers.pickupRadiusMultiplier);
     this.player.setHpRegen(modifiers.hpRegenPerSecond);
+    this.player.setRestRegen(this.evolutions.restRegen());
   }
 }

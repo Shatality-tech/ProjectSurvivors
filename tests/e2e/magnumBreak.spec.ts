@@ -8,10 +8,10 @@ import {
   skillOf,
 } from './helpers/loadout';
 
-// Slice 07 AC-4: Pulse. Common setup: Swordman (slice 17: Magnum Break left the Wizard), Bash off, take Pulse.
+// Slice 07 AC-4: Pulse. Common setup: Knight (slice 17: Magnum Break left the Wizard), Bash off, take Pulse.
 
 async function openWithPulse(page: import('@playwright/test').Page): Promise<void> {
-  await open(page, '?test=1&seed=1&class=swordman');
+  await open(page, '?test=1&seed=1&class=knight');
   await setSkillOn(page, false, 'bash');
   await takeUpgrade(page, 'magnumBreak');
 }

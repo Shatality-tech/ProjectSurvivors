@@ -12,18 +12,18 @@ import {
   spawnTough,
   stepUntilKit,
   type KitState,
-} from './helpers/swordmanKit';
+} from './helpers/knightKit';
 
-// Slice 17 AC-4: Endure (first buff kind). Common setup: ?test=1&seed=1&class=swordman, Bash off,
+// Slice 17 AC-4: Endure (first buff kind). Common setup: ?test=1&seed=1&class=knight, Bash off,
 // spawning off, pickup off, player idle at (0, 0). Cases that need damage run with the player mortal
 // (140 HP, window 500 ms) and one walker (contact damage 8) standing on the player.
 // Times that start inside the contact callback are read from state() (untilMs), not from elapsedMs:
 // overlap callbacks see the clock before the frame's advance (decisions 2026-11-30).
 
 const WALKER_CONTACT = 8;
-const SWORDMAN_HP = 140;
+const KNIGHT_HP = 140;
 
-/** A mortal Swordman with Endure L`level` taken; the walker is spawned by the case. */
+/** A mortal Knight with Endure L`level` taken; the walker is spawned by the case. */
 async function openWithEndure(page: Page, level = 1): Promise<void> {
   await openKit(page, { mortal: true });
   await takeUpgradeTimes(page, 'endure', level);
@@ -46,8 +46,8 @@ test('AC-4: the first contact hit takes 4 HP and starts Endure (active, untilMs 
   expect(idle.auraVisible).toBe(false);
 
   await spawnTough(page, 'walker', { x: 0, y: 0 });
-  const hit = await untilHit(page, SWORDMAN_HP);
-  expect(hpOf(hit)).toBeCloseTo(SWORDMAN_HP - WALKER_CONTACT / 2, 6);
+  const hit = await untilHit(page, KNIGHT_HP);
+  expect(hpOf(hit)).toBeCloseTo(KNIGHT_HP - WALKER_CONTACT / 2, 6);
   const buff = hit.buffs![0]!;
   expect(buff.skill).toBe('endure');
   expect(buff.active).toBe(true);
@@ -64,7 +64,7 @@ test('AC-4: every hit before untilMs takes 4, the first hit after it takes 8 and
 }) => {
   await openWithEndure(page);
   await spawnTough(page, 'walker', { x: 0, y: 0 });
-  const first = await untilHit(page, SWORDMAN_HP);
+  const first = await untilHit(page, KNIGHT_HP);
   const until = first.buffs![0]!.untilMs;
   const readyAt = first.buffs![0]!.readyAtMs;
 
@@ -103,7 +103,7 @@ test('AC-4: after the cooldown, invincibility blocks Endure; with it off the nex
 }) => {
   await openWithEndure(page);
   await spawnTough(page, 'walker', { x: 0, y: 0 });
-  const first = await untilHit(page, SWORDMAN_HP);
+  const first = await untilHit(page, KNIGHT_HP);
   const readyAt = first.buffs![0]!.readyAtMs;
 
   // Let the Endure window run out, then take one full-damage hit, then hold invincibility on.
@@ -134,7 +134,7 @@ test('AC-4: invincibility on: a contact never starts Endure', async ({ page }) =
   await spawnTough(page, 'walker', { x: 0, y: 0 });
   await step(page, 3000);
   const s = await kit(page);
-  expect(s.player!.hp).toBe(SWORDMAN_HP);
+  expect(s.player!.hp).toBe(KNIGHT_HP);
   const buff = await buffOf(page, 'endure');
   expect(buff.active).toBe(false);
   expect(buff.readyAtMs).toBe(0);
@@ -148,7 +148,7 @@ test('AC-4: a 0-damage contact (walker weakened at strength 1) never starts Endu
   expect(await applyStatus(page, 0, 'weakened', { strength: 1, durationMs: 20000 })).toBe(1);
   await step(page, 3000);
   const s = await kit(page);
-  expect(s.player!.hp).toBe(SWORDMAN_HP);
+  expect(s.player!.hp).toBe(KNIGHT_HP);
   const buff = await buffOf(page, 'endure');
   expect(buff.active).toBe(false);
   expect(buff.readyAtMs).toBe(0);
@@ -159,8 +159,8 @@ test('AC-4: a hit blocked by the invulnerability window never starts Endure (End
 }) => {
   await openKit(page, { mortal: true });
   await spawnTough(page, 'walker', { x: 0, y: 0 });
-  const hit = await untilHit(page, SWORDMAN_HP);
-  expect(hpOf(hit)).toBeCloseTo(SWORDMAN_HP - WALKER_CONTACT, 6);
+  const hit = await untilHit(page, KNIGHT_HP);
+  expect(hpOf(hit)).toBeCloseTo(KNIGHT_HP - WALKER_CONTACT, 6);
 
   // Endure is taken while the player is still inside the 500 ms window of that hit.
   await takeUpgrade(page, 'endure');
@@ -168,7 +168,7 @@ test('AC-4: a hit blocked by the invulnerability window never starts Endure (End
   await step(page, 3 * FRAME_MS);
   const blocked = await kit(page);
   expect(blocked.elapsedMs - hit.elapsedMs).toBeLessThan(400);
-  expect(hpOf(blocked)).toBeCloseTo(SWORDMAN_HP - WALKER_CONTACT, 6);
+  expect(hpOf(blocked)).toBeCloseTo(KNIGHT_HP - WALKER_CONTACT, 6);
   expect((await buffOf(page, 'endure')).active).toBe(false);
   expect((await buffOf(page, 'endure')).readyAtMs).toBe(0);
 
@@ -181,7 +181,7 @@ test('AC-4: a hit blocked by the invulnerability window never starts Endure (End
 test('AC-4: paused time does not run its timers (Esc pause for 5000 ms)', async ({ page }) => {
   await openWithEndure(page);
   await spawnTough(page, 'walker', { x: 0, y: 0 });
-  const first = await untilHit(page, SWORDMAN_HP);
+  const first = await untilHit(page, KNIGHT_HP);
   const started = first.buffs![0]!;
   const hpBeforePause = hpOf(first);
 
@@ -225,7 +225,7 @@ test('AC-4: invulnerabilityMs is 500 at L1 to L4 and 700 at L5, and the longer w
 
   // Two real hits are at least 700 ms apart now (and about that, not 500).
   await spawnTough(page, 'walker', { x: 0, y: 0 });
-  const first = await untilHit(page, SWORDMAN_HP);
+  const first = await untilHit(page, KNIGHT_HP);
   const second = await untilHit(page, hpOf(first));
   const gap = second.elapsedMs - first.elapsedMs;
   expect(gap).toBeGreaterThanOrEqual(695);
@@ -246,7 +246,7 @@ test('Regression (slice 17 review): turning Endure off while it is active keeps 
 }) => {
   await openWithEndure(page);
   await spawnTough(page, 'walker', { x: 0, y: 0 });
-  const first = await untilHit(page, SWORDMAN_HP);
+  const first = await untilHit(page, KNIGHT_HP);
   const started = first.buffs![0]!;
   await setSkillOn(page, false, 'endure');
 

@@ -68,10 +68,10 @@ test('AC-5: Haste L1 makes Bolt cooldown 736 ms', async ({ page }) => {
   expect((await skillOf(page, 'fireBolt')).cooldownMs).toBeCloseTo(736, 3);
 });
 
-test('AC-5: Haste L1 makes Magnum Break taken later 1840 ms (Swordman, slice 17 split)', async ({
+test('AC-5: Haste L1 makes Magnum Break taken later 1840 ms (Knight, slice 17 split)', async ({
   page,
 }) => {
-  await open(page, '?test=1&seed=1&class=swordman');
+  await open(page, '?test=1&seed=1&class=knight');
   await takeUpgrade(page, 'haste');
   expect((await skillOf(page, 'bash')).cooldownMs).toBeCloseTo(920, 3);
   await step(page, 100);
@@ -90,7 +90,7 @@ test('AC-5: Haste also shortens Orbit re-hit interval (500 ms becomes 460 ms)', 
 });
 
 test('AC-5: Haste applies to a skill already owned when taken after it', async ({ page }) => {
-  await open(page, '?test=1&seed=1&class=swordman');
+  await open(page, '?test=1&seed=1&class=knight');
   await takeUpgrade(page, 'magnumBreak');
   expect((await skillOf(page, 'magnumBreak')).cooldownMs).toBeCloseTo(2000, 3);
   await step(page, 100);

@@ -10,7 +10,7 @@ import {
   resumeWithEsc,
   spawnTough,
   stepUntilKit,
-} from './helpers/swordmanKit';
+} from './helpers/knightKit';
 import {
   CALL_OUT_GAP_PX,
   CALL_OUT_MS,
@@ -25,14 +25,14 @@ import {
   type LooksState,
 } from './helpers/castLooks';
 
-// Slice 18 AC-2..AC-4: skill call-out. Swordman run, spawning off, pickup off, invincible unless
+// Slice 18 AC-2..AC-4: skill call-out. Knight run, spawning off, pickup off, invincible unless
 // mortal, player idle at (0, 0), Bash off unless a case needs it. Nova casts report the clock at
 // the cast; a reading may be one frame (16.7 ms) older or younger than the frame the call-out was
 // first seen, so formula checks accept either age.
 
 const MAGNUM_BREAK_TEXT = 'Magnum Break!!';
 
-/** Swordman with Magnum Break L1 taken and a brute parked in its range. */
+/** Knight with Magnum Break L1 taken and a brute parked in its range. */
 async function openWithMagnumBreak(page: Page, options: { mortal?: boolean } = {}): Promise<void> {
   await openKit(page, options);
   await takeUpgrade(page, 'magnumBreak');

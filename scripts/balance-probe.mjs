@@ -2,7 +2,7 @@
 // Usage: npm run balance -- <policy: circle|roam|kite|idle> <seed> [smart|first] [inv] [--chunk <ms>] [--class <id>]
 //   smart (default) picks level-up cards by a fixed priority list, first picks card 0,
 //   inv turns on invincibility, --chunk sets the step size in ms (default 100), --class plays
-//   that character (e.g. swordman; default: the game's default class).
+//   that character (e.g. knight; default: the game's default class).
 // Exit code 1 if the page logged a console error. Not part of `verify`.
 import { chromium } from '@playwright/test';
 import { preview } from 'vite';

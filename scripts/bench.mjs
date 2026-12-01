@@ -1,5 +1,5 @@
 // Runs the enemy benchmark for both separations (sep=none, sep=arcade): standard, with statuses, and the
-// Swordman build (Bash, Magnum Break, Provoke, Endure at L5), in headed Chromium against the built dist/.
+// Knight build (Bash, Magnum Break, Provoke, Endure at L5), in headed Chromium against the built dist/.
 // Usage: npm run bench   (add --headless for a CI-style run; numbers then mean little)
 import { execSync } from 'node:child_process';
 import { chromium } from '@playwright/test';
@@ -13,18 +13,18 @@ const EXPECTED_GEMS = 200;
 const EXPECTED_BLADES = 3;
 const MIN_DAMAGE_NUMBERS = 50;
 const SEPARATIONS = ['none', 'arcade'];
-/** Swordman scenario floors over warm-up + timed frames (Bash ~1 s and Magnum Break ~2 s cooldowns). */
-const MIN_SWORDMAN_STRIKES = 8;
-const MIN_SWORDMAN_NOVAS = 5;
+/** Knight scenario floors over warm-up + timed frames (Bash ~1 s and Magnum Break ~2 s cooldowns). */
+const MIN_KNIGHT_STRIKES = 8;
+const MIN_KNIGHT_NOVAS = 5;
 /**
  * Scenarios: the standard bench, the one with statuses (and every status look) on half the enemies,
- * and the Swordman build (its own class and skills, walkers kept in reach).
+ * and the Knight build (its own class and skills, walkers kept in reach).
  */
-/** @type {{ name: string, statuses: boolean, build: 'wizard' | 'swordman' }[]} */
+/** @type {{ name: string, statuses: boolean, build: 'wizard' | 'knight' }[]} */
 const SCENARIOS = [
   { name: 'standard', statuses: false, build: 'wizard' },
   { name: 'statuses', statuses: true, build: 'wizard' },
-  { name: 'swordman', statuses: false, build: 'swordman' },
+  { name: 'knight', statuses: false, build: 'knight' },
 ];
 
 /** Every scenario with every separation, in print order. */
@@ -35,17 +35,17 @@ function* runs() {
 }
 
 /**
- * Checks the Swordman build's activity floors; prints each miss and returns true if any failed.
+ * Checks the Knight build's activity floors; prints each miss and returns true if any failed.
  * @param {{ strikes: number, novas: number, provokeMarksMax: number, callOuts: number }} result
  */
-function checkSwordman(result) {
+function checkKnight(result) {
   let failed = false;
-  if (result.strikes < MIN_SWORDMAN_STRIKES) {
-    console.error(`expected at least ${MIN_SWORDMAN_STRIKES} Bash strikes, got ${result.strikes}`);
+  if (result.strikes < MIN_KNIGHT_STRIKES) {
+    console.error(`expected at least ${MIN_KNIGHT_STRIKES} Bash strikes, got ${result.strikes}`);
     failed = true;
   }
-  if (result.novas < MIN_SWORDMAN_NOVAS) {
-    console.error(`expected at least ${MIN_SWORDMAN_NOVAS} novas, got ${result.novas}`);
+  if (result.novas < MIN_KNIGHT_NOVAS) {
+    console.error(`expected at least ${MIN_KNIGHT_NOVAS} novas, got ${result.novas}`);
     failed = true;
   }
   if (result.provokeMarksMax < 1) {
@@ -72,7 +72,7 @@ async function readRenderer(page) {
 /**
  * @param {import('@playwright/test').Browser} browser
  * @param {string} separation
- * @param {{ statuses: boolean, build: 'wizard' | 'swordman' }} scenario
+ * @param {{ statuses: boolean, build: 'wizard' | 'knight' }} scenario
  */
 async function runOne(browser, separation, scenario) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
@@ -85,7 +85,7 @@ async function runOne(browser, separation, scenario) {
     errors.push(message.text());
   });
   page.on('pageerror', (error) => errors.push(String(error)));
-  const classQuery = scenario.build === 'swordman' ? '&class=swordman' : '';
+  const classQuery = scenario.build === 'knight' ? '&class=knight' : '';
   await page.goto(`http://localhost:${PORT}/?test=1&bench=1&seed=1&sep=${separation}${classQuery}`);
   await page.waitForFunction(() => window.__test?.ready === true);
   const renderer = await readRenderer(page);
@@ -193,7 +193,7 @@ try {
       console.error(`expected at least 1 orbit hit, got ${result.orbitHits}`);
       failed = true;
     }
-    if (scenario.build === 'swordman') failed = checkSwordman(result) || failed;
+    if (scenario.build === 'knight') failed = checkKnight(result) || failed;
   }
   // Headed Chromium can silently fall back to SwiftShader, which makes the numbers meaningless.
   console.log(`WebGL renderer: ${renderer}`);

@@ -216,11 +216,11 @@ Values live in `src/data/elements.ts` and `src/data/statusLooks.ts`. First guess
 
 - One head icon (stun > sleep > vulnerable), bottom edge 6 px above the sprite top; one tint (freeze > poison > burn > blind). The 80 ms hit flash shows over any tint; the status tint returns when it ends.
 
-## 14. Swordman and Bash (slice 16, 2026-11-30)
+## 14. Knight (was Swordman) and Bash (slice 16, 2026-11-30)
 
-Values live in `src/data/player.ts` (`SWORDMAN`), `src/data/characters.ts` and `src/data/skills.ts`. First guesses; tuned in slice 18 with the balance bot and in phase 39.
+Values live in `src/data/player.ts` (`KNIGHT`), `src/data/characters.ts` and `src/data/skills.ts`. First guesses; tuned in slice 18 with the balance bot and in phase 39.
 
-| Swordman | Value |
+| Knight | Value |
 |---|---|
 | Max HP | 140 |
 | Move speed | 150 px/s |
@@ -240,11 +240,11 @@ Values live in `src/data/player.ts` (`SWORDMAN`), `src/data/characters.ts` and `
 - Fatal Blow draws one number from the `combat` RNG stream per enemy hit (target first, then splash in pool order); bosses get half the stun (slice 14).
 - The Wizard kept Magnum Break until slice 17, which removed it (§15).
 
-## 15. Swordman kit (slice 17, 2026-12-01)
+## 15. Knight kit (slice 17, 2026-12-01)
 
 Values live in `src/data/skills.ts`, `src/data/passives.ts` and `src/data/characters.ts`. First guesses; tuned in slice 18 with the balance bot and in phase 39.
 
-| Magnum Break (Swordman only) | L1 | L2 | L3 | L4 | L5 |
+| Magnum Break (Knight only) | L1 | L2 | L3 | L4 | L5 |
 |---|---|---|---|---|---|
 | | 12 dmg, 2000 ms, 90 px, knockback 40 px, fire bonus | +15 px radius | +6 dmg | −20 % cooldown | +15 px radius, +6 dmg, burn 3000 ms / 2 per tick |
 
@@ -258,12 +258,23 @@ Values live in `src/data/skills.ts`, `src/data/passives.ts` and `src/data/charac
 |---|---|---|---|---|---|
 | | starts on a contact hit: −50 % contact damage for 2000 ms, cooldown 12 000 ms from activation | +1000 ms | −20 % cooldown | +1000 ms | +200 ms hit window for the rest of the run |
 
-| Class passive (Swordman only) | Per level | Max |
+| Class passive (Knight only) | Per level | Max |
 |---|---|---|
 | Sword Mastery | +8 % damage to `melee` skills (Bash, Magnum Break) | L5 |
 | Increase HP Recovery | +0.5 HP/s (run clock) | L5 |
 
-Level-up pools: Swordman = Bash, Magnum Break, Provoke, Endure, 4 shared passives, Sword Mastery, Increase HP Recovery; Wizard = Fire Bolt, Sight, 4 shared passives (Magnum Break removed). Heal fills empty cards.
+Level-up pools: Knight = Bash, Magnum Break, Provoke, Endure, 4 shared passives, Sword Mastery, Increase HP Recovery; Wizard = Fire Bolt, Sight, 4 shared passives (Magnum Break removed). Heal fills empty cards.
+
+## 16. Knight evolutions (slice 19, 2026-12-01)
+
+Values live in `src/data/evolutions.ts`, `src/data/ui.ts` (`LEVEL_UP_CARDS`) and the launch parsing in `src/app/launchParams.ts`. First guesses.
+
+| Item | Value |
+|---|---|
+| Tension Relax (Increase HP Recovery L5 + Sword Mastery L5) | +3 HP/s on top of the regen; the whole rate x3 once 2000 ms of run clock passed since the last damage that landed (a player never hit counts from 0 ms) |
+| Increase HP Recovery after evolving | replaced: level 0, never offered again; Sword Mastery stays at L5 |
+| Level-up cards with an evolution ready | 3 normal cards + a gold 4th: 4 x 200 px wide, 16 px gap (848 px of 960), gold stroke 3 px, same height (180) and vertical centre as the 3-card layout (240 px wide, 30 px gap) |
+| Dev start level (`?test=1&level=N`, or the dev server) | integer 2..30; N-1 level-ups queued, XP toward the next level 0 |
 
 ## Resolved questions
 

@@ -3,7 +3,7 @@ import type { GameScene } from '../run/GameScene';
 import type { Vec2 } from '../shared/vec2';
 import type { BenchBuild } from './benchBuilds';
 
-// Where the bench's walkers stand: a formation around the player, and the Swordman build's
+// Where the bench's walkers stand: a formation around the player, and the Knight build's
 // habit of putting them back in reach.
 
 const ENEMIES_PER_RING = 30;
@@ -12,8 +12,8 @@ const RING_SPACING = 60;
 /** Walkers placed on the inner ring, inside the reach of Magnum Break L5 (120 px) and Sight L5 (112 px). */
 const INNER_RING_ENEMIES = 12;
 const INNER_RING_RADIUS = 100;
-/** The Swordman build's inner ring sits inside Bash's 70 px reach (centre to centre) and still inside Magnum Break's and Provoke's. */
-const SWORDMAN_INNER_RING_RADIUS = 50;
+/** The Knight build's inner ring sits inside Bash's 70 px reach (centre to centre) and still inside Magnum Break's and Provoke's. */
+const KNIGHT_INNER_RING_RADIUS = 50;
 
 /**
  * Offset of formation slot `index` from the formation centre: ring = floor(index / 30),
@@ -31,7 +31,7 @@ export function benchFormationPoint(index: number, out: Vec2): Vec2 {
 
 /** Inner ring radius in px of a build. */
 function innerRingRadius(build: BenchBuild): number {
-  return build === 'swordman' ? SWORDMAN_INNER_RING_RADIUS : INNER_RING_RADIUS;
+  return build === 'knight' ? KNIGHT_INNER_RING_RADIUS : INNER_RING_RADIUS;
 }
 
 /** Offset from the formation centre of pool slot `slot`: the first walkers on the inner ring, the rest in the formation. */

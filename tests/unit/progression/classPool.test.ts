@@ -84,7 +84,7 @@ describe('AC-6: classCatalog', () => {
 
 describe('AC-6: the real catalog per class', () => {
   /** What ProgressionSystem builds: the class's skills plus its class passives. */
-  const classEntriesOf = (id: 'wizard' | 'swordman'): Set<string> =>
+  const classEntriesOf = (id: 'wizard' | 'knight'): Set<string> =>
     new Set<string>([...CHARACTERS[id].skillPool, ...CHARACTERS[id].classPassives]);
 
   it('AC-1: the Wizard catalog is Fire Bolt, Sight, then the 4 shared passives, in that order', () => {
@@ -98,8 +98,8 @@ describe('AC-6: the real catalog per class', () => {
     ]);
   });
 
-  it('AC-1: the Swordman catalog is Bash, Magnum Break, Provoke, Endure, the 4 shared passives, Sword Mastery and Increase HP Recovery', () => {
-    expect(idsOf(classCatalog(UPGRADES, classEntriesOf('swordman'), null))).toEqual([
+  it('AC-1: the Knight catalog is Bash, Magnum Break, Provoke, Endure, the 4 shared passives, Sword Mastery and Increase HP Recovery', () => {
+    expect(idsOf(classCatalog(UPGRADES, classEntriesOf('knight'), null))).toEqual([
       'bash',
       'magnumBreak',
       'provoke',
@@ -113,13 +113,13 @@ describe('AC-6: the real catalog per class', () => {
     ]);
   });
 
-  it('AC-5: the Wizard never gets a class passive, the Swordman gets both', () => {
+  it('AC-5: the Wizard never gets a class passive, the Knight gets both', () => {
     const wizard = idsOf(classCatalog(UPGRADES, classEntriesOf('wizard'), null));
     expect(wizard).not.toContain('swordMastery');
     expect(wizard).not.toContain('hpRecovery');
-    const swordman = idsOf(classCatalog(UPGRADES, classEntriesOf('swordman'), null));
-    expect(swordman).toContain('swordMastery');
-    expect(swordman).toContain('hpRecovery');
+    const knight = idsOf(classCatalog(UPGRADES, classEntriesOf('knight'), null));
+    expect(knight).toContain('swordMastery');
+    expect(knight).toContain('hpRecovery');
   });
 
   it('AC-6: a test pool of a class passive the class does not list leaves nothing (Wizard)', () => {

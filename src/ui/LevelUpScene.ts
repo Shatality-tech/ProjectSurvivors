@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { EVOLUTIONS } from '../data/evolutions';
 import { PASSIVES } from '../data/passives';
 import { LEVEL_UP_CARDS } from '../data/ui';
 import { HEAL, findUpgrade } from '../data/upgrades';
@@ -7,14 +8,16 @@ import { describeLevelStep } from '../skills/rules/skillEffects';
 import { HEAL_ID, type UpgradeChoice } from '../progression/rules/upgradePicks';
 import type { GameScene } from '../run/GameScene';
 import { SCENE_KEYS } from '../shared/sceneKeys';
-
-const CARD_COUNT = 3;
-const CARD_WIDTH = LEVEL_UP_CARDS.width;
-const CARD_HEIGHT = LEVEL_UP_CARDS.height;
-const CARD_GAP = LEVEL_UP_CARDS.gap;
+import type { ClassEvolutionRecipe } from '../data/characters';
+import { describeEvolutionCard, type EvolutionCardText } from './rules/evolutionCard';
+import { EVOLUTION_INDEX, LevelUpCards, NORMAL_CARD_COUNT } from './LevelUpCards';
 
 /** Display sizes of the card texts, for `state()` (px). */
 export interface LevelUpLayout {
+  /** Cards on screen: 3, or 4 with an evolution card. */
+  readonly cardCount: number;
+  /** Centre x of each card in game px (cards are centred vertically on the canvas). */
+  readonly cardCenters: number[];
   readonly cardWidth: number;
   readonly cardHeight: number;
   readonly padding: number;
@@ -41,10 +44,33 @@ function describeChoice(choice: UpgradeChoice): { title: string; effect: string 
   return { title, effect: describeLevelStep(def, choice.level) };
 }
 
-/** Overlay over the paused run: three upgrade cards, picked with keys 1/2/3 or a click. */
+/**
+ * Text of the evolution card for the offered recipe, or null when none is offered or its kind has
+ * no card yet (then the 4th slot stays hidden and cannot be picked).
+ */
+function describeOfferedEvolution(recipe: ClassEvolutionRecipe | null): EvolutionCardText | null {
+  if (recipe === null) return null;
+  const evolution = EVOLUTIONS[recipe.evolvesInto];
+  if (evolution.kind !== 'passive') return null;
+  return describeEvolutionCard(
+    evolution.name,
+    evolution.effect,
+    entryName(recipe.base),
+    entryName(recipe.partner),
+  );
+}
+
+/** Display name of a skill or passive entry id (the recipe line of the evolution card). */
+function entryName(id: string): string {
+  return findUpgrade(id)?.name ?? id;
+}
+
+/**
+ * Overlay over the paused run: three upgrade cards, plus a gold evolution card when a recipe is
+ * ready, picked with keys 1-4 or a click.
+ */
 export class LevelUpScene extends Phaser.Scene {
-  private cardTitles: Phaser.GameObjects.Text[] = [];
-  private cardEffects: Phaser.GameObjects.Text[] = [];
+  private cards!: LevelUpCards;
   private heading!: Phaser.GameObjects.Text;
   private pickedThisFrame = false;
 
@@ -53,8 +79,6 @@ export class LevelUpScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.cardTitles = [];
-    this.cardEffects = [];
     this.pickedThisFrame = false;
     const centerX = this.scale.width / 2;
     const centerY = this.scale.height / 2;
@@ -70,48 +94,13 @@ export class LevelUpScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    const firstCardX = centerX - (CARD_WIDTH + CARD_GAP);
-    for (let index = 0; index < CARD_COUNT; index++) {
-      const cardX = firstCardX + index * (CARD_WIDTH + CARD_GAP);
-      const card = this.add
-        .rectangle(cardX, centerY, CARD_WIDTH, CARD_HEIGHT, 0x2b2f3a, 1)
-        .setStrokeStyle(2, 0x5cff8a)
-        .setInteractive({ useHandCursor: true });
-      card.on('pointerdown', () => this.pick(index));
-      const cardTop = centerY - CARD_HEIGHT / 2;
-      this.add
-        .text(cardX, cardTop + 8, `${index + 1}`, {
-          fontFamily: 'monospace',
-          fontSize: '16px',
-          color: '#9aa0b0',
-        })
-        .setOrigin(0.5, 0);
-      this.cardTitles.push(
-        this.add
-          .text(cardX, cardTop + LEVEL_UP_CARDS.titleCenterFromTop, '', {
-            fontFamily: 'monospace',
-            fontSize: `${LEVEL_UP_CARDS.titleFontPx}px`,
-            color: '#ffffff',
-          })
-          .setOrigin(0.5),
-      );
-      this.cardEffects.push(
-        this.add
-          .text(cardX, cardTop + LEVEL_UP_CARDS.effectTopFromTop, '', {
-            fontFamily: 'monospace',
-            fontSize: `${LEVEL_UP_CARDS.effectFontPx}px`,
-            color: '#5cff8a',
-            align: 'center',
-            wordWrap: { width: CARD_WIDTH - 2 * LEVEL_UP_CARDS.padding },
-          })
-          .setOrigin(0.5, 0),
-      );
-    }
+    this.cards = new LevelUpCards(this, (index) => this.pick(index));
 
     const keyboard = this.input.keyboard!;
     keyboard.on('keydown-ONE', this.pickFirst);
     keyboard.on('keydown-TWO', this.pickSecond);
     keyboard.on('keydown-THREE', this.pickThird);
+    keyboard.on('keydown-FOUR', this.pickFourth);
 
     const gameEvents = this.gameScene().events;
     gameEvents.on('choices-changed', this.redraw);
@@ -122,16 +111,14 @@ export class LevelUpScene extends Phaser.Scene {
   }
 
   /**
-   * Display sizes of the card texts (what the player sees). Allocates: `state()` only. Read by
-   * the test API while the overlay is open.
+   * Display sizes of the card texts (what the player sees), for the cards on screen. Allocates:
+   * `state()` only. Read by the test API while the overlay is open.
    */
   layout(): LevelUpLayout {
     return {
-      cardWidth: CARD_WIDTH,
-      cardHeight: CARD_HEIGHT,
+      ...this.cards.placement(),
+      cardHeight: LEVEL_UP_CARDS.height,
       padding: LEVEL_UP_CARDS.padding,
-      titleWidths: this.cardTitles.map((title) => title.displayWidth),
-      effectHeights: this.cardEffects.map((effect) => effect.displayHeight),
     };
   }
 
@@ -148,31 +135,17 @@ export class LevelUpScene extends Phaser.Scene {
     const choices = game.progression.choices;
     // The level being resolved: with several pending level-ups, game.level is already the final one.
     this.heading.setText(`Level ${game.level - game.progression.pendingLevelUps + 1}`);
-    for (let index = 0; index < CARD_COUNT; index++) {
+    const evolutionCard = describeOfferedEvolution(game.progression.evolutionChoice);
+    this.cards.show(evolutionCard === null ? NORMAL_CARD_COUNT : EVOLUTION_INDEX + 1);
+    for (let index = 0; index < NORMAL_CARD_COUNT; index++) {
       const choice = choices[index];
       if (choice === undefined) continue;
       const { title, effect } = describeChoice(choice);
-      this.fitTitle(this.cardTitles[index]!, title);
-      this.cardEffects[index]!.setText(effect);
+      this.cards.setText(index, title, effect);
     }
+    if (evolutionCard !== null)
+      this.cards.setText(EVOLUTION_INDEX, evolutionCard.title, evolutionCard.effect);
   };
-
-  /**
-   * Sets the title at the largest font size that fits inside the card's padding; at the smallest
-   * size a title that is still too wide wraps onto a second line.
-   */
-  private fitTitle(text: Phaser.GameObjects.Text, title: string): void {
-    const maxWidth = CARD_WIDTH - 2 * LEVEL_UP_CARDS.padding;
-    text.setWordWrapWidth(null);
-    text.setText(title);
-    let fontPx: number = LEVEL_UP_CARDS.titleFontPx;
-    text.setFontSize(fontPx);
-    while (text.displayWidth > maxWidth && fontPx > LEVEL_UP_CARDS.minTitleFontPx) {
-      fontPx = Math.max(LEVEL_UP_CARDS.minTitleFontPx, fontPx - LEVEL_UP_CARDS.titleFontStepPx);
-      text.setFontSize(fontPx);
-    }
-    if (text.displayWidth > maxWidth) text.setWordWrapWidth(maxWidth);
-  }
 
   // Holding a key auto-repeats keydown; a repeat must not spend the next level-up's pick.
   private readonly pickFirst = (event: KeyboardEvent): void => {
@@ -184,16 +157,21 @@ export class LevelUpScene extends Phaser.Scene {
   private readonly pickThird = (event: KeyboardEvent): void => {
     if (!event.repeat) this.pick(2);
   };
+  private readonly pickFourth = (event: KeyboardEvent): void => {
+    if (!event.repeat) this.pick(EVOLUTION_INDEX);
+  };
 
   /**
    * Both guards are load-bearing. Phaser replays queued key events while the test loop sleeps and
    * this scene lives until the next step after the last pick, so a replayed key must neither throw
-   * (reason is no longer 'levelUp') nor spend a second level-up (one pick per frame).
+   * (reason is no longer 'levelUp') nor spend a second level-up (one pick per frame). A pick of
+   * the 4th slot while it is hidden (no evolution offered) does nothing.
    */
   private pick(index: number): void {
     const game = this.gameScene();
     if (game.pauseState.reason !== 'levelUp') return;
     if (this.pickedThisFrame) return;
+    if (index >= this.cards.cardCount) return;
     this.pickedThisFrame = true;
     game.chooseUpgrade(index);
   }

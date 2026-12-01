@@ -15,15 +15,15 @@ import {
   stepUntilKit,
   timedBonusOf,
   type TimedBonusState,
-} from './helpers/swordmanKit';
+} from './helpers/knightKit';
 
 // Slice 17 AC-2: Magnum Break as in RO (knockback, fire bonus, burn at L5, growing flame ring).
-// Common setup: ?test=1&seed=1&class=swordman, Bash off unless a case uses it, spawning off,
+// Common setup: ?test=1&seed=1&class=knight, Bash off unless a case uses it, spawning off,
 // pickup off, invincible, player idle at (0, 0). One step(17) is one frame (16.67 ms).
 
 const RING_TEXTURE_RADIUS = 64;
 
-/** Swordman with Magnum Break L`level` taken (Bash off). */
+/** Knight with Magnum Break L`level` taken (Bash off). */
 async function openWithMagnumBreak(page: Page, level = 1): Promise<void> {
   await openKit(page);
   await takeUpgradeTimes(page, 'magnumBreak', level);

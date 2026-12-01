@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { FRAME_MS, kit, type KitState } from './swordmanKit';
+import { FRAME_MS, kit, type KitState } from './knightKit';
 import { step } from './runHooks';
 
 // Local shapes of the slice 18 state additions (docs/slices/18-cast-circle-bench-close.md, section 6)

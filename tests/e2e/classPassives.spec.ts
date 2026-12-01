@@ -11,13 +11,13 @@ import {
   resumeWithEsc,
   spawnTough,
   stepUntilKit,
-} from './helpers/swordmanKit';
+} from './helpers/knightKit';
 
 // Slice 17 AC-5: the class passives Sword Mastery (+8% melee damage per level) and Increase HP
-// Recovery (+0.5 HP/s per level, run clock). Common setup: ?test=1&seed=1&class=swordman, Bash off
+// Recovery (+0.5 HP/s per level, run clock). Common setup: ?test=1&seed=1&class=knight, Bash off
 // unless a case uses it, spawning off, pickup off, invincible unless the case needs damage.
 
-const SWORDMAN_HP = 140;
+const KNIGHT_HP = 140;
 const WALKER_CONTACT = 8;
 
 test('AC-5: Sword Mastery L3 gives Bash 24.8 damage and Magnum Break about 14.88 (+24%)', async ({
@@ -67,8 +67,8 @@ test('AC-5: Increase HP Recovery L2: one walker hit takes HP to 132 / 140, then 
   expect((await kit(page)).passives!.hpRecovery).toBe(2);
 
   await spawnTough(page, 'walker', { x: 0, y: 0 });
-  const hit = await stepUntilKit(page, (s) => s.player!.hp < SWORDMAN_HP - 1, 200);
-  expect(hit.player!.hp).toBeCloseTo(SWORDMAN_HP - WALKER_CONTACT, 1);
+  const hit = await stepUntilKit(page, (s) => s.player!.hp < KNIGHT_HP - 1, 200);
+  expect(hit.player!.hp).toBeCloseTo(KNIGHT_HP - WALKER_CONTACT, 1);
   await setInvincible(page, true);
 
   const before = (await kit(page)).player!.hp;
@@ -83,12 +83,12 @@ test('AC-5: regeneration never goes above max HP', async ({ page }) => {
   await takeUpgradeTimes(page, 'hpRecovery', 5);
   await setUpgradePool(page, null);
   await spawnTough(page, 'walker', { x: 0, y: 0 });
-  await stepUntilKit(page, (s) => s.player!.hp < SWORDMAN_HP - 1, 200);
+  await stepUntilKit(page, (s) => s.player!.hp < KNIGHT_HP - 1, 200);
   await setInvincible(page, true);
   await step(page, 10000);
   const s = await kit(page);
-  expect(s.player!.hp).toBe(SWORDMAN_HP);
-  expect(s.player!.maxHp).toBe(SWORDMAN_HP);
+  expect(s.player!.hp).toBe(KNIGHT_HP);
+  expect(s.player!.maxHp).toBe(KNIGHT_HP);
 });
 
 test('AC-5: no regeneration while paused', async ({ page }) => {
@@ -96,7 +96,7 @@ test('AC-5: no regeneration while paused', async ({ page }) => {
   await takeUpgradeTimes(page, 'hpRecovery', 2);
   await setUpgradePool(page, null);
   await spawnTough(page, 'walker', { x: 0, y: 0 });
-  await stepUntilKit(page, (s) => s.player!.hp < SWORDMAN_HP - 1, 200);
+  await stepUntilKit(page, (s) => s.player!.hp < KNIGHT_HP - 1, 200);
   await setInvincible(page, true);
   await pauseWithEsc(page);
   const hpAtPause = (await kit(page)).player!.hp;
@@ -110,14 +110,14 @@ test('AC-5: no regeneration while paused', async ({ page }) => {
 test('AC-5: without Increase HP Recovery nothing regenerates', async ({ page }) => {
   await openKit(page, { mortal: true });
   await spawnTough(page, 'walker', { x: 0, y: 0 });
-  await stepUntilKit(page, (s) => s.player!.hp < SWORDMAN_HP - 1, 200);
+  await stepUntilKit(page, (s) => s.player!.hp < KNIGHT_HP - 1, 200);
   await setInvincible(page, true);
   const before = (await kit(page)).player!.hp;
   await step(page, 5000);
   expect((await kit(page)).player!.hp).toBe(before);
 });
 
-test('AC-5: both class passives appear only in a Swordman cards: a Wizard offered only them sees Heal', async ({
+test('AC-5: both class passives appear only in a Knight cards: a Wizard offered only them sees Heal', async ({
   page,
 }) => {
   await openClass(page, 'wizard');
@@ -127,10 +127,10 @@ test('AC-5: both class passives appear only in a Swordman cards: a Wizard offere
   }
 });
 
-test('AC-5: a Swordman offered only the class passives sees them and Heal, nothing else', async ({
+test('AC-5: a Knight offered only the class passives sees them and Heal, nothing else', async ({
   page,
 }) => {
-  await openClass(page, 'swordman');
+  await openClass(page, 'knight');
   await setUpgradePool(page, ['swordMastery', 'hpRecovery']);
   const offered = new Set<string>();
   for (let i = 0; i < 6; i++) {

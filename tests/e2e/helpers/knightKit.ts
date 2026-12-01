@@ -115,14 +115,14 @@ export async function stepUntilKit(
 }
 
 /**
- * The Swordman run of the slice 17 specs: `?test=1&seed=1&class=swordman`, spawning off, pickup off,
+ * The Knight run of the slice 17 specs: `?test=1&seed=1&class=knight`, spawning off, pickup off,
  * Bash off (unless `bashOn`), player idle at (0, 0), invincible unless `mortal`.
  */
 export async function openKit(
   page: Page,
   options: { mortal?: boolean; bashOn?: boolean } = {},
 ): Promise<void> {
-  await openClass(page, 'swordman', options.mortal !== true);
+  await openClass(page, 'knight', options.mortal !== true);
   if (options.bashOn !== true) await setSkillOn(page, false, 'bash');
 }
 

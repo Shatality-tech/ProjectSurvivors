@@ -11,7 +11,7 @@ const RIGHT = 1;
 const pick = (character: string | null) => ({ character });
 
 describe('AC-2: nextUnlockedIndex', () => {
-  const picks = [pick('swordman'), pick('wizard'), pick(null), pick(null)];
+  const picks = [pick('knight'), pick('wizard'), pick(null), pick(null)];
 
   it('AC-2: Right moves to the next unlocked card, Left back', () => {
     expect(nextUnlockedIndex(picks, 0, RIGHT)).toBe(1);
@@ -65,7 +65,7 @@ describe('AC-2: nextUnlockedIndex', () => {
     expect(JSON.stringify(picks)).toBe(copy);
   });
 
-  it('AC-2: the real menu list: Right, Right, Left from Swordman ends on Swordman', () => {
+  it('AC-2: the real menu list: Right, Right, Left from Knight ends on Knight', () => {
     let index = 0;
     index = nextUnlockedIndex(CHARACTER_PICKS, index, RIGHT);
     expect(index).toBe(1);

@@ -2,18 +2,10 @@ import { expect, test, type Page } from '@playwright/test';
 import { setUpgradePool, step } from './helpers/runHooks';
 import { takeUpgrade, takeUpgradeTimes } from './helpers/loadout';
 import { rootAll } from './helpers/bash';
-import {
-  FRAME_MS,
-  HUGE_HP,
-  kit,
-  kitSkill,
-  novaOf,
-  openKit,
-  spawnTough,
-} from './helpers/swordmanKit';
+import { FRAME_MS, HUGE_HP, kit, kitSkill, novaOf, openKit, spawnTough } from './helpers/knightKit';
 
 // Slice 17 AC-3: Provoke (debuff nova: vulnerable, no damage). Common setup:
-// ?test=1&seed=1&class=swordman, Bash off unless a case uses it, spawning off, pickup off,
+// ?test=1&seed=1&class=knight, Bash off unless a case uses it, spawning off, pickup off,
 // invincible, player idle at (0, 0). Enemies are rooted so they stay where they were spawned.
 
 async function openWithProvoke(page: Page, level = 1): Promise<void> {

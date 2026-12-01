@@ -17,8 +17,8 @@ import { ENEMIES } from '../../../src/data/enemies';
 import { PLAYER, PLAYER_COLOR } from '../../../src/data/player';
 import { WORLD } from '../../../src/data/world';
 
-describe('skill data: kind, tags, requires, evolution (phase 9)', () => {
-  it('the skill table has no tag, requires or evolution problems', () => {
+describe('skill data: kind, tags, requires (phase 9)', () => {
+  it('the skill table has no tag or requires problems', () => {
     expect(skillDataProblems(Object.values(SKILLS))).toEqual([]);
   });
 
@@ -39,10 +39,9 @@ describe('skill data: kind, tags, requires, evolution (phase 9)', () => {
     });
   });
 
-  it('no skill has prerequisites or an evolution yet', () => {
+  it('no skill has prerequisites yet', () => {
     for (const def of Object.values(SKILLS)) {
       expect(def.requires).toEqual([]);
-      expect(def.evolution).toBeNull();
     }
   });
 });
@@ -153,7 +152,7 @@ describe('skill data: Bash (slice 16)', () => {
     expect(skillDataProblems(Object.values(SKILLS))).toEqual([]);
   });
 
-  it('AC-1: bash is a strike skill with physical / neutral / melee tags and no prerequisites or evolution', () => {
+  it('AC-1: bash is a strike skill with physical / neutral / melee tags and no prerequisites', () => {
     expect(SKILLS.bash.id).toBe('bash');
     expect(SKILLS.bash.kind).toBe('strike');
     expect(SKILLS.bash.name).toBe('Bash');
@@ -163,7 +162,6 @@ describe('skill data: Bash (slice 16)', () => {
       families: ['melee'],
     });
     expect(SKILLS.bash.requires).toEqual([]);
-    expect(SKILLS.bash.evolution).toBeNull();
   });
 
   it('AC-1: bash base numbers match design-numbers section 14 (L1: 20 dmg, 1000 ms, reach 70, splash 30)', () => {

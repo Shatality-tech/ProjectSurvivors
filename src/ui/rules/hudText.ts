@@ -22,6 +22,11 @@ export function formatKills(kills: number): string {
   return `Kills ${kills}`;
 }
 
+/** `line` followed by the evolution names, two spaces apart (no levels); `line` itself when there are none. */
+export function formatEvolutionLine(line: string, evolutionNames: readonly string[]): string {
+  return [...(line === '' ? [] : [line]), ...evolutionNames].join('  ');
+}
+
 /** Entries with level >= 1, in the given order, as 'Name L' joined by two spaces; '' if none. */
 export function formatLoadout(entries: readonly LoadoutEntry[]): string {
   return entries

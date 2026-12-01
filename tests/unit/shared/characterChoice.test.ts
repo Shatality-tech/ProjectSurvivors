@@ -11,8 +11,8 @@ describe('character choice', () => {
   });
 
   it('AC-2: the choice sticks and can be changed', () => {
-    chooseCharacter('swordman');
-    expect(chosenCharacter()).toBe('swordman');
+    chooseCharacter('knight');
+    expect(chosenCharacter()).toBe('knight');
     chooseCharacter('wizard');
     expect(chosenCharacter()).toBe('wizard');
   });

@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import type { CharacterDef } from '../data/characters';
 import { createHealth, type Health } from './rules/health';
 import { createHitGate, type HitGate } from './rules/hitGate';
-import { regenAmount } from './rules/regen';
+import { regenAmount, regenPerSecond, type RestRegen } from './rules/regen';
 import { isInvincible } from '../run/runOverrides';
 import { CHARACTER_TEXTURE_KEYS } from '../shared/textureKeys';
 
@@ -16,6 +16,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private readonly hitGate: HitGate;
   /** HP restored per second of run-clock time (Increase HP Recovery); 0 = none. */
   private hpRegenPerSecond = 0;
+  /** Extra regeneration for staying unhurt (Tension Relax), or null. */
+  private restRegen: RestRegen | null = null;
+  /** Run-clock ms of the last damage that landed; 0 = never hit (counts from run start). */
+  private lastDamagedMs = 0;
 
   constructor(
     scene: Phaser.Scene,
@@ -66,13 +70,26 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.hpRegenPerSecond = hpPerSecond;
   }
 
+  /** Sets the rest regeneration (null = none). */
+  setRestRegen(rest: RestRegen | null): void {
+    this.restRegen = rest;
+  }
+
+  /** Current regeneration in HP per second at run-clock `nowMs`, rest bonus included. */
+  regenPerSecondAt(nowMs: number): number {
+    return regenPerSecond(this.hpRegenPerSecond, this.restRegen, nowMs - this.lastDamagedMs);
+  }
+
   /**
-   * Heals for `elapsedMs` of run-clock time at the current regeneration. HP stays within the
-   * maximum and a dead player is not healed (`Health.heal`). Ignores the test invincibility flag.
+   * Heals for `elapsedMs` of run-clock time at the regeneration of run-clock `nowMs`. HP stays
+   * within the maximum and a dead player is not healed (`Health.heal`). Ignores the test
+   * invincibility flag.
    */
-  regenerate(elapsedMs: number): void {
-    if (this.hpRegenPerSecond <= 0) return;
-    this.health.heal(regenAmount(this.hpRegenPerSecond, elapsedMs));
+  regenerate(elapsedMs: number, nowMs: number): void {
+    // The whole tick heals at the rate at its end; a tick is 1 to a few frames, so this is accepted.
+    const hpPerSecond = this.regenPerSecondAt(nowMs);
+    if (hpPerSecond <= 0) return;
+    this.health.heal(regenAmount(hpPerSecond, elapsedMs));
   }
 
   /**
@@ -91,6 +108,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (isInvincible()) return false;
     if (!this.hitGate.tryHit(nowMs)) return false;
     this.health.damage(amount);
+    this.lastDamagedMs = nowMs;
     return true;
   }
 

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { setMove, setUpgradePool, step } from './helpers/runHooks';
 import { openClass, rootAll } from './helpers/bash';
 import { takeUpgrade } from './helpers/loadout';
-import { FRAME_MS, openKit, pauseWithEsc, resumeWithEsc, spawnTough } from './helpers/swordmanKit';
+import { FRAME_MS, openKit, pauseWithEsc, resumeWithEsc, spawnTough } from './helpers/knightKit';
 import {
   EPS,
   FIRE_MAIN,
@@ -127,7 +127,7 @@ test('AC-1: the circle is hidden at run end', async ({ page }) => {
   expect(restarted.castCircle === null || restarted.castCircle.visible === false).toBe(true);
 });
 
-test('AC-1: a Swordman never shows the circle (Bash, Magnum Break, Provoke are physical or no-damage)', async ({
+test('AC-1: a Knight never shows the circle (Bash, Magnum Break, Provoke are physical or no-damage)', async ({
   page,
 }) => {
   await openKit(page, { bashOn: true });

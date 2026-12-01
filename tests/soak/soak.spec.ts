@@ -11,7 +11,7 @@ import { loadoutState, takeUpgrade } from '../e2e/helpers/loadout';
 import { openClass } from '../e2e/helpers/bash';
 
 // Slice 08 AC-4: a full 5:00 run with invincibility on, spawning on, Orbit owned (Wizard).
-// Slice 17 AC-6: the same bounds for a Swordman with Magnum Break, Provoke and Endure owned.
+// Slice 17 AC-6: the same bounds for a Knight with Magnum Break, Provoke and Endure owned.
 
 const CHUNK_MS = 1000;
 const MAX_CHUNKS = 600;
@@ -131,13 +131,13 @@ test('AC-4: 5:00 soak survives with bounded pools, boss at 4:00 and no errors', 
   );
 });
 
-test('AC-6: Swordman 5:00 soak (Magnum Break, Provoke, Endure) survives with the same bounds', async ({
+test('AC-6: Knight 5:00 soak (Magnum Break, Provoke, Endure) survives with the same bounds', async ({
   page,
 }) => {
   await runSoak(
     page,
     async (p) => {
-      await openClass(p, 'swordman');
+      await openClass(p, 'knight');
       // openClass turns the spawner and gem pickup off; the soak needs the real waves and gems.
       await p.evaluate(() => {
         const api = window.__test as unknown as {

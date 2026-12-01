@@ -47,17 +47,17 @@ describe('character data', () => {
   });
 });
 
-describe('slice 16: Swordman and the class list', () => {
-  it('AC-1: the swordman has max HP 140, speed 150, radius 14, invulnerability 500, pickup 100 and starts with bash', () => {
-    expect(CHARACTERS.swordman.stats).toEqual({
+describe('slice 16: Knight and the class list', () => {
+  it('AC-1: the knight has max HP 140, speed 150, radius 14, invulnerability 500, pickup 100 and starts with bash', () => {
+    expect(CHARACTERS.knight.stats).toEqual({
       speed: 150,
       maxHp: 140,
       radius: 14,
       invulnerabilityMs: 500,
       gemPickupRadius: 100,
     });
-    expect(CHARACTERS.swordman.startingSkill).toBe('bash');
-    expect(CHARACTERS.swordman.name).toBe('Swordman');
+    expect(CHARACTERS.knight.startingSkill).toBe('bash');
+    expect(CHARACTERS.knight.name).toBe('Knight');
   });
 
   it('AC-1: the wizard is unchanged and stays the default character', () => {
@@ -79,14 +79,14 @@ describe('slice 16: Swordman and the class list', () => {
     }
   });
 
-  it('AC-1: the pools are the wizard (Fire Bolt, Sight) and the swordman (Bash, Magnum Break, Provoke, Endure)', () => {
+  it('AC-1: the pools are the wizard (Fire Bolt, Sight) and the knight (Bash, Magnum Break, Provoke, Endure)', () => {
     expect(CHARACTERS.wizard.skillPool).toEqual(['fireBolt', 'sight']);
-    expect(CHARACTERS.swordman.skillPool).toEqual(['bash', 'magnumBreak', 'provoke', 'endure']);
+    expect(CHARACTERS.knight.skillPool).toEqual(['bash', 'magnumBreak', 'provoke', 'endure']);
   });
 
-  it('AC-1: class passives: the wizard has none, the swordman has Sword Mastery and Increase HP Recovery', () => {
+  it('AC-1: class passives: the wizard has none, the knight has Sword Mastery and Increase HP Recovery', () => {
     expect(CHARACTERS.wizard.classPassives).toEqual([]);
-    expect(CHARACTERS.swordman.classPassives).toEqual(['swordMastery', 'hpRecovery']);
+    expect(CHARACTERS.knight.classPassives).toEqual(['swordMastery', 'hpRecovery']);
   });
 
   it('AC-1: every class passive is flagged classOnly in the passive data, and the shared ones are not', () => {
@@ -98,14 +98,14 @@ describe('slice 16: Swordman and the class list', () => {
     }
   });
 
-  it('AC-1: Magnum Break is only in the swordman pool (classes do not share skills)', () => {
+  it('AC-1: Magnum Break is only in the knight pool (classes do not share skills)', () => {
     expect(CHARACTERS.wizard.skillPool).not.toContain('magnumBreak');
-    expect(CHARACTERS.swordman.skillPool).toContain('magnumBreak');
+    expect(CHARACTERS.knight.skillPool).toContain('magnumBreak');
   });
 
-  it('AC-1: CHARACTER_PICKS is Swordman, Wizard, Archer (locked), Thief (locked), in that order', () => {
+  it('AC-1: CHARACTER_PICKS is Knight, Wizard, Archer (locked), Thief (locked), in that order', () => {
     expect(CHARACTER_PICKS).toEqual([
-      { name: 'Swordman', character: 'swordman' },
+      { name: 'Knight', character: 'knight' },
       { name: 'Wizard', character: 'wizard' },
       { name: 'Archer', character: null },
       { name: 'Thief', character: null },
@@ -118,15 +118,16 @@ describe('slice 16: Swordman and the class list', () => {
     }
   });
 
-  it('AC-2: the default highlighted card is the first one, the Swordman', () => {
+  it('AC-2: the default highlighted card is the first one, the Knight', () => {
     expect(DEFAULT_PICK_INDEX).toBe(0);
-    expect(CHARACTER_PICKS[DEFAULT_PICK_INDEX]?.character).toBe('swordman');
+    expect(CHARACTER_PICKS[DEFAULT_PICK_INDEX]?.character).toBe('knight');
   });
 
   it('AC-3: isCharacterId accepts own keys only', () => {
-    expect(isCharacterId('swordman')).toBe(true);
+    expect(isCharacterId('knight')).toBe(true);
     expect(isCharacterId('wizard')).toBe(true);
     expect(isCharacterId('archer')).toBe(false);
+    expect(isCharacterId('swordman')).toBe(false); // slice 19 AC-1: renamed to knight, no alias
     expect(isCharacterId('toString')).toBe(false);
     expect(isCharacterId('')).toBe(false);
   });

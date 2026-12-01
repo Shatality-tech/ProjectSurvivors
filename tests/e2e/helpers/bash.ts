@@ -92,7 +92,7 @@ export const rootAll = (page: Page, durationMs = 20000): Promise<number> =>
  */
 export async function openClass(
   page: Page,
-  character: 'swordman' | 'wizard' = 'swordman',
+  character: 'knight' | 'wizard' = 'knight',
   invincible = true,
 ): Promise<void> {
   await page.goto(`/?test=1&seed=1&class=${character}`);

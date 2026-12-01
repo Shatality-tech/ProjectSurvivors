@@ -135,8 +135,8 @@ test('AC-4: shoot counts shots, not bolts (one shot with several bolts plays one
 test('AC-4: gate: Pulse hitting 5 brutes on one frame plays pulse once and hit once', async ({
   page,
 }) => {
-  // Slice 17: Magnum Break is Swordman only, so this case runs as the Swordman with Bash off.
-  await openRun(page, '?test=1&seed=1&class=swordman');
+  // Slice 17: Magnum Break is Knight only, so this case runs as the Knight with Bash off.
+  await openRun(page, '?test=1&seed=1&class=knight');
   await page.evaluate(() =>
     (window.__test as unknown as { setSkills(on: boolean, id?: string): void }).setSkills(
       false,

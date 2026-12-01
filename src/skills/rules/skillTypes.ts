@@ -75,13 +75,3 @@ export interface SkillTags {
   readonly element: Element;
   readonly families: readonly SkillFamily[];
 }
-
-/**
- * How a skill evolves (classes/README §10). `Id` is the skill id type (plain strings in rules).
- * - partner: this skill at max level plus `partner` owned at any level.
- * - union: this skill and `unionWith` both at max level merge into one, freeing a slot; both
- *   entries name each other and the same `evolvesInto`.
- */
-export type SkillEvolution<Id extends string = string> =
-  | { readonly type: 'partner'; readonly partner: Id; readonly evolvesInto: Id }
-  | { readonly type: 'union'; readonly unionWith: Id; readonly evolvesInto: Id };

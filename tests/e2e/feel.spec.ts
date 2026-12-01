@@ -204,7 +204,7 @@ test.describe('AC-3: damage numbers', () => {
   });
 
   test('AC-3: Pulse L1 hitting 5 walkers at once shows 5 numbers', async ({ page }) => {
-    await setup(page, '?test=1&seed=1&class=swordman');
+    await setup(page, '?test=1&seed=1&class=knight');
     await setSkillOn(page, false, 'bash');
     await takeUpgrade(page, 'magnumBreak');
     for (const at of [
@@ -226,7 +226,7 @@ test.describe('AC-3: damage numbers', () => {
     page,
   }) => {
     const errors = collectErrors(page);
-    await setup(page, '?test=1&seed=1&class=swordman');
+    await setup(page, '?test=1&seed=1&class=knight');
     await setSkillOn(page, false, 'bash');
     await takeUpgrade(page, 'magnumBreak');
     await setInvincible(page, true);

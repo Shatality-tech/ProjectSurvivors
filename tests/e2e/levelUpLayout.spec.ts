@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { grantXp, pickUpgrade, setUpgradePool, step } from './helpers/runHooks';
 import { openClass } from './helpers/bash';
-import { kit } from './helpers/swordmanKit';
+import { kit } from './helpers/knightKit';
 
 // Regression (slice 17 QA): level-up card texts must fit inside their card. Reads the new debug
 // field state().levelUp.layout = { cardWidth, cardHeight, padding, titleWidths[], effectHeights[] }
@@ -51,7 +51,7 @@ function expectCardsFit(layout: Layout): void {
 test('Regression (slice 17 QA): class passive, Endure and Provoke cards fit their card at every level (8 level-ups)', async ({
   page,
 }) => {
-  await openClass(page, 'swordman');
+  await openClass(page, 'knight');
   await setUpgradePool(page, ['swordMastery', 'hpRecovery', 'endure', 'provoke']);
   for (let round = 0; round < 8; round++) {
     expectCardsFit(await openLevelUp(page));
@@ -63,7 +63,7 @@ test('Regression (slice 17 QA): class passive, Endure and Provoke cards fit thei
 test('Regression (slice 17 QA): the new Magnum Break card ("Magnum Break (new)") fits its card, and so does its Lv 2 card', async ({
   page,
 }) => {
-  await openClass(page, 'swordman');
+  await openClass(page, 'knight');
   await setUpgradePool(page, ['magnumBreak']);
   for (let round = 0; round < 2; round++) {
     expectCardsFit(await openLevelUp(page));
@@ -72,10 +72,10 @@ test('Regression (slice 17 QA): the new Magnum Break card ("Magnum Break (new)")
   }
 });
 
-test('Regression (slice 17 QA): the full Swordman catalog fits its cards over 12 level-ups', async ({
+test('Regression (slice 17 QA): the full Knight catalog fits its cards over 12 level-ups', async ({
   page,
 }) => {
-  await openClass(page, 'swordman');
+  await openClass(page, 'knight');
   for (let round = 0; round < 12; round++) {
     expectCardsFit(await openLevelUp(page));
     await pickUpgrade(page, 0);

@@ -13,11 +13,13 @@ import { installTestHooks } from './debug/testApi/install';
 import {
   characterFromUrl,
   parseLaunchParams,
+  startLevelFromUrl,
   wantsClickToBegin,
   wantsMenu,
 } from './app/launchParams';
 import { chooseCharacter } from './shared/characterChoice';
 import { setLaunchOptions } from './shared/launchOptions';
+import { setStartLevel } from './shared/startLevel';
 import { setGameSeed } from './shared/rng';
 import { SCENE_KEYS } from './shared/sceneKeys';
 
@@ -28,12 +30,13 @@ const seed =
   params.seedProvided || params.test ? params.seed : crypto.getRandomValues(new Uint32Array(1))[0]!;
 setGameSeed(seed);
 const pickedCharacter = characterFromUrl(window.location.search);
-// The bench fires Fire Bolt via fireAt, which a Swordman does not own, so class= is ignored there.
+// The bench fires Fire Bolt via fireAt, which a Knight does not own, so class= is ignored there.
 if (pickedCharacter !== null && !(params.test && params.bench)) chooseCharacter(pickedCharacter);
 setLaunchOptions({
   startWithMenu: wantsMenu(window.location.search),
   startWithClickToBegin: wantsClickToBegin(window.location.search),
 });
+setStartLevel(startLevelFromUrl(window.location.search, import.meta.env.DEV));
 if (params.test && params.bench) {
   setLaunchOptions({
     enemyPoolSize: WORLD.benchEnemyPoolSize,

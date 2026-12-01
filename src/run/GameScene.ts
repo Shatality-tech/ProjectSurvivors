@@ -14,10 +14,14 @@ import { StatusLookSystem } from '../feel/StatusLookSystem';
 import { Player } from '../player/Player';
 import { PlayerController } from '../player/PlayerController';
 import { GemSystem } from '../progression/GemSystem';
+import { EvolutionTracker } from '../progression/EvolutionTracker';
 import { PassiveSystem } from '../progression/PassiveSystem';
 import { ProgressionSystem } from '../progression/ProgressionSystem';
 import { chosenCharacter } from '../shared/characterChoice';
 import { getLaunchOptions } from '../shared/launchOptions';
+import { getStartLevel } from '../shared/startLevel';
+import { EVOLUTIONS } from '../data/evolutions';
+import { totalXpToReach } from '../progression/rules/xpCurve';
 import { SCENE_KEYS } from '../shared/sceneKeys';
 import { Hud, type HudValues } from '../ui/Hud';
 import type { SkillHooks } from '../skills/kinds/skillKind';
@@ -47,6 +51,7 @@ export class GameScene extends Phaser.Scene {
   statusLooks!: StatusLookSystem;
   progression!: ProgressionSystem;
   passives!: PassiveSystem;
+  evolutions!: EvolutionTracker;
   /** The single pause mechanism: level-up, Esc and tab blur all go through it. */
   pauseState!: PauseState;
   hud!: Hud;
@@ -107,6 +112,17 @@ export class GameScene extends Phaser.Scene {
     this.refreshLoadout();
     this.refreshHud();
     this.listenForInputAndShutdown();
+    this.applyStartLevel();
+  }
+
+  /**
+   * Dev start level: grants the XP of levels 1..N-1 at once, so the run opens on level N with N-1
+   * level-ups queued (the overlay opens before the first step). Needs the HUD, so it runs last in
+   * `create`.
+   */
+  private applyStartLevel(): void {
+    const startLevel = getStartLevel();
+    if (startLevel > 1) this.grantXp(totalXpToReach(startLevel));
   }
 
   /** Enemies killed this run. */
@@ -174,7 +190,11 @@ export class GameScene extends Phaser.Scene {
 
   /** Rewrites the HUD's skills and passives lines. Allocates: run start and after picks only. */
   refreshLoadout(): void {
-    this.hud.showLoadout(this.skills.loadout.ownedLevels(), this.passives.levels());
+    this.hud.showLoadout(
+      this.skills.loadout.ownedLevels(),
+      this.passives.levels(),
+      this.evolutions.owned().map((evolution) => EVOLUTIONS[evolution.id].name),
+    );
   }
 
   /**
@@ -194,7 +214,7 @@ export class GameScene extends Phaser.Scene {
     this.skills.updateAfterPhysics(tickedFrames, this.clock.elapsedMs);
     // A boss kill by an orbit or nova skill ends the run.
     if (this.runEnded) return;
-    this.player.regenerate(tickedFrames * FRAME_MS);
+    this.player.regenerate(tickedFrames * FRAME_MS, this.clock.elapsedMs);
     this.combat.tickStatuses(this.clock.elapsedMs);
     // A poison or burn tick can kill the boss.
     if (this.runEnded) return;
@@ -241,8 +261,14 @@ export class GameScene extends Phaser.Scene {
       checkOutcome: () => this.checkOutcome(),
       contactDamageMultiplier: (nowMs) => this.skills.onContactHit(nowMs),
     });
-    this.passives = new PassiveSystem(this.player, this.skills.loadout, this.gems);
-    this.progression = new ProgressionSystem(this.skills.loadout, this.passives, this.player);
+    this.evolutions = new EvolutionTracker(this.player.character.evolutions);
+    this.passives = new PassiveSystem(this.player, this.skills.loadout, this.gems, this.evolutions);
+    this.progression = new ProgressionSystem(
+      this.skills.loadout,
+      this.passives,
+      this.player,
+      this.evolutions,
+    );
     this.pauseState = createPauseState();
     this.audioCues = new RunAudioCues(this.skills, this.enemies);
   }

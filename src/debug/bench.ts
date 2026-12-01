@@ -32,7 +32,7 @@ export interface BenchOptions {
    */
   statuses?: boolean;
   /**
-   * The skills the player runs with at level 5: `wizard` Sight + Magnum Break (default), `swordman`
+   * The skills the player runs with at level 5: `wizard` Sight + Magnum Break (default), `knight`
    * Bash, Magnum Break, Provoke and Endure, with walkers put back in reach every 60 frames.
    */
   build?: BenchBuild;
@@ -102,7 +102,7 @@ const SLOTS_PER_LOOK_STATUS = 50;
 
 /** Projectile start offsets are spread over this many frames of travel so expiries do not coincide. */
 const STAGGER_STEPS = 60;
-/** The Swordman build puts walkers back on their points this often (knockback pushes them out of reach). */
+/** The Knight build puts walkers back on their points this often (knockback pushes them out of reach). */
 const WALKER_RESET_FRAMES = 60;
 
 /**

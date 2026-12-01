@@ -1,0 +1,52 @@
+import type { ClassEvolutionRecipe } from '../data/characters';
+import { EVOLUTIONS, type EvolutionId } from '../data/evolutions';
+import type { RestRegen } from '../player/rules/regen';
+import { readyEvolution, retiredEntries, type OwnedEvolution } from './rules/evolution';
+
+/**
+ * The evolutions the player owns this run: the one source of truth that the passive and
+ * progression systems both read. Built from the class's recipes; Phaser-free.
+ */
+export class EvolutionTracker {
+  private readonly ownedEvolutions: OwnedEvolution<EvolutionId>[] = [];
+
+  constructor(private readonly recipes: readonly ClassEvolutionRecipe[]) {}
+
+  /** Evolutions owned so far, in the order taken. */
+  owned(): readonly OwnedEvolution<EvolutionId>[] {
+    return this.ownedEvolutions;
+  }
+
+  /** Entry ids replaced by owned evolutions. Allocates: level-up time only. */
+  retired(): ReadonlySet<string> {
+    return retiredEntries(this.ownedEvolutions);
+  }
+
+  /** The first ready recipe of the class, or null (see `readyEvolution`). */
+  ready(
+    levels: Readonly<Record<string, number>>,
+    maxLevelOf: (id: string) => number,
+  ): ClassEvolutionRecipe | null {
+    return readyEvolution(this.recipes, levels, maxLevelOf, this.ownedEvolutions);
+  }
+
+  /** Records that the player took `recipe`'s evolution; its base (and a union's partner) retire. */
+  take(recipe: ClassEvolutionRecipe): void {
+    const originals = recipe.union ? [recipe.base, recipe.partner] : [recipe.base];
+    this.ownedEvolutions.push({ id: recipe.evolvesInto, originals });
+  }
+
+  /** True if the evolution is owned. */
+  ownsEvolution(id: string): boolean {
+    return this.ownedEvolutions.some((evolution) => evolution.id === id);
+  }
+
+  /** The rest regen granted by an owned passive evolution, or null. */
+  restRegen(): RestRegen | null {
+    for (const evolution of this.ownedEvolutions) {
+      const definition = EVOLUTIONS[evolution.id];
+      if (definition.kind === 'passive') return definition.restRegen;
+    }
+    return null;
+  }
+}

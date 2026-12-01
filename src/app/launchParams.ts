@@ -55,10 +55,28 @@ export function wantsClickToBegin(search: string): boolean {
   return new URLSearchParams(search).get('test') !== '1';
 }
 
+/** Lowest and highest level `level=N` may start a run at. */
+const START_LEVEL_RANGE = { min: 2, max: 30 } as const;
+
+/**
+ * The level a run starts at: N for `level=N` (a plain integer in 2..30) in test mode or on a dev
+ * build, else 1. Anything else (empty, decimals, exponents, out of range) is ignored. Separate from
+ * `LaunchParams` for the same exact-shape reason.
+ */
+export function startLevelFromUrl(search: string, devBuild: boolean): number {
+  const query = new URLSearchParams(search);
+  if (!devBuild && query.get('test') !== '1') return 1;
+  const raw = query.get('level');
+  if (raw === null || !/^\d+$/.test(raw)) return 1;
+  const level = Number(raw);
+  const inRange = level >= START_LEVEL_RANGE.min && level <= START_LEVEL_RANGE.max;
+  return inRange ? level : 1;
+}
+
 /**
  * The class named by `class=<id>`, only in test mode (`test=1`) and only for a class on an
  * unlocked menu card; null otherwise. It applies only to runs that skip the menu (test mode without
- * `menu=1`): the menu resets its highlight to Swordman and overwrites the URL choice. Null otherwise (production always goes through the menu). Separate from
+ * `menu=1`): the menu resets its highlight to Knight and overwrites the URL choice. Null otherwise (production always goes through the menu). Separate from
  * `LaunchParams` for the same exact-shape reason.
  */
 export function characterFromUrl(search: string): CharacterId | null {

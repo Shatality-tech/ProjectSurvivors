@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { regenAmount } from '../../../src/player/rules/regen';
+import { regenAmount, regenPerSecond } from '../../../src/player/rules/regen';
 import { createHealth } from '../../../src/player/rules/health';
 
 // Slice 17 AC-5: Increase HP Recovery heals hpPerSecond x elapsed run-clock time.
@@ -58,5 +58,33 @@ describe('regeneration through Health (the player applies it with heal)', () => 
     health.heal(regenAmount(2.5, 10000));
     expect(health.hp).toBe(0);
     expect(health.dead).toBe(true);
+  });
+});
+
+describe('regenPerSecond (slice 19 AC-5: Tension Relax rest regen)', () => {
+  const rest = { hpPerSecond: 3, multiplier: 3, afterMs: 2000 };
+
+  it('AC-5: without a rest regen the base rate is returned at any time since damage', () => {
+    expect(regenPerSecond(2.5, null, 0)).toBe(2.5);
+    expect(regenPerSecond(2.5, null, 100000)).toBe(2.5);
+    expect(regenPerSecond(0, null, 5000)).toBe(0);
+  });
+
+  it('AC-5: with Tension Relax and no base regen it is 3 HP/s before 2000 ms and 9 HP/s from 2000 ms', () => {
+    expect(regenPerSecond(0, rest, 0)).toBe(3);
+    expect(regenPerSecond(0, rest, 1999)).toBe(3);
+    expect(regenPerSecond(0, rest, 2000)).toBe(9);
+    expect(regenPerSecond(0, rest, 60000)).toBe(9);
+  });
+
+  it('AC-5: the x3 applies to all regen: a base of 1 HP/s gives 4, then 12', () => {
+    expect(regenPerSecond(1, rest, 500)).toBe(4);
+    expect(regenPerSecond(1, rest, 2500)).toBe(12);
+  });
+
+  it('AC-5: the multiplier and window come from the rest data', () => {
+    const custom = { hpPerSecond: 1, multiplier: 2, afterMs: 500 };
+    expect(regenPerSecond(0, custom, 499)).toBe(1);
+    expect(regenPerSecond(0, custom, 500)).toBe(2);
   });
 });

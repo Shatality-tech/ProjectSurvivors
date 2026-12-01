@@ -12,3 +12,27 @@ export function regenAmount(hpPerSecond: number, elapsedMs: number): number {
   }
   return (hpPerSecond * elapsedMs) / 1000;
 }
+
+/** Extra regeneration earned by staying unhurt (Tension Relax). */
+export interface RestRegen {
+  /** HP per second added to the base rate. */
+  readonly hpPerSecond: number;
+  /** Multiplies the whole rate once `afterMs` have passed since the last damage. */
+  readonly multiplier: number;
+  /** Run-clock ms without damage before the multiplier applies. */
+  readonly afterMs: number;
+}
+
+/**
+ * Current regeneration in HP per second: the base rate, plus the rest bonus when a rest regen is
+ * owned, times its multiplier once `msSinceDamage` has reached `afterMs`. Pure, no allocation.
+ */
+export function regenPerSecond(
+  baseHpPerSecond: number,
+  rest: RestRegen | null,
+  msSinceDamage: number,
+): number {
+  if (rest === null) return baseHpPerSecond;
+  const rate = baseHpPerSecond + rest.hpPerSecond;
+  return msSinceDamage >= rest.afterMs ? rate * rest.multiplier : rate;
+}

@@ -20,6 +20,11 @@ export const LEVEL_UP_CARDS = {
   effectFontPx: 16,
   titleCenterFromTop: 40,
   effectTopFromTop: 66,
+  /** Card width and gap when the evolution card makes it four cards (4 x 200 + 3 x 16 = 848 <= 960). */
+  fourCardWidth: 200,
+  fourCardGap: 16,
+  /** Stroke of the highlighted evolution card (gold, `UI_COLORS.cardSelected`). */
+  evolutionStrokePx: 3,
 } as const;
 
 /** Menu and HUD colours. */

@@ -62,6 +62,8 @@ export function buildState(game: Phaser.Game, ready: boolean, seed: number): Tes
     enemyList: (run ? activeEnemyList(run.enemies) : undefined) ?? [],
     orbitBlades: run?.skills.orbit.positions() ?? [],
     passives: run ? buildPassivesState(run) : null,
+    evolutions: run ? run.evolutions.owned().map((evolution) => evolution.id) : [],
+    regenPerSecond: run ? run.player.regenPerSecondAt(run.clock.elapsedMs) : 0,
     enemyTypes: (run ? countEnemiesByType(run.enemies) : undefined) ?? null,
     boss: run ? bossState(run) : null,
     projectiles: run
@@ -80,7 +82,11 @@ export function buildState(game: Phaser.Game, ready: boolean, seed: number): Tes
     overlay: pauseReason === 'levelUp' ? 'levelUp' : pauseReason === 'menu' ? 'pause' : null,
     levelUp:
       run && pauseReason === 'levelUp'
-        ? { choices: [...run.progression.choices], layout: levelUpLayout(game) }
+        ? {
+            choices: [...run.progression.choices],
+            evolution: run.progression.evolutionChoice?.evolvesInto ?? null,
+            layout: levelUpLayout(game),
+          }
         : null,
     gems: run
       ? {

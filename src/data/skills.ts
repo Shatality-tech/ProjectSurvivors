@@ -1,7 +1,6 @@
 import type { UpgradeLabels, SkillStats, SkillUpgrade } from '../skills/rules/skillStats';
 import type { KindLimits } from '../skills/rules/kindLimits';
 import type {
-  SkillEvolution,
   SkillKind,
   SkillSelfBuff,
   SkillStatusOnHit,
@@ -54,8 +53,6 @@ export interface SkillDef {
    * tests; nothing reads it until a class needs it.
    */
   readonly requires: readonly SkillId[];
-  /** How this skill evolves, or null. Validated by the data tests; unused until phase 19. */
-  readonly evolution: SkillEvolution<SkillId> | null;
   /** Shows the skill name over the player's head when it fires; only for big, slow skills. */
   readonly callOut: boolean;
 }
@@ -92,7 +89,6 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     timedBonus: null,
     look: 'plain',
     requires: [],
-    evolution: null,
     callOut: false,
   },
   fireBolt: {
@@ -117,7 +113,6 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     timedBonus: null,
     look: 'plain',
     requires: [],
-    evolution: null,
     callOut: false,
   },
   sight: {
@@ -142,7 +137,6 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     timedBonus: null,
     look: 'plain',
     requires: [],
-    evolution: null,
     callOut: false,
   },
   magnumBreak: {
@@ -180,7 +174,6 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     },
     look: 'flameBurst',
     requires: [],
-    evolution: null,
     callOut: true,
   },
   provoke: {
@@ -211,7 +204,6 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     timedBonus: null,
     look: 'filledRing',
     requires: [],
-    evolution: null,
     callOut: true,
   },
   endure: {
@@ -241,7 +233,6 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     timedBonus: null,
     look: 'plain',
     requires: [],
-    evolution: null,
     callOut: true,
   },
 };

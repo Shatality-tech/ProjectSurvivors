@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   characterFromUrl,
+  startLevelFromUrl,
   parseLaunchParams,
   wantsClickToBegin,
   wantsMenu,
@@ -144,10 +145,10 @@ describe('wantsClickToBegin (slice 12)', () => {
 });
 
 describe('characterFromUrl (slice 16)', () => {
-  it('AC-3: test=1&class=swordman gives swordman, class=wizard gives wizard', () => {
-    expect(characterFromUrl('?test=1&seed=1&class=swordman')).toBe('swordman');
+  it('AC-3: test=1&class=knight gives knight, class=wizard gives wizard', () => {
+    expect(characterFromUrl('?test=1&seed=1&class=knight')).toBe('knight');
     expect(characterFromUrl('?test=1&seed=1&class=wizard')).toBe('wizard');
-    expect(characterFromUrl('?class=swordman&test=1')).toBe('swordman');
+    expect(characterFromUrl('?class=knight&test=1')).toBe('knight');
   });
 
   it('AC-3: an absent class param gives null', () => {
@@ -164,20 +165,74 @@ describe('characterFromUrl (slice 16)', () => {
 
   it('AC-3: without test=1 the param is ignored (production always goes through the menu)', () => {
     for (const s of [
-      '?class=swordman',
+      '?class=knight',
       '?class=wizard',
-      '?test=0&class=swordman',
-      '?test=true&class=swordman',
-      '?test=&class=swordman',
-      '?seed=1&class=swordman',
+      '?test=0&class=knight',
+      '?test=true&class=knight',
+      '?test=&class=knight',
+      '?seed=1&class=knight',
     ]) {
       expect(characterFromUrl(s)).toBeNull();
     }
   });
 
   it('AC-3: class is not a LaunchParams field (exact shape unchanged)', () => {
-    expect(Object.keys(parseLaunchParams('?test=1&class=swordman')).sort()).toEqual(
+    expect(Object.keys(parseLaunchParams('?test=1&class=knight')).sort()).toEqual(
       ['bench', 'seed', 'seedProvided', 'separation', 'test'].sort(),
     );
+  });
+});
+
+describe('startLevelFromUrl (slice 19 AC-6)', () => {
+  it('AC-6: level=N with test=1 gives N for 2..30', () => {
+    for (const level of [2, 3, 12, 29, 30]) {
+      expect(startLevelFromUrl(`?test=1&level=${level}`, false), `level ${level}`).toBe(level);
+    }
+  });
+
+  it('AC-6: the dev server (devBuild) accepts it without test=1', () => {
+    expect(startLevelFromUrl('?level=15', true)).toBe(15);
+    expect(startLevelFromUrl('level=15', true)).toBe(15);
+  });
+
+  it('AC-6: production ignores level= (no test=1, devBuild false gives level 1)', () => {
+    expect(startLevelFromUrl('?level=15', false)).toBe(1);
+    expect(startLevelFromUrl('?test=0&level=15', false)).toBe(1);
+    expect(startLevelFromUrl('?test=true&level=15', false)).toBe(1);
+    expect(startLevelFromUrl('?seed=1&level=15', false)).toBe(1);
+  });
+
+  it('AC-6: missing or empty gives 1', () => {
+    expect(startLevelFromUrl('', true)).toBe(1);
+    expect(startLevelFromUrl('?test=1', false)).toBe(1);
+    expect(startLevelFromUrl('?test=1&level=', false)).toBe(1);
+  });
+
+  it('AC-6: out of range values are ignored: 0, 1, 31, 100, negative', () => {
+    for (const bad of ['0', '1', '31', '100', '-5', '-2']) {
+      expect(startLevelFromUrl(`?test=1&level=${bad}`, false), bad).toBe(1);
+    }
+  });
+
+  it('AC-6: non-integers are ignored: 3.5, abc, 1e1, 0x10, NaN, Infinity, 5abc', () => {
+    for (const bad of ['3.5', 'abc', '1e1', '0x10', 'NaN', 'Infinity', '5abc']) {
+      expect(startLevelFromUrl(`?test=1&level=${bad}`, false), bad).toBe(1);
+    }
+  });
+
+  it('AC-6: parseLaunchParams keeps its exact shape (no level key)', () => {
+    expect(Object.keys(parseLaunchParams('?test=1&level=5')).sort()).toEqual(
+      ['bench', 'seed', 'seedProvided', 'separation', 'test'].sort(),
+    );
+  });
+});
+
+describe('class id after the Swordman to Knight rename (slice 19 AC-1)', () => {
+  it('AC-1: class=knight gives knight in test mode', () => {
+    expect(characterFromUrl('?test=1&seed=1&class=knight')).toBe('knight');
+  });
+
+  it('AC-1: class=swordman is an unknown class (null, so the caller falls back to the default)', () => {
+    expect(characterFromUrl('?test=1&seed=1&class=swordman')).toBeNull();
   });
 });

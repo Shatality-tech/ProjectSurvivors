@@ -7,7 +7,7 @@ const FIRE_BOLT_TAGS: SkillTags = { damageType: 'magic', element: 'fire', famili
 
 /** A sound skill with the given overrides. */
 function skill(id: string, overrides: Partial<SkillShape> = {}): SkillShape {
-  return { id, tags: FIRE_BOLT_TAGS, requires: [], evolution: null, ...overrides };
+  return { id, tags: FIRE_BOLT_TAGS, requires: [], ...overrides };
 }
 
 describe('skillDataProblems: clean data', () => {
@@ -15,15 +15,8 @@ describe('skillDataProblems: clean data', () => {
     expect(skillDataProblems([skill('a'), skill('b')])).toEqual([]);
   });
 
-  it('valid requires, partner evolution and mutual union have no problems', () => {
-    const skills = [
-      skill('base', { evolution: { type: 'partner', partner: 'helper', evolvesInto: 'evolved' } }),
-      skill('helper', { requires: ['base'] }),
-      skill('evolved', { tags: { ...FIRE_BOLT_TAGS, families: ['bolt', 'melee'] } }),
-      skill('songA', { evolution: { type: 'union', unionWith: 'songB', evolvesInto: 'lullaby' } }),
-      skill('songB', { evolution: { type: 'union', unionWith: 'songA', evolvesInto: 'lullaby' } }),
-      skill('lullaby'),
-    ];
+  it('valid requires have no problems', () => {
+    const skills = [skill('base'), skill('helper', { requires: ['base'] })];
     expect(skillDataProblems(skills)).toEqual([]);
   });
 });
@@ -65,59 +58,6 @@ describe('skillDataProblems: requires', () => {
       'a: requires cycle',
       'b: requires cycle',
       'c: requires cycle',
-    ]);
-  });
-});
-
-describe('skillDataProblems: evolution', () => {
-  it('reports an unknown partner and an unknown evolved skill', () => {
-    const skills = [
-      skill('a', { evolution: { type: 'partner', partner: 'nope', evolvesInto: 'gone' } }),
-    ];
-    expect(skillDataProblems(skills)).toEqual([
-      'a: evolution partner nope is unknown',
-      'a: evolves into unknown skill gone',
-    ]);
-  });
-
-  it('reports a skill that is its own partner or evolves into itself', () => {
-    const skills = [skill('a', { evolution: { type: 'partner', partner: 'a', evolvesInto: 'a' } })];
-    expect(skillDataProblems(skills)).toEqual([
-      'a: evolution names itself as partner',
-      'a: evolves into itself',
-    ]);
-  });
-
-  it('reports an evolved skill that drops a tag', () => {
-    const evolution = { type: 'partner', partner: 'p', evolvesInto: 'e' } as const;
-    const changedElement: SkillTags = { ...FIRE_BOLT_TAGS, element: 'water' };
-    const changedType: SkillTags = { ...FIRE_BOLT_TAGS, damageType: 'physical' };
-    const droppedFamily: SkillTags = { ...FIRE_BOLT_TAGS, families: [] };
-    for (const tags of [changedElement, changedType, droppedFamily]) {
-      const skills = [skill('a', { evolution }), skill('p'), skill('e', { tags })];
-      expect(skillDataProblems(skills)).toEqual(['a: evolved skill e does not keep its tags']);
-    }
-  });
-
-  it('reports a union that is not mutual', () => {
-    const skills = [
-      skill('a', { evolution: { type: 'union', unionWith: 'b', evolvesInto: 'u' } }),
-      skill('b'),
-      skill('u'),
-    ];
-    expect(skillDataProblems(skills)).toEqual(['a: union with b is not mutual']);
-  });
-
-  it('reports a union whose two halves evolve into different skills', () => {
-    const skills = [
-      skill('a', { evolution: { type: 'union', unionWith: 'b', evolvesInto: 'u' } }),
-      skill('b', { evolution: { type: 'union', unionWith: 'a', evolvesInto: 'v' } }),
-      skill('u'),
-      skill('v'),
-    ];
-    expect(skillDataProblems(skills)).toEqual([
-      'a: union with b is not mutual',
-      'b: union with a is not mutual',
     ]);
   });
 });

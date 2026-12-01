@@ -33,7 +33,6 @@ describe('Provoke data', () => {
     expect(provoke.base.damage).toBe(0);
     expect(provoke.upgrades).toHaveLength(4);
     expect(provoke.requires).toEqual([]);
-    expect(provoke.evolution).toBeNull();
   });
 
   it('AC-1: has the Provoke mark red 0xe02a2a and the card description', () => {

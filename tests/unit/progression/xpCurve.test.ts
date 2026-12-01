@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { xpToNext } from '../../../src/progression/rules/xpCurve';
+import { totalXpToReach, xpToNext } from '../../../src/progression/rules/xpCurve';
 
 describe('xpToNext', () => {
   it('AC-1: matches the design table for listed levels', () => {
@@ -32,6 +32,26 @@ describe('xpToNext', () => {
   it('AC-1: level 0, negative and non-integer levels throw RangeError', () => {
     for (const bad of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
       expect(() => xpToNext(bad)).toThrow(RangeError);
+    }
+  });
+});
+
+describe('totalXpToReach (slice 19 AC-6)', () => {
+  it('AC-6: level 1 needs no XP', () => {
+    expect(totalXpToReach(1)).toBe(0);
+  });
+
+  it('AC-6: level 2 needs 5, level 3 needs 15, level 5 needs 58', () => {
+    expect(totalXpToReach(2)).toBe(5);
+    expect(totalXpToReach(3)).toBe(15);
+    expect(totalXpToReach(5)).toBe(58);
+  });
+
+  it('AC-6: it is the sum of xpToNext over levels 1..N-1, up to level 30', () => {
+    let sum = 0;
+    for (let level = 1; level <= 30; level++) {
+      expect(totalXpToReach(level), `level ${level}`).toBe(sum);
+      sum += xpToNext(level);
     }
   });
 });

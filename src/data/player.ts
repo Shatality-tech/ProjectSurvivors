@@ -11,8 +11,8 @@ export const PLAYER = {
   gemPickupRadius: 100,
 } as const;
 
-/** The Swordman's base stats (docs/design-numbers.md section 14), same fields as `PLAYER`. */
-export const SWORDMAN = {
+/** The Knight's base stats (docs/design-numbers.md section 14), same fields as `PLAYER`. */
+export const KNIGHT = {
   speed: 150,
   maxHp: 140,
   radius: 14,

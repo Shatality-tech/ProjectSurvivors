@@ -33,7 +33,7 @@ export const TEXTURE_KEYS = {
  */
 export const CHARACTER_TEXTURE_KEYS: Readonly<Record<CharacterId, string>> = {
   wizard: 'player',
-  swordman: 'player-swordman',
+  knight: 'player-knight',
 };
 
 /** Texture key per enemy type. Precomputed so spawning never builds a string. */

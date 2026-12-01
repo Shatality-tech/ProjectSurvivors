@@ -65,14 +65,14 @@ async function openRun(page: Page, extra: string): Promise<void> {
 }
 
 test.describe('AC-2: character select', () => {
-  test('AC-2: the menu shows 4 cards in order with Swordman highlighted, Archer and Thief locked', async ({
+  test('AC-2: the menu shows 4 cards in order with Knight highlighted, Archer and Thief locked', async ({
     page,
   }) => {
     await openMenu(page);
     const s = await read(page);
     expect(s.menu).not.toBeNull();
     expect(s.menu!.cards).toEqual([
-      { name: 'Swordman', character: 'swordman', locked: false },
+      { name: 'Knight', character: 'knight', locked: false },
       { name: 'Wizard', character: 'wizard', locked: false },
       { name: 'Archer', character: null, locked: true },
       { name: 'Thief', character: null, locked: true },
@@ -119,7 +119,7 @@ test.describe('AC-2: character select', () => {
     expect(await selectedCard(page)).toBe(1);
   });
 
-  test('AC-2: clicking the Wizard card highlights it, clicking Swordman goes back', async ({
+  test('AC-2: clicking the Wizard card highlights it, clicking Knight goes back', async ({
     page,
   }) => {
     await openMenu(page);
@@ -130,7 +130,7 @@ test.describe('AC-2: character select', () => {
     expect((await read(page)).scene).toBe('Menu');
   });
 
-  test('AC-2: Right, Right, Left ends on Swordman (the locked cards are skipped and the end stops)', async ({
+  test('AC-2: Right, Right, Left ends on Knight (the locked cards are skipped and the end stops)', async ({
     page,
   }) => {
     await openMenu(page);
@@ -143,7 +143,7 @@ test.describe('AC-2: character select', () => {
     await waitForSelected(page, 0);
   });
 
-  test('AC-2: Left at the first card stays on Swordman', async ({ page }) => {
+  test('AC-2: Left at the first card stays on Knight', async ({ page }) => {
     await openMenu(page);
     await page.keyboard.press('ArrowLeft');
     await page.waitForTimeout(300);
@@ -158,7 +158,7 @@ test.describe('AC-2: character select', () => {
     await waitForSelected(page, 0);
   });
 
-  test('AC-2: Enter with Swordman highlighted starts a Swordman run (140 HP, speed 150, Bash L1)', async ({
+  test('AC-2: Enter with Knight highlighted starts a Knight run (140 HP, speed 150, Bash L1)', async ({
     page,
   }) => {
     await openMenu(page);
@@ -166,7 +166,7 @@ test.describe('AC-2: character select', () => {
     await waitForRun(page);
     const s = await read(page);
     expect(s.scene).toBe('Game');
-    expect(s.character).toBe('swordman');
+    expect(s.character).toBe('knight');
     expect(s.player!.maxHp).toBe(140);
     expect(s.player!.speed).toBe(150);
     expect(s.skills.map((skill) => `${skill.id}:${skill.level}`)).toEqual(['bash:1']);
@@ -176,14 +176,14 @@ test.describe('AC-2: character select', () => {
     await openMenu(page);
     await page.keyboard.press('Space');
     await waitForRun(page);
-    expect((await read(page)).character).toBe('swordman');
+    expect((await read(page)).character).toBe('knight');
   });
 
   test('AC-2: the Start button at (480, 300) starts the highlighted class', async ({ page }) => {
     await openMenu(page);
     await clickGame(page, START_BUTTON_CENTRE);
     await waitForRun(page);
-    expect((await read(page)).character).toBe('swordman');
+    expect((await read(page)).character).toBe('knight');
   });
 
   test('AC-2: Wizard clicked then Start (button) gives a Wizard run (100 HP, speed 160, Fire Bolt L1)', async ({
@@ -220,7 +220,7 @@ test.describe('AC-2: character select', () => {
   });
 
   for (const pick of [
-    { name: 'Swordman', index: 0, character: 'swordman' },
+    { name: 'Knight', index: 0, character: 'knight' },
     { name: 'Wizard', index: 1, character: 'wizard' },
   ]) {
     test(`AC-2: after a death the GameOver restart keeps the same class (${pick.name})`, async ({
@@ -246,20 +246,20 @@ test.describe('AC-2: character select', () => {
       const s = await read(page);
       expect(s.scene).toBe('Game');
       expect(s.character).toBe(pick.character);
-      expect(s.player!.maxHp).toBe(pick.character === 'swordman' ? 140 : 100);
+      expect(s.player!.maxHp).toBe(pick.character === 'knight' ? 140 : 100);
       expect(s.skills.map((skill) => skill.id)).toEqual([
-        pick.character === 'swordman' ? 'bash' : 'fireBolt',
+        pick.character === 'knight' ? 'bash' : 'fireBolt',
       ]);
     });
   }
 });
 
 test.describe('AC-3: test launch with class=', () => {
-  test('AC-3: class=swordman starts straight into a Swordman run', async ({ page }) => {
-    await openRun(page, '&class=swordman');
+  test('AC-3: class=knight starts straight into a Knight run', async ({ page }) => {
+    await openRun(page, '&class=knight');
     const s = await read(page);
     expect(s.scene).toBe('Game');
-    expect(s.character).toBe('swordman');
+    expect(s.character).toBe('knight');
     expect(s.player!.maxHp).toBe(140);
     expect(s.skills.map((skill) => skill.id)).toEqual(['bash']);
   });

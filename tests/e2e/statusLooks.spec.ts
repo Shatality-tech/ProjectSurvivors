@@ -162,7 +162,7 @@ async function expectFlashThen(page: Page, colour: number): Promise<void> {
 test('AC-2: a poisoned brute hit by a skill is drawn with the white flash, then poison main again (not none)', async ({
   page,
 }) => {
-  await openForStatuses(page, '?test=1&seed=1&class=swordman');
+  await openForStatuses(page, '?test=1&seed=1&class=knight');
   await setSkillOn(page, false, 'bash');
   await takeUpgrade(page, 'magnumBreak'); // Pulse hits the brute at (60, 0)
   await spawn(page, 'brute', 1, { x: 60, y: 0 });
@@ -185,7 +185,7 @@ test("AC-2: the same holds after a poison tick's own flash", async ({ page }) =>
 test('AC-2: a flash on an untinted enemy still clears to none (regression of slice 10)', async ({
   page,
 }) => {
-  await openForStatuses(page, '?test=1&seed=1&class=swordman');
+  await openForStatuses(page, '?test=1&seed=1&class=knight');
   await setSkillOn(page, false, 'bash');
   await takeUpgrade(page, 'magnumBreak');
   await spawn(page, 'brute', 1, { x: 60, y: 0 });

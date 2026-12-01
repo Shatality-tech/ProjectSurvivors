@@ -14,10 +14,10 @@ import {
   stepUntilKit,
   timedBonusOf,
   type KitState,
-} from './helpers/swordmanKit';
+} from './helpers/knightKit';
 
 // Slice 17b (docs/slices/17b-skill-visuals.md): temporary skill visuals, read through state().
-// Common setup: ?test=1&seed=1&class=swordman, spawning off, pickup off, invincible unless mortal,
+// Common setup: ?test=1&seed=1&class=knight, spawning off, pickup off, invincible unless mortal,
 // player idle at (0, 0). One step(17) is one frame (16.67 ms of run clock). Enemies that must not
 // move are rooted. Angles are in degrees; every angle comparison wraps modulo 360.
 

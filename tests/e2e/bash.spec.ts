@@ -11,7 +11,7 @@ import {
 } from './helpers/bash';
 
 // Slice 16 AC-4 (Bash strikes) and AC-5 (Bash levels and Fatal Blow).
-// Common setup: ?test=1&seed=1&class=swordman, spawning off, pickup off, invincible, player idle at
+// Common setup: ?test=1&seed=1&class=knight, spawning off, pickup off, invincible, player idle at
 // (0, 0). One step(17) is one frame (16.67 ms). Enemies that must not move are rooted first:
 // Arcade separation pushes free enemies apart before skills act.
 

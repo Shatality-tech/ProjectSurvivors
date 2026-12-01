@@ -1,10 +1,15 @@
 import type { PassiveId } from '../progression/rules/passives';
-import { PLAYER_ART, SWORDMAN_ART, type SpriteArt } from './art';
-import { PLAYER, SWORDMAN } from './player';
+import type { EvolutionRecipe } from '../progression/rules/evolution';
+import type { EvolutionId } from './evolutions';
+import { PLAYER_ART, KNIGHT_ART, type SpriteArt } from './art';
+import { PLAYER, KNIGHT } from './player';
 import { STARTING_SKILL, type SkillId } from './skills';
 
+/** A recipe as the Knight and other classes list it, with typed entry and evolution ids. */
+export type ClassEvolutionRecipe = EvolutionRecipe<SkillId | PassiveId, EvolutionId>;
+
 /** Identifier of a playable character; also the key in `CHARACTERS`. */
-export type CharacterId = 'wizard' | 'swordman';
+export type CharacterId = 'wizard' | 'knight';
 
 /** Base numbers of a character. Speed px/s, radius px (body), times in ms. */
 export interface CharacterStats {
@@ -35,6 +40,8 @@ export interface CharacterDef {
   readonly skillPool: readonly SkillId[];
   /** Class-only passives its level-ups may offer (the ones flagged `classOnly` in data/passives). */
   readonly classPassives: readonly PassiveId[];
+  /** Evolution recipes of this class, in offer priority order (the first ready one is offered). */
+  readonly evolutions: readonly ClassEvolutionRecipe[];
 }
 
 /**
@@ -50,15 +57,19 @@ export const CHARACTERS: Readonly<Record<CharacterId, CharacterDef>> = {
     startingSkill: STARTING_SKILL,
     skillPool: ['fireBolt', 'sight'],
     classPassives: [],
+    evolutions: [],
   },
-  swordman: {
-    id: 'swordman',
-    name: 'Swordman',
-    stats: SWORDMAN,
-    art: SWORDMAN_ART,
+  knight: {
+    id: 'knight',
+    name: 'Knight',
+    stats: KNIGHT,
+    art: KNIGHT_ART,
     startingSkill: 'bash',
     skillPool: ['bash', 'magnumBreak', 'provoke', 'endure'],
     classPassives: ['swordMastery', 'hpRecovery'],
+    evolutions: [
+      { base: 'hpRecovery', partner: 'swordMastery', evolvesInto: 'tensionRelax', union: false },
+    ],
   },
 };
 
@@ -78,7 +89,7 @@ export interface CharacterPick {
 
 /** The menu cards, left to right (Ragnarok Online class order). */
 export const CHARACTER_PICKS: readonly CharacterPick[] = [
-  { name: 'Swordman', character: 'swordman' },
+  { name: 'Knight', character: 'knight' },
   { name: 'Wizard', character: 'wizard' },
   { name: 'Archer', character: null },
   { name: 'Thief', character: null },
