@@ -1,5 +1,5 @@
 import { EVOLUTIONS } from '../data/evolutions';
-import { HEAL, UPGRADES, findUpgrade } from '../data/upgrades';
+import { HEAL, OFFER_WEIGHTS, UPGRADES, findUpgrade } from '../data/upgrades';
 import { PASSIVE_IDS } from './rules/passives';
 import type { Player } from '../player/Player';
 import { classCatalog } from './rules/classPool';
@@ -26,8 +26,10 @@ export class ProgressionSystem {
   /** The recipe offered as the extra 4th card of the open level-up, or null. */
   evolutionChoice: ClassEvolutionRecipe | null = null;
 
-  /** Skill and class passive ids this class's level-ups may offer (shared passives always are). */
+  /** Skill and class passive ids this class's level-ups may offer. */
   private readonly classEntries: ReadonlySet<string>;
+  /** True if this class's level-ups also offer the shared passives. */
+  private readonly sharedPassives: boolean;
 
   constructor(
     private readonly loadout: SkillLoadout,
@@ -35,8 +37,9 @@ export class ProgressionSystem {
     private readonly player: Player,
     private readonly evolutions: EvolutionTracker,
   ) {
-    const { skillPool, classPassives } = player.character;
+    const { skillPool, classPassives, sharedPassives } = player.character;
     this.classEntries = new Set<string>([...skillPool, ...classPassives]);
+    this.sharedPassives = sharedPassives;
   }
 
   /** Adds XP; returns true while at least one level-up is pending (rolls the cards on the first). */
@@ -101,21 +104,32 @@ export class ProgressionSystem {
   }
 
   /**
-   * Rolls 3 cards over the class's catalog (its skills, the shared passives and its class
-   * passives), narrowed by the test pool if one is set, without new skills of a kind that is full
+   * Rolls 3 cards over the class's catalog (its skills, its class passives and, if the class has
+   * them, the shared passives), narrowed by the test pool if one is set, without new skills of a kind that is full
    * (MAX_SKILLS_OF_KIND; never the case with today's skills) and without entries an evolution
-   * replaced. Filtering does not touch the RNG. Then looks for a ready evolution recipe for the
+   * replaced. Filtering does not touch the RNG. Owned entries weigh more (OFFER_WEIGHTS). Then looks for a ready evolution recipe for the
    * extra card (no RNG either).
    */
   private roll(): void {
     const retired = this.evolutions.retired();
-    const catalog = classCatalog(UPGRADES, this.classEntries, getUpgradePool()).filter(
+    const catalog = classCatalog(
+      UPGRADES,
+      this.classEntries,
+      getUpgradePool(),
+      this.sharedPassives,
+    ).filter(
       (upgrade) =>
         !retired.has(upgrade.id) &&
         (upgrade.kind !== 'skill' || this.loadout.hasRoomFor(upgrade.id)),
     );
     const levels = { ...this.loadout.ownedLevels(), ...this.passives.levels() };
-    this.choices = pickUpgrades(catalog, levels, gameRng('upgrades'), CHOICES_PER_LEVEL_UP);
+    this.choices = pickUpgrades(
+      catalog,
+      levels,
+      gameRng('upgrades'),
+      CHOICES_PER_LEVEL_UP,
+      OFFER_WEIGHTS,
+    );
     this.evolutionChoice = this.evolutions.ready(levels, maxLevelOf);
   }
 }

@@ -20,18 +20,18 @@ const idsOf = (entries: readonly Entry[]): string[] => entries.map((entry) => en
 
 describe('AC-6: classCatalog', () => {
   it('AC-6: a class gets its skills plus every passive, in catalog order', () => {
-    const result = classCatalog(CATALOG, new Set(['magnumBreak', 'bash']), null);
+    const result = classCatalog(CATALOG, new Set(['magnumBreak', 'bash']), null, true);
     expect(idsOf(result)).toEqual(['bash', 'magnumBreak', 'swiftness', 'might']);
   });
 
   it('AC-6: skills outside the class are never offered', () => {
-    const result = classCatalog(CATALOG, new Set(['bash']), null);
+    const result = classCatalog(CATALOG, new Set(['bash']), null, true);
     expect(idsOf(result)).not.toContain('fireBolt');
     expect(idsOf(result)).not.toContain('sight');
   });
 
   it('AC-6: an empty class skill set still offers every passive', () => {
-    expect(idsOf(classCatalog(CATALOG, new Set(), null))).toEqual(['swiftness', 'might']);
+    expect(idsOf(classCatalog(CATALOG, new Set(), null, true))).toEqual(['swiftness', 'might']);
   });
 
   it('AC-6: the test pool narrows the class pool (intersection)', () => {
@@ -39,22 +39,23 @@ describe('AC-6: classCatalog', () => {
       CATALOG,
       new Set(['bash', 'magnumBreak']),
       new Set(['bash', 'might']),
+      true,
     );
     expect(idsOf(result)).toEqual(['bash', 'might']);
   });
 
   it('AC-6: a test pool entry the class does not own does not add it back', () => {
-    const result = classCatalog(CATALOG, new Set(['bash']), new Set(['fireBolt']));
+    const result = classCatalog(CATALOG, new Set(['bash']), new Set(['fireBolt']), true);
     expect(result).toEqual([]);
   });
 
   it('AC-6: a test pool of one skill leaves only that skill', () => {
-    const result = classCatalog(CATALOG, new Set(['bash', 'magnumBreak']), new Set(['bash']));
+    const result = classCatalog(CATALOG, new Set(['bash', 'magnumBreak']), new Set(['bash']), true);
     expect(idsOf(result)).toEqual(['bash']);
   });
 
   it('AC-6: an empty test pool leaves nothing', () => {
-    expect(classCatalog(CATALOG, new Set(['bash']), new Set())).toEqual([]);
+    expect(classCatalog(CATALOG, new Set(['bash']), new Set(), true)).toEqual([]);
   });
 
   it('AC-6: catalog order is kept whatever the set insertion order', () => {
@@ -62,6 +63,7 @@ describe('AC-6: classCatalog', () => {
       CATALOG,
       new Set(['magnumBreak', 'bash']),
       new Set(['might', 'magnumBreak', 'bash']),
+      true,
     );
     expect(idsOf(result)).toEqual(['bash', 'magnumBreak', 'might']);
   });
@@ -69,7 +71,7 @@ describe('AC-6: classCatalog', () => {
   it('AC-6: returns a new array and leaves catalog and sets untouched', () => {
     const skills = new Set(['bash']);
     const pool = new Set(['bash']);
-    const result = classCatalog(CATALOG, skills, pool);
+    const result = classCatalog(CATALOG, skills, pool, true);
     expect(result).not.toBe(CATALOG);
     expect(CATALOG).toHaveLength(6);
     expect([...skills]).toEqual(['bash']);
@@ -77,7 +79,7 @@ describe('AC-6: classCatalog', () => {
   });
 
   it('AC-6: returns the same entry objects, not copies', () => {
-    const result = classCatalog(CATALOG, new Set(['bash']), null);
+    const result = classCatalog(CATALOG, new Set(['bash']), null, true);
     expect(result[0]).toBe(CATALOG[0]);
   });
 });
@@ -88,42 +90,46 @@ describe('AC-6: the real catalog per class', () => {
     new Set<string>([...CHARACTERS[id].skillPool, ...CHARACTERS[id].classPassives]);
 
   it('AC-1: the Wizard catalog is Fire Bolt, Sight, then the 4 shared passives, in that order', () => {
-    expect(idsOf(classCatalog(UPGRADES, classEntriesOf('wizard'), null))).toEqual([
-      'fireBolt',
-      'sight',
-      'swiftness',
-      'might',
-      'haste',
-      'magnet',
-    ]);
+    expect(
+      idsOf(
+        classCatalog(UPGRADES, classEntriesOf('wizard'), null, CHARACTERS.wizard.sharedPassives),
+      ),
+    ).toEqual(['fireBolt', 'sight', 'swiftness', 'might', 'haste', 'magnet']);
   });
 
-  it('AC-1: the Knight catalog is Bash, Magnum Break, Provoke, Endure, the 4 shared passives, Sword Mastery and Increase HP Recovery', () => {
-    expect(idsOf(classCatalog(UPGRADES, classEntriesOf('knight'), null))).toEqual([
-      'bash',
-      'magnumBreak',
-      'provoke',
-      'endure',
-      'swiftness',
-      'might',
-      'haste',
-      'magnet',
-      'swordMastery',
-      'hpRecovery',
-    ]);
+  it('AC-1: the Knight catalog holds only its Ragnarok entries: Bash, Magnum Break, Provoke, Endure, Sword Mastery and Increase HP Recovery (no shared passives, owner 2026-12-01)', () => {
+    expect(
+      idsOf(
+        classCatalog(UPGRADES, classEntriesOf('knight'), null, CHARACTERS.knight.sharedPassives),
+      ),
+    ).toEqual(['bash', 'magnumBreak', 'provoke', 'endure', 'swordMastery', 'hpRecovery']);
+  });
+
+  it('AC-1: the Wizard keeps the shared passives until its class slice, the Knight does not', () => {
+    expect(CHARACTERS.wizard.sharedPassives).toBe(true);
+    expect(CHARACTERS.knight.sharedPassives).toBe(false);
   });
 
   it('AC-5: the Wizard never gets a class passive, the Knight gets both', () => {
-    const wizard = idsOf(classCatalog(UPGRADES, classEntriesOf('wizard'), null));
+    const wizard = idsOf(
+      classCatalog(UPGRADES, classEntriesOf('wizard'), null, CHARACTERS.wizard.sharedPassives),
+    );
     expect(wizard).not.toContain('swordMastery');
     expect(wizard).not.toContain('hpRecovery');
-    const knight = idsOf(classCatalog(UPGRADES, classEntriesOf('knight'), null));
+    const knight = idsOf(
+      classCatalog(UPGRADES, classEntriesOf('knight'), null, CHARACTERS.knight.sharedPassives),
+    );
     expect(knight).toContain('swordMastery');
     expect(knight).toContain('hpRecovery');
   });
 
   it('AC-6: a test pool of a class passive the class does not list leaves nothing (Wizard)', () => {
-    const result = classCatalog(UPGRADES, classEntriesOf('wizard'), new Set(['swordMastery']));
+    const result = classCatalog(
+      UPGRADES,
+      classEntriesOf('wizard'),
+      new Set(['swordMastery']),
+      CHARACTERS.wizard.sharedPassives,
+    );
     expect(result).toEqual([]);
   });
 });
@@ -140,7 +146,7 @@ describe('AC-6: class-only passives (slice 17)', () => {
   ];
 
   it('AC-6: a classOnly passive is dropped unless the class lists it', () => {
-    const result = classCatalog(CATALOG_WITH_CLASS_PASSIVES, new Set(['bash']), null);
+    const result = classCatalog(CATALOG_WITH_CLASS_PASSIVES, new Set(['bash']), null, true);
     expect(idsOf(result)).toEqual(['bash', 'swiftness', 'might']);
   });
 
@@ -149,12 +155,13 @@ describe('AC-6: class-only passives (slice 17)', () => {
       CATALOG_WITH_CLASS_PASSIVES,
       new Set(['bash', 'hpRecovery', 'swordMastery']),
       null,
+      true,
     );
     expect(idsOf(result)).toEqual(['bash', 'swiftness', 'swordMastery', 'hpRecovery', 'might']);
   });
 
   it('AC-6: listing only one of two classOnly passives gives only that one', () => {
-    const result = classCatalog(CATALOG_WITH_CLASS_PASSIVES, new Set(['hpRecovery']), null);
+    const result = classCatalog(CATALOG_WITH_CLASS_PASSIVES, new Set(['hpRecovery']), null, true);
     expect(idsOf(result)).toEqual(['swiftness', 'hpRecovery', 'might']);
   });
 
@@ -163,19 +170,44 @@ describe('AC-6: class-only passives (slice 17)', () => {
       CATALOG_WITH_CLASS_PASSIVES,
       new Set(['bash', 'swordMastery']),
       new Set(['swordMastery', 'swiftness']),
+      true,
     );
     expect(idsOf(result)).toEqual(['swiftness', 'swordMastery']);
   });
 
   it('AC-6: a classOnly flag set to false keeps the passive for every class', () => {
-    const result = classCatalog(CATALOG_WITH_CLASS_PASSIVES, new Set(), null);
+    const result = classCatalog(CATALOG_WITH_CLASS_PASSIVES, new Set(), null, true);
     expect(idsOf(result)).toContain('swiftness');
     expect(idsOf(result)).toContain('might');
   });
 
   it('AC-6: a class listing a skill id that is only a class passive name does not make skills appear', () => {
-    const result = classCatalog(CATALOG_WITH_CLASS_PASSIVES, new Set(['hpRecovery']), null);
+    const result = classCatalog(CATALOG_WITH_CLASS_PASSIVES, new Set(['hpRecovery']), null, true);
     expect(idsOf(result)).not.toContain('bash');
     expect(idsOf(result)).not.toContain('fireBolt');
+  });
+});
+
+describe('AC-6: classes without shared passives (owner 2026-12-01)', () => {
+  type ClassEntry = Entry & { classOnly?: boolean };
+  const MIXED: readonly ClassEntry[] = [
+    { id: 'bash', kind: 'skill' },
+    { id: 'swiftness', kind: 'passive', classOnly: false },
+    { id: 'swordMastery', kind: 'passive', classOnly: true },
+    { id: 'might', kind: 'passive' },
+  ];
+
+  it('AC-6: sharedPassives false drops every passive that is not classOnly', () => {
+    const result = classCatalog(MIXED, new Set(['bash', 'swordMastery']), null, false);
+    expect(idsOf(result)).toEqual(['bash', 'swordMastery']);
+  });
+
+  it('AC-6: sharedPassives false keeps skills and listed class passives only', () => {
+    expect(idsOf(classCatalog(MIXED, new Set(['bash']), null, false))).toEqual(['bash']);
+  });
+
+  it('AC-6: a test pool cannot add a shared passive back when the class has none', () => {
+    const result = classCatalog(MIXED, new Set(['bash']), new Set(['might', 'bash']), false);
+    expect(idsOf(result)).toEqual(['bash']);
   });
 });

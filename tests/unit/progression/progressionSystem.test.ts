@@ -191,3 +191,35 @@ describe('ProgressionSystem evolution card', () => {
     expect(openLevelUp(system)).toEqual(['heal', 'heal', 'heal']);
   });
 });
+
+// Owner 2026-12-01: the Knight is offered only its Ragnarok entries, and an owned entry is offered
+// 30% more often (OFFER_WEIGHTS), so its skills max out and evolve sooner.
+describe('ProgressionSystem Knight rolls (owner 2026-12-01)', () => {
+  const ROLLS = 2000;
+  const SHARED = ['swiftness', 'might', 'haste', 'magnet'];
+
+  /** Rolls `ROLLS` level-ups with Bash at L1 and nothing else owned; returns every card id. */
+  function rollMany(): string[][] {
+    const { system, skillLevels, passiveLevels } = build(false);
+    const rolls: string[][] = [];
+    for (let i = 0; i < ROLLS; i++) {
+      rolls.push(openLevelUp(system));
+      system.choose(0);
+      for (const id of Object.keys(skillLevels)) delete skillLevels[id];
+      skillLevels.bash = 1;
+      for (const id of Object.keys(passiveLevels)) passiveLevels[id] = 0;
+    }
+    return rolls;
+  }
+
+  it('AC-1: a Knight level-up never offers a shared passive', () => {
+    for (const cards of rollMany()) for (const id of SHARED) expect(cards).not.toContain(id);
+  });
+
+  it('AC-2: owned Bash shows up in clearly more than half of the rolls (3 of 6 cards: 0.5 unweighted, about 0.58 at 1.3x)', () => {
+    const rolls = rollMany();
+    const withBash = rolls.filter((cards) => cards.includes('bash')).length / ROLLS;
+    expect(withBash).toBeGreaterThan(0.54);
+    expect(withBash).toBeLessThan(0.63);
+  });
+});

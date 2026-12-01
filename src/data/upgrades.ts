@@ -64,5 +64,12 @@ export function isUpgradeId(value: string): boolean {
   return findUpgrade(value) !== undefined;
 }
 
+/**
+ * Relative chance of a card being offered (docs/design-numbers.md section 17): an entry the player
+ * already owns (level 1 or more, not maxed) weighs 130, a new one 100, so owned skills and passives
+ * come up 30% more often and reach max level (and evolve) sooner (owner, 2026-12-01).
+ */
+export const OFFER_WEIGHTS = { owned: 130, fresh: 100 } as const;
+
 /** The filler card offered when no upgrade is available. amount = HP restored. */
 export const HEAL = { name: 'Heal', amount: 30 } as const;

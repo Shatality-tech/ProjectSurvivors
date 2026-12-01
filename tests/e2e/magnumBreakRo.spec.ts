@@ -188,23 +188,23 @@ test.describe('AC-2: fire bonus', () => {
     await pickUpgrade(page, 0);
   });
 
-  test('AC-2: with Magnum Break L4 and Haste L5 (cooldown 960 ms) the bonus lasts 480 ms and is off before the next blast', async ({
+  // Was Magnum Break L4 + Haste L5 (960 ms); the Knight has no Haste since 2026-12-01 (owner), so
+  // the shorter cooldown comes from Magnum Break L4 alone (2000 x 0.8 = 1600 ms).
+  test('AC-2: with Magnum Break L4 (cooldown 1600 ms) the bonus lasts 800 ms and is off before the next blast', async ({
     page,
   }) => {
     await openWithMagnumBreak(page, 4);
-    await takeUpgradeTimes(page, 'haste', 5);
-    await setUpgradePool(page, null);
-    expect((await kitSkill(page, 'magnumBreak')).cooldownMs).toBeCloseTo(960, 3);
+    expect((await kitSkill(page, 'magnumBreak')).cooldownMs).toBeCloseTo(1600, 3);
 
     await spawnTough(page, 'brute', { x: 60, y: 0 });
     const samples: { t: number; bonus: TimedBonusState }[] = [];
-    for (let frame = 0; frame < 90; frame++) {
+    for (let frame = 0; frame < 110; frame++) {
       await step(page, FRAME_MS);
       const s = await kit(page);
       samples.push({ t: s.elapsedMs, bonus: s.timedBonuses![0]! });
     }
     const firstActive = samples.find((sample) => sample.bonus.active)!;
-    expect(firstActive.bonus.untilMs - firstActive.t).toBeCloseTo(480, 3);
+    expect(firstActive.bonus.untilMs - firstActive.t).toBeCloseTo(800, 3);
 
     // The next blast shows up as a new untilMs. Between the two blasts the bonus was off.
     const secondIndex = samples.findIndex(
@@ -214,8 +214,8 @@ test.describe('AC-2: fire bonus', () => {
     const between = samples.slice(0, secondIndex);
     expect(between.some((sample) => !sample.bonus.active && sample.t > firstActive.t)).toBe(true);
     const secondBlastTime = samples[secondIndex]!.t;
-    expect(secondBlastTime - firstActive.t).toBeGreaterThanOrEqual(960);
-    expect(secondBlastTime - firstActive.t).toBeLessThan(960 + 2 * FRAME_MS);
+    expect(secondBlastTime - firstActive.t).toBeGreaterThanOrEqual(1600);
+    expect(secondBlastTime - firstActive.t).toBeLessThan(1600 + 2 * FRAME_MS);
   });
 });
 
@@ -328,7 +328,11 @@ test.describe('AC-2: no enemy, no blast', () => {
   });
 });
 
-test('Regression (slice 17 review): Magnum Break never boosts its own blast, even when Haste makes the next blast land inside the old bonus', async ({
+// The original case used Haste L5 to land the next blast inside the old bonus. The Knight has no
+// Haste since 2026-12-01 (owner), so that timing can't be reached with Knight cards; the
+// SkillLoadout unit test 'Regression (slice 17 review)' covers it with a cooldown modifier. Here:
+// levelling Magnum Break while its own bonus is on must not give it the bonus.
+test('Regression (slice 17 review): Magnum Break never boosts its own blast, even when levelled while its bonus is on', async ({
   page,
 }) => {
   await openWithMagnumBreak(page, 3);
@@ -340,24 +344,23 @@ test('Regression (slice 17 review): Magnum Break never boosts its own blast, eve
   const firstUntil = firstBlast.timedBonuses![0]!.untilMs;
   expect(firstUntil - firstBlast.elapsedMs).toBeCloseTo(1000, 3);
 
-  // Within the 1000 ms bonus: Haste L5 and Magnum Break L4 make the cooldown 1600 x 0.6 = 960 ms,
-  // so the next blast (first blast + 960) lands before the old bonus ends (first blast + 1000).
-  await takeUpgradeTimes(page, 'haste', 5);
+  // Within the 1000 ms bonus: Magnum Break L4 (damage stays 18, cooldown 1600 ms).
   await takeUpgrade(page, 'magnumBreak');
   await setUpgradePool(page, null);
+  const during = await kit(page);
+  expect(during.elapsedMs).toBeLessThan(firstUntil);
+  expect(during.timedBonuses![0]!.active).toBe(true);
   const skill = await kitSkill(page, 'magnumBreak');
   expect(skill.level).toBe(4);
-  expect(skill.cooldownMs).toBeCloseTo(960, 3);
+  expect(skill.cooldownMs).toBeCloseTo(1600, 3);
   expect(skill.damage).toBeCloseTo(18, 6);
 
   let before = await kit(page);
-  expect(before.elapsedMs).toBeLessThan(firstBlast.elapsedMs + 400);
-  for (let frame = 0; frame < 90; frame++) {
+  for (let frame = 0; frame < 130; frame++) {
     await step(page, FRAME_MS);
     const now = await kit(page);
     if (now.timedBonuses![0]!.untilMs !== firstUntil) {
-      // The second blast: it landed before the first bonus would have ended.
-      expect(now.elapsedMs).toBeLessThan(firstUntil);
+      // The second blast hits for its plain 18.
       expect(before.enemyList[0]!.hp - now.enemyList[0]!.hp).toBeCloseTo(18, 6);
       return;
     }

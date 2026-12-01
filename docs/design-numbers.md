@@ -263,7 +263,7 @@ Values live in `src/data/skills.ts`, `src/data/passives.ts` and `src/data/charac
 | Sword Mastery | +8 % damage to `melee` skills (Bash, Magnum Break) | L5 |
 | Increase HP Recovery | +0.5 HP/s (run clock) | L5 |
 
-Level-up pools: Knight = Bash, Magnum Break, Provoke, Endure, 4 shared passives, Sword Mastery, Increase HP Recovery; Wizard = Fire Bolt, Sight, 4 shared passives (Magnum Break removed). Heal fills empty cards.
+Level-up pools: Knight = Bash, Magnum Break, Provoke, Endure, Sword Mastery, Increase HP Recovery (the 4 shared passives left on 2026-12-01, §17); Wizard = Fire Bolt, Sight, 4 shared passives (Magnum Break removed). Heal fills empty cards.
 
 ## 16. Knight evolutions (slice 19, 2026-12-01)
 
@@ -275,6 +275,18 @@ Values live in `src/data/evolutions.ts`, `src/data/ui.ts` (`LEVEL_UP_CARDS`) and
 | Increase HP Recovery after evolving | replaced: level 0, never offered again; Sword Mastery stays at L5 |
 | Level-up cards with an evolution ready | 3 normal cards + a gold 4th: 4 x 200 px wide, 16 px gap (848 px of 960), gold stroke 3 px, same height (180) and vertical centre as the 3-card layout (240 px wide, 30 px gap) |
 | Dev start level (`?test=1&level=N`, or the dev server) | integer 2..30; N-1 level-ups queued, XP toward the next level 0 |
+
+## 17. Level-up offers (owner, 2026-12-01)
+
+Values live in `src/data/upgrades.ts` (`OFFER_WEIGHTS`) and `src/data/characters.ts` (`sharedPassives`).
+
+| Item | Value |
+|---|---|
+| Offer weight of an owned entry (level 1+, not maxed) | 130 |
+| Offer weight of an entry not owned yet | 100 (so owned entries come up 30% more often) |
+| Shared passives (Swiftness, Might, Haste, Magnet) | offered only to classes with `sharedPassives`: the Wizard until its class slice; the Knight has only its Ragnarok entries |
+
+With Bash owned and nothing else, a Knight level-up shows Bash about 58% of the time (50% unweighted: 3 cards of 6).
 
 ## Resolved questions
 

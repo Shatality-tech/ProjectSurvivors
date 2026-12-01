@@ -388,3 +388,22 @@ describe('SkillLoadout: timed bonus swap (slice 17, Magnum Break fire bonus)', (
     expect(loadout.require('bash').stats.damage).toBeCloseTo(24, 9);
   });
 });
+
+describe('SkillLoadout: the granting skill is never boosted (slice 17 review regression)', () => {
+  // Moved from e2e (2026-12-01): the Knight lost Haste, so a cooldown short enough to land the
+  // next Magnum Break inside its own bonus can only be set up here, with a modifier.
+  it('Regression (slice 17 review): Magnum Break keeps its plain damage while boosted, even with a -40% cooldown', () => {
+    const loadout = newLoadout();
+    loadout.addSkill('bash');
+    loadout.addSkill('magnumBreak');
+    loadout.setLevel('magnumBreak', 4);
+    loadout.setModifiers([{ stat: 'cooldownMs', filter: {}, add: 0, bonus: -0.4 }]);
+    loadout.setBoosted(true);
+    const magnumBreak = loadout.require('magnumBreak');
+    // 1600 x 0.6 = 960 ms: shorter than the 1000 ms bonus a level 3 blast started.
+    expect(magnumBreak.stats.cooldownMs).toBeCloseTo(960, 9);
+    expect(magnumBreak.stats.damage).toBeCloseTo(18, 9);
+    expect(magnumBreak.stats).toEqual(magnumBreak.plainStats);
+    expect(loadout.require('bash').stats.damage).toBeCloseTo(24, 9);
+  });
+});

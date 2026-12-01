@@ -34,10 +34,15 @@ export interface CharacterDef {
   /** Skill the run starts with, at level 1. */
   readonly startingSkill: SkillId;
   /**
-   * Skills its level-ups may offer; shared passives are always offered, class passives only if
-   * listed in `classPassives`.
+   * Skills its level-ups may offer; shared passives only if `sharedPassives`, class passives only
+   * if listed in `classPassives`.
    */
   readonly skillPool: readonly SkillId[];
+  /**
+   * True if its level-ups offer the shared passives (Swiftness, Might, Haste, Magnet). A class
+   * whose Ragnarok kit is built offers only its own entries (owner, 2026-12-01).
+   */
+  readonly sharedPassives: boolean;
   /** Class-only passives its level-ups may offer (the ones flagged `classOnly` in data/passives). */
   readonly classPassives: readonly PassiveId[];
   /** Evolution recipes of this class, in offer priority order (the first ready one is offered). */
@@ -56,6 +61,8 @@ export const CHARACTERS: Readonly<Record<CharacterId, CharacterDef>> = {
     art: PLAYER_ART,
     startingSkill: STARTING_SKILL,
     skillPool: ['fireBolt', 'sight'],
+    // Keeps the shared passives until its class slice gives it Ragnarok passives.
+    sharedPassives: true,
     classPassives: [],
     evolutions: [],
   },
@@ -66,6 +73,7 @@ export const CHARACTERS: Readonly<Record<CharacterId, CharacterDef>> = {
     art: KNIGHT_ART,
     startingSkill: 'bash',
     skillPool: ['bash', 'magnumBreak', 'provoke', 'endure'],
+    sharedPassives: false,
     classPassives: ['swordMastery', 'hpRecovery'],
     evolutions: [
       { base: 'hpRecovery', partner: 'swordMastery', evolvesInto: 'tensionRelax', union: false },

@@ -40,22 +40,23 @@ test('AC-5: a skill taken after Sword Mastery gets the bonus too', async ({ page
   expect((await kitSkill(page, 'magnumBreak')).damage).toBeCloseTo(12.96, 6);
 });
 
-test('AC-5: with Might L2, Sword Mastery L3 and the fire bonus on top, Bash is about 32.8 = 20 x (1 + 0.24 + 0.20 + 0.20)', async ({
+// Was Might L2 + Sword Mastery L3 + fire bonus (32.8); the Knight has no Might since 2026-12-01
+// (owner). The Might case stays in the SkillLoadout unit test (AC-5, 32.8).
+test('AC-5: with Sword Mastery L3 and the fire bonus on top, Bash is about 28.8 = 20 x (1 + 0.24 + 0.20)', async ({
   page,
 }) => {
   await openKit(page, { bashOn: true });
   await takeUpgradeTimes(page, 'swordMastery', 3);
-  await takeUpgradeTimes(page, 'might', 2);
   await takeUpgrade(page, 'magnumBreak');
   await setUpgradePool(page, null);
-  // Without the fire bonus: 20 x 1.44.
-  expect((await kitSkill(page, 'bash')).damage).toBeCloseTo(28.8, 6);
+  // Without the fire bonus: 20 x 1.24.
+  expect((await kitSkill(page, 'bash')).damage).toBeCloseTo(24.8, 6);
 
   await spawnTough(page, 'brute', { x: 20, y: 0 });
   await step(page, FRAME_MS);
   const s = await kit(page);
   expect(s.timedBonuses![0]!.active).toBe(true);
-  expect(s.skills.find((skill) => skill.id === 'bash')!.damage).toBeCloseTo(32.8, 6);
+  expect(s.skills.find((skill) => skill.id === 'bash')!.damage).toBeCloseTo(28.8, 6);
 });
 
 test('AC-5: Increase HP Recovery L2: one walker hit takes HP to 132 / 140, then 5000 ms of regeneration heals to 137 (+-0.1), even with invincibility on', async ({

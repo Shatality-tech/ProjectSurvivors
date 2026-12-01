@@ -8,15 +8,8 @@ import { loadoutState } from './helpers/loadout';
 // passives (Knight only); Magnum Break leaves the Wizard.
 
 const PASSIVES = ['swiftness', 'might', 'haste', 'magnet'];
-const KNIGHT_POOL = [
-  'bash',
-  'magnumBreak',
-  'provoke',
-  'endure',
-  ...PASSIVES,
-  'swordMastery',
-  'hpRecovery',
-];
+// Owner 2026-12-01: the Knight has only its Ragnarok entries, no shared passives.
+const KNIGHT_POOL = ['bash', 'magnumBreak', 'provoke', 'endure', 'swordMastery', 'hpRecovery'];
 const WIZARD_POOL = ['fireBolt', 'sight', ...PASSIVES];
 const KNIGHT_ONLY = ['bash', 'magnumBreak', 'provoke', 'endure', 'swordMastery', 'hpRecovery'];
 const HEAL = 'heal';
@@ -45,7 +38,7 @@ async function openSeeded(page: Page, character: 'knight' | 'wizard', seed: numb
   });
 }
 
-test('AC-6: a Knight is only ever offered its pool (Bash, Magnum Break, Provoke, Endure, 4 shared passives, Sword Mastery, Increase HP Recovery) or Heal (40 level-ups)', async ({
+test('AC-6: a Knight is only ever offered its pool (Bash, Magnum Break, Provoke, Endure, Sword Mastery, Increase HP Recovery) or Heal, never a shared passive (40 level-ups)', async ({
   page,
 }) => {
   await openClass(page, 'knight');
@@ -55,6 +48,7 @@ test('AC-6: a Knight is only ever offered its pool (Bash, Magnum Break, Provoke,
   for (const id of offered) expect(allowed.has(id), `unexpected card ${id}`).toBe(true);
   expect(offered).not.toContain('fireBolt');
   expect(offered).not.toContain('sight');
+  for (const id of PASSIVES) expect(offered, `shared passive offered: ${id}`).not.toContain(id);
 });
 
 test('AC-6: every entry of the Knight pool shows up at least once over seeds 1 to 3 (40 level-ups each)', async ({

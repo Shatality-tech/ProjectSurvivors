@@ -5,7 +5,7 @@ import {
   type UpgradeChoice,
   type UpgradeOption,
 } from '../../../src/progression/rules/upgradePicks';
-import { UPGRADES, HEAL } from '../../../src/data/upgrades';
+import { UPGRADES, HEAL, OFFER_WEIGHTS } from '../../../src/data/upgrades';
 import { SKILLS } from '../../../src/data/skills';
 import { PASSIVES } from '../../../src/data/passives';
 import { createRng } from '../../../src/shared/rng';
@@ -155,5 +155,72 @@ describe('upgrades data', () => {
   });
   it('AC-2: Heal heals 30 HP', () => {
     expect(HEAL.amount).toBe(30);
+  });
+});
+
+// Owner request 2026-12-01: an entry the player already owns (level >= 1, not maxed) is offered
+// 30% more often than one they don't own, so skills reach max level (and evolve) sooner.
+describe('AC-2: owned entries are offered more often (offer weights)', () => {
+  const WEIGHTS = { owned: 130, fresh: 100 };
+  const SEEDS = 6000;
+
+  /** How often each id lands on the single card over `SEEDS` seeds. */
+  function singleCardCounts(
+    levels: Readonly<Record<string, number>>,
+    weights?: { owned: number; fresh: number },
+  ): Record<string, number> {
+    const counts: Record<string, number> = { a: 0, b: 0, c: 0, d: 0, e: 0 };
+    for (let seed = 1; seed <= SEEDS; seed++) {
+      const id = pickUpgrades(OPTIONS, levels, createRng(seed), 1, weights)[0]!.id;
+      counts[id] = (counts[id] ?? 0) + 1;
+    }
+    return counts;
+  }
+
+  it('AC-2: data: an owned entry weighs 130, a new one 100 (30% more often)', () => {
+    expect(OFFER_WEIGHTS).toEqual(WEIGHTS);
+  });
+
+  it('AC-2: with one owned entry among 5, it is offered about 1.3x as often as each new one', () => {
+    const counts = singleCardCounts({ a: 1 }, WEIGHTS);
+    const freshAverage = (counts.b! + counts.c! + counts.d! + counts.e!) / 4;
+    const ratio = counts.a! / freshAverage;
+    expect(ratio).toBeGreaterThan(1.18);
+    expect(ratio).toBeLessThan(1.42);
+  });
+
+  it('AC-2: without weights (default) every entry is equally likely', () => {
+    const counts = singleCardCounts({ a: 1 });
+    for (const id of ['a', 'b', 'c', 'd', 'e']) {
+      expect(counts[id]! / SEEDS).toBeGreaterThan(0.17);
+      expect(counts[id]! / SEEDS).toBeLessThan(0.23);
+    }
+  });
+
+  it('AC-2: a maxed entry gets no weight: it is never offered even if owned', () => {
+    const levels = { a: 5, b: 1, c: 0, d: 0, e: 0 };
+    for (let seed = 1; seed <= 100; seed++) {
+      expect(idsOf(pickUpgrades(OPTIONS, levels, createRng(seed), 3, WEIGHTS))).not.toContain('a');
+    }
+  });
+
+  it('AC-2: weighted picks stay distinct, at current level + 1, and deterministic per seed', () => {
+    const levels: Record<string, number> = { a: 1, b: 0, c: 2, d: 0, e: 4 };
+    for (let seed = 1; seed <= 50; seed++) {
+      const choices = pickUpgrades(OPTIONS, levels, createRng(seed), 3, WEIGHTS);
+      expect(new Set(idsOf(choices)).size).toBe(3);
+      for (const choice of choices) expect(choice.level).toBe(levels[choice.id]! + 1);
+      expect(choices).toEqual(pickUpgrades(OPTIONS, levels, createRng(seed), 3, WEIGHTS));
+    }
+  });
+
+  it('AC-2: weights must be positive integers, else RangeError', () => {
+    for (const bad of [
+      { owned: 0, fresh: 100 },
+      { owned: 130, fresh: -1 },
+      { owned: 1.5, fresh: 100 },
+    ]) {
+      expect(() => pickUpgrades(OPTIONS, {}, createRng(1), 3, bad)).toThrow(RangeError);
+    }
   });
 });
