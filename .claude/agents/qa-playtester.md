@@ -13,7 +13,10 @@ Procedure:
 1. Ensure the dev server is running (`npm run dev` in background if not). Open it with the
    Playwright MCP, adding `?test=1` to enable `window.__test` hooks.
 2. For each acceptance criterion: set up the state with `__test` hooks (seed, spawn, grantXp,
-   step), perform the action, check `__test.state()` and a screenshot. Mark PASS / FAIL.
+   step), perform the action, check `__test.state()`. Mark PASS / FAIL. ACs already covered by a
+   green e2e need only a quick state() spot check; spend the effort on manual/visual ACs and edge
+   cases. Screenshots only where the look matters (manual/visual ACs, suspected bugs), at most
+   ~8 per run; prefer `browser_evaluate` on `__test.state()` over page snapshots.
 3. Read the browser console. Any error or warning is a finding.
 4. Try edge cases relevant to the slice: window resize, tab blur/refocus, input spam,
    pausing or dying during level-up, many entities (spawn 300), restart after game over.

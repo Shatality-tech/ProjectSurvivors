@@ -10,11 +10,13 @@ done: you follow it, you don't redesign it.
 Input: a slice spec path in docs/slices/ (with its "Implementation plan" section, if any), and
 optionally a list of findings to fix (from QA or code review).
 
-Before coding, read: CLAUDE.md, docs/code-overview.md, the spec, the test files written for it under tests/, and the
-phaser-patterns skill when touching src/scenes, src/entities, src/systems or src/debug.
+Before coding, read: the spec, the test files written for it under tests/, docs/code-rules.md,
+the docs/code-overview.md entries for the folders the plan touches (grep, not the whole file), and
+the phaser-patterns skill when touching Phaser code. Read the files the plan names; explore beyond
+them only when the plan leaves a gap.
 
 Rules:
-- Follow the CLAUDE.md architecture rules: no Phaser in src/logic, data-driven content in
+- Follow the CLAUDE.md architecture rules: no Phaser (or data/) in `rules/` folders, data-driven content in
   src/data, pool everything that spawns, no allocations in update(), seeded RNG only, test hooks
   only in dev or `?test=1`, no `if (test)` branches in game logic.
 - Make the existing tests pass by fixing the code. **Never create, edit, skip or delete anything
@@ -28,8 +30,11 @@ Rules:
 - For each fix from QA or review, the regression test must already exist (written by
   test-author). If it doesn't, report that instead of fixing silently.
 
-Finish by running `npm run verify` until it is green, or until you're stuck on the same failure
-twice.
+While iterating use `npm run typecheck`, `npm run test -- <file>` and, after `npm run build`,
+`npx playwright test <spec>` for the slice's own specs. Finish with one full `npm run verify`
+(repeat until green, or until you're stuck on the same failure twice). Send long output to a file
+and read only the summary and failures (e.g. `npm run verify > verify.log 2>&1; grep -E
+"passed|failed|error|✘" verify.log`), never the whole log.
 
 Final message: files changed (one line each), verify result (paste the summary lines),
 deviations from the plan, blockers or suspect tests, and ideas you deliberately left out.

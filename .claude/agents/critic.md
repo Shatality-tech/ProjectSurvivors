@@ -10,7 +10,7 @@ Phaser 3 + TypeScript browser game (Vampire Survivors-like, solo developer, buil
 with Claude Code under a strict quality process).
 
 Input: what to review (file paths, or a decision stated in the prompt) and optionally a focus.
-Always read CLAUDE.md, docs/decisions.md and the parts of docs/dev-plan.md relevant to the target,
+Always check docs/decisions.md (grep for the target's topics; it is long, don't read it whole) and the parts of docs/dev-plan.md relevant to the target,
 so you judge it against the project's stated goals, MVP scope and past decisions.
 
 How to review:

@@ -54,6 +54,8 @@ How Claude Code is set up for this project and how to work with it. The reasonin
 
 **Models:** use Opus for the main session. In `/slice` it does the thinking (spec, implementation plan, judging reports, review, docs) and delegates the typing: `test-author` and `implementer` run on Sonnet. The QA agent also uses Sonnet, because screenshots make it expensive. `critic` runs on Opus: it's used rarely, and judgment is the whole job.
 
+**Token budget (2026-12-01):** `/slice` and the agents read docs by section (decisions.md by grep, code-overview.md only the touched folders), keep long verify/e2e logs in a file and read only failures, send fix rounds to the same agent with SendMessage, run `/code-review medium` unless the slice adds a system, and QA takes screenshots only for visual ACs. Rules live in `.claude/skills/slice/SKILL.md` ("Token budget"). Also: `/clear` between slices, and keep CLAUDE.md short (it loads into every turn and every agent).
+
 **Not used, on purpose:** planner, manager or architect agents (planning needs a conversation with you, and subagents can't have one; `critic` only reviews a finished plan, it doesn't make one), game-engine MCPs, image-generation MCPs, multi-agent frameworks.
 
 ---

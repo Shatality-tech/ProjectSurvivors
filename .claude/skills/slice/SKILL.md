@@ -11,7 +11,20 @@ reports, review, docs, hand-off. Writing tests and code is delegated to agents t
 Sonnet: test-author and implementer. Don't write src/ or tests/ code yourself in this skill,
 except a trivial one-line fix after review.
 
-1. **Spec.** Read docs/roadmap.md, docs/decisions.md, CLAUDE.md and the latest files in docs/slices/.
+**Token budget (owner, 2026-12-01: quality first, but don't waste).**
+- Read docs by section, not whole: roadmap "Next" + the phase's line; `docs/decisions.md` via
+  grep for the topic plus its last ~15 lines; `docs/code-overview.md` only the folders the slice
+  touches; only the previous slice spec. Tell agents the exact files/sections they need in the
+  prompt, so they don't re-explore.
+- Never let long logs into context: `npm run verify > <scratchpad>/verify.log 2>&1`, then grep
+  the summary and failures (`passed|failed|error|✘`). Same for agents.
+- Fix rounds (QA, review, verify failures) go to the **same** agent with SendMessage (its context
+  is kept), not a new spawn. A new spawn only if the agent is gone.
+- Critic only for slices that add a system (step 2). `/code-review medium` by default; `high`
+  only for slices that add a system or touch hot paths/determinism.
+- QA: one pass; it focuses on manual/visual ACs and edge cases (e2e already covers state()).
+
+1. **Spec.** Read (by section, see Token budget) docs/roadmap.md, docs/decisions.md and the previous spec in docs/slices/.
    Write docs/slices/NN-<kebab-name>.md with: Goal (1-2 lines), Acceptance criteria
    (AC-1..n, Given/When/Then, concrete numbers, max ~6), Test plan (unit vs e2e vs manual per AC),
    Out of scope, Open questions.
@@ -34,7 +47,7 @@ except a trivial one-line fix after review.
 6. **QA.** Invoke the qa-playtester agent with the spec path. For each BLOCKER and MAJOR finding,
    have test-author add a regression test, then send the findings to the implementer. Re-run
    verify. List MINOR findings for the user.
-7. **Review.** Run /code-review on the changes. Send real findings to the implementer (via
+7. **Review.** Run `/code-review medium` on the changes (`high` for systems, see Token budget). Send real findings to the implementer (via
    test-author first if a finding is a behaviour bug), then re-run verify.
 8. **Docs.** Update docs/roadmap.md (check the item), docs/decisions.md (any decision made),
    docs/code-overview.md (if modules, entities or key mechanisms changed),
@@ -49,7 +62,7 @@ the Report anyway with status PARTIAL or BLOCKED and a concrete "Resume from" li
 roadmap item `[~]` with a link to the spec. A fresh session must be able to continue from the
 spec file alone.
 
-Report format: short, max ~30 lines, facts only, no praise. Write from the agents' reports and
+Report format: short, max ~20 lines, facts only, no praise. Write from the agents' reports and
 the verify/QA/review output; don't claim anything without that evidence.
 
 ```markdown
