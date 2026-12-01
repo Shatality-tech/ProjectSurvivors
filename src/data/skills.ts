@@ -48,7 +48,7 @@ export interface SkillDef {
   /** A damage bonus this skill grants other skills after each cast; null for none. */
   readonly timedBonus: SkillTimedBonus | null;
   /** How the skill's effect texture is drawn: `plain` is the shape of its kind, `flameBurst` a ring with flame tongues. */
-  readonly look: 'plain' | 'flameBurst';
+  readonly look: 'plain' | 'flameBurst' | 'filledRing';
   /**
    * Skills that must be owned before this one is offered (genre-research P6). Validated by the data
    * tests; nothing reads it until a class needs it.
@@ -57,6 +57,19 @@ export interface SkillDef {
   /** How this skill evolves, or null. Validated by the data tests; unused until phase 19. */
   readonly evolution: SkillEvolution<SkillId> | null;
 }
+
+/**
+ * Endure's aura: ring stroke and radius in px, pulse period in run-clock ms, the scale range it
+ * pulses between, and the gap between the sprite top and the shield icon over the head.
+ */
+export const BUFF_AURA = {
+  strokePx: 4,
+  radius: 28,
+  pulseMs: 400,
+  minScale: 0.9,
+  maxScale: 1.1,
+  iconGapPx: 6,
+} as const;
 
 /** All skills. */
 export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
@@ -190,7 +203,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     knockbackPx: 0,
     selfBuff: null,
     timedBonus: null,
-    look: 'plain',
+    look: 'filledRing',
     requires: [],
     evolution: null,
   },
@@ -200,7 +213,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     name: 'Endure',
     description: 'When hit: -50% contact damage for 2\u00a0s, every 12\u00a0s',
     color: 0xfff2b0,
-    radius: 24,
+    radius: BUFF_AURA.radius,
     labels: { count: 'bolt', range: 'range', speed: 'speed', area: 'area' },
     tags: { damageType: null, element: 'neutral', families: [] },
     base: { damage: 0, cooldownMs: 12000, count: 1, pierce: 0, speed: 0, range: 0, area: 0 },
@@ -261,6 +274,31 @@ export const MAX_TIMED_BONUS_SKILLS = 1;
 
 /** How long the nova ring stays visible, in run-clock ms. */
 export const NOVA_RING_MS = 250;
+
+/** How long Bash's sword swing shows, in run-clock ms, and the angle it sweeps across the strike direction. */
+export const STRIKE_SWING_MS = 150;
+export const STRIKE_SWING_SWEEP_DEG = 120;
+
+/** Distance in px from the player centre to the swinging sword. */
+export const STRIKE_SWING_OFFSET_PX = 18;
+
+/** How long Bash's slash streaks at the target fade over, in run-clock ms. */
+export const STRIKE_SLASH_MS = 250;
+
+/**
+ * The fire bonus's look: glow radius in px, the alphas of its three concentric discs (outermost
+ * first), and the additive overlay drawn on top of the player while the bonus lasts (its colour
+ * and alpha; the player sprite itself is never tinted, a multiply tint turned the knight olive).
+ */
+export const TIMED_BONUS_LOOK = {
+  glowRadius: 36,
+  alphas: [0.3, 0.45, 0.6],
+  overlayColor: 0xff8a2a,
+  overlayAlpha: 0.6,
+} as const;
+
+/** Provoke's `filledRing` nova: stroke width in px and the alpha of its translucent fill. */
+export const PROVOKE_RING = { strokePx: 5, fillAlpha: 0.2 } as const;
 
 /** Share of its full size a nova ring starts at; it grows to full over `NOVA_RING_MS`. */
 export const NOVA_RING_START_FRACTION = 0.3;

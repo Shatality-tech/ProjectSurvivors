@@ -16,6 +16,8 @@ export interface SkillHooks {
     status: StatusId,
     application: StatusApplication,
   ) => StatusOutcome | null;
+  /** Flashes an enemy a skill just marked in `color` (a look only). */
+  readonly statusFlash: (enemy: Enemy, color: number) => void;
   /** True once the run has ended; modules stop acting. */
   readonly isRunEnded: () => boolean;
 }

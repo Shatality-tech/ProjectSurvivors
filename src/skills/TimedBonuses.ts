@@ -1,13 +1,19 @@
 import Phaser from 'phaser';
-import { MAX_TIMED_BONUS_SKILLS, type SkillDef, type SkillId } from '../data/skills';
+import {
+  MAX_TIMED_BONUS_SKILLS,
+  TIMED_BONUS_LOOK,
+  type SkillDef,
+  type SkillId,
+} from '../data/skills';
 import type { Player } from '../player/Player';
 import { TEXTURE_KEYS } from '../shared/textureKeys';
 import { timedBonusDurationMs } from './rules/skillEffects';
 import type { OwnedSkill } from './SkillLoadout';
 
 /**
- * The damage bonus a skill grants after each cast (Magnum Break's fire bonus) and its glow on the
- * player. One slot per skill with a `timedBonus`, in the order taken. Starting the bonus swaps the
+ * The damage bonus a skill grants after each cast (Magnum Break's fire bonus), its glow under the
+ * player and an additive fire overlay on top of the player sprite (the sprite itself is never
+ * tinted). One slot per skill with a `timedBonus`, in the order taken. Starting the bonus swaps the
  * loadout's precomputed boosted stats in (`setBoosted`), ending it swaps the plain ones back, so
  * nothing allocates in a frame. All times are run-clock ms, so a pause freezes the bonus.
  */
@@ -18,6 +24,11 @@ export class TimedBonuses {
   /** Run-clock time each bonus ends; kept after it ended (0 = never started). */
   private readonly untilMs = new Float64Array(MAX_TIMED_BONUS_SKILLS);
   private readonly isActive: boolean[] = new Array<boolean>(MAX_TIMED_BONUS_SKILLS).fill(false);
+  /**
+   * A copy of the player's own frame drawn additively in fire colour on top of the player while
+   * any bonus lasts: it brightens the sprite toward fire without the olive cast of a multiply tint.
+   */
+  private readonly overlay: Phaser.GameObjects.Image;
 
   constructor(
     scene: Phaser.Scene,
@@ -29,6 +40,12 @@ export class TimedBonuses {
         scene.add.image(0, 0, TEXTURE_KEYS.bonusGlow).setDepth(0.9).setVisible(false),
       );
     }
+    this.overlay = scene.add
+      .image(0, 0, player.texture.key, player.frame.name)
+      .setDepth(1.05)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setTint(TIMED_BONUS_LOOK.overlayColor)
+      .setVisible(false);
   }
 
   /** Gives a skill with a timed bonus its slot and glow colour. Other skills are ignored. */
@@ -54,6 +71,7 @@ export class TimedBonuses {
     this.isActive[slot] = true;
     this.setBoosted(true);
     this.showGlow(slot);
+    this.showOverlay();
   }
 
   /**
@@ -69,6 +87,8 @@ export class TimedBonuses {
       }
       if (this.isActive[slot]!) this.showGlow(slot);
     }
+    if (this.anyActive()) this.showOverlay();
+    else this.overlay.setVisible(false);
   }
 
   /** The run ended: hide the glows and drop the bonus, so nothing stays frozen on screen. */
@@ -78,11 +98,13 @@ export class TimedBonuses {
       this.glows[slot]!.setVisible(false);
     }
     this.setBoosted(false);
+    this.overlay.setVisible(false);
   }
 
   /** Called from the scene's SHUTDOWN (plain images do not destroy themselves). */
   destroy(): void {
     for (let slot = 0; slot < MAX_TIMED_BONUS_SKILLS; slot++) this.glows[slot]!.destroy();
+    this.overlay.destroy();
   }
 
   /** Number of skills with a timed bonus taken. */
@@ -108,6 +130,38 @@ export class TimedBonuses {
   /** True while the glow of slot `slot` shows. */
   isGlowVisibleAt(slot: number): boolean {
     return this.glows[slot]!.visible;
+  }
+
+  /** True if the player sprite has any tint (read off the sprite); the bonus never sets one. */
+  isPlayerTinted(): boolean {
+    return this.player.isTinted;
+  }
+
+  /** True while the fire overlay shows on top of the player. */
+  isOverlayVisible(): boolean {
+    return this.overlay.visible;
+  }
+
+  private anyActive(): boolean {
+    for (let slot = 0; slot < this.slotSkills.length; slot++) {
+      if (this.isActive[slot]!) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Lays the overlay exactly over the player: same frame, facing and scale, and the player's alpha
+   * times the overlay alpha, so the hurt flicker shows through it.
+   */
+  private showOverlay(): void {
+    const player = this.player;
+    this.overlay
+      .setFrame(player.frame.name)
+      .setPosition(player.x, player.y)
+      .setFlipX(player.flipX)
+      .setScale(player.scaleX, player.scaleY)
+      .setAlpha(TIMED_BONUS_LOOK.overlayAlpha * player.alpha)
+      .setVisible(true);
   }
 
   private showGlow(slot: number): void {

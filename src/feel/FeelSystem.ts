@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { FEEL } from '../data/feel';
 import type { Enemy } from '../enemies/Enemy';
-import { isEffectActive } from './rules/feel';
+import { isEffectActive, statusFlashAllowed } from './rules/feel';
 import type { EnemySystem } from '../enemies/EnemySystem';
 
 /**
@@ -15,26 +15,56 @@ export class FeelSystem {
     private readonly enemies: EnemySystem,
   ) {}
 
-  /** Starts (or restarts) the white flash on `enemy` at run-clock time `nowMs`. */
+  /** Starts (or restarts) the white hit flash on `enemy` at run-clock time `nowMs`; it replaces a status flash. */
   flashEnemy(enemy: Enemy, nowMs: number): void {
     enemy.flashStartMs = nowMs;
+    enemy.flashDurationMs = FEEL.flashMs;
+    enemy.flashIsStatus = false;
     enemy.setTintFill(FEEL.flashColor);
   }
 
-  /** Clears the flash of enemies whose 80 ms window is over. No allocation. */
+  /**
+   * Starts (or restarts) a flash in `color` that lasts `FEEL.statusFlashMs`, for an enemy a skill
+   * marked (Provoke). Does nothing while a damage flash is active: the hit flash wins.
+   */
+  flashEnemyStatus(enemy: Enemy, nowMs: number, color: number): void {
+    const damageFlashActive =
+      enemy.flashStartMs >= 0 &&
+      !enemy.flashIsStatus &&
+      isEffectActive(enemy.flashStartMs, enemy.flashDurationMs, nowMs);
+    if (!statusFlashAllowed(damageFlashActive)) return;
+    enemy.flashStartMs = nowMs;
+    enemy.flashDurationMs = FEEL.statusFlashMs;
+    enemy.flashIsStatus = true;
+    enemy.setTintFill(color);
+  }
+
+  /** Clears the flash of enemies whose flash window (80 ms hit, 200 ms status) is over. No allocation. */
   update(nowMs: number): void {
     const members = this.enemies.members();
     for (let i = 0; i < members.length; i++) {
       const enemy = members[i]!;
       if (!enemy.active || enemy.flashStartMs < 0) continue;
-      if (!isEffectActive(enemy.flashStartMs, FEEL.flashMs, nowMs)) {
+      if (!isEffectActive(enemy.flashStartMs, enemy.flashDurationMs, nowMs)) {
         enemy.clearTint();
         enemy.flashStartMs = -1;
+        enemy.flashIsStatus = false;
       }
     }
   }
 
-  /** Number of active enemies currently drawn with the white tint fill (the visible state). */
+  /** Number of active enemies currently in a status flash (Provoke's red). */
+  statusFlashingCount(): number {
+    const members = this.enemies.members();
+    let count = 0;
+    for (let i = 0; i < members.length; i++) {
+      const enemy = members[i]!;
+      if (enemy.active && enemy.flashStartMs >= 0 && enemy.flashIsStatus) count++;
+    }
+    return count;
+  }
+
+  /** Number of active enemies currently drawn with a tint fill, white or status (the visible state). */
   flashingCount(): number {
     const members = this.enemies.members();
     let count = 0;

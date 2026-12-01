@@ -12,6 +12,9 @@ import { STATUS_LOOKS } from '../data/statusLooks';
 export const TEXTURE_KEYS = {
   orbitBlade: 'orbit-blade',
   strikeFlash: 'strike-flash',
+  /** Bash's sword tile (swung at the player) and slash streaks tile (at the target). */
+  strikeSword: 'strike-sword',
+  strikeSlash: 'strike-slash',
   /** Soft disc under the player while a timed bonus lasts (tinted per bonus). */
   bonusGlow: 'bonus-glow',
   gem: 'gem',
@@ -45,6 +48,12 @@ export const NOVA_TEXTURE_KEYS: Readonly<Record<SkillId, string>> = keyPerId(SKI
 
 /** Aura texture per skill; only buff skills have such a texture. Precomputed, see above. */
 export const BUFF_AURA_TEXTURE_KEYS: Readonly<Record<SkillId, string>> = keyPerId(SKILLS, 'aura-');
+
+/** Icon texture per skill; only buff skills have such a texture. Precomputed, see above. */
+export const BUFF_ICON_TEXTURE_KEYS: Readonly<Record<SkillId, string>> = keyPerId(
+  SKILLS,
+  'buff-icon-',
+);
 
 /** Sound button icon per volume level index (the last one is the muted icon). */
 export const SOUND_ICON_KEYS: readonly string[] = VOLUME_LEVELS.map(

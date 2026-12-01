@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { FIRE_BOLT_ART, GEM_ART } from '../data/art';
 import { GEM } from '../data/gems';
 import { ELEMENT_PALETTE } from '../data/elements';
-import { SKILLS, type SkillDef } from '../data/skills';
+import { BUFF_AURA, PROVOKE_RING, SKILLS, TIMED_BONUS_LOOK, type SkillDef } from '../data/skills';
 import {
   BUFF_AURA_TEXTURE_KEYS,
   NOVA_TEXTURE_KEYS,
@@ -32,9 +32,9 @@ export function createSkillTextures(scene: Phaser.Scene): void {
       drawNovaRing(graphics, def);
       graphics.generateTexture(NOVA_TEXTURE_KEYS[def.id], size, size);
     } else if (def.kind === 'buff') {
-      // A 2 px ring just inside the edge, so it is not clipped by the texture.
-      graphics.lineStyle(2, def.color, 1);
-      graphics.strokeCircle(def.radius, def.radius, def.radius - 1);
+      // A ring just inside the edge, so it is not clipped by the texture.
+      graphics.lineStyle(BUFF_AURA.strokePx, def.color, 1);
+      graphics.strokeCircle(def.radius, def.radius, def.radius - BUFF_AURA.strokePx / 2);
       graphics.generateTexture(BUFF_AURA_TEXTURE_KEYS[def.id], size, size);
     } else if (def.kind === 'strike') {
       drawStarburst(graphics, def.radius, def.color);
@@ -43,14 +43,13 @@ export function createSkillTextures(scene: Phaser.Scene): void {
     graphics.clear();
   }
   drawBonusGlow(graphics);
-  graphics.generateTexture(TEXTURE_KEYS.bonusGlow, 2 * BONUS_GLOW_RADIUS, 2 * BONUS_GLOW_RADIUS);
+  graphics.generateTexture(
+    TEXTURE_KEYS.bonusGlow,
+    2 * TIMED_BONUS_LOOK.glowRadius,
+    2 * TIMED_BONUS_LOOK.glowRadius,
+  );
   graphics.destroy();
 }
-
-/** Radius in px of the soft glow under the player while a timed bonus lasts. */
-const BONUS_GLOW_RADIUS = 24;
-/** Alpha of the three concentric discs of the glow, outermost first. */
-const BONUS_GLOW_ALPHAS = [0.15, 0.25, 0.35];
 
 /** Number of flame tongues around a flame burst ring. */
 const FLAME_TONGUE_COUNT = 12;
@@ -60,14 +59,22 @@ const FLAME_RING_FRACTION = 0.72;
 const FLAME_TONGUE_HALF_WIDTH = 0.3;
 
 /**
- * A nova's ring in a 2r x 2r area: `plain` is a 3 px ring just inside the edge, `flameBurst` a
- * fire ring with flame tongues pointing out to the edge and a light inner stroke.
+ * A nova's ring in a 2r x 2r area: `plain` is a 3 px ring just inside the edge, `filledRing` a
+ * thicker ring with a translucent fill, `flameBurst` a fire ring with flame tongues pointing out
+ * to the edge and a light inner stroke.
  */
 function drawNovaRing(graphics: Phaser.GameObjects.Graphics, def: SkillDef): void {
   const radius = def.radius;
   if (def.look === 'plain') {
     graphics.lineStyle(3, def.color, 1);
     graphics.strokeCircle(radius, radius, radius - 2);
+    return;
+  }
+  if (def.look === 'filledRing') {
+    graphics.fillStyle(def.color, PROVOKE_RING.fillAlpha);
+    graphics.fillCircle(radius, radius, radius - 2);
+    graphics.lineStyle(PROVOKE_RING.strokePx, def.color, 1);
+    graphics.strokeCircle(radius, radius, radius - PROVOKE_RING.strokePx / 2);
     return;
   }
   const fire = ELEMENT_PALETTE.fire;
@@ -95,11 +102,11 @@ function drawNovaRing(graphics: Phaser.GameObjects.Graphics, def: SkillDef): voi
 
 /** A white disc in three concentric fills, so it fades softly at the edge; tinted per bonus at runtime. */
 function drawBonusGlow(graphics: Phaser.GameObjects.Graphics): void {
-  for (let step = 0; step < BONUS_GLOW_ALPHAS.length; step++) {
-    const stepRadius =
-      (BONUS_GLOW_RADIUS * (BONUS_GLOW_ALPHAS.length - step)) / BONUS_GLOW_ALPHAS.length;
-    graphics.fillStyle(0xffffff, BONUS_GLOW_ALPHAS[step]);
-    graphics.fillCircle(BONUS_GLOW_RADIUS, BONUS_GLOW_RADIUS, stepRadius);
+  const { glowRadius, alphas } = TIMED_BONUS_LOOK;
+  for (let step = 0; step < alphas.length; step++) {
+    const stepRadius = (glowRadius * (alphas.length - step)) / alphas.length;
+    graphics.fillStyle(0xffffff, alphas[step]);
+    graphics.fillCircle(glowRadius, glowRadius, stepRadius);
   }
 }
 

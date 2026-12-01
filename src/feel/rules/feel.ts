@@ -41,6 +41,14 @@ export function isEffectActive(startMs: number, durationMs: number, nowMs: numbe
   return nowMs >= startMs && nowMs < startMs + durationMs;
 }
 
+/**
+ * True if a status flash (Provoke's red) may start on an enemy: never while a damage flash is
+ * active, which always wins. A damage flash replaces a status flash without asking.
+ */
+export function statusFlashAllowed(damageFlashActive: boolean): boolean {
+  return !damageFlashActive;
+}
+
 /** Progress 0..1 of a damage number's life; clamped, so ages outside the lifetime stay at the ends. */
 function lifeProgress(ageMs: number, lifetimeMs: number): number {
   return Math.min(1, Math.max(0, ageMs / lifetimeMs));

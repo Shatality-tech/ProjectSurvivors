@@ -31,7 +31,7 @@ The only list of phases and their progress. Architecture and quality rules are i
 
 ### RO migration (post-MVP)
 
-Turns the game into a Ragnarok Online-inspired survivors game: 4 first classes, job changes at levels 10 and 25, 20 classes, 4 stages each with a location-matched boss. The what and why: [ro-migration.md](ro-migration.md). Classes and skills: [classes/](classes/README.md). Bosses: [bosses.md](bosses.md). **Every class and every boss is its own phase** (one `/slice` each), so each slice has one focus.
+Turns the game into a Ragnarok Online-inspired survivors game: 4 first classes, job changes at levels 10 and 25, 20 classes, 4 stages each with a location-matched boss. The what and why: [ro-migration.md](ro-migration.md). Classes and skills: [classes/](classes/README.md). Bosses: [bosses.md](bosses.md). **Every class and every boss is its own phase** (one `/slice` each), so each slice has one focus. **Order (owner, 2026-12-01): all classes first (1st, 2nd, 3rd), then the world (stages and bosses), then the finish.** Phase numbers are IDs, not the order: docs and decisions refer to them, so they were kept when the list was reordered.
 
 **Class phase, Done when** (applies to phases 11–14, 19–26, 31–38, plus the extras listed per phase): data validation for the class's skills; unit tests for every new skill kind and its mastery; e2e taking the class (menu pick or job change) gives its signature at level 1 and seeded level-ups offer only its route's pool + shared passives; a seeded e2e per skill shows it hitting (`state()`); the mastery changes earlier skills' stats in `state()`; `bench` p95 ≤ 12 ms with the heavy build; owner playtest (manual / QA).
 
@@ -48,23 +48,14 @@ Turns the game into a Ragnarok Online-inspired survivors game: 4 first classes, 
 
 #### 1st classes (one phase each)
 
-- [~] **11. Swordman + character select** (slices [16: character select, Swordman, Bash](slices/16-character-select-bash.md), [17: Swordman kit](slices/17-swordman-kit.md), 18: cast circle, heavy bench, phase close): Magnum Break as in RO (flame burst, knockback ~40 px, short fire bonus) and the casting circle + skill name call-out ([skill-look.md](skill-look.md) §3, §7); start-menu class pick (only built classes selectable), kinds `strike` and `buff`, class passives, heavy-build bench scenario. [swordman.md](classes/swordman.md)
+- [~] **11. Swordman + character select** (slices [16: character select, Swordman, Bash](slices/16-character-select-bash.md), [17: Swordman kit](slices/17-swordman-kit.md), [17b: temporary skill visuals](slices/17b-skill-visuals.md), 18: cast circle, heavy bench, phase close): Magnum Break as in RO (flame burst, knockback ~40 px, short fire bonus) and the casting circle + skill name call-out ([skill-look.md](skill-look.md) §3, §7); start-menu class pick (only built classes selectable), kinds `strike` and `buff`, class passives, heavy-build bench scenario. [swordman.md](classes/swordman.md)
 - [ ] **12. Mage**: Fire Bolt becomes an RO sky-drop (bolts fall onto the target one after another; no pierce; new kind shared by Cold/Lightning Bolt, so revisit Lightning Bolt's pierce), Sight becomes fire orbs ([skill-look.md](skill-look.md) §3); the MVP Wizard becomes the Mage; kinds `line` (Frost Diver) and `wall` (Fire Wall). [mage.md](classes/mage.md)
 - [ ] **13. Archer**: kind `barrage` (Arrow Shower). [archer.md](classes/archer.md)
 - [ ] **14. Thief**: kind `proc` (Double Attack, Steal), Hiding (skills pause while hidden), dodge with RO "Miss" numbers (moved from phase 10: the first miss source). Extra: e2e Hiding stops contact damage for its duration. [thief.md](classes/thief.md)
 
-#### World I
-
-- [ ] **15. Stage engine + Prontera Culvert**: `data/stages.ts`, stage transition (clear, banner, new ground, music key, roster), Prontera Culvert roster, stage time and enrage rule, XP curve and gem values redone so level 10 lands at ~5:00 (the MVP boss stands in until phase 16); one elite per stage dropping a chest (free upgrade + pickup), pickups (Red Potion, Yggdrasil Berry, Awakening Potion), fused spawns at the max-alive cap.
-  Done when: unit tests for `stageAt`, the transition sequence and the XP curve; e2e killing the stage boss loads stage 2 with a new roster; balance bot reaches level 8 by the stage 1 boss ± 1 min.
-- [ ] **16. Golden Thief Bug** (builds the boss engine): state machine, boss skill data, pooled telegraphs, boss kinds `charge` and `summon`, player statuses (slow, stun, burn, curse), break bar, MVP reward ("MVP!" banner, chest, card pick 1 of 3, `data/cards.ts`). [bosses.md §3](bosses.md)
-- [ ] **17. Payon Forest**: stage 2 roster, ground, music key.
-  Done when: data validation; e2e `setStage(2)` spawns only Payon Forest enemies; balance bot reaches level 10 by ~5:00 ± 1 min.
-- [ ] **18. Eddga**: leap, Magnum Break, Stun Attack, summons, Fire Pillar. [bosses.md §4](bosses.md)
-
 #### 2nd classes (level 10, one phase each)
 
-- [ ] **19. Knight + job change system** (vertical slice): `data/jobs.ts`, `jobTree` rules, Job Change overlay (pause mechanism, 2 branch cards), signature grant, pool unlock, masteries, kinds `cone` and `bounce`, evolutions (chests offer a ready evolution; first pair Spear Stab + Peco Peco Ride → Spiral Pierce), reroll and banish. Extra: unit tests for `jobChangeDue`, `branchesOf`, `poolFor`; e2e Swordman reaching level 10 opens the overlay with Knight and Crusader (Crusader shown as "coming soon" until phase 20).
+- [ ] **19. Knight + job change system** (vertical slice): `data/jobs.ts`, `jobTree` rules, Job Change overlay (pause mechanism, 2 branch cards), signature grant, pool unlock, masteries, kinds `cone` and `bounce`, evolutions (chests offer a ready evolution; first pair Spear Stab + Peco Peco Ride → Spiral Pierce), reroll and banish, and a **dev-only start-level / job option** for manual testing (debug overlay or URL param, never in production; a 5-minute run reaches only ~level 10–14 until the world phases make runs longer, so level 25 can't be reached by playing). Open for its spec: chests come with the world (phases 15–16), so evolutions need another way to be offered until then. Extra: unit tests for `jobChangeDue`, `branchesOf`, `poolFor`; e2e Swordman reaching level 10 opens the overlay with Knight and Crusader (Crusader shown as "coming soon" until phase 20).
 - [ ] **20. Crusader**: cross-shaped nova, block chance.
 - [ ] **21. Wizard**: kind `zone` (Storm Gust, Quagmire).
 - [ ] **22. Sage**: Hindsight (auto-cast proc), Double Casting.
@@ -72,15 +63,6 @@ Turns the game into a Ragnarok Online-inspired survivors game: 4 first classes, 
 - [ ] **24. Bard / Dancer**: kind `aura` (songs).
 - [ ] **25. Assassin**: Sonic Blow, poison zones, Cloaking.
 - [ ] **26. Rogue**: Plagiarism (copied pool), debuff novas.
-
-#### World II
-
-- [ ] **27. Sograt Desert**: stage 3 roster, ground, music key.
-  Done when: data validation; e2e `setStage(3)` spawns only Sograt Desert enemies; balance bot reaches level 25 by ~11:30 ± 1:30.
-- [ ] **28. Phreeoni**: boss kind `burrow`, Earthquake, Earth Spike, Quagmire, summons. [bosses.md §5](bosses.md)
-- [ ] **29. Glast Heim**: stage 4 roster (undead), ground, music key.
-  Done when: data validation; e2e `setStage(4)` spawns only Glast Heim enemies.
-- [ ] **30. Dark Lord** (final boss): boss kind `teleport`, Meteor Storm, Dark Breath, Hell's Judgement; killing it wins the run. Extra: e2e `setStage(4)` and a kill wins; full 20-minute soak green in CI. [bosses.md §6](bosses.md)
 
 #### 3rd classes (level 25, one phase each)
 
@@ -93,6 +75,24 @@ Turns the game into a Ragnarok Online-inspired survivors game: 4 first classes, 
 - [ ] **37. Guillotine Cross**: blade counters.
 - [ ] **38. Shadow Chaser**: decoy trap, Auto Shadow Spell.
 
+#### World I
+
+- [ ] **15. Stage engine + Prontera Culvert**: `data/stages.ts`, stage transition (clear, banner, new ground, music key, roster), Prontera Culvert roster, stage time and enrage rule, XP curve and gem values redone so level 10 lands at ~5:00 (the MVP boss stands in until phase 16); one elite per stage dropping a chest (free upgrade + pickup), pickups (Red Potion, Yggdrasil Berry, Awakening Potion), fused spawns at the max-alive cap.
+  Done when: unit tests for `stageAt`, the transition sequence and the XP curve; e2e killing the stage boss loads stage 2 with a new roster; balance bot reaches level 8 by the stage 1 boss ± 1 min.
+- [ ] **16. Golden Thief Bug** (builds the boss engine): state machine, boss skill data, pooled telegraphs, boss kinds `charge` and `summon`, player statuses (slow, stun, burn, curse), break bar, MVP reward ("MVP!" banner, chest, card pick 1 of 3, `data/cards.ts`). [bosses.md §3](bosses.md)
+- [ ] **17. Payon Forest**: stage 2 roster, ground, music key.
+  Done when: data validation; e2e `setStage(2)` spawns only Payon Forest enemies; balance bot reaches level 10 by ~5:00 ± 1 min.
+- [ ] **18. Eddga**: leap, Magnum Break, Stun Attack, summons, Fire Pillar. [bosses.md §4](bosses.md)
+
+#### World II
+
+- [ ] **27. Sograt Desert**: stage 3 roster, ground, music key.
+  Done when: data validation; e2e `setStage(3)` spawns only Sograt Desert enemies; balance bot reaches level 25 by ~11:30 ± 1:30.
+- [ ] **28. Phreeoni**: boss kind `burrow`, Earthquake, Earth Spike, Quagmire, summons. [bosses.md §5](bosses.md)
+- [ ] **29. Glast Heim**: stage 4 roster (undead), ground, music key.
+  Done when: data validation; e2e `setStage(4)` spawns only Glast Heim enemies.
+- [ ] **30. Dark Lord** (final boss): boss kind `teleport`, Meteor Storm, Dark Breath, Hell's Judgement; killing it wins the run. Extra: e2e `setStage(4)` and a kill wins; full 20-minute soak green in CI. [bosses.md §6](bosses.md)
+
 #### Finish
 
 - [ ] **39. Stats, slot caps, balance**: crit numbers with the RO burst ([skill-look.md](skill-look.md)); STR/AGI/VIT/INT/DEX/LUK replace Swiftness/Might/Haste/Magnet, crit, slot caps (6 active + 6 passive, signatures free), balance pass for all 20 classes and 4 bosses.
@@ -104,7 +104,7 @@ Turns the game into a Ragnarok Online-inspired survivors game: 4 first classes, 
 
 ## Next
 
-Phase 11 slice 18 (`/slice`): casting circle + skill name call-out (skill-look §7 G), heavy-build bench scenario, balance bot class argument, `test:soak`, owner playtest (phase close). Slice 17 finished the Swordman kit (Magnum Break as in RO, Provoke, Endure / kind `buff`, Sword Mastery, Increase HP Recovery; Magnum Break left the Wizard); slice 16 added character select, the Swordman, kind `strike` with Bash and per-class pools. Phase 10 (statuses) and phase 9 (skills foundation) are done; `requires` and `evolution` are in `SkillDef` but unused. The MVP shipped in phase 7 (slice 13) and stays the baseline on the Pages URL. Owner, one setting: Settings → Pages → Source = "GitHub Actions". Today Pages also publishes the raw `main` branch, so for about a minute after each push the live page loads `/src/main.ts` and shows nothing, until the CI deploy overwrites it (seen on the slice 13 push). The owner may tune volumes in `data/audio.ts` by ear (slice 12).
+Phase 11 slice 18 (`/slice`): cast circle + call-out, heavy-build bench, balance bot class argument, `test:soak`, owner playtest: phase close. Slice 17b gave the Swordman's skills clearly visible temporary looks; every later class slice ships one per skill. After phase 11 the order is classes first: phases 12–14, 19–26, 31–38, then the world (15–18, 27–30), then 39–41. Slice 17 finished the Swordman kit (Magnum Break as in RO, Provoke, Endure / kind `buff`, Sword Mastery, Increase HP Recovery; Magnum Break left the Wizard); slice 16 added character select, the Swordman, kind `strike` with Bash and per-class pools. Phase 10 (statuses) and phase 9 (skills foundation) are done; `requires` and `evolution` are in `SkillDef` but unused. The MVP shipped in phase 7 (slice 13) and stays the baseline on the Pages URL. Owner, one setting: Settings → Pages → Source = "GitHub Actions". Today Pages also publishes the raw `main` branch, so for about a minute after each push the live page loads `/src/main.ts` and shows nothing, until the CI deploy overwrites it (seen on the slice 13 push). The owner may tune volumes in `data/audio.ts` by ear (slice 12).
 
 ## Post-MVP
 

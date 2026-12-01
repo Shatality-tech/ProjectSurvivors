@@ -1,6 +1,8 @@
 /** Game-feel numbers (design-numbers §9). Times are run-clock ms except the shake (see FeelSystem). */
 export const FEEL = {
   flashMs: 80,
+  /** How long an enemy flashes in a skill's colour when a skill marks it (Provoke). */
+  statusFlashMs: 200,
   flashColor: 0xffffff,
   damageNumberPoolSize: 60,
   damageNumberLifetimeMs: 600,

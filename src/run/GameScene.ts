@@ -251,6 +251,7 @@ export class GameScene extends Phaser.Scene {
       hitEnemy: (enemy, amount) => this.combat.damageEnemy(enemy, amount),
       applyStatus: (enemy, status, application) =>
         this.combat.applyStatus(enemy, status, application),
+      statusFlash: (enemy, color) => this.feel.flashEnemyStatus(enemy, this.clock.elapsedMs, color),
       isRunEnded: () => this.runEnded,
     };
   }

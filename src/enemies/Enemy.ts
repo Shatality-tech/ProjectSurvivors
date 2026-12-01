@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { ENEMY_ART } from '../data/art';
 import { ENEMIES, type EnemyDef } from '../data/enemies';
+import { FEEL } from '../data/feel';
 import { STATUS_TUNING } from '../data/statuses';
 import { applyDamage } from '../skills/rules/skillMath';
 import { ENEMY_TEXTURE_KEYS } from '../shared/textureKeys';
@@ -19,8 +20,14 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   /** Id of the current life; a new one per spawn (not per recycle), so projectiles can tell lives apart. 0 until the first spawn. */
   lifeId = 0;
 
-  /** Run-clock ms when the current hit flash started; -1 when not flashing. */
+  /** Run-clock ms when the current flash started; -1 when not flashing. */
   flashStartMs = -1;
+
+  /** How long the current flash lasts, in run-clock ms (the hit flash or a longer status flash). */
+  flashDurationMs: number = FEEL.flashMs;
+
+  /** True while the current flash is a skill's status flash (Provoke's red), false for the hit flash. */
+  flashIsStatus = false;
 
   /** Status timers of this pool slot; cleared on every spawn. */
   readonly statuses = new EnemyStatuses(STATUS_TUNING);
@@ -35,6 +42,8 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.hp = hp;
     // A reused slot never starts white.
     this.flashStartMs = -1;
+    this.flashDurationMs = FEEL.flashMs;
+    this.flashIsStatus = false;
     this.statuses.clear();
     this.clearTint();
     this.setTexture(ENEMY_TEXTURE_KEYS[def.id]);

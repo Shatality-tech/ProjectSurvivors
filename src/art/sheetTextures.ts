@@ -1,13 +1,25 @@
 import type Phaser from 'phaser';
-import { ENEMY_ART, GROUND_ART, ORBIT_BLADE_ART, SHEET } from '../data/art';
+import {
+  BUFF_ICON_ART,
+  ENEMY_ART,
+  GROUND_ART,
+  ORBIT_BLADE_ART,
+  SHEET,
+  STRIKE_LOOK_ART,
+} from '../data/art';
 import { CHARACTERS } from '../data/characters';
 import { ENEMIES } from '../data/enemies';
-import { CHARACTER_TEXTURE_KEYS, ENEMY_TEXTURE_KEYS, TEXTURE_KEYS } from '../shared/textureKeys';
+import {
+  BUFF_ICON_TEXTURE_KEYS,
+  CHARACTER_TEXTURE_KEYS,
+  ENEMY_TEXTURE_KEYS,
+  TEXTURE_KEYS,
+} from '../shared/textureKeys';
 import { createCanvasTexture, uploadAsPixelArt } from './canvasTexture';
 
 /**
  * Draws every texture that comes from the sprite sheet: each character, each enemy type, the Orbit
- * blade and the tiled ground. Returns texture key → sheet frame, for `state().art`.
+ * blade, Bash's sword and slash, the buff icons and the tiled ground. Returns texture key → sheet frame, for `state().art`.
  * Throws if the sheet did not load.
  */
 export function createSheetTextures(
@@ -41,6 +53,33 @@ export function createSheetTextures(
     ORBIT_BLADE_ART.size,
     sourceFrames,
   );
+  drawSpriteTexture(
+    textures,
+    sheet,
+    TEXTURE_KEYS.strikeSword,
+    STRIKE_LOOK_ART.swordFrame,
+    STRIKE_LOOK_ART.swordSize,
+    sourceFrames,
+  );
+  drawSpriteTexture(
+    textures,
+    sheet,
+    TEXTURE_KEYS.strikeSlash,
+    STRIKE_LOOK_ART.slashFrame,
+    STRIKE_LOOK_ART.slashSize,
+    sourceFrames,
+  );
+  for (const id of Object.keys(BUFF_ICON_ART) as (keyof typeof BUFF_ICON_ART)[]) {
+    const art = BUFF_ICON_ART[id];
+    drawSpriteTexture(
+      textures,
+      sheet,
+      BUFF_ICON_TEXTURE_KEYS[id],
+      art.frame,
+      art.size,
+      sourceFrames,
+    );
+  }
   drawGroundTexture(textures, sheet);
   return sourceFrames;
 }

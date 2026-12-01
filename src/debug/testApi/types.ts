@@ -44,6 +44,10 @@ export interface TestState {
         active: boolean;
         untilMs: number;
         glowVisible: boolean;
+        /** The player sprite has any tint (read off the sprite): a guard, the bonus never tints it. */
+        playerTinted: boolean;
+        /** The additive fire overlay on top of the player shows. */
+        overlayVisible: boolean;
       }[]
     | null;
   /**
@@ -57,6 +61,10 @@ export interface TestState {
         untilMs: number;
         readyAtMs: number;
         auraVisible: boolean;
+        iconVisible: boolean;
+        /** Bottom edge of the shield icon in px (a fixed gap above the sprite top). */
+        iconBottomY: number;
+        auraScale: number;
       }[]
     | null;
   /**
@@ -69,6 +77,7 @@ export interface TestState {
         textureKey: string;
         ringVisible: boolean;
         ringScale: number;
+        look: 'plain' | 'filledRing' | 'flameBurst';
       }[]
     | null;
   enemies: { active: number; total: number; recycled: number; maxDistance: number } | null;
@@ -91,6 +100,16 @@ export interface TestState {
     flashVisible: number;
     flashX: number;
     flashY: number;
+    /** The latest strike's sword and slash (angles in degrees, slash alpha 0..1). */
+    swingVisible: boolean;
+    swingAngle: number;
+    slashVisible: boolean;
+    slashX: number;
+    slashY: number;
+    slashAngle: number;
+    slashAlpha: number;
+    /** Tint colour of the slash streaks. */
+    slashTint: number;
   } | null;
   /** Active regular enemies in slot order; empty before ready. */
   enemyList: { type: string; x: number; y: number; hp: number }[];
@@ -147,6 +166,8 @@ export interface TestState {
      * ms since it appeared (at the last frame), alpha, font scale and tint.
      */
     newest: NewestDamageNumber | null;
+    /** Enemies currently in a status flash (Provoke's red). */
+    statusFlashing: number;
     /** Camera shake in progress. */
     shaking: boolean;
   } | null;

@@ -96,11 +96,13 @@ The phases are in roadmap.md. **Every class and every boss is its own phase** (o
 3. **Skills foundation with behaviour unchanged** (phase 9): the riskiest refactor, done while tests still describe today's game.
 4. **Enemy statuses** (phase 10) before any class, so skills like Frost Diver and Envenom are built complete, not switched on later.
 5. **1st classes, one phase each** (11–14): four playable characters on today's 5-minute run.
-6. **World I** (15–18): stage engine + Prontera Culvert, Golden Thief Bug (builds the boss engine), Payon Forest, Eddga. Level 10 at ~5:00 has to be reachable in real play before job change.
-7. **2nd classes, one phase each** (19–26). Knight comes first and builds the job change system: the vertical slice.
-8. **World II** (27–30): Sograt Desert, Phreeoni, Glast Heim, Dark Lord (win, full 20-minute run). Level 25 needs the Sograt Desert.
-9. **3rd classes, one phase each** (31–38). Rune Knight comes first and adds the level 25 job change.
+6. **2nd classes, one phase each** (19–26). Knight comes first and builds the job change system: the vertical slice. It also adds a dev-only start-level / job option, because a 5-minute run reaches only ~level 10–14.
+7. **3rd classes, one phase each** (31–38). Rune Knight comes first and adds the level 25 job change; until the world exists, level 25 is reached through the dev option and test hooks.
+8. **World I** (15–18): stage engine + Prontera Culvert, Golden Thief Bug (builds the boss engine), Payon Forest, Eddga.
+9. **World II** (27–30): Sograt Desert, Phreeoni, Glast Heim, Dark Lord (win, full 20-minute run).
 10. **Finish** (39–41): stats and slot caps with the balance pass, art and audio, ship.
+
+Order changed by the owner on 2026-12-01: classes first, then the world (it was 1st classes, World I, 2nd classes, World II, 3rd classes). Phase numbers stayed as IDs. Consequences: job changes can't be reached at their intended times in real play until the world's longer run exists (phase 15 redoes the XP curve), and evolutions, offered in chests (phases 15–16), need another way in until then (phase 19 spec).
 
 ## 7. Risks
 

@@ -37,6 +37,24 @@ export const ENEMY_ART: Readonly<Record<EnemyId, SpriteArt>> = {
 export const ORBIT_BLADE_ART = { frame: 104, size: 28 } as const;
 
 /**
+ * Bash's temporary looks: the sword tile (blade points up) swung at the player and the white slash
+ * streaks tile drawn at the target. Both are sheet frames pre-scaled to `*Size` px.
+ */
+export const STRIKE_LOOK_ART = {
+  swordFrame: 104,
+  swordSize: 32,
+  slashFrame: 62,
+  slashSize: 32,
+  /** Bright yellow, so the streaks stand out from the white impact starburst under them. */
+  slashTint: 0xffe600,
+} as const;
+
+/** Icon over the player's head while a buff skill is active, per buff skill (sheet frame, px). */
+export const BUFF_ICON_ART: Readonly<Record<'endure', { frame: number; size: number }>> = {
+  endure: { frame: 102, size: 24 },
+};
+
+/**
  * Ground: the dirt tile (0) with a few variants (12, 24) in a fixed 16 x 16 table, so no RNG is
  * involved. Each tile is drawn at `drawnTileSize` px, giving a 512 px texture the TileSprite repeats.
  */

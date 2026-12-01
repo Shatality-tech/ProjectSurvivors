@@ -164,6 +164,7 @@ function feelState(run: GameScene): TestState['feel'] {
     damageNumbers: run.damageNumbers.activeCount(),
     lastDamageText: run.damageNumbers.lastText,
     newest: run.damageNumbers.newest(),
+    statusFlashing: run.feel.statusFlashingCount(),
     shaking: run.feel.shaking,
   };
 }
@@ -176,5 +177,13 @@ function strikesState(run: GameScene): TestState['strikes'] {
     flashVisible: strike.visibleFlashCount(),
     flashX: strike.lastFlashX,
     flashY: strike.lastFlashY,
+    swingVisible: strike.looks.swingVisible,
+    swingAngle: strike.looks.swingAngle,
+    slashVisible: strike.looks.slashVisible,
+    slashX: strike.looks.slashX,
+    slashY: strike.looks.slashY,
+    slashAngle: strike.looks.slashAngle,
+    slashAlpha: strike.looks.slashAlpha,
+    slashTint: strike.looks.slashTint,
   };
 }

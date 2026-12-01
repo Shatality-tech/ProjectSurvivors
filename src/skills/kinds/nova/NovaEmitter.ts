@@ -3,6 +3,7 @@ import {
   MAX_NOVA_SKILLS,
   NOVA_RING_MS,
   NOVA_RING_START_FRACTION,
+  SKILLS,
   type SkillDef,
   type SkillId,
 } from '../../../data/skills';
@@ -48,7 +49,7 @@ export class NovaEmitter implements SkillKindBehaviour {
     private readonly onCast: (skill: OwnedSkill, nowMs: number) => void,
   ) {
     const application: StatusApplication = { durationMs: 0, strength: 0, sourceX: 0, sourceY: 0 };
-    this.statusContext = { hooks, application, player };
+    this.statusContext = { hooks, application, player, result: { rolled: false, outcome: null } };
     for (let slot = 0; slot < MAX_NOVA_SKILLS; slot++) {
       // Any generated nova texture will do: `onSkillAdded` sets the slot's own.
       this.rings.push(
@@ -118,6 +119,11 @@ export class NovaEmitter implements SkillKindBehaviour {
   /** True while the ring in slot `slot` shows. */
   isRingVisible(slot: number): boolean {
     return this.rings[slot]!.visible;
+  }
+
+  /** How the ring in slot `slot` is drawn (`plain`, `filledRing` or `flameBurst`). */
+  lookAt(slot: number): SkillDef['look'] {
+    return SKILLS[this.slotSkills[slot]!].look;
   }
 
   /** Current scale of the ring in slot `slot` (its last scale once hidden). */
@@ -202,7 +208,11 @@ export class NovaEmitter implements SkillKindBehaviour {
     if (skill.stats.damage > 0) this.hooks.hitEnemy(enemy, skill.stats.damage);
     if (this.hooks.isRunEnded()) return;
     if (skill.def.knockbackPx > 0) this.knockBack(enemy, skill.def.knockbackPx);
-    applyOnHitStatus(enemy, skill, this.statusContext);
+    const result = applyOnHitStatus(enemy, skill, this.statusContext);
+    // A nova that only marks (Provoke) flashes what it marked in its colour.
+    if (skill.stats.damage <= 0 && result.outcome === 'applied') {
+      this.hooks.statusFlash(enemy, skill.def.color);
+    }
   }
 
   /** Pushes `enemy` `distancePx` away from the player through the shared status path. */

@@ -1,0 +1,35 @@
+/** Pure math for skill visuals (no Phaser, no data imports: constants are passed in). */
+
+/**
+ * Angle in degrees of Bash's sword `elapsedMs` into its swing: it sweeps linearly from
+ * `strikeAngleDeg - sweepDeg / 2` to `strikeAngleDeg + sweepDeg / 2` over `durationMs`, clamped
+ * at both ends. No wrapping: callers use the angle as it is.
+ */
+export function swingAngleDeg(
+  strikeAngleDeg: number,
+  elapsedMs: number,
+  durationMs: number,
+  sweepDeg: number,
+): number {
+  return strikeAngleDeg - sweepDeg / 2 + sweepDeg * progressOf(elapsedMs, durationMs);
+}
+
+/** Alpha of a fading image: 1 at the start, linear to 0 at `durationMs`, 0 after. */
+export function fadeAlpha(elapsedMs: number, durationMs: number): number {
+  return 1 - progressOf(elapsedMs, durationMs);
+}
+
+/**
+ * Scale of a pulsing image `elapsedMs` after it started: a sine between `min` and `max` with
+ * period `periodMs`, starting at the midpoint and rising first.
+ */
+export function pulseScale(elapsedMs: number, periodMs: number, min: number, max: number): number {
+  const midpoint = (min + max) / 2;
+  const halfRange = (max - min) / 2;
+  return midpoint + halfRange * Math.sin((2 * Math.PI * elapsedMs) / periodMs);
+}
+
+/** Progress 0..1 of an animation; clamped. */
+function progressOf(elapsedMs: number, durationMs: number): number {
+  return Math.min(Math.max(elapsedMs / durationMs, 0), 1);
+}

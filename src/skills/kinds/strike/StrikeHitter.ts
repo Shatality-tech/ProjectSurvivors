@@ -12,13 +12,15 @@ import { findNearestInRange } from '../../rules/targeting';
 import type { OwnedSkill } from '../../SkillLoadout';
 import { applyOnHitStatus, type OnHitStatusContext } from '../onHitStatus';
 import type { SkillHooks, SkillKindBehaviour } from '../skillKind';
+import { StrikeLooks, type StrikeAim } from './StrikeLooks';
 
 /**
  * The strike kind (Bash): each owned strike skill, when its cooldown is ready and an enemy is
  * within reach, hits the nearest enemy and every enemy whose edge is within the splash radius of
- * it, all for full damage, and flashes an impact image at the target. From the skill's
- * `statusOnHit` level on, every enemy hit rolls the `combat` RNG stream once for its status.
- * Flashes are preallocated, one per strike slot (the n-th strike skill taken uses flash n).
+ * it, all for full damage, and flashes an impact image at the target (plus the sword and slash
+ * looks of `StrikeLooks`). From the skill's `statusOnHit` level on, every enemy hit rolls the
+ * `combat` RNG stream once for its status. Flashes are preallocated, one per strike slot (the
+ * n-th strike skill taken uses flash n).
  */
 export class StrikeHitter implements SkillKindBehaviour {
   /** Strikes fired this run by all strike skills together (the hitter is rebuilt per run). */
@@ -28,6 +30,8 @@ export class StrikeHitter implements SkillKindBehaviour {
   /** Position of the latest flash, px. */
   lastFlashX = 0;
   lastFlashY = 0;
+  /** The sword and slash looks, read by the test API. */
+  readonly looks: StrikeLooks;
 
   private readonly flashes: Phaser.GameObjects.Image[] = [];
   /** Run-clock time until which each flash shows; 0 = hidden. Indexed like `flashes`. */
@@ -36,6 +40,8 @@ export class StrikeHitter implements SkillKindBehaviour {
   private readonly splashBuffer: number[];
   /** Built once: the hooks, the reused status application and the player for `applyOnHitStatus`. */
   private readonly statusContext: OnHitStatusContext;
+  /** Refilled for every strike and handed to the looks. */
+  private readonly aim: StrikeAim = { angleDeg: 0, targetX: 0, targetY: 0, splashRadius: 0 };
   private visibleCount = 0;
 
   constructor(
@@ -45,12 +51,13 @@ export class StrikeHitter implements SkillKindBehaviour {
     private readonly hooks: SkillHooks,
   ) {
     const application: StatusApplication = { durationMs: 0, strength: 0, sourceX: 0, sourceY: 0 };
-    this.statusContext = { hooks, application, player };
+    this.statusContext = { hooks, application, player, result: { rolled: false, outcome: null } };
     for (let slot = 0; slot < MAX_STRIKE_SKILLS; slot++) {
       this.flashes.push(
         scene.add.image(0, 0, TEXTURE_KEYS.strikeFlash).setDepth(1.5).setVisible(false),
       );
     }
+    this.looks = new StrikeLooks(scene, player);
     this.splashBuffer = new Array<number>(enemies.members().length).fill(0);
     registerPool({
       name: 'strikeFlashes',
@@ -74,6 +81,7 @@ export class StrikeHitter implements SkillKindBehaviour {
       slot++;
     }
     this.refreshVisibleCount(nowMs);
+    this.looks.refreshCounts(nowMs);
   }
 
   onSkillAdded(): void {
@@ -91,11 +99,13 @@ export class StrikeHitter implements SkillKindBehaviour {
       this.flashes[slot]!.setVisible(false);
     }
     this.visibleCount = 0;
+    this.looks.hide();
   }
 
   /** Called from the scene's SHUTDOWN (plain images do not destroy themselves). */
   destroy(): void {
     for (let slot = 0; slot < MAX_STRIKE_SKILLS; slot++) this.flashes[slot]!.destroy();
+    this.looks.destroy();
   }
 
   /** Number of impact flashes currently showing. */
@@ -105,7 +115,7 @@ export class StrikeHitter implements SkillKindBehaviour {
 
   /**
    * One strike skill's frame: strikes on a ticked frame when enabled and ready, then fades its
-   * flash on the run clock (so it freezes with the pause).
+   * flash and animates its looks on the run clock (so they freeze with the pause).
    */
   private updateSlot(slot: number, skill: OwnedSkill, tickedFrames: number, nowMs: number): void {
     if (tickedFrames > 0 && isSkillEnabled(skill.def.id) && skill.cooldown.isReady(nowMs)) {
@@ -118,6 +128,7 @@ export class StrikeHitter implements SkillKindBehaviour {
     } else {
       flash.setVisible(false);
     }
+    this.looks.update(slot, nowMs);
   }
 
   /** Hits the nearest enemy in reach plus its splash. With nothing in reach the cooldown stays ready. */
@@ -129,20 +140,28 @@ export class StrikeHitter implements SkillKindBehaviour {
     skill.cooldown.tryFire(nowMs);
     this.firedCount++;
     const target = targets[targetIndex]!;
+    const aim = this.aim;
+    aim.angleDeg = Phaser.Math.RadToDeg(
+      Math.atan2(target.y - this.player.y, target.x - this.player.x),
+    );
+    aim.targetX = target.x;
+    aim.targetY = target.y;
+    aim.splashRadius = stats.area;
     // Splash is collected before any damage, from the positions at strike time.
     const splashCount = collectSplash(targetIndex, targets, stats.area, this.splashBuffer);
-    const strikeX = target.x;
-    const strikeY = target.y;
     this.hitAndRoll(target, skill);
     for (let i = 0; i < splashCount && !this.hooks.isRunEnded(); i++) {
       this.hitAndRoll(targets[this.splashBuffer[i]!]!, skill);
     }
     // A boss kill just ended the run: no flash on the frozen end frame.
     if (this.hooks.isRunEnded()) return;
-    this.lastFlashX = strikeX;
-    this.lastFlashY = strikeY;
-    this.flashes[slot]!.setPosition(strikeX, strikeY).setScale(stats.area / skill.def.radius);
+    this.lastFlashX = aim.targetX;
+    this.lastFlashY = aim.targetY;
+    this.flashes[slot]!.setPosition(aim.targetX, aim.targetY).setScale(
+      stats.area / skill.def.radius,
+    );
     this.visibleUntilMs[slot] = nowMs + STRIKE_FLASH_MS;
+    this.looks.start(slot, nowMs, aim);
   }
 
   /**
@@ -154,7 +173,7 @@ export class StrikeHitter implements SkillKindBehaviour {
     this.hooks.hitEnemy(enemy, skill.stats.damage);
     // A boss kill just ended the run: no roll on the frozen end frame.
     if (this.hooks.isRunEnded()) return;
-    if (applyOnHitStatus(enemy, skill, this.statusContext)) this.rolls++;
+    if (applyOnHitStatus(enemy, skill, this.statusContext).rolled) this.rolls++;
   }
 
   private refreshVisibleCount(nowMs: number): void {

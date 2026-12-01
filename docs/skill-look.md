@@ -94,6 +94,10 @@ One row per skill in the class files that has a strong RO identity. "Kind" is ou
 - **Behaviour first, polish later.** Behaviour (sky-drop instead of travel, knockback, fire bonus) changes balance, so it lands with the class phase that owns the skill. Pure looks (palette, cast circle, status overlays) can land earlier.
 - **Performance.** Sky-drop and barrage add short-lived effects; they must be pooled (CLAUDE.md rule 3) and measured with the bench's heavy build.
 
+## 5b. Temporary looks (owner, 2026-12-01)
+
+Until phase 40 every skill ships a **clearly visible temporary look** when it is built, so the owner can see what happens when testing by hand: shapes drawn in code at boot or tiles from the Kenney Tiny Dungeon sheet already in the project (CC0, no new files). Swordman (slice 17b): Bash = sword swing (frame 104) + slash streaks (frame 62) + starburst; Magnum Break = flame-burst ring + an additive fire overlay on the player and a glow during the fire bonus; Bash's slash streaks are tinted yellow; Provoke = filled red ring + a 200 ms red flash on each marked enemy + the Provoke mark; Endure = pulsing aura + shield icon (frame 102). Later class specs list their temporary look per skill next to the RO look.
+
 ## 6. Rule for class specs
 
 Every class spec (phases 11–14, 19–26, 31–38) gets, per skill: **RO look** (one line), **RO behaviour** (one line, sourced), **our variation** (what we keep, what we change and why), taken from this file and checked by the owner. Gameplay first: the variation may change RO behaviour (targets, counts, durations, pierce) when that plays better in a survivors run, and says why; the look stays recognisable. The §3 and §4 variations are starting points, not fixed: e.g. whether the sky-drop Fire Bolt keeps any pierce is decided by playtest in phase 12. A QA check per spec: "does each skill read as its RO original?" (manual).

@@ -16,6 +16,8 @@ export function buildTimedBonusesState(run: GameScene): NonNullable<TestState['t
       active: bonuses.isActiveAt(slot),
       untilMs: bonuses.untilMsAt(slot),
       glowVisible: bonuses.isGlowVisibleAt(slot),
+      playerTinted: bonuses.isPlayerTinted(),
+      overlayVisible: bonuses.isOverlayVisible(),
     });
   }
   return entries;
@@ -39,6 +41,9 @@ export function buildBuffsState(run: GameScene): NonNullable<TestState['buffs']>
       untilMs,
       readyAtMs: skill.cooldown.readyAtMs(),
       auraVisible: buffs.isAuraVisibleAt(slot),
+      iconVisible: buffs.isIconVisibleAt(slot),
+      iconBottomY: buffs.iconBottomYAt(slot),
+      auraScale: buffs.auraScaleAt(slot),
     });
     slot++;
   }
@@ -55,6 +60,7 @@ export function buildNovasState(run: GameScene): NonNullable<TestState['novas']>
       textureKey: nova.textureKeyAt(slot),
       ringVisible: nova.isRingVisible(slot),
       ringScale: nova.ringScaleAt(slot),
+      look: nova.lookAt(slot),
     });
   }
   return entries;
