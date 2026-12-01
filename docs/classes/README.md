@@ -1,88 +1,80 @@
-# Classes and job system
+# Classes and skill evolutions
 
-How Ragnarok Online (RO) classes are adapted to this survivors game. **Status: approved by the owner 2026-11-30** (roadmap phase 8). Numbers here are first guesses that show intent. Exact values go into `docs/design-numbers.md` when the phase that builds them starts.
+How Ragnarok Online (RO) classes are adapted to this survivors game. **Status: approved by the owner 2026-12-01.** It replaces the job-change design approved on 2026-11-30 (owner request 2026-12-01: no job change at any level; skills evolve instead). Numbers here are first guesses that show intent. Exact values go into `docs/design-numbers.md` when the phase that builds them starts.
 
-The genre stays the same: auto-attacking hero, waves, XP gems, level-up picks. What changes is *who* you play and *what* the level-up cards offer. The run structure (stages, bosses, locations) is in [../ro-migration.md](../ro-migration.md). Genre research, RO skill translation rules and pending proposals (boss break bar, evolutions, cards): [../genre-research.md](../genre-research.md).
+The genre stays the same: auto-attacking hero, waves, XP gems, level-up picks. What changes is *who* you play, *what* the level-up cards offer and *how skills grow*. The run structure (stages, bosses, locations) is in [../ro-migration.md](../ro-migration.md). Genre research and RO skill translation rules: [../genre-research.md](../genre-research.md). RO source for every class file: [iRO Wiki: Classes](https://irowiki.org/wiki/Classes) and the class pages linked from it (read 2026-12-01).
 
-Families (one file each):
+Classes (one file each), the first five:
 
-- [Swordman](swordman.md): Knight → Rune Knight, Crusader → Royal Guard
-- [Mage](mage.md): Wizard → Warlock, Sage → Sorcerer
-- [Archer](archer.md): Hunter → Ranger, Bard (Dancer) → Minstrel (Wanderer)
-- [Thief](thief.md): Assassin → Guillotine Cross, Rogue → Shadow Chaser
+- [Knight](knight.md): Swordman + Knight skills, evolving into Lord Knight and Rune Knight skills
+- [Crusader](crusader.md): Swordman + Crusader skills, evolving into Paladin and Royal Guard skills
+- [Wizard](wizard.md): Mage + Wizard skills, evolving into High Wizard and Warlock skills
+- [Assassin](assassin.md): Thief + Assassin skills, evolving into Assassin Cross and Guillotine Cross skills
+- [Hunter](hunter.md): Archer + Hunter skills, evolving into Sniper and Ranger skills
 
-Not yet planned: Acolyte and Merchant families, and RO's Novice and transcendent classes (see "What we leave out").
+Later (not designed in this model yet): Sage, Bard/Dancer, Rogue, and the Acolyte and Merchant families. Their job-change designs are in git history (`docs/classes/mage.md`, `archer.md`, `thief.md` before 2026-12-01) and can be reused when they are planned.
 
-## 1. Job tree
+## 1. Class model
 
 ```
- 1st class (menu pick)      2nd class (Lv 10, choose 1 of 2)      3rd class (Lv 25, fixed)
- ─────────────────────      ────────────────────────────────      ───────────────────────
- Swordman ─┬─────────────── Knight ───────────────────────────── Rune Knight
-           └─────────────── Crusader ─────────────────────────── Royal Guard
- Mage ─────┬─────────────── Wizard ───────────────────────────── Warlock
-           └─────────────── Sage ─────────────────────────────── Sorcerer
- Archer ───┬─────────────── Hunter ───────────────────────────── Ranger
-           └─────────────── Bard (Dancer) ────────────────────── Minstrel (Wanderer)
- Thief ────┬─────────────── Assassin ─────────────────────────── Guillotine Cross
-           └─────────────── Rogue ────────────────────────────── Shadow Chaser
+ Menu pick (2nd class)   Level-up pool (1st + 2nd class)          Evolutions (transcendent + 3rd class)
+ ─────────────────────   ───────────────────────────────          ─────────────────────────────────────
+ Knight                  Swordman + Knight skills and passives  →  Lord Knight, Rune Knight skills
+ Crusader                Swordman + Crusader skills, passives   →  Paladin, Royal Guard skills
+ Wizard                  Mage + Wizard skills and passives      →  High Wizard, Warlock skills
+ Assassin                Thief + Assassin skills and passives   →  Assassin Cross, Guillotine Cross skills
+ Hunter                  Archer + Hunter skills and passives    →  Sniper, Ranger skills
 ```
 
-4 first classes, 8 second, 8 third: 20 classes in total.
+You play one class for the whole run. There is no job change. A class's 1st-class skills are shared with its sibling class (Knight and Crusader both get the Swordman skills), but **evolution recipes belong to the class**, so the same Swordman skill grows into a different skill for a Knight than for a Crusader. That keeps sibling classes apart.
 
-## 2. Job rules
+## 2. Run rules
 
-1. **Start:** the player picks a 1st class on the start menu (character select). The run starts with that class's signature skill at level 1.
-2. **Job change at set levels:** 2nd class at **level 10**, 3rd class at **level 25**. That is about 9 level-ups as a 1st class, 15 as a 2nd and 15 as a 3rd; the 2nd job lands just after the first boss, the 3rd early in stage 3 (time targets: ro-migration.md §3). No further tier is planned.
-3. **Job Change overlay:** on reaching the gate level, a Job Change overlay opens before that level's upgrade pick. It uses the same pause mechanism as level-up. At level 10 it shows the two branches as cards. At level 25 it shows the one next class to confirm. Taking the job change is mandatory, so builds stay predictable for balance.
-4. **What a job change gives:**
-   - the new class's **signature skill** (★) at level 1, for free;
-   - the new class's other skills and its **mastery** join the level-up pool;
-   - all skills you already own keep their levels and can still be upgraded.
-5. **Masteries improve earlier jobs.** Each 2nd and 3rd class has one mastery: a passive (levels 1–5) that upgrades skills from earlier classes in the same route. For example, Sage's *Double Casting* makes Mage bolts cast twice, and Rune Knight's *Dragon Training* adds fire to Knight's spear skills. This is how a new job builds on the old one, and not only adds to it.
-6. **Level-up pool** = skills of the current class + all earlier classes in your route + the shared stat passives (§6). Skills from other routes never show up, except through Rogue's *Plagiarism*.
-7. **Levels:** every skill and passive has levels 1–5, as weapons do today. The *Heal* filler card stays.
-8. **Slot caps:** 6 picked active skills + 6 passives (masteries, class passives and stats). Signatures don't count toward the cap. When a cap is full, only upgrades of owned entries are offered.
-9. **Reroll and banish:** each run starts with 3 rerolls (*Magnifier*: redraw the 3 cards) and 2 banishes (*Holy Water*: remove one card from the run's pool); each job change grants them again. First guesses.
-10. **Evolutions, chests and cards:** §10.
+1. **Start:** the player picks a class on the start menu (character select). The run starts with that class's **starting skill** (★) at level 1.
+2. **Level-up pool** = the class's 1st-class and 2nd-class skills and passives + the shared stat passives (§6) + the *Heal* filler card. Skills of other classes never show up.
+3. **Levels:** every skill and passive has levels 1–5, as weapons do today. Level 5 is max.
+4. **Slot caps:** 6 active skills + 6 passives (class passives and stats). The starting skill doesn't count toward the cap. When a cap is full, only upgrades of owned entries are offered. An evolution stays in the slot of the entry it replaces, so it never needs a free slot.
+5. **Evolutions:** two owned entries at max level that form a recipe evolve into a transcendent or 3rd-class skill (§10). This is the only way to get those skills.
+6. **Reroll and banish:** each run starts with 3 rerolls (*Magnifier*: redraw the 3 cards) and 2 banishes (*Holy Water*: remove one card from the run's pool). First guesses.
+7. **Chests and cards:** §10.
 
 ## 3. Skill anatomy
 
 A skill is a data entry in `data/skills.ts` (`SkillDef`, built in phase 9) with:
 
 - **kind:** the behaviour that runs it (§4). Adding a skill of an existing kind is data only.
-- **tags:** damage type (`physical` | `magic`), element (§5), family tags (`bolt`, `arrow`, `melee`, `spear`, `shield`, `song`, `trap`, `poison`, `beast`). Masteries and stat passives choose their targets by tag, never by skill id.
+- **tags:** damage type (`physical` | `magic`), element (§5), family tags (`bolt`, `arrow`, `melee`, `spear`, `shield`, `trap`, `poison`, `beast`). Passives and stat passives choose their targets by tag, never by skill id.
 - **base stats + upgrades** for levels 2–5.
 - **statuses** it can apply (§5).
-- **requires** (optional): skill ids that must be owned before this skill is offered, like an RO skill tree. Only for skills that do nothing alone (Cross Ripper Slasher needs Rolling Cutter).
-- **evolution** (optional): the partner id and the evolved skill id (§10).
-- **look and behaviour**: how it looks and acts in RO and the variation we keep, from [../skill-look.md](../skill-look.md) (owner: remind of the original RO wherever we can, but gameplay comes first; behaviour may change for better play).
+- **requires** (optional): skill ids that must be owned before this skill is offered, like an RO skill tree. Only for skills that do nothing alone.
+- **evolution** (optional): the recipes this entry is the base of (partner id and evolved id), or a union (§10). Passives can be bases and partners too.
+- **look and behaviour**: how it looks and acts in RO and the variation we keep, from [../skill-look.md](../skill-look.md) (owner: remind of the original RO wherever we can, but gameplay comes first; behaviour may change for better play). Skills new in this model get their skill-look lines in their class's slice spec.
 
-★ in the class files marks the signature skill. "Lv 5" notes describe the level-5 upgrade.
+★ in the class files marks the starting skill. "Lv 5" notes describe the level-5 upgrade.
 
 ## 4. Skill kinds (engine vocabulary)
 
-The behaviours the engine needs. Three exist today. The rest are built as the phases that first need them come up.
+The behaviours the engine needs. Five exist today. The rest are built as the phases that first need them come up.
 
 | Kind | Does | Example skills | Exists? |
 |---|---|---|---|
 | `projectile` | Flies at a target, pierce and count | Fire Bolt, Double Strafe, Venom Knife | yes (Fire Bolt) |
 | `orbit` | Circles the player | Sight | yes (Sight) |
-| `nova` | Burst around the player | Magnum Break, Grand Cross, Raid | yes (Magnum Break; several novas at once) |
-| `strike` | Short-range hit on one target, optional splash and multi-hit | Bash, Sonic Blow, Hundred Spear | no |
-| `cone` | Sweep in the movement direction | Brandish Spear, Dragon Breath | no |
-| `line` | Instant thrust or beam along a line | Spear Stab, Frost Diver, Banishing Point | no |
+| `nova` | Burst around the player | Magnum Break, Grand Cross, Meteor Assault | yes (Magnum Break; several novas at once) |
+| `strike` | Short-range hit on one target, optional splash and multi-hit | Bash, Pierce, Sonic Blow, Hundred Spears | yes (Bash) |
+| `cone` | Sweep in the movement direction | Brandish Spear, Dragon Breath, Grimtooth | no |
+| `line` | Instant thrust or beam along a line | Spear Stab, Frost Diver, Vanishing Point | no |
 | `zone` | Ground area at a target, ticks for a time | Storm Gust, Venom Dust, Quagmire | no |
 | `barrage` | Several impacts spread over an area | Meteor Storm, Arrow Shower, Genesis Ray | no |
 | `chain` | Jumps from enemy to enemy | Chain Lightning | no |
 | `bounce` | Ricochets or returns | Shield Boomerang, Spear Boomerang | no |
-| `trap` | Placed on the ground, triggers on touch | Claymore Trap, Ankle Snare, Feint Bomb | no |
-| `companion` | Pooled ally entity that attacks on its own | Blitz Beat (falcon), Warg, elemental spirits | no |
-| `aura` | Lasting field around the player | Bard songs, Volcano | no |
+| `trap` | Placed on the ground, triggers on touch | Claymore Trap, Ankle Snare, Cluster Bomb | no |
+| `companion` | Pooled ally entity that attacks on its own | Blitz Beat (falcon), Warg, Summon Fire Ball | no |
+| `aura` | Lasting field around the player | Poisonous Smoke | no |
 | `wall` | A line-shaped barrier placed on the ground for a time; damages and pushes enemies that touch it | Fire Wall (also used by bosses) | no |
-| `buff` | Timed self effect on a cooldown | Two-Hand Quicken, Endure, Hiding | no |
-| `proc` | Chance on hit to do something extra | Double Attack, Steal, Hindsight | no |
-| `passive` / `mastery` | Permanent stat change, filtered by tag | Sword Mastery, Double Casting | partly (passives) |
+| `buff` | Timed self effect on a cooldown | Endure, Hiding (when hit), Frenzy | yes (Endure) |
+| `proc` | Chance to do something extra on a trigger: when a skill hits, or when you are hit (counters) | Double Attack, Steal, Counter Attack, Poison React | no |
+| `passive` | Permanent stat change, filtered by tag | Sword Mastery, Spear Mastery, Faith | partly (passives) |
 
 All new spawned objects (zones, traps, companions, impacts) are pooled, following CLAUDE.md rule 3.
 
@@ -120,37 +112,46 @@ These replace today's Swiftness, Might, Haste and Magnet and are offered to ever
 | VIT | +15 max HP, +0.3 HP/s regen | (new) |
 | LUK | +3 % crit chance (crit = ×1.5 damage), +20 % pickup radius | Magnet |
 
-Physical and magic tags make STR and INT matter per class. Mage and Sage builds want INT, Knight wants STR, and hybrids such as Rogue with Plagiarism have to choose.
+Physical and magic tags make STR and INT matter per class. Wizard builds want INT, Knight and Assassin want STR, and the Crusader's mix of physical skills and magic holy skills (Grand Cross, Heal, Genesis Ray) has to choose.
+
 
 ## 7. Class base stats (relative)
 
-| Class family | HP | Speed | Plays |
+| Class | HP | Speed | Plays |
 |---|---|---|---|
-| Swordman | high (~140) | a bit below today (~150) | melee bruiser, 60–150 px reach |
-| Mage | low (~80) | today (160) | ranged nuker, area control |
-| Archer | low-mid (~90) | above today (~165) | longest range, kiting |
-| Thief | mid (~100) | fastest (~175) | melee skirmisher, dodge, poison |
+| Knight | high (~140) | a bit below today (~150) | melee bruiser, knockback, 60–200 px reach |
+| Crusader | highest (~160) | slow (~145) | shield tank, holy area, blocks and reflects |
+| Wizard | low (~80) | today (160) | ranged nuker, area control |
+| Hunter | low-mid (~90) | above today (~165) | longest range, traps, falcon |
+| Assassin | mid (~100) | fastest (~175) | melee burst, poison, dodge |
 
-Job changes add a little to HP and speed (+10 % HP per tier, first guess).
+The Swordman stats that exist today (`data/player.ts`) become the Knight's.
 
 ## 8. What we leave out, and why
 
-- **Novice:** the owner chose a menu pick. A Novice minute would play the same in every run.
-- **Transcendent classes** (Lord Knight, High Wizard, Sniper and so on): RO puts them between 2nd and 3rd. Here, their most iconic skills are folded into the 2nd or 3rd class of the same route (noted per skill as "fold"), or become **evolutions** of earlier skills (§10). That keeps the job tiers at three.
-- **SP / mana, cast times, weapon types, cards, refining:** survivors skills fire automatically on cooldowns. Cast time becomes cooldown, and SP cost is dropped.
-- **Party skills** (Devotion, Blessing, songs for others): single player. Songs act on the player.
-- **Gendered classes:** Bard/Dancer and Minstrel/Wanderer are one route with the same skills. Dancer/Wanderer can come later as a skin.
+- **Job changes and a 1st-class start:** replaced by the class pick and evolutions (owner, 2026-12-01). The pool already holds the 1st-class skills, so nothing from the 1st class is lost. Novice stays out.
+- **Transcendent and 3rd classes as classes:** their skills come back only as evolutions (§10). Each class file lists the RO skills it leaves out and why.
+- **SP / mana, cast times, weapon types, cards, refining:** survivors skills fire automatically on cooldowns. Cast time becomes cooldown, and SP cost is dropped. Weapon-type rules (katar vs dagger, spear vs two-handed sword) become tags.
+- **Party skills** (Devotion, Sacrifice, Blessing, songs for others): single player.
+- **Crafting and item skills** (Create Deadly Poison, Arrow Crafting, rune stones, gemstones, spell books): no inventory.
 
 ## 9. Names and inspiration
 
 RO names are used for classes, skills, monsters, places, items and cards; RO art and audio may be used (non-commercial fan project, owner decision 2026-11-30, ro-migration.md §1). Every asset file is logged in `ASSETS.md`.
 
+
 ## 10. Evolutions, chests and cards
 
-Adopted from [../genre-research.md](../genre-research.md) (P2–P4), owner 2026-11-30.
+Evolutions replace the job tiers (owner, 2026-12-01). The owner's examples were Sword Mastery + Bash at max level → Bowling Bash, and Pierce + Spear Mastery → Clashing Spiral. The class files keep the second. Bowling Bash stays a Knight pool skill: it is a 2nd-class skill, and evolutions are for transcendent and 3rd-class skills.
 
-- **Evolution:** a skill at **Lv 5** + its **partner** owned (any level) → the evolution is offered in the next chest. It replaces the skill in the same slot, keeps its tags (so masteries still apply) and is named after an RO transcendent or ensemble skill. Each family file lists its evolutions; several skills the design used to "fold" into 2nd/3rd classes are evolutions now. A **union** is an evolution with two skills at Lv 5 and no partner: they merge into one and free a slot (Bard's Lullaby).
-- **Budget:** a run has ~39 picks and no build maxes out, so expect 2–3 evolutions per run. Partners stay cheap (any level).
-- **Chests:** an elite (one per stage) drops a chest with one free upgrade, or a ready evolution instead, plus a pickup. The stage boss drops the **MVP chest**: every ready evolution (at most two), then a card pick. At most one evolution per elite chest.
+- **Recipe:** a **base** entry + a **partner** entry → an **evolution**. Any mix works: skill + passive, skill + skill, passive + passive. Both must be at **Lv 5** (max level).
+- **What changes:** the base is replaced by its evolution in the same slot. The partner stays, keeps its level and keeps working. A skill evolution keeps the base's tags, so passives still apply. A passive evolution stays a passive.
+- **Union:** a recipe marked *union* merges both entries into one evolution and frees the partner's slot (two skills that are better as one).
+- **No locked paths:** an entry may be the partner in several recipes, and some bases have two recipes with different partners (taking one closes the other, because the base is gone). An evolved entry still counts as its original when it is the partner in another recipe (Enchant Deadly Poison still counts as Enchant Poison).
+- **Evolutions have no levels.** An evolution arrives at full strength; passives, stats and cards keep scaling it.
+- **How it is offered:** when a recipe becomes ready, the next level-up shows its evolution as an extra, highlighted 4th card (it doesn't take one of the 3 normal cards). Several ready recipes show one at a time, in data order. Skipping it keeps it ready for the next level-up. Once the world exists, elite and MVP chests also hand out ready evolutions (below).
+- **Budget:** a run has ~39 picks and every entry needs 5 picks to reach Lv 5, so a full run gets **3–5 evolutions**. Each class has 9–10 recipes, so runs differ. Until the world phases make runs longer (a 5-minute run reaches ~level 12), the dev-only start-level option and test hooks reach them.
+- **One tier:** evolutions don't evolve again (first version).
+- **Chests:** an elite (one per stage) drops a chest with one free upgrade, or a ready evolution instead, plus a pickup. The stage boss drops the **MVP chest**: every ready evolution (at most two), then a card pick.
 - **Cards:** after each stage boss, pick 1 of 3 cards: run-wide modifiers that go through the same tag pipeline as passives (`data/cards.ts`). RO card names (Golden Thief Bug Card: −50 % magic damage taken; Eddga Card: +15 % physical damage, +10 % move speed; stage-enemy cards). Three per run; the final boss ends the run.
 - **Pickups:** Red Potion (+30 HP), Yggdrasil Berry (full heal, rare), Awakening Potion (−25 % cooldowns for 10 s). From chests and rare regular drops; pooled.

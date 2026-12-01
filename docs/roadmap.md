@@ -31,9 +31,9 @@ The only list of phases and their progress. Architecture and quality rules are i
 
 ### RO migration (post-MVP)
 
-Turns the game into a Ragnarok Online-inspired survivors game: 4 first classes, job changes at levels 10 and 25, 20 classes, 4 stages each with a location-matched boss. The what and why: [ro-migration.md](ro-migration.md). Classes and skills: [classes/](classes/README.md). Bosses: [bosses.md](bosses.md). **Every class and every boss is its own phase** (one `/slice` each), so each slice has one focus. **Order (owner, 2026-12-01): all classes first (1st, 2nd, 3rd), then the world (stages and bosses), then the finish.** Phase numbers are IDs, not the order: docs and decisions refer to them, so they were kept when the list was reordered.
+Turns the game into a Ragnarok Online-inspired survivors game: 5 classes picked on the menu (Knight, Crusader, Wizard, Assassin, Hunter) whose skills evolve into transcendent and 3rd-class skills, 4 stages each with a location-matched boss. The what and why: [ro-migration.md](ro-migration.md). Classes and skills: [classes/](classes/README.md). Bosses: [bosses.md](bosses.md). **Every class and every boss is its own phase** (one `/slice` each), so each slice has one focus. **Order (owner, 2026-12-01): all classes first, then the world (stages and bosses), then the finish.** Phase numbers are IDs, not the order: docs and decisions refer to them, so they were kept when the list was reordered.
 
-**Class phase, Done when** (applies to phases 11–14, 19–26, 31–38, plus the extras listed per phase): data validation for the class's skills; unit tests for every new skill kind and its mastery; e2e taking the class (menu pick or job change) gives its signature at level 1 and seeded level-ups offer only its route's pool + shared passives; a seeded e2e per skill shows it hitting (`state()`); the mastery changes earlier skills' stats in `state()`; `bench` p95 ≤ 12 ms with the heavy build; owner playtest (manual / QA).
+**Class phase, Done when** (applies to phases 11, 19, 20, 21, 23, 25, plus the extras listed per phase): data validation for the class's skills and evolution recipes; unit tests for every new skill kind and every passive's tag modifiers; e2e picking the class gives its starting skill at level 1 and seeded level-ups offer only its pool + shared passives; a seeded e2e per skill shows it hitting (`state()`); a seeded e2e per evolution shows it offered and replacing its base; `bench` p95 ≤ 12 ms with the heavy build; owner playtest (manual / QA).
 
 **Boss phase, Done when** (applies to 16, 18, 28, 30): unit tests for the state machine (skill choice, cooldowns, HP phase switch, enrage at stage time 5:00); e2e per damaging skill: its telegraph is in `state()` at least the spec's minimum before damage lands; killing the boss clears the stage (`state().stage` advances); per-stage soak green; owner playtest (manual / QA).
 
@@ -46,34 +46,16 @@ Turns the game into a Ragnarok Online-inspired survivors game: 4 first classes, 
 - [x] **10. Enemy statuses** ([slice 14: engine](slices/14-enemy-statuses.md), [slice 15: looks, palette, RO damage numbers](slices/15-status-looks.md); "Miss" moved to phase 14): RO looks per status (frozen ice block, stun stars, sleep Zzz, poison/stone tints), the element palette in `data/`, RO-style damage numbers (hop arc, "Miss"), all from [skill-look.md](skill-look.md); knockback, slow, root, freeze, stun, poison/burn, blind, vulnerable, weakened; boss resistance; each status has a `breakPower` for the boss break bar (built in phase 16); `__test.applyStatus`.
   Done when: unit tests per status (duration, stacking, boss resistance, freeze breaks after 3 hits); e2e a frozen enemy doesn't move or deal contact damage for its duration; `bench` re-run with statuses on 150 enemies.
 
-#### 1st classes (one phase each)
+#### Classes (one phase each, owner order 2026-12-01: Knight, Crusader, Wizard, Assassin, Hunter)
 
-- [~] **11. Swordman + character select** (slices [16: character select, Swordman, Bash](slices/16-character-select-bash.md), [17: Swordman kit](slices/17-swordman-kit.md), [17b: temporary skill visuals](slices/17b-skill-visuals.md), 18: cast circle, heavy bench, phase close): Magnum Break as in RO (flame burst, knockback ~40 px, short fire bonus) and the casting circle + skill name call-out ([skill-look.md](skill-look.md) §3, §7); start-menu class pick (only built classes selectable), kinds `strike` and `buff`, class passives, heavy-build bench scenario. [swordman.md](classes/swordman.md)
-- [ ] **12. Mage**: Fire Bolt becomes an RO sky-drop (bolts fall onto the target one after another; no pierce; new kind shared by Cold/Lightning Bolt, so revisit Lightning Bolt's pierce), Sight becomes fire orbs ([skill-look.md](skill-look.md) §3); the MVP Wizard becomes the Mage; kinds `line` (Frost Diver) and `wall` (Fire Wall). [mage.md](classes/mage.md)
-- [ ] **13. Archer**: kind `barrage` (Arrow Shower). [archer.md](classes/archer.md)
-- [ ] **14. Thief**: kind `proc` (Double Attack, Steal), Hiding (skills pause while hidden), dodge with RO "Miss" numbers (moved from phase 10: the first miss source). Extra: e2e Hiding stops contact damage for its duration. [thief.md](classes/thief.md)
+The class model changed on 2026-12-01 (owner): no job changes; the menu picks a 2nd class whose pool holds its 1st- and 2nd-class skills, and transcendent / 3rd-class skills come only as evolutions ([classes/README.md](classes/README.md) §1, §10). Old phases 12–14 (Mage, Archer, Thief) were merged into 21, 23 and 25; 22 (Sage), 24 (Bard), 26 (Rogue) are parked (Post-MVP); 31–38 (3rd classes) were dropped, their skills are evolutions inside each class phase. IDs were kept.
 
-#### 2nd classes (level 10, one phase each)
-
-- [ ] **19. Knight + job change system** (vertical slice): `data/jobs.ts`, `jobTree` rules, Job Change overlay (pause mechanism, 2 branch cards), signature grant, pool unlock, masteries, kinds `cone` and `bounce`, evolutions (chests offer a ready evolution; first pair Spear Stab + Peco Peco Ride → Spiral Pierce), reroll and banish, and a **dev-only start-level / job option** for manual testing (debug overlay or URL param, never in production; a 5-minute run reaches only ~level 10–14 until the world phases make runs longer, so level 25 can't be reached by playing). Open for its spec: chests come with the world (phases 15–16), so evolutions need another way to be offered until then. Extra: unit tests for `jobChangeDue`, `branchesOf`, `poolFor`; e2e Swordman reaching level 10 opens the overlay with Knight and Crusader (Crusader shown as "coming soon" until phase 20).
-- [ ] **20. Crusader**: cross-shaped nova, block chance.
-- [ ] **21. Wizard**: kind `zone` (Storm Gust, Quagmire).
-- [ ] **22. Sage**: Hindsight (auto-cast proc), Double Casting.
-- [ ] **23. Hunter**: kinds `trap` and `companion` (falcon).
-- [ ] **24. Bard / Dancer**: kind `aura` (songs).
-- [ ] **25. Assassin**: Sonic Blow, poison zones, Cloaking.
-- [ ] **26. Rogue**: Plagiarism (copied pool), debuff novas.
-
-#### 3rd classes (level 25, one phase each)
-
-- [ ] **31. Rune Knight + level 25 job change** (1 confirm card). Extra: e2e Knight reaching level 25 opens the confirm overlay.
-- [ ] **32. Royal Guard**
-- [ ] **33. Warlock**: kind `chain` (Chain Lightning).
-- [ ] **34. Sorcerer**: elemental spirits (companions).
-- [ ] **35. Ranger**: Warg, Research Trap.
-- [ ] **36. Minstrel / Wanderer**
-- [ ] **37. Guillotine Cross**: blade counters.
-- [ ] **38. Shadow Chaser**: decoy trap, Auto Shadow Spell.
+- [~] **11. Swordman + character select** (slices [16: character select, Swordman, Bash](slices/16-character-select-bash.md), [17: Swordman kit](slices/17-swordman-kit.md), [17b: temporary skill visuals](slices/17b-skill-visuals.md), 18: cast circle, heavy bench, phase close): Magnum Break as in RO (flame burst, knockback ~40 px, short fire bonus) and the casting circle + skill name call-out ([skill-look.md](skill-look.md) §3, §7); start-menu class pick (only built classes selectable), kinds `strike` and `buff`, class passives, heavy-build bench scenario. The Swordman kit becomes the Swordman part of the Knight and Crusader pools ([knight.md](classes/knight.md)).
+- [ ] **19. Knight + evolution engine** (vertical slice; several slices): the menu's Swordman becomes the Knight; Knight pool skills (Bowling Bash, Pierce, Spear Stab, Brandish Spear, Spear Boomerang, Spear Mastery, Two-Hand Quicken, Peco Peco Ride, Counter Attack); kinds `cone`, `line`, `bounce`, `proc` (when hit); **evolution engine** (`progression/rules/evolutions.ts`: recipes with both entries at Lv 5, skill or passive bases and partners, union, the highlighted 4th level-up card, an evolved entry still counting as its original partner); the Knight's 10 evolutions; reroll and banish; a **dev-only start-level option** for manual testing (debug overlay or URL param, never in production; a 5-minute run reaches only ~level 12 until the world phases make runs longer). Extra: unit tests for recipe readiness, both offer paths and union slot freeing; e2e per evolution (`setSkills` both at Lv 5 → the 4th card appears → picking it replaces the base). [knight.md](classes/knight.md)
+- [ ] **20. Crusader**: Holy Cross start, cross-shaped Grand Cross, Heal, block and reflect passives, 10 evolutions. [crusader.md](classes/crusader.md)
+- [ ] **21. Wizard** (was 12 Mage + 21 Wizard): Fire Bolt becomes an RO sky-drop (bolts fall onto the target one after another; no pierce; new kind shared by Cold/Lightning Bolt), Sight becomes fire orbs ([skill-look.md](skill-look.md) §3); the MVP Wizard becomes this Wizard; kinds `line` (Frost Diver), `wall` (Fire Wall), `zone` (Storm Gust, Quagmire), `barrage` (Meteor Storm), `chain` (Chain Lightning). [wizard.md](classes/wizard.md)
+- [ ] **25. Assassin** (was 14 Thief + 25 Assassin): kind `proc` (Double Attack, Steal, Poison React), Hiding (triggers when hit; skills pause while hidden), dodge with RO "Miss" numbers (moved from phase 10: the first miss source), poison zones. Extra: e2e Hiding stops contact damage for its duration. [assassin.md](classes/assassin.md)
+- [ ] **23. Hunter** (was 13 Archer + 23 Hunter): kinds `barrage` (Arrow Shower), `trap` and `companion` (falcon, warg). [hunter.md](classes/hunter.md)
 
 #### World I
 
@@ -95,20 +77,20 @@ Turns the game into a Ragnarok Online-inspired survivors game: 4 first classes, 
 
 #### Finish
 
-- [ ] **39. Stats, slot caps, balance**: crit numbers with the RO burst ([skill-look.md](skill-look.md)); STR/AGI/VIT/INT/DEX/LUK replace Swiftness/Might/Haste/Magnet, crit, slot caps (6 active + 6 passive, signatures free), balance pass for all 20 classes and 4 bosses.
-  Done when: unit tests for stat effects and slot caps; balance bot runs every 1st class to the final boss; owner plays one run per family with at least one win and one death overall (manual / QA); `test:soak` and `bench` green.
-- [ ] **40. Art and audio**: owner-picked RO effect art may replace the generated effects (STR/SPR extraction, [skill-look.md](skill-look.md) §5); class sprites per job, skill effects, 4 location tilesets, enemy and boss sprites, music per stage, from owner-chosen sources: RO assets allowed (non-commercial fan use, ro-migration.md §1), or CC0 / AI-generated; every file in `ASSETS.md`.
+- [ ] **39. Stats, slot caps, balance**: crit numbers with the RO burst ([skill-look.md](skill-look.md)); STR/AGI/VIT/INT/DEX/LUK replace Swiftness/Might/Haste/Magnet, crit, slot caps (6 active + 6 passive, starting skill free), balance pass for all 5 classes and 4 bosses.
+  Done when: unit tests for stat effects and slot caps; balance bot runs every class to the final boss; owner plays one run per class with at least one win and one death overall (manual / QA); `test:soak` and `bench` green.
+- [ ] **40. Art and audio**: owner-picked RO effect art may replace the generated effects (STR/SPR extraction, [skill-look.md](skill-look.md) §5); class sprites, skill effects, 4 location tilesets, enemy and boss sprites, music per stage, from owner-chosen sources: RO assets allowed (non-commercial fan use, ro-migration.md §1), or CC0 / AI-generated; every file in `ASSETS.md`.
   Done when: `check:assets` green; QA playtest has no major issues; `bench` re-run.
 - [ ] **41. Ship v1**: README, final QA on the deployed build.
-  Done when: on the public URL, a full run for each 1st class plays from menu to win or loss with no console errors; `verify` and `test:soak` green.
+  Done when: on the public URL, a full run for each class plays from menu to win or loss with no console errors; `verify` and `test:soak` green.
 
 ## Next
 
-Phase 11 slice 18 (`/slice`): cast circle + call-out, heavy-build bench, balance bot class argument, `test:soak`, owner playtest: phase close. Slice 17b gave the Swordman's skills clearly visible temporary looks; every later class slice ships one per skill. After phase 11 the order is classes first: phases 12–14, 19–26, 31–38, then the world (15–18, 27–30), then 39–41. Slice 17 finished the Swordman kit (Magnum Break as in RO, Provoke, Endure / kind `buff`, Sword Mastery, Increase HP Recovery; Magnum Break left the Wizard); slice 16 added character select, the Swordman, kind `strike` with Bash and per-class pools. Phase 10 (statuses) and phase 9 (skills foundation) are done; `requires` and `evolution` are in `SkillDef` but unused. The MVP shipped in phase 7 (slice 13) and stays the baseline on the Pages URL. Owner, one setting: Settings → Pages → Source = "GitHub Actions". Today Pages also publishes the raw `main` branch, so for about a minute after each push the live page loads `/src/main.ts` and shows nothing, until the CI deploy overwrites it (seen on the slice 13 push). The owner may tune volumes in `data/audio.ts` by ear (slice 12).
+Phase 11 slice 18 (`/slice`): cast circle + call-out, heavy-build bench, balance bot class argument, `test:soak`, owner playtest: phase close. Slice 17b gave the Swordman's skills clearly visible temporary looks; every later class slice ships one per skill. The class design changed on 2026-12-01 (evolutions instead of job changes, 5 classes; [classes/README.md](classes/README.md), approved). After phase 11 the order is classes first: phases 19, 20, 21, 25, 23, then the world (15–18, 27–30), then 39–41. Slice 17 finished the Swordman kit (Magnum Break as in RO, Provoke, Endure / kind `buff`, Sword Mastery, Increase HP Recovery; Magnum Break left the Wizard); slice 16 added character select, the Swordman, kind `strike` with Bash and per-class pools. Phase 10 (statuses) and phase 9 (skills foundation) are done; `requires` and `evolution` are in `SkillDef` but unused. The MVP shipped in phase 7 (slice 13) and stays the baseline on the Pages URL. Owner, one setting: Settings → Pages → Source = "GitHub Actions". Today Pages also publishes the raw `main` branch, so for about a minute after each push the live page loads `/src/main.ts` and shows nothing, until the CI deploy overwrites it (seen on the slice 13 push). The owner may tune volumes in `data/audio.ts` by ear (slice 12).
 
 ## Post-MVP
 
-More characters (now the RO migration, phases 8–41), Acolyte and Merchant families, meta upgrades with `localStorage`, more maps, gamepad, touch controls, volume settings, stripping `__test` hooks from the production build.
+More characters (now the RO migration, phases 8–41), Sage, Bard/Dancer and Rogue in the evolution model (old phases 22, 24, 26), Acolyte and Merchant families, meta upgrades with `localStorage`, more maps, gamepad, touch controls, volume settings, stripping `__test` hooks from the production build.
 
 ## Ideas
 

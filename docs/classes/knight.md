@@ -1,0 +1,61 @@
+# Knight
+
+Spear-and-dragon melee bruiser. Hits hard up close, throws enemies around and survives on HP rather than range. Most skills reach 60–200 px, so the player walks into crowds. Damage type: physical (fire through Magnum Break and the dragon).
+
+Rules, kinds, tags, statuses and how evolutions work: [README.md](README.md). ★ = starting skill. RO source: iRO Wiki [Swordman](https://irowiki.org/wiki/Swordman), [Knight](https://irowiki.org/wiki/Knight), [Lord Knight](https://irowiki.org/wiki/Lord_Knight), [Rune Knight](https://irowiki.org/wiki/Rune_Knight) (read 2026-12-01).
+
+**Builds this pool supports** (after the RO Knight builds): *Bowling Bash* (crowd knockback, the classic Knight AoE), *spear* (Pierce, Spear Stab, Brandish Spear with Spear Mastery and Peco Peco Ride; Clashing Spiral and Hundred Spears at the top), *fire bruiser* (Magnum Break, Counter Attack → Ignition Break, dragon breath).
+
+## Skill pool
+
+From Swordman (built in phase 11, kept as they are):
+
+| Skill | Kind | Tags | In the game | Upgrades / Lv 5 |
+|---|---|---|---|---|
+| **Bash** ★ | strike | physical, melee | Heavy blow to the nearest enemy within 70 px, 30 px splash. | damage, cooldown, splash. Lv 5 *Fatal Blow*: 25 % stun for 1 s |
+| Magnum Break | nova | physical, melee, fire | Fire burst around you (90 px), pushes enemies back, short fire bonus after. | radius, damage, cooldown. Lv 5: burn |
+| Provoke | nova | debuff | Every 6 s, enemies within 150 px become *vulnerable* (+15 % damage taken) for 3 s. | radius, %, duration |
+| Endure | buff | — | Every 12 s: 2 s of −50 % contact damage. | duration, cooldown. Lv 5: +200 ms invulnerability after hits |
+| Sword Mastery | passive | melee | +8 % melee damage per level. | |
+| Increase HP Recovery | passive | — | +0.5 HP/s per level. | |
+
+From Knight:
+
+| Skill | Kind | Tags | In the game | Upgrades / Lv 5 |
+|---|---|---|---|---|
+| Bowling Bash | strike + knockback | physical, melee | Smashes the nearest enemy (≤ 80 px) and launches it 160 px. Enemies it flies through take the same damage and are pushed too: the gutter ball. RO: up to 4 hits in a 5×5 area with knockback. | damage, launch distance, cooldown. Lv 5: launches 2 enemies |
+| Pierce | strike (multi-hit) | physical, spear | Spear jab on the nearest enemy within 90 px: 1 hit on small enemies, 2 on brutes, 3 on elites and bosses (RO: hit count by target size). | damage, cooldown. Lv 5: +1 hit on everything |
+| Spear Stab | line | physical, spear | Thrust 200 px toward the nearest enemy. Hits everything on the line and pushes it back. | length, damage. Lv 5: +1 thrust |
+| Brandish Spear | cone | physical, spear | 120° sweep, 110 px, in your movement direction, with knockback. | range, damage, cooldown |
+| Spear Boomerang | bounce | physical, spear | Spear thrown out to 300 px that comes back, hitting on both ways. | count, damage, range |
+| Spear Mastery | passive | spear | +8 % spear damage per level (RO: +4 ATK per level with spears). | |
+| Two-Hand Quicken | passive | melee | −5 % melee cooldowns per level (RO: attack speed buff for two-handed swords; a timed buff adds little here). | |
+| Peco Peco Ride | passive | — | +5 % move speed per level; spear skills +6 % range per level. | |
+| Counter Attack | proc (when hit) | physical, melee | When an enemy touches you: 8 % per level chance to block that hit and answer with a crit strike on it. | |
+
+## Evolutions
+
+Both entries at Lv 5 → the evolution replaces the base in its slot; the partner stays ([README.md](README.md) §10).
+
+| Base (Lv 5) | + Partner (Lv 5) | → Evolution (RO class) | In the game |
+|---|---|---|---|
+| Pierce | Spear Mastery | **Clashing Spiral** (Lord Knight) | Owner's example. A spinning spear drill: 5 hits on the toughest enemy within 150 px (boss first), the last one bursts 60 px. RO: 5 hits, heavier spear = more damage. |
+| Spear Boomerang | Spear Mastery | **Hundred Spears** (Rune Knight) | 10 rapid stabs on one target up to 200 px away with 50 px splash; each stab has a 10 % chance to throw a free Spear Boomerang (as in RO). |
+| Spear Stab | Peco Peco Ride | **Phantom Thrust** (Rune Knight) | The thrust now **pulls** every enemy on the 260 px line to your feet instead of pushing them: feeds Magnum Break and Bowling Bash. |
+| Brandish Spear | Peco Peco Ride | **Dragon Breath** (Rune Knight) | Your dragon breathes a 180 px, 60° fire cone at the densest group every 4 s. Burns. |
+| Magnum Break | Counter Attack | **Ignition Break** (Rune Knight) | Bigger burst (160 px), more damage in the inner 60 px, fire. RO needs Counter Attack for it. Each Counter Attack block also fires one. |
+| Bash | Sword Mastery | **Sonic Wave** (Rune Knight) | The blow now flies: a blade wave 260 px toward the nearest enemy, hitting everything on the line. Keeps Fatal Blow's stun. |
+| Bowling Bash | Two-Hand Quicken | **Wind Cutter** (Rune Knight) | A two-handed spin (120 px) that hits twice and launches enemies outward. RO: hits around you, twice with a two-handed sword. |
+| Provoke | Endure | **Frenzy** (Lord Knight), union | One buff, every 15 s for 6 s: +40 % damage, −30 % cooldowns, Endure's −50 % contact damage, and Provoke's mark on enemies within 150 px. Frees a slot. |
+| Two-Hand Quicken | Spear Mastery | **Spear Dynamo** (Lord Knight), passive | All your skills: +15 % damage and −10 % cooldowns. RO: ATK and hit up with any weapon. |
+| Counter Attack | Increase HP Recovery | **Death Bound** (Rune Knight), passive | Contact damage you take is cut by 30 % and dealt back ×3 to the attacker. RO: reflects damage, half still received. |
+
+**Shared partners:** Spear Mastery (Clashing Spiral, Hundred Spears, Spear Dynamo), Peco Peco Ride (Phantom Thrust, Dragon Breath), Two-Hand Quicken (Wind Cutter, base of Spear Dynamo), Counter Attack (Ignition Break, base of Death Bound). A spear build and a fire build both want Peco Peco Ride; a bruiser build wants Counter Attack.
+
+## RO skills left out
+
+- **Two-Handed Sword Mastery** (Swordman): overlaps Sword Mastery.
+- **Cavalier Mastery**: only removes RO's mount attack-speed penalty.
+- **Vital Strike, Traumatic Blow, Aura Blade, Parry, Relax** (Lord Knight): weaker or overlapping in a survivors game; Frenzy and Spear Dynamo carry the Lord Knight buffs.
+- **Dragon Water Breath, Dragon Howling, Enchant Blade, Rune Mastery, Full Throttle** (Rune Knight): a second breath or rune buffs add little next to Dragon Breath and Frenzy. Dragon Howling (fear) can come back as an idea.
+- **Charge Attack** (quest): a dash; movement stays the player's.

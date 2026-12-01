@@ -135,6 +135,8 @@ Why: without it, Frost Diver, Storm Gust, Ankle Snare and Frost Joker do nothing
 
 ### P2. Evolutions: transcendent skills come back — lands in phase 19 (Knight + job change) for the engine, then per class
 
+> **Superseded 2026-12-01 (owner):** evolutions replaced job changes entirely; both entries must be at Lv 5 and the recipes are per class. Current rules: [classes/README.md](classes/README.md) §10. The table below is the original proposal.
+
 A skill at Lv 5 + a named partner (any level) → its **evolution** is offered in the next stage-clear chest (P3) or elite chest (P4). The evolution replaces the skill in the same slot and uses an RO transcendent or ensemble name. Some skills we currently "fold" into 2nd/3rd classes would become evolutions instead of separate cards, giving the left-out transcendent tier its moment and shrinking the card list.
 
 Illustrative pairs (names from RO; pairs are ours, not Midgard's, to be decided per class spec):
