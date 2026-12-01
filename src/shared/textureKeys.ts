@@ -11,8 +11,9 @@ import { STATUS_LOOKS } from '../data/statusLooks';
  */
 export const TEXTURE_KEYS = {
   orbitBlade: 'orbit-blade',
-  novaRing: 'nova-ring',
   strikeFlash: 'strike-flash',
+  /** Soft disc under the player while a timed bonus lasts (tinted per bonus). */
+  bonusGlow: 'bonus-glow',
   gem: 'gem',
   ground: 'ground',
   /** Canvas the damage digit glyphs are drawn on (source of the `damageFont` bitmap font). */
@@ -38,6 +39,12 @@ export const PROJECTILE_TEXTURE_KEYS: Readonly<Record<SkillId, string>> = keyPer
   SKILLS,
   'projectile-',
 );
+
+/** Ring texture per skill; only nova skills have such a texture. Precomputed, see above. */
+export const NOVA_TEXTURE_KEYS: Readonly<Record<SkillId, string>> = keyPerId(SKILLS, 'nova-');
+
+/** Aura texture per skill; only buff skills have such a texture. Precomputed, see above. */
+export const BUFF_AURA_TEXTURE_KEYS: Readonly<Record<SkillId, string>> = keyPerId(SKILLS, 'aura-');
 
 /** Sound button icon per volume level index (the last one is the muted icon). */
 export const SOUND_ICON_KEYS: readonly string[] = VOLUME_LEVELS.map(

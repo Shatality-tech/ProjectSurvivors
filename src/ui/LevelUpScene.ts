@@ -1,17 +1,26 @@
 import Phaser from 'phaser';
 import { PASSIVES } from '../data/passives';
+import { LEVEL_UP_CARDS } from '../data/ui';
 import { HEAL, findUpgrade } from '../data/upgrades';
 import { SKILLS } from '../data/skills';
-import { describeSkillUpgrade } from '../skills/rules/skillStats';
-import { describeStatusOnHit } from '../skills/rules/strike';
+import { describeLevelStep } from '../skills/rules/skillEffects';
 import { HEAL_ID, type UpgradeChoice } from '../progression/rules/upgradePicks';
 import type { GameScene } from '../run/GameScene';
 import { SCENE_KEYS } from '../shared/sceneKeys';
 
 const CARD_COUNT = 3;
-const CARD_WIDTH = 240;
-const CARD_HEIGHT = 160;
-const CARD_GAP = 30;
+const CARD_WIDTH = LEVEL_UP_CARDS.width;
+const CARD_HEIGHT = LEVEL_UP_CARDS.height;
+const CARD_GAP = LEVEL_UP_CARDS.gap;
+
+/** Display sizes of the card texts, for `state()` (px). */
+export interface LevelUpLayout {
+  readonly cardWidth: number;
+  readonly cardHeight: number;
+  readonly padding: number;
+  readonly titleWidths: number[];
+  readonly effectHeights: number[];
+}
 
 /**
  * Title and effect text for one card. A skill at level 1 is a new skill ("Sight (new)" + what it
@@ -28,19 +37,8 @@ function describeChoice(choice: UpgradeChoice): { title: string; effect: string 
     };
   }
   const def = SKILLS[upgrade.id];
-  if (choice.level === 1) {
-    const newStatusText = describeStatusOnHit(def.statusOnHit, 1);
-    return {
-      title: `${def.name} (new)`,
-      effect: newStatusText === '' ? def.description : `${def.description}, ${newStatusText}`,
-    };
-  }
-  const stepText = describeSkillUpgrade(def.upgrades[choice.level - 2]!, def.labels);
-  const statusText = describeStatusOnHit(def.statusOnHit, choice.level);
-  return {
-    title: `${def.name} Lv ${choice.level}`,
-    effect: statusText === '' ? stepText : `${stepText}, ${statusText}`,
-  };
+  const title = choice.level === 1 ? `${def.name} (new)` : `${def.name} Lv ${choice.level}`;
+  return { title, effect: describeLevelStep(def, choice.level) };
 }
 
 /** Overlay over the paused run: three upgrade cards, picked with keys 1/2/3 or a click. */
@@ -80,8 +78,9 @@ export class LevelUpScene extends Phaser.Scene {
         .setStrokeStyle(2, 0x5cff8a)
         .setInteractive({ useHandCursor: true });
       card.on('pointerdown', () => this.pick(index));
+      const cardTop = centerY - CARD_HEIGHT / 2;
       this.add
-        .text(cardX, centerY - CARD_HEIGHT / 2 + 12, `${index + 1}`, {
+        .text(cardX, cardTop + 8, `${index + 1}`, {
           fontFamily: 'monospace',
           fontSize: '16px',
           color: '#9aa0b0',
@@ -89,23 +88,23 @@ export class LevelUpScene extends Phaser.Scene {
         .setOrigin(0.5, 0);
       this.cardTitles.push(
         this.add
-          .text(cardX, centerY - 20, '', {
+          .text(cardX, cardTop + LEVEL_UP_CARDS.titleCenterFromTop, '', {
             fontFamily: 'monospace',
-            fontSize: '24px',
+            fontSize: `${LEVEL_UP_CARDS.titleFontPx}px`,
             color: '#ffffff',
           })
           .setOrigin(0.5),
       );
       this.cardEffects.push(
         this.add
-          .text(cardX, centerY + 30, '', {
+          .text(cardX, cardTop + LEVEL_UP_CARDS.effectTopFromTop, '', {
             fontFamily: 'monospace',
-            fontSize: '18px',
+            fontSize: `${LEVEL_UP_CARDS.effectFontPx}px`,
             color: '#5cff8a',
             align: 'center',
-            wordWrap: { width: CARD_WIDTH - 20 },
+            wordWrap: { width: CARD_WIDTH - 2 * LEVEL_UP_CARDS.padding },
           })
-          .setOrigin(0.5),
+          .setOrigin(0.5, 0),
       );
     }
 
@@ -120,6 +119,20 @@ export class LevelUpScene extends Phaser.Scene {
       gameEvents.off('choices-changed', this.redraw);
     });
     this.redraw();
+  }
+
+  /**
+   * Display sizes of the card texts (what the player sees). Allocates: `state()` only. Read by
+   * the test API while the overlay is open.
+   */
+  layout(): LevelUpLayout {
+    return {
+      cardWidth: CARD_WIDTH,
+      cardHeight: CARD_HEIGHT,
+      padding: LEVEL_UP_CARDS.padding,
+      titleWidths: this.cardTitles.map((title) => title.displayWidth),
+      effectHeights: this.cardEffects.map((effect) => effect.displayHeight),
+    };
   }
 
   override update(): void {
@@ -139,10 +152,27 @@ export class LevelUpScene extends Phaser.Scene {
       const choice = choices[index];
       if (choice === undefined) continue;
       const { title, effect } = describeChoice(choice);
-      this.cardTitles[index]!.setText(title);
+      this.fitTitle(this.cardTitles[index]!, title);
       this.cardEffects[index]!.setText(effect);
     }
   };
+
+  /**
+   * Sets the title at the largest font size that fits inside the card's padding; at the smallest
+   * size a title that is still too wide wraps onto a second line.
+   */
+  private fitTitle(text: Phaser.GameObjects.Text, title: string): void {
+    const maxWidth = CARD_WIDTH - 2 * LEVEL_UP_CARDS.padding;
+    text.setWordWrapWidth(null);
+    text.setText(title);
+    let fontPx: number = LEVEL_UP_CARDS.titleFontPx;
+    text.setFontSize(fontPx);
+    while (text.displayWidth > maxWidth && fontPx > LEVEL_UP_CARDS.minTitleFontPx) {
+      fontPx = Math.max(LEVEL_UP_CARDS.minTitleFontPx, fontPx - LEVEL_UP_CARDS.titleFontStepPx);
+      text.setFontSize(fontPx);
+    }
+    if (text.displayWidth > maxWidth) text.setWordWrapWidth(maxWidth);
+  }
 
   // Holding a key auto-repeats keydown; a repeat must not spend the next level-up's pick.
   private readonly pickFirst = (event: KeyboardEvent): void => {

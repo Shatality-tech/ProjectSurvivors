@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { describeSkillUpgrade } from '../../../src/skills/rules/skillStats';
+import { describeLevelStep } from '../../../src/skills/rules/skillEffects';
 import { SKILLS } from '../../../src/data/skills';
 
 describe('describeSkillUpgrade', () => {
@@ -7,10 +8,11 @@ describe('describeSkillUpgrade', () => {
     const texts = SKILLS.fireBolt.upgrades.map((upgrade) => describeSkillUpgrade(upgrade));
     expect(texts).toEqual(['+1 bolt', '+5 damage', '-20% cooldown', '+1 bolt, +1 pierce']);
   });
-  it('AC-2: every real upgrade step has non-empty text', () => {
+  it('AC-1: every card (every level of every skill) has non-empty text (describeLevelStep, slice 17)', () => {
+    // Provoke's and Endure's steps can have no stat part: the whole card is what must not be empty.
     for (const def of Object.values(SKILLS)) {
-      for (const upgrade of def.upgrades) {
-        expect(describeSkillUpgrade(upgrade).length).toBeGreaterThan(0);
+      for (let level = 1; level <= def.upgrades.length + 1; level++) {
+        expect(describeLevelStep(def, level).length, `${def.id} L${level}`).toBeGreaterThan(0);
       }
     }
   });

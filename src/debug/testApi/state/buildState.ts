@@ -4,15 +4,23 @@ import {
   countEnemiesByType,
   maxEnemyDistance,
 } from '../../../enemies/enemyQueries';
+import { CHARACTERS, DEFAULT_CHARACTER } from '../../../data/characters';
 import type { GameScene } from '../../../run/GameScene';
 import { getMoveOverride } from '../../../run/runOverrides';
 import { getPools } from '../../../shared/poolRegistry';
 import { SCENE_KEYS } from '../../../shared/sceneKeys';
+import type { LevelUpLayout, LevelUpScene } from '../../../ui/LevelUpScene';
 import type { DebugOverlayScene } from '../../DebugOverlayScene';
 import type { TestState } from '../types';
 import { buildArtState } from './artState';
 import { buildAudioState, isAudioLocked } from './audioState';
 import { buildMenuState } from './menuState';
+import {
+  buildBuffsState,
+  buildNovasState,
+  buildPassivesState,
+  buildTimedBonusesState,
+} from './skillEffectsState';
 import { buildStatusState, emptyStatusState } from './statusState';
 
 /** XP needed for level 2; what `state().xpToNext` reports before the first run exists. */
@@ -38,6 +46,11 @@ export function buildState(game: Phaser.Game, ready: boolean, seed: number): Tes
     move: { x: move.x, y: move.y },
     overlayVisible: isDebugOverlayVisible(game),
     player: run ? playerState(run) : null,
+    invulnerabilityMs:
+      run?.player.invulnerabilityMs ?? CHARACTERS[DEFAULT_CHARACTER].stats.invulnerabilityMs,
+    timedBonuses: run ? buildTimedBonusesState(run) : null,
+    buffs: run ? buildBuffsState(run) : null,
+    novas: run ? buildNovasState(run) : null,
     enemies: run ? enemiesState(run) : null,
     pickupRadius: run?.gems.pickupRadius ?? null,
     character: run?.player.character.id ?? null,
@@ -45,7 +58,7 @@ export function buildState(game: Phaser.Game, ready: boolean, seed: number): Tes
     strikes: run ? strikesState(run) : null,
     enemyList: (run ? activeEnemyList(run.enemies) : undefined) ?? [],
     orbitBlades: run?.skills.orbit.positions() ?? [],
-    passives: run?.passives.levels() ?? null,
+    passives: run ? buildPassivesState(run) : null,
     enemyTypes: (run ? countEnemiesByType(run.enemies) : undefined) ?? null,
     boss: run ? bossState(run) : null,
     projectiles: run
@@ -62,7 +75,10 @@ export function buildState(game: Phaser.Game, ready: boolean, seed: number): Tes
     xpToNext: run?.progression.progression.xpToNext ?? XP_TO_LEVEL_2,
     paused: pauseReason !== null,
     overlay: pauseReason === 'levelUp' ? 'levelUp' : pauseReason === 'menu' ? 'pause' : null,
-    levelUp: run && pauseReason === 'levelUp' ? { choices: [...run.progression.choices] } : null,
+    levelUp:
+      run && pauseReason === 'levelUp'
+        ? { choices: [...run.progression.choices], layout: levelUpLayout(game) }
+        : null,
     gems: run
       ? {
           active: run.gems.activeCount(),
@@ -88,6 +104,12 @@ function activeSceneName(game: Phaser.Game): TestState['scene'] {
   if (game.scene.isActive(SCENE_KEYS.menu)) return SCENE_KEYS.menu;
   if (game.scene.isActive(SCENE_KEYS.gameOver)) return SCENE_KEYS.gameOver;
   return SCENE_KEYS.game;
+}
+
+/** Card text sizes of the open level-up overlay; null if its scene is not running. */
+function levelUpLayout(game: Phaser.Game): LevelUpLayout | null {
+  if (!game.scene.isActive(SCENE_KEYS.levelUp)) return null;
+  return (game.scene.getScene(SCENE_KEYS.levelUp) as LevelUpScene).layout();
 }
 
 function isDebugOverlayVisible(game: Phaser.Game): boolean {

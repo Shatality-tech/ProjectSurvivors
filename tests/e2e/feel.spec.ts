@@ -46,8 +46,8 @@ const feelOf = async (page: Page): Promise<FeelState> => {
 };
 
 /** Common setup: seed 1, quiet (invincible, no spawner), no gem pickup, player idle at (0, 0). */
-async function setup(page: Page): Promise<void> {
-  await open(page, '?test=1&seed=1');
+async function setup(page: Page, query = '?test=1&seed=1'): Promise<void> {
+  await open(page, query);
   await setPickup(page, false);
 }
 
@@ -71,7 +71,7 @@ const bruteHp = (s: WithEnemies): number =>
   s.enemyList.find((enemy) => enemy.type === 'brute')?.hp ?? Infinity;
 /** The first 10-damage hit on a fresh brute (50 HP). */
 const bruteHit = (s: WithEnemies): boolean => bruteHp(s) < 50;
-/** A second hit (Pulse 12 damage after Bolt 10) takes the brute below 40 HP. */
+/** A second hit (Sight 8 damage after Bolt 10) takes the brute below 40 HP. */
 const bruteHitTwice = (s: WithEnemies): boolean => bruteHp(s) < 40;
 
 /** Spawns one brute at (x, 0), steps frame by frame until a hit lands on it. */
@@ -110,12 +110,12 @@ test.describe('AC-2: enemy hit flash', () => {
     expect((await feelOf(page)).flashing).toBe(0);
   });
 
-  test('AC-2: a new hit restarts the 80 ms window (Bolt, then Pulse)', async ({ page }) => {
+  test('AC-2: a new hit restarts the 80 ms window (Bolt, then Sight)', async ({ page }) => {
     await setup(page);
     const boltHit = await hitBruteWithBolt(page, 60);
     const boltTime = boltHit.elapsedMs;
-    await takeUpgrade(page, 'magnumBreak');
-    const pulseHit = await stepUntil(page, bruteHitTwice, 20);
+    await takeUpgrade(page, 'sight');
+    const pulseHit = await stepUntil(page, bruteHitTwice, 60);
     const pulseTime = pulseHit.elapsedMs;
     // Without the restart the Bolt flash would be over by boltTime + 80, so flashing === 1 here proves the Pulse hit restarted it.
     const reading = await stepUntil(page, (s) => s.elapsedMs >= boltTime + 80, 20);
@@ -204,8 +204,8 @@ test.describe('AC-3: damage numbers', () => {
   });
 
   test('AC-3: Pulse L1 hitting 5 walkers at once shows 5 numbers', async ({ page }) => {
-    await setup(page);
-    await setSkillOn(page, false, 'fireBolt');
+    await setup(page, '?test=1&seed=1&class=swordman');
+    await setSkillOn(page, false, 'bash');
     await takeUpgrade(page, 'magnumBreak');
     for (const at of [
       { x: 30, y: 0 },
@@ -226,8 +226,8 @@ test.describe('AC-3: damage numbers', () => {
     page,
   }) => {
     const errors = collectErrors(page);
-    await setup(page);
-    await setSkillOn(page, false, 'fireBolt');
+    await setup(page, '?test=1&seed=1&class=swordman');
+    await setSkillOn(page, false, 'bash');
     await takeUpgrade(page, 'magnumBreak');
     await setInvincible(page, true);
     for (let i = 0; i < 70; i++) {

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import type { CharacterDef } from '../data/characters';
 import { createHealth, type Health } from './rules/health';
 import { createHitGate, type HitGate } from './rules/hitGate';
+import { regenAmount } from './rules/regen';
 import { isInvincible } from '../run/runOverrides';
 import { CHARACTER_TEXTURE_KEYS } from '../shared/textureKeys';
 
@@ -13,6 +14,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   readonly health: Health;
   private moveSpeed: number;
   private readonly hitGate: HitGate;
+  /** HP restored per second of run-clock time (Increase HP Recovery); 0 = none. */
+  private hpRegenPerSecond = 0;
 
   constructor(
     scene: Phaser.Scene,
@@ -43,6 +46,41 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       throw new RangeError(`Invalid move speed: ${pixelsPerSecond}`);
     }
     this.moveSpeed = pixelsPerSecond;
+  }
+
+  /** Current hit window in ms (the character's base plus any bonus from skills). */
+  get invulnerabilityMs(): number {
+    return this.hitGate.windowMs;
+  }
+
+  /** Sets the hit window in ms; the last hit is kept. RangeError unless finite and >= 0. */
+  setInvulnerabilityMs(windowMs: number): void {
+    this.hitGate.setWindow(windowMs);
+  }
+
+  /** Sets the HP regenerated per second of run-clock time. RangeError unless finite and >= 0. */
+  setHpRegen(hpPerSecond: number): void {
+    if (!Number.isFinite(hpPerSecond) || hpPerSecond < 0) {
+      throw new RangeError(`Invalid HP regeneration: ${hpPerSecond}`);
+    }
+    this.hpRegenPerSecond = hpPerSecond;
+  }
+
+  /**
+   * Heals for `elapsedMs` of run-clock time at the current regeneration. HP stays within the
+   * maximum and a dead player is not healed (`Health.heal`). Ignores the test invincibility flag.
+   */
+  regenerate(elapsedMs: number): void {
+    if (this.hpRegenPerSecond <= 0) return;
+    this.health.heal(regenAmount(this.hpRegenPerSecond, elapsedMs));
+  }
+
+  /**
+   * True if a hit at `nowMs` would land: the test invincibility flag is off and the hit window is
+   * not open. Lets the combat code decide things (like starting Endure) before it applies damage.
+   */
+  canTakeHit(nowMs: number): boolean {
+    return !isInvincible() && !this.hitGate.isInvulnerable(nowMs);
   }
 
   /**

@@ -15,6 +15,8 @@ export type UpgradeDef =
       readonly kind: 'passive';
       readonly name: string;
       readonly maxLevel: number;
+      /** Offered only to classes that list it (see `CharacterDef.classPassives`). */
+      readonly classOnly: boolean;
     };
 
 function skillEntry(id: SkillId): UpgradeDef {
@@ -23,19 +25,33 @@ function skillEntry(id: SkillId): UpgradeDef {
 }
 
 function passiveEntry(id: PassiveId): UpgradeDef {
-  return { id, kind: 'passive', name: PASSIVES[id].name, maxLevel: PASSIVE_MAX_LEVEL };
+  const def = PASSIVES[id];
+  return {
+    id,
+    kind: 'passive',
+    name: def.name,
+    maxLevel: PASSIVE_MAX_LEVEL,
+    classOnly: def.classOnly,
+  };
 }
 
-/** The upgrade pool in catalog order (part of seeded determinism): bash, fireBolt, sight, magnumBreak, swiftness, might, haste, magnet. */
+/**
+ * The upgrade pool in catalog order (part of seeded determinism): bash, fireBolt, sight,
+ * magnumBreak, provoke, endure, swiftness, might, haste, magnet, swordMastery, hpRecovery.
+ */
 export const UPGRADES: readonly UpgradeDef[] = [
   skillEntry('bash'),
   skillEntry('fireBolt'),
   skillEntry('sight'),
   skillEntry('magnumBreak'),
+  skillEntry('provoke'),
+  skillEntry('endure'),
   passiveEntry('swiftness'),
   passiveEntry('might'),
   passiveEntry('haste'),
   passiveEntry('magnet'),
+  passiveEntry('swordMastery'),
+  passiveEntry('hpRecovery'),
 ];
 
 /** The upgrade with this id, or undefined (own ids only). */

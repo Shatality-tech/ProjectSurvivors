@@ -1,0 +1,117 @@
+import Phaser from 'phaser';
+import { MAX_TIMED_BONUS_SKILLS, type SkillDef, type SkillId } from '../data/skills';
+import type { Player } from '../player/Player';
+import { TEXTURE_KEYS } from '../shared/textureKeys';
+import { timedBonusDurationMs } from './rules/skillEffects';
+import type { OwnedSkill } from './SkillLoadout';
+
+/**
+ * The damage bonus a skill grants after each cast (Magnum Break's fire bonus) and its glow on the
+ * player. One slot per skill with a `timedBonus`, in the order taken. Starting the bonus swaps the
+ * loadout's precomputed boosted stats in (`setBoosted`), ending it swaps the plain ones back, so
+ * nothing allocates in a frame. All times are run-clock ms, so a pause freezes the bonus.
+ */
+export class TimedBonuses {
+  private readonly glows: Phaser.GameObjects.Image[] = [];
+  /** The skill that owns each slot, in the order taken. */
+  private readonly slotSkills: SkillId[] = [];
+  /** Run-clock time each bonus ends; kept after it ended (0 = never started). */
+  private readonly untilMs = new Float64Array(MAX_TIMED_BONUS_SKILLS);
+  private readonly isActive: boolean[] = new Array<boolean>(MAX_TIMED_BONUS_SKILLS).fill(false);
+
+  constructor(
+    scene: Phaser.Scene,
+    private readonly player: Player,
+    private readonly setBoosted: (on: boolean) => void,
+  ) {
+    for (let slot = 0; slot < MAX_TIMED_BONUS_SKILLS; slot++) {
+      this.glows.push(
+        scene.add.image(0, 0, TEXTURE_KEYS.bonusGlow).setDepth(0.9).setVisible(false),
+      );
+    }
+  }
+
+  /** Gives a skill with a timed bonus its slot and glow colour. Other skills are ignored. */
+  onSkillAdded(def: SkillDef): void {
+    if (def.timedBonus === null) return;
+    const slot = this.slotSkills.length;
+    if (slot >= MAX_TIMED_BONUS_SKILLS) throw new RangeError(`${def.id}: no free timed bonus slot`);
+    this.slotSkills.push(def.id);
+    this.glows[slot]!.setTint(def.timedBonus.glowColor);
+  }
+
+  /**
+   * Starts (or restarts) the bonus of `skill` after its cast: it lasts a fraction of the skill's
+   * current cooldown from `nowMs`, boosts every matching skill's damage and shows the glow at once.
+   */
+  start(skill: OwnedSkill, nowMs: number): void {
+    const bonus = skill.def.timedBonus;
+    if (bonus === null) return;
+    const slot = this.slotSkills.indexOf(skill.def.id);
+    if (slot < 0) throw new Error(`Skill has no timed bonus slot: ${skill.def.id}`);
+    this.untilMs[slot] =
+      nowMs + timedBonusDurationMs(skill.stats.cooldownMs, bonus.cooldownFraction);
+    this.isActive[slot] = true;
+    this.setBoosted(true);
+    this.showGlow(slot);
+  }
+
+  /**
+   * Ends bonuses whose time has come (`nowMs >= untilMs`) and keeps the glows on the player. Runs
+   * first in the skills' frame, so a skill acting this frame already sees the bonus gone.
+   */
+  update(nowMs: number): void {
+    for (let slot = 0; slot < this.slotSkills.length; slot++) {
+      if (this.isActive[slot]! && nowMs >= this.untilMs[slot]!) {
+        this.isActive[slot] = false;
+        this.setBoosted(false);
+        this.glows[slot]!.setVisible(false);
+      }
+      if (this.isActive[slot]!) this.showGlow(slot);
+    }
+  }
+
+  /** The run ended: hide the glows and drop the bonus, so nothing stays frozen on screen. */
+  hideEffects(): void {
+    for (let slot = 0; slot < MAX_TIMED_BONUS_SKILLS; slot++) {
+      this.isActive[slot] = false;
+      this.glows[slot]!.setVisible(false);
+    }
+    this.setBoosted(false);
+  }
+
+  /** Called from the scene's SHUTDOWN (plain images do not destroy themselves). */
+  destroy(): void {
+    for (let slot = 0; slot < MAX_TIMED_BONUS_SKILLS; slot++) this.glows[slot]!.destroy();
+  }
+
+  /** Number of skills with a timed bonus taken. */
+  slotCount(): number {
+    return this.slotSkills.length;
+  }
+
+  /** The skill that owns slot `slot`. */
+  skillAt(slot: number): SkillId {
+    return this.slotSkills[slot]!;
+  }
+
+  /** True while the bonus of slot `slot` lasts. */
+  isActiveAt(slot: number): boolean {
+    return this.isActive[slot]!;
+  }
+
+  /** Run-clock time the bonus of slot `slot` ends (its last end once over; 0 if never started). */
+  untilMsAt(slot: number): number {
+    return this.untilMs[slot]!;
+  }
+
+  /** True while the glow of slot `slot` shows. */
+  isGlowVisibleAt(slot: number): boolean {
+    return this.glows[slot]!.visible;
+  }
+
+  private showGlow(slot: number): void {
+    const center = (this.player.body as Phaser.Physics.Arcade.Body).center;
+    this.glows[slot]!.setPosition(center.x, center.y).setVisible(true);
+  }
+}

@@ -175,3 +175,176 @@ describe('skillDataProblems: strike data (slice 16)', () => {
     expect(problemsOf(bashWith({ statusOnHit: null }))).toEqual([]);
   });
 });
+
+describe('skillDataProblems: effect data (slice 17)', () => {
+  const problemsFor = (def: unknown): string[] =>
+    skillDataProblems([def as typeof SKILLS.provoke]).filter((problem) =>
+      problem.startsWith(`${(def as { id: string }).id}:`),
+    );
+  const provokeWith = (overrides: Record<string, unknown>) => ({ ...SKILLS.provoke, ...overrides });
+  const endureWith = (overrides: Record<string, unknown>) => ({ ...SKILLS.endure, ...overrides });
+  const buffWith = (changes: Record<string, unknown>) =>
+    endureWith({ selfBuff: { ...SKILLS.endure.selfBuff, ...changes } });
+
+  it('AC-1: the whole real skill table has no problems', () => {
+    expect(skillDataProblems(Object.values(SKILLS))).toEqual([]);
+  });
+
+  it('AC-1: Provoke, Endure and the changed Magnum Break pass on their own', () => {
+    expect(skillDataProblems([SKILLS.provoke])).toEqual([]);
+    expect(skillDataProblems([SKILLS.endure])).toEqual([]);
+    expect(skillDataProblems([SKILLS.magnumBreak])).toEqual([]);
+  });
+
+  it('AC-1: damage type none with damage above 0 is a problem', () => {
+    const def = provokeWith({ base: { ...SKILLS.provoke.base, damage: 5 } });
+    expect(problemsFor(def).length).toBeGreaterThan(0);
+  });
+
+  it('AC-1: damage type none with a damageAdd upgrade is a problem', () => {
+    const def = provokeWith({ upgrades: [{ damageAdd: 3 }, ...SKILLS.provoke.upgrades.slice(1)] });
+    expect(problemsFor(def).length).toBeGreaterThan(0);
+  });
+
+  it('AC-1: a damage type with damage 0 is a problem', () => {
+    const def = {
+      ...SKILLS.fireBolt,
+      base: { ...SKILLS.fireBolt.base, damage: 0 },
+      upgrades: [],
+    };
+    expect(problemsFor(def).length).toBeGreaterThan(0);
+  });
+
+  it('AC-1: a damage type with positive damage and a typeless skill with 0 damage are fine', () => {
+    expect(problemsFor(SKILLS.fireBolt)).toEqual([]);
+    expect(problemsFor(SKILLS.provoke)).toEqual([]);
+  });
+
+  it('AC-1: a buff skill without buff data is a problem', () => {
+    expect(problemsFor(endureWith({ selfBuff: null })).length).toBeGreaterThan(0);
+  });
+
+  it('AC-1: buff data on a skill that is not a buff is a problem', () => {
+    expect(problemsFor(provokeWith({ selfBuff: SKILLS.endure.selfBuff })).length).toBeGreaterThan(
+      0,
+    );
+  });
+
+  it('AC-1: a skill with both statusOnHit and selfBuff is a problem', () => {
+    const def = endureWith({ statusOnHit: SKILLS.provoke.statusOnHit });
+    expect(problemsFor(def).length).toBeGreaterThan(0);
+  });
+
+  it('AC-1: buff duration must be above 0', () => {
+    for (const durationMs of [0, -1]) {
+      expect(problemsFor(buffWith({ durationMs })).length).toBeGreaterThan(0);
+    }
+  });
+
+  it('AC-1: the contact damage cut must be in (0, 1]', () => {
+    for (const contactDamageCut of [0, -0.1, 1.01]) {
+      expect(problemsFor(buffWith({ contactDamageCut })).length).toBeGreaterThan(0);
+    }
+    expect(problemsFor(buffWith({ contactDamageCut: 1 }))).toEqual([]);
+    expect(problemsFor(buffWith({ contactDamageCut: 0.01 }))).toEqual([]);
+  });
+
+  it('AC-1: invulnerabilityAddMs must be 0 or more', () => {
+    expect(problemsFor(buffWith({ invulnerabilityAddMs: -1 })).length).toBeGreaterThan(0);
+    expect(problemsFor(buffWith({ invulnerabilityAddMs: 0 }))).toEqual([]);
+  });
+
+  it('AC-1: invulnerabilityFromLevel must be in 1..max level (5 for Endure)', () => {
+    for (const invulnerabilityFromLevel of [0, 6, -1]) {
+      expect(problemsFor(buffWith({ invulnerabilityFromLevel })).length).toBeGreaterThan(0);
+    }
+    for (const invulnerabilityFromLevel of [1, 3, 5]) {
+      expect(problemsFor(buffWith({ invulnerabilityFromLevel }))).toEqual([]);
+    }
+  });
+
+  it('AC-1: statusOnHit strength below 0 is a problem; 0 is fine', () => {
+    const withStrength = (strength: number) =>
+      provokeWith({ statusOnHit: { ...SKILLS.provoke.statusOnHit, strength } });
+    expect(problemsFor(withStrength(-0.1)).length).toBeGreaterThan(0);
+    expect(problemsFor(withStrength(0))).toEqual([]);
+  });
+
+  it('AC-1: a knockback below 0 (or not a finite number) is a problem; 0 and 40 are fine', () => {
+    const withKnockback = (knockbackPx: number) => ({ ...SKILLS.magnumBreak, knockbackPx });
+    for (const bad of [-1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(problemsFor(withKnockback(bad)).length, `knockback ${bad}`).toBeGreaterThan(0);
+    }
+    expect(problemsFor(withKnockback(0))).toEqual([]);
+    expect(problemsFor(withKnockback(40))).toEqual([]);
+  });
+
+  it('AC-1: effectDurationAdd or effectStrengthAdd on a skill with no status or buff is a problem', () => {
+    const upgrades = [{ effectDurationAdd: 500 }];
+    expect(problemsFor({ ...SKILLS.fireBolt, upgrades }).length).toBeGreaterThan(0);
+    const strengthUpgrades = [{ effectStrengthAdd: 0.1 }];
+    expect(problemsFor({ ...SKILLS.fireBolt, upgrades: strengthUpgrades }).length).toBeGreaterThan(
+      0,
+    );
+  });
+
+  it('AC-1: effect adds on a skill that has a status or a self buff are fine', () => {
+    expect(problemsFor(SKILLS.provoke)).toEqual([]);
+    expect(problemsFor(SKILLS.endure)).toEqual([]);
+  });
+
+  it('AC-2: a timed bonus needs a bonus above 0 and a cooldown fraction strictly between 0 and 1', () => {
+    const withBonus = (changes: Record<string, unknown>) => ({
+      ...SKILLS.magnumBreak,
+      timedBonus: { ...SKILLS.magnumBreak.timedBonus, ...changes },
+    });
+    for (const bonus of [0, -0.2]) {
+      expect(problemsFor(withBonus({ bonus })).length).toBeGreaterThan(0);
+    }
+    for (const cooldownFraction of [0, 1, 1.5, -0.5]) {
+      expect(problemsFor(withBonus({ cooldownFraction })).length).toBeGreaterThan(0);
+    }
+    expect(problemsFor(withBonus({ cooldownFraction: 0.99 }))).toEqual([]);
+  });
+
+  it('AC-2: at most one skill in the table has a timed bonus', () => {
+    const second = { ...SKILLS.bash, timedBonus: SKILLS.magnumBreak.timedBonus };
+    const problems = skillDataProblems([SKILLS.magnumBreak, second]);
+    expect(problems.length).toBeGreaterThan(0);
+    expect(skillDataProblems([SKILLS.magnumBreak, SKILLS.bash])).toEqual([]);
+  });
+});
+
+describe('Regression (slice 17 review): buff cut over all levels', () => {
+  /** Endure with four upgrades (so the invulnerability level stays valid) whose strength adds are `adds`. */
+  const endureWithAdds = (adds: number[]) => ({
+    ...SKILLS.endure,
+    upgrades: [0, 1, 2, 3].map((index) =>
+      adds[index] === undefined ? {} : { effectStrengthAdd: adds[index] },
+    ),
+  });
+  const problemsOf = (def: unknown): string[] =>
+    skillDataProblems([def as typeof SKILLS.endure]).filter((problem) =>
+      problem.startsWith('endure:'),
+    );
+
+  it('AC-1: a buff whose cut at max level passes 1 (0.5 + 0.6) is a problem', () => {
+    expect(problemsOf(endureWithAdds([0.6])).length).toBeGreaterThan(0);
+  });
+
+  it('AC-1: a buff whose cut at max level drops to 0 or below (0.5 - 0.5, 0.5 - 0.7) is a problem', () => {
+    expect(problemsOf(endureWithAdds([-0.5])).length).toBeGreaterThan(0);
+    expect(problemsOf(endureWithAdds([-0.7])).length).toBeGreaterThan(0);
+  });
+
+  it('AC-1: the adds of every upgrade count together (0.2 + 0.2 + 0.2 passes 1)', () => {
+    expect(problemsOf(endureWithAdds([0.2, 0.2, 0.2])).length).toBeGreaterThan(0);
+  });
+
+  it('AC-1: a cut that ends exactly at 1, and a cut that stays inside (0, 1], are fine', () => {
+    expect(problemsOf(endureWithAdds([0.5]))).toEqual([]);
+    expect(problemsOf(endureWithAdds([0.25]))).toEqual([]);
+    expect(problemsOf(endureWithAdds([-0.25]))).toEqual([]);
+    expect(problemsOf(SKILLS.endure)).toEqual([]);
+  });
+});

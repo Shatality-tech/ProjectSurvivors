@@ -1,11 +1,24 @@
 import { expect, test, type Page } from '@playwright/test';
 import { setUpgradePool } from './helpers/runHooks';
 import { levelUpOnce, openClass } from './helpers/bash';
+import { loadoutState } from './helpers/loadout';
 
 // Slice 16 AC-6: per-class level-up pools. Seed 1, quiet run (spawning off, invincible), level-ups
-// through grantXp and pickUpgrade(0).
+// through grantXp and pickUpgrade(0). Slice 17 AC-6: the pools gain Provoke, Endure and the class
+// passives (Swordman only); Magnum Break leaves the Wizard.
 
 const PASSIVES = ['swiftness', 'might', 'haste', 'magnet'];
+const SWORDMAN_POOL = [
+  'bash',
+  'magnumBreak',
+  'provoke',
+  'endure',
+  ...PASSIVES,
+  'swordMastery',
+  'hpRecovery',
+];
+const WIZARD_POOL = ['fireBolt', 'sight', ...PASSIVES];
+const SWORDMAN_ONLY = ['bash', 'magnumBreak', 'provoke', 'endure', 'swordMastery', 'hpRecovery'];
 const HEAL = 'heal';
 const LEVEL_UPS = 40;
 
@@ -16,37 +29,85 @@ async function collectOffered(page: Page, count: number): Promise<string[]> {
   return offered;
 }
 
-test('AC-6: a Swordman is only ever offered Bash, Magnum Break, the 4 passives or Heal (40 level-ups)', async ({
+/** Opens `?test=1&seed=<seed>&class=<character>` quietly (spawning off, pickup off, invincible). */
+async function openSeeded(page: Page, character: 'swordman' | 'wizard', seed: number) {
+  await page.goto(`/?test=1&seed=${seed}&class=${character}`);
+  await page.waitForFunction(() => window.__test?.ready === true);
+  await page.evaluate(() => {
+    const api = window.__test as unknown as {
+      setSpawning(on: boolean): void;
+      setPickup(on: boolean): void;
+      setInvincible(on: boolean): void;
+    };
+    api.setSpawning(false);
+    api.setPickup(false);
+    api.setInvincible(true);
+  });
+}
+
+test('AC-6: a Swordman is only ever offered its pool (Bash, Magnum Break, Provoke, Endure, 4 shared passives, Sword Mastery, Increase HP Recovery) or Heal (40 level-ups)', async ({
   page,
 }) => {
   await openClass(page, 'swordman');
   const offered = await collectOffered(page, LEVEL_UPS);
   expect(offered.length).toBe(LEVEL_UPS * 3);
-  const allowed = new Set(['bash', 'magnumBreak', ...PASSIVES, HEAL]);
+  const allowed = new Set([...SWORDMAN_POOL, HEAL]);
   for (const id of offered) expect(allowed.has(id), `unexpected card ${id}`).toBe(true);
   expect(offered).not.toContain('fireBolt');
   expect(offered).not.toContain('sight');
 });
 
-test('AC-6: the Swordman is offered Bash and Magnum Break at least once over 40 level-ups', async ({
+test('AC-6: every entry of the Swordman pool shows up at least once over seeds 1 to 3 (40 level-ups each)', async ({
   page,
 }) => {
-  await openClass(page, 'swordman');
-  const offered = new Set(await collectOffered(page, LEVEL_UPS));
-  expect(offered.has('bash')).toBe(true);
-  expect(offered.has('magnumBreak')).toBe(true);
+  const seen = new Set<string>();
+  for (const seed of [1, 2, 3]) {
+    await openSeeded(page, 'swordman', seed);
+    for (const id of await collectOffered(page, LEVEL_UPS)) seen.add(id);
+  }
+  for (const id of SWORDMAN_POOL) expect(seen.has(id), `never offered: ${id}`).toBe(true);
 });
 
-test('AC-6: a Wizard is never offered Bash and keeps its catalog (Fire Bolt, Sight, Magnum Break, passives)', async ({
+test('AC-6: a Wizard is only ever offered Fire Bolt, Sight, the 4 shared passives or Heal, never a Swordman card (40 level-ups)', async ({
   page,
 }) => {
   await openClass(page, 'wizard');
   const offered = await collectOffered(page, LEVEL_UPS);
-  const allowed = new Set(['fireBolt', 'sight', 'magnumBreak', ...PASSIVES, HEAL]);
+  const allowed = new Set([...WIZARD_POOL, HEAL]);
   for (const id of offered) expect(allowed.has(id), `unexpected card ${id}`).toBe(true);
-  expect(offered).not.toContain('bash');
+  for (const id of SWORDMAN_ONLY) expect(offered).not.toContain(id);
   const seen = new Set(offered);
-  for (const id of ['fireBolt', 'sight', 'magnumBreak']) expect(seen.has(id)).toBe(true);
+  for (const id of WIZARD_POOL) expect(seen.has(id), `never offered: ${id}`).toBe(true);
+});
+
+test('AC-6: a Wizard with the test pool ["magnumBreak"] sees only Heal (Magnum Break is Swordman only)', async ({
+  page,
+}) => {
+  await openClass(page, 'wizard');
+  await setUpgradePool(page, ['magnumBreak']);
+  const offered = await collectOffered(page, 3);
+  for (const id of offered) expect(id).toBe(HEAL);
+});
+
+test('AC-6: the same seed gives the same Wizard cards on two page loads', async ({
+  page,
+  context,
+}) => {
+  await openClass(page, 'wizard');
+  const first = await collectOffered(page, 10);
+  const secondPage = await context.newPage();
+  await openClass(secondPage, 'wizard');
+  const second = await collectOffered(secondPage, 10);
+  expect(second).toEqual(first);
+});
+
+test('AC-6: state().passives lists 4 keys for a Wizard and 6 for a Swordman', async ({ page }) => {
+  await openClass(page, 'wizard');
+  expect(Object.keys((await loadoutState(page)).passives!).sort()).toEqual([...PASSIVES].sort());
+  await openClass(page, 'swordman');
+  expect(Object.keys((await loadoutState(page)).passives!).sort()).toEqual(
+    [...PASSIVES, 'swordMastery', 'hpRecovery'].sort(),
+  );
 });
 
 test('AC-6: setUpgradePool still narrows the class pool (Swordman with ["bash"] sees only Bash and Heal)', async ({

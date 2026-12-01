@@ -76,6 +76,10 @@ export class OrbitBlades implements SkillKindBehaviour {
     if (!isOwned) this.hideAll();
   }
 
+  onSkillLevelChanged(): void {
+    // Blade count and radius are read from the skill's stats every frame.
+  }
+
   /** Called when the orbit skill is taken: phase back to 0 degrees (+x) and no remembered hits. */
   onSkillAdded(): void {
     this.phase = 0;

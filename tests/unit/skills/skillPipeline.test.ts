@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_COOLDOWN_REDUCTION, SKILLS, type SkillDef } from '../../../src/data/skills';
-import { PASSIVE_MAX_LEVEL, PASSIVE_PERCENTS } from '../../../src/data/passives';
+import { PASSIVE_MAX_LEVEL, PASSIVE_PER_LEVEL } from '../../../src/data/passives';
 import {
   passiveSkillModifiers,
   statModifiers,
@@ -183,8 +183,15 @@ describe('skillStats: passives give the same numbers as before the pipeline', ()
   it('every Might x Haste level pair, every skill and level: damage and cooldown equal bit for bit', () => {
     for (let might = 0; might <= PASSIVE_MAX_LEVEL; might++) {
       for (let haste = 0; haste <= PASSIVE_MAX_LEVEL; haste++) {
-        const levels: PassiveLevels = { swiftness: 0, might, haste, magnet: 0 };
-        const passives = statModifiers(levels, PASSIVE_PERCENTS, PASSIVE_MAX_LEVEL);
+        const levels: PassiveLevels = {
+          swiftness: 0,
+          might,
+          haste,
+          magnet: 0,
+          swordMastery: 0,
+          hpRecovery: 0,
+        };
+        const passives = statModifiers(levels, PASSIVE_PER_LEVEL, PASSIVE_MAX_LEVEL);
         const modifiers = passiveSkillModifiers(passives);
         for (const skill of ALL_SKILLS) {
           for (let level = 1; level <= skill.upgrades.length + 1; level++) {

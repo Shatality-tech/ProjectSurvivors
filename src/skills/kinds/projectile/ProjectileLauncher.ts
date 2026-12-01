@@ -71,6 +71,10 @@ export class ProjectileLauncher implements SkillKindBehaviour {
     // Nothing to reset: the pool is shared and each skill has its own cooldown.
   }
 
+  onSkillLevelChanged(): void {
+    // Stats are read from the skill on every shot.
+  }
+
   hideEffects(): void {
     // Projectiles in flight stay as they are on the frozen end frame.
   }

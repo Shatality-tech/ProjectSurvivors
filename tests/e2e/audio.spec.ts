@@ -135,8 +135,14 @@ test('AC-4: shoot counts shots, not bolts (one shot with several bolts plays one
 test('AC-4: gate: Pulse hitting 5 brutes on one frame plays pulse once and hit once', async ({
   page,
 }) => {
-  await openRun(page);
-  await setFireBoltOn(page, false);
+  // Slice 17: Magnum Break is Swordman only, so this case runs as the Swordman with Bash off.
+  await openRun(page, '?test=1&seed=1&class=swordman');
+  await page.evaluate(() =>
+    (window.__test as unknown as { setSkills(on: boolean, id?: string): void }).setSkills(
+      false,
+      'bash',
+    ),
+  );
   await setUpgradePool(page, ['magnumBreak']);
   await openLevelUp(page);
   await pickUpgrade(page, await choiceIndex(page, 'magnumBreak'));

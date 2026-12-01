@@ -6,11 +6,11 @@ import type { StatusApplication } from '../../../enemies/rules/statusTypes';
 import type { Player } from '../../../player/Player';
 import { isSkillEnabled } from '../../../run/runOverrides';
 import { registerPool } from '../../../shared/poolRegistry';
-import { gameRng } from '../../../shared/rng';
 import { TEXTURE_KEYS } from '../../../shared/textureKeys';
-import { collectSplash, rollsStatus } from '../../rules/strike';
+import { collectSplash } from '../../rules/strike';
 import { findNearestInRange } from '../../rules/targeting';
 import type { OwnedSkill } from '../../SkillLoadout';
+import { applyOnHitStatus, type OnHitStatusContext } from '../onHitStatus';
 import type { SkillHooks, SkillKindBehaviour } from '../skillKind';
 
 /**
@@ -34,13 +34,8 @@ export class StrikeHitter implements SkillKindBehaviour {
   private readonly visibleUntilMs = new Float64Array(MAX_STRIKE_SKILLS);
   /** Caller-owned buffer for `collectSplash`, sized to the enemy pool. */
   private readonly splashBuffer: number[];
-  /** Reused for every status roll that succeeds. */
-  private readonly application: StatusApplication = {
-    durationMs: 0,
-    strength: 0,
-    sourceX: 0,
-    sourceY: 0,
-  };
+  /** Built once: the hooks, the reused status application and the player for `applyOnHitStatus`. */
+  private readonly statusContext: OnHitStatusContext;
   private visibleCount = 0;
 
   constructor(
@@ -49,6 +44,8 @@ export class StrikeHitter implements SkillKindBehaviour {
     private readonly enemies: EnemySystem,
     private readonly hooks: SkillHooks,
   ) {
+    const application: StatusApplication = { durationMs: 0, strength: 0, sourceX: 0, sourceY: 0 };
+    this.statusContext = { hooks, application, player };
     for (let slot = 0; slot < MAX_STRIKE_SKILLS; slot++) {
       this.flashes.push(
         scene.add.image(0, 0, TEXTURE_KEYS.strikeFlash).setDepth(1.5).setVisible(false),
@@ -81,6 +78,10 @@ export class StrikeHitter implements SkillKindBehaviour {
 
   onSkillAdded(): void {
     // A new strike skill starts with its flash hidden and its cooldown ready.
+  }
+
+  onSkillLevelChanged(): void {
+    // Reach, splash and damage are read from the skill's stats on every strike.
   }
 
   /** Hides every flash and cancels its fade (the run ended). */
@@ -145,23 +146,15 @@ export class StrikeHitter implements SkillKindBehaviour {
   }
 
   /**
-   * Damages one enemy, then rolls the skill's on-hit status for it. The roll is drawn (and counted)
-   * even when the hit killed the enemy, so the `combat` sequence depends only on hit order.
+   * Damages one enemy, then applies the skill's on-hit status to it (rolling if the status is not
+   * certain). The roll is drawn (and counted) even when the hit killed the enemy, so the `combat`
+   * sequence depends only on hit order.
    */
   private hitAndRoll(enemy: Enemy, skill: OwnedSkill): void {
     this.hooks.hitEnemy(enemy, skill.stats.damage);
     // A boss kill just ended the run: no roll on the frozen end frame.
     if (this.hooks.isRunEnded()) return;
-    const onHit = skill.def.statusOnHit;
-    if (onHit === null || skill.level < onHit.fromLevel) return;
-    const roll = gameRng('combat').next();
-    this.rolls++;
-    if (!rollsStatus(onHit.chancePercent, roll)) return;
-    this.application.durationMs = onHit.durationMs;
-    this.application.strength = 0;
-    this.application.sourceX = this.player.x;
-    this.application.sourceY = this.player.y;
-    this.hooks.applyStatus(enemy, onHit.status, this.application);
+    if (applyOnHitStatus(enemy, skill, this.statusContext)) this.rolls++;
   }
 
   private refreshVisibleCount(nowMs: number): void {

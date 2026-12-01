@@ -33,6 +33,8 @@ export interface SkillKindBehaviour {
   updateAfterPhysics(skills: readonly OwnedSkill[], tickedFrames: number, nowMs: number): void;
   /** Right after a skill of this kind is taken. */
   onSkillAdded(def: SkillDef): void;
+  /** Right after a skill of this kind changed level (stats and effect are already updated). */
+  onSkillLevelChanged(skill: OwnedSkill): void;
   /** The run ended: hide anything that would otherwise stay frozen on screen. */
   hideEffects(): void;
   /** Scene shutdown: destroy plain game objects (they don't destroy themselves). */

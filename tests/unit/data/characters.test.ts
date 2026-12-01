@@ -7,6 +7,7 @@ import {
   DEFAULT_PICK_INDEX,
   isCharacterId,
 } from '../../../src/data/characters';
+import { PASSIVES } from '../../../src/data/passives';
 import { isSkillId } from '../../../src/data/skills';
 
 const characters = Object.values(CHARACTERS);
@@ -78,9 +79,28 @@ describe('slice 16: Swordman and the class list', () => {
     }
   });
 
-  it('AC-6: the pools are the wizard (Fire Bolt, Sight, Magnum Break) and the swordman (Bash, Magnum Break)', () => {
-    expect(CHARACTERS.wizard.skillPool).toEqual(['fireBolt', 'sight', 'magnumBreak']);
-    expect(CHARACTERS.swordman.skillPool).toEqual(['bash', 'magnumBreak']);
+  it('AC-1: the pools are the wizard (Fire Bolt, Sight) and the swordman (Bash, Magnum Break, Provoke, Endure)', () => {
+    expect(CHARACTERS.wizard.skillPool).toEqual(['fireBolt', 'sight']);
+    expect(CHARACTERS.swordman.skillPool).toEqual(['bash', 'magnumBreak', 'provoke', 'endure']);
+  });
+
+  it('AC-1: class passives: the wizard has none, the swordman has Sword Mastery and Increase HP Recovery', () => {
+    expect(CHARACTERS.wizard.classPassives).toEqual([]);
+    expect(CHARACTERS.swordman.classPassives).toEqual(['swordMastery', 'hpRecovery']);
+  });
+
+  it('AC-1: every class passive is flagged classOnly in the passive data, and the shared ones are not', () => {
+    const classPassives = new Set<string>(
+      Object.values(CHARACTERS).flatMap((character) => [...character.classPassives]),
+    );
+    for (const passive of Object.values(PASSIVES)) {
+      expect(passive.classOnly, passive.id).toBe(classPassives.has(passive.id));
+    }
+  });
+
+  it('AC-1: Magnum Break is only in the swordman pool (classes do not share skills)', () => {
+    expect(CHARACTERS.wizard.skillPool).not.toContain('magnumBreak');
+    expect(CHARACTERS.swordman.skillPool).toContain('magnumBreak');
   });
 
   it('AC-1: CHARACTER_PICKS is Swordman, Wizard, Archer (locked), Thief (locked), in that order', () => {

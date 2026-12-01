@@ -10,19 +10,30 @@ import {
 } from '../data/skills';
 import { hasRoomForKind } from './rules/kindLimits';
 import { createCooldown, type Cooldown } from './rules/cooldown';
+import { effectAtLevel, type SkillEffectValues } from './rules/skillEffects';
 import {
   skillStats,
   type SkillStats,
   type StatLimits,
   type StatModifier,
 } from './rules/skillStats';
+import type { SkillTimedBonus } from './rules/skillTypes';
 
 /** One skill the player owns: its level, its stats and its fire gate. */
 export interface OwnedSkill {
   readonly def: SkillDef;
   level: number;
-  /** Stats of the level with every matching stat modifier applied; what the skill actually uses. */
+  /**
+   * Stats of the level with every matching stat modifier applied; what the skill actually uses.
+   * Always `plainStats` or `boostedStats` (the loadout swaps it), never a fresh object.
+   */
   stats: SkillStats;
+  /** Level stats with the passive modifiers, without the timed bonus. */
+  plainStats: SkillStats;
+  /** `plainStats` plus the damage bonus of the owned skill that grants a timed bonus. */
+  boostedStats: SkillStats;
+  /** Duration and strength of its on-hit status or self buff at this level; 0 when it has none yet. */
+  effect: SkillEffectValues;
   readonly cooldown: Cooldown;
 }
 
@@ -37,21 +48,34 @@ export interface SkillDescription {
   range: number;
   speed: number;
   area: number;
+  /** Duration in ms of the skill's on-hit status or buff at this level; 0 if none. */
+  effectDurationMs: number;
+  /** Strength of that status or buff (a fraction, or damage per tick); 0 if none. */
+  effectStrength: number;
 }
+
+const NO_EFFECT: SkillEffectValues = { durationMs: 0, strength: 0 };
 
 const STAT_LIMITS: StatLimits = { maxCooldownReduction: MAX_COOLDOWN_REDUCTION };
 
 /**
  * The skills the player owns (levels 1..5) and their current stats after modifiers. No Phaser:
- * `SkillSystem` reads it each frame and hands each skill's stats to `ProjectileLauncher`,
- * `OrbitBlades` or `NovaEmitter`.
+ * `SkillSystem` reads it each frame and hands each skill's stats to the module of its kind.
  */
 export class SkillLoadout {
   private readonly owned: OwnedSkill[] = [];
   private modifiers: readonly StatModifier[] = [];
+  /** True while the timed bonus is on: every skill's `stats` is its `boostedStats`. */
+  private boosted = false;
 
-  /** `onSkillAdded` runs after a skill is taken (e.g. to reset the orbit blades). */
-  constructor(private readonly onSkillAdded: (def: SkillDef) => void) {}
+  /**
+   * `onSkillAdded` runs after a skill is taken (e.g. to reset the orbit blades);
+   * `onSkillLevelChanged` (optional) runs after `setLevel`.
+   */
+  constructor(
+    private readonly onSkillAdded: (def: SkillDef) => void,
+    private readonly onSkillLevelChanged: (skill: OwnedSkill) => void = () => undefined,
+  ) {}
 
   /** Owned skills in the order taken. Read-only view, no allocation (safe per frame). */
   get skills(): readonly OwnedSkill[] {
@@ -69,20 +93,45 @@ export class SkillLoadout {
       throw new RangeError(`${id}: no room for another ${def.kind} skill (MAX_SKILLS_OF_KIND)`);
     }
     const stats = finalStats(def, 1, this.modifiers);
-    const skill: OwnedSkill = { def, level: 1, stats, cooldown: createCooldown(stats.cooldownMs) };
+    const skill: OwnedSkill = {
+      def,
+      level: 1,
+      stats,
+      plainStats: stats,
+      boostedStats: stats,
+      effect: effectOf(def, 1),
+      cooldown: createCooldown(stats.cooldownMs),
+    };
     this.owned.push(skill);
+    // The new skill may be the one that grants the timed bonus, which changes every boosted set.
+    this.recomputeAll();
     this.onSkillAdded(def);
   }
 
   /**
-   * Sets an owned skill to `level` (stats and cooldown length follow). Error if not owned;
-   * RangeError for a level outside the skill's range.
+   * Sets an owned skill to `level` (stats, effect and cooldown length follow), then calls the
+   * level-change callback. Error if not owned; RangeError for a level outside the skill's range.
    */
   setLevel(id: SkillId, level: number): void {
     const skill = this.require(id);
-    const stats = finalStats(skill.def, level, this.modifiers);
-    this.applyStats(skill, stats);
+    const plain = finalStats(skill.def, level, this.modifiers);
+    const effect = effectOf(skill.def, level);
     skill.level = level;
+    skill.effect = effect;
+    this.applyStats(skill, plain, this.boostedFor(skill.def, level));
+    this.onSkillLevelChanged(skill);
+  }
+
+  /**
+   * Switches every owned skill between its plain and boosted stats (the timed bonus on or off).
+   * Swaps references only: no allocation, and no cooldown change (the bonus is damage only).
+   */
+  setBoosted(on: boolean): void {
+    this.boosted = on;
+    for (let i = 0; i < this.owned.length; i++) {
+      const skill = this.owned[i]!;
+      skill.stats = on ? skill.boostedStats : skill.plainStats;
+    }
   }
 
   /**
@@ -98,10 +147,7 @@ export class SkillLoadout {
       }
     }
     this.modifiers = modifiers;
-    for (let i = 0; i < this.owned.length; i++) {
-      const skill = this.owned[i]!;
-      this.applyStats(skill, finalStats(skill.def, skill.level, modifiers));
-    }
+    this.recomputeAll();
   }
 
   /**
@@ -155,14 +201,72 @@ export class SkillLoadout {
       range: skill.stats.range,
       speed: skill.stats.speed,
       area: skill.stats.area,
+      effectDurationMs: skill.effect.durationMs,
+      effectStrength: skill.effect.strength,
     }));
   }
 
-  /** Sets a skill's stats and resizes its cooldown to match. */
-  private applyStats(skill: OwnedSkill, stats: SkillStats): void {
-    skill.stats = stats;
-    skill.cooldown.setDuration(stats.cooldownMs);
+  /** Recomputes the plain and boosted stats of every owned skill, keeping the on/off state. */
+  private recomputeAll(): void {
+    for (let i = 0; i < this.owned.length; i++) {
+      const skill = this.owned[i]!;
+      const plain = finalStats(skill.def, skill.level, this.modifiers);
+      this.applyStats(skill, plain, this.boostedFor(skill.def, skill.level));
+    }
   }
+
+  /**
+   * Stats of `def` at `level` with the modifiers plus the timed bonus of the owned skill that
+   * grants one. The bonus only matches the skills its filter names, so the others come out equal
+   * to their plain stats; the granting skill itself is never boosted. Allocates: pick and modifier time only.
+   */
+  private boostedFor(def: SkillDef, level: number): SkillStats {
+    const bonus = this.timedBonusSource();
+    // The skill that grants the bonus never gets it itself, even when its cooldown drops below
+    // the time the bonus still has left.
+    if (bonus === null || def.timedBonus !== null) return finalStats(def, level, this.modifiers);
+    const bonusModifier: StatModifier = {
+      stat: bonus.stat,
+      filter: bonus.filter,
+      add: 0,
+      bonus: bonus.bonus,
+    };
+    return finalStats(def, level, [...this.modifiers, bonusModifier]);
+  }
+
+  /** The timed bonus of the owned skill that grants one (at most one skill does), else null. */
+  private timedBonusSource(): SkillTimedBonus | null {
+    for (let i = 0; i < this.owned.length; i++) {
+      const bonus = this.owned[i]!.def.timedBonus;
+      if (bonus !== null) return bonus;
+    }
+    return null;
+  }
+
+  /** Sets a skill's plain and boosted stats, points `stats` at the one in use, resizes its cooldown. */
+  private applyStats(skill: OwnedSkill, plain: SkillStats, boosted: SkillStats): void {
+    skill.plainStats = plain;
+    skill.boostedStats = boosted;
+    skill.stats = this.boosted ? boosted : plain;
+    skill.cooldown.setDuration(skill.stats.cooldownMs);
+  }
+}
+
+/**
+ * The effect of `def` at `level`: its on-hit status from the status's first level on, else its
+ * self buff, else none.
+ */
+function effectOf(def: SkillDef, level: number): SkillEffectValues {
+  const status = def.statusOnHit;
+  if (status !== null) {
+    if (level < status.fromLevel) return NO_EFFECT;
+    const base = { durationMs: status.durationMs, strength: status.strength };
+    return effectAtLevel(base, def.upgrades, level);
+  }
+  const buff = def.selfBuff;
+  if (buff === null) return NO_EFFECT;
+  const base = { durationMs: buff.durationMs, strength: buff.contactDamageCut };
+  return effectAtLevel(base, def.upgrades, level);
 }
 
 /**

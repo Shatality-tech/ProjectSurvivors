@@ -157,16 +157,20 @@ describe('describeSkillUpgrade with labels', () => {
 });
 
 describe('upgrade catalog (slice 07)', () => {
-  it('AC-1: 8 entries in catalog order (Bash first, slice 16)', () => {
+  it('AC-1: 12 entries in catalog order (Bash first, slice 16; Provoke, Endure and the class passives, slice 17)', () => {
     expect(UPGRADES.map((u) => u.id as string)).toEqual([
       'bash',
       'fireBolt',
       'sight',
       'magnumBreak',
+      'provoke',
+      'endure',
       'swiftness',
       'might',
       'haste',
       'magnet',
+      'swordMastery',
+      'hpRecovery',
     ]);
   });
   it('AC-1: ids are unique, none is heal, every maxLevel is 5', () => {
@@ -184,8 +188,8 @@ describe('upgrade catalog (slice 07)', () => {
         expect(Object.keys(PASSIVES)).toContain(u.id);
       }
     }
-    expect(UPGRADES.filter((u) => u.kind === 'skill')).toHaveLength(4);
-    expect(UPGRADES.filter((u) => u.kind === 'passive')).toHaveLength(4);
+    expect(UPGRADES.filter((u) => u.kind === 'skill')).toHaveLength(6);
+    expect(UPGRADES.filter((u) => u.kind === 'passive')).toHaveLength(6);
   });
   it('AC-1: isUpgradeId and findUpgrade know the catalog and reject others', () => {
     expect(isUpgradeId('sight')).toBe(true);

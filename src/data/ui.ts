@@ -4,6 +4,24 @@ export const MENU_START_BUTTON = { x: 480, y: 300, width: 220, height: 56 } as c
 /** Character cards on the menu: centre y, size and the distance between card centres (x 195..765). */
 export const MENU_CARDS = { y: 190, width: 170, height: 140, spacing: 190 } as const;
 
+/**
+ * Level-up cards (px): size, gap between cards, inner padding, title font (shrinks from `titleFontPx`
+ * to `minTitleFontPx` in `titleFontStepPx` steps, then wraps), effect font, and where the title
+ * centre and the effect top sit below the card top.
+ */
+export const LEVEL_UP_CARDS = {
+  width: 240,
+  height: 180,
+  gap: 30,
+  padding: 16,
+  titleFontPx: 24,
+  minTitleFontPx: 14,
+  titleFontStepPx: 2,
+  effectFontPx: 16,
+  titleCenterFromTop: 40,
+  effectTopFromTop: 66,
+} as const;
+
 /** Menu and HUD colours. */
 export const UI_COLORS = {
   buttonFill: 0x3a6ea5,

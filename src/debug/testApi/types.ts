@@ -1,12 +1,15 @@
 import type { AudioSnapshot } from '../../audio/AudioDirector';
 import type { CharacterId } from '../../data/characters';
 import type { EnemyId } from '../../data/enemies';
+import type { SkillId } from '../../data/skills';
+import type { PassiveId } from '../../progression/rules/passives';
 import type { NewestDamageNumber } from '../../feel/DamageNumberSystem';
 import type { HeadIcon } from '../../feel/rules/statusLooks';
 import type { StatusId } from '../../enemies/rules/statusTypes';
 import type { UpgradeChoice } from '../../progression/rules/upgradePicks';
 import type { RunSummary } from '../../run/rules/runSummary';
 import type { HudSnapshot } from '../../ui/Hud';
+import type { LevelUpLayout } from '../../ui/LevelUpScene';
 import type { SkillDescription } from '../../skills/SkillLoadout';
 import type { BenchOptions, BenchResult } from '../bench';
 
@@ -28,6 +31,46 @@ export interface TestState {
     /** Inside the hit window (not the setInvincible flag). */
     invulnerable: boolean;
   } | null;
+  /** The player's current hit window in ms (base plus Endure's bonus); the base before a run exists. */
+  invulnerabilityMs: number;
+  /**
+   * One entry per owned skill that grants a timed damage bonus after its cast (Magnum Break), in
+   * the order taken: the bonus is on, when it ends (its last end once over), the glow shows.
+   * Null before a run exists.
+   */
+  timedBonuses:
+    | {
+        skill: SkillId;
+        active: boolean;
+        untilMs: number;
+        glowVisible: boolean;
+      }[]
+    | null;
+  /**
+   * One entry per owned buff skill (Endure), in the order taken: active, when it ends, when its
+   * cooldown is over (0 if never used), the aura shows. Null before a run exists.
+   */
+  buffs:
+    | {
+        skill: SkillId;
+        active: boolean;
+        untilMs: number;
+        readyAtMs: number;
+        auraVisible: boolean;
+      }[]
+    | null;
+  /**
+   * One entry per owned nova skill, in the order taken: its ring texture, whether the ring shows
+   * and its current scale. Null before a run exists.
+   */
+  novas:
+    | {
+        skill: SkillId;
+        textureKey: string;
+        ringVisible: boolean;
+        ringScale: number;
+      }[]
+    | null;
   enemies: { active: number; total: number; recycled: number; maxDistance: number } | null;
   /** Gem magnet radius in px (Magnet passive); null before ready. */
   pickupRadius: number | null;
@@ -53,8 +96,8 @@ export interface TestState {
   enemyList: { type: string; x: number; y: number; hp: number }[];
   /** Visible Orbit blades in blade order (empty when not owned or off). */
   orbitBlades: { x: number; y: number }[];
-  /** Passive levels; null before ready. */
-  passives: { swiftness: number; might: number; haste: number; magnet: number } | null;
+  /** Levels of the passives the run's class can be offered (4 shared, plus its class passives); null before ready. */
+  passives: Partial<Record<PassiveId, number>> | null;
   /** Active regular enemies by type; null before ready. */
   enemyTypes: { walker: number; swarmer: number; brute: number } | null;
   /**
@@ -83,7 +126,7 @@ export interface TestState {
   /** Which pause overlay is open, if any. */
   overlay: 'levelUp' | 'pause' | null;
   /** The open level-up cards; null unless the level-up overlay is open. */
-  levelUp: { choices: UpgradeChoice[] } | null;
+  levelUp: { choices: UpgradeChoice[]; layout: LevelUpLayout | null } | null;
   gems: { active: number; total: number; xpTotal: number } | null;
   skills: SkillDescription[];
   /** Run summary once the run has ended, else null. */

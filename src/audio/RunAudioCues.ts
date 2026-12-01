@@ -20,7 +20,8 @@ export class RunAudioCues {
   /** Call once per run frame; `nowMs` is run-clock time. */
   update(nowMs: number): void {
     const shots = this.skills.projectiles.shotCount;
-    const novas = this.skills.nova.firedCount;
+    // Damaging novas only: Provoke is silent.
+    const novas = this.skills.nova.damagingFiredCount;
     const bossSpawns = this.enemies.bossSpawns;
     const newShot = shots > this.lastShotCount;
     const newNova = novas > this.lastNovaCount;

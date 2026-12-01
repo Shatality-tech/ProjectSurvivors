@@ -30,6 +30,11 @@ export interface CombatParts {
   readonly isRunEnded: () => boolean;
   /** Asks the run to end if the player died or the boss was killed. */
   readonly checkOutcome: () => void;
+  /**
+   * Factor the player's skills put on a contact hit about to land at `nowMs` (Endure: 0.5 while
+   * active). Called only for hits that can land, because it may start a buff.
+   */
+  readonly contactDamageMultiplier: (nowMs: number) => number;
 }
 
 /** Where damage comes from: a skill hit (counts toward freeze and sleep) or a poison / burn tick (never does). */
@@ -63,15 +68,18 @@ export class CombatSystem {
     _playerObject,
     enemyObject,
   ): void => {
-    const { player, clock, feel, isRunEnded, checkOutcome } = this.parts;
+    const { player, clock, feel, isRunEnded, checkOutcome, contactDamageMultiplier } = this.parts;
     if (isRunEnded()) return;
     const enemy = enemyObject as unknown as Enemy;
     // Frozen, stunned and asleep enemies deal no damage and do not use up the player's hit window.
     if (enemy.statuses.blocksContact(clock.elapsedMs)) return;
-    const damage =
+    const baseDamage =
       enemy.def.contactDamage * enemy.statuses.contactDamageMultiplier(clock.elapsedMs);
     // A full-strength weakened enemy deals 0: no contact at all (no shake, sound or hit window).
-    if (damage <= 0) return;
+    if (baseDamage <= 0) return;
+    // A blocked hit (hit window or the test flag) changes nothing and must not start Endure.
+    if (!player.canTakeHit(clock.elapsedMs)) return;
+    const damage = baseDamage * contactDamageMultiplier(clock.elapsedMs);
     if (player.tryDamage(damage, clock.elapsedMs)) {
       feel.hurtShake();
       getAudio().playSfx('hurt', clock.elapsedMs);

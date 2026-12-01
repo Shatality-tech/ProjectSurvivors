@@ -228,7 +228,7 @@ Values live in `src/data/player.ts` (`SWORDMAN`), `src/data/characters.ts` and `
 | Invulnerability after a hit | 500 ms |
 | Gem pickup radius | 100 px |
 | Starting skill | Bash L1 |
-| Level-up pool | Bash, Magnum Break + the shared passives (Swiftness, Might, Haste, Magnet) |
+| Level-up pool | Bash, Magnum Break + the shared passives (Swiftness, Might, Haste, Magnet); grown in slice 17 (§15) |
 | Art | Kenney Tiny Dungeon frame 96 (full-helmet knight), drawn at 32 px |
 
 | Bash (id `bash`, kind `strike`, physical / neutral / `melee`) | L1 | L2 | L3 | L4 | L5 |
@@ -238,7 +238,32 @@ Values live in `src/data/player.ts` (`SWORDMAN`), `src/data/characters.ts` and `
 - **Reach** is centre to centre (nearest active enemy, ties to the lowest pool index, boss included). **Splash** counts an enemy whose edge is within the splash radius of the target's centre (centre distance ≤ splash + its radius). Every enemy hit takes the full damage.
 - No enemy in reach: the cooldown stays ready. Impact flash: white-orange starburst at the target, splash diameter, fades over 150 ms of run-clock time; 6 preallocated (`MAX_STRIKE_SKILLS`).
 - Fatal Blow draws one number from the `combat` RNG stream per enemy hit (target first, then splash in pool order); bosses get half the stun (slice 14).
-- The Wizard keeps its MVP pool (Fire Bolt, Sight, Magnum Break + passives) until phase 12.
+- The Wizard kept Magnum Break until slice 17, which removed it (§15).
+
+## 15. Swordman kit (slice 17, 2026-12-01)
+
+Values live in `src/data/skills.ts`, `src/data/passives.ts` and `src/data/characters.ts`. First guesses; tuned in slice 18 with the balance bot and in phase 39.
+
+| Magnum Break (Swordman only) | L1 | L2 | L3 | L4 | L5 |
+|---|---|---|---|---|---|
+| | 12 dmg, 2000 ms, 90 px, knockback 40 px, fire bonus | +15 px radius | +6 dmg | −20 % cooldown | +15 px radius, +6 dmg, burn 3000 ms / 2 per tick |
+
+- Fire bonus: +20 % damage (adds up with Might and Sword Mastery) to `physical` skills for half of Magnum Break's current cooldown after each blast (1000 ms at L1–L2, 800 ms from L3, less with Haste); never boosts Magnum Break's own blast. Ring grows from 30 % to full over 250 ms.
+
+| Provoke (`provoke`, nova, no damage) | L1 | L2 | L3 | L4 | L5 |
+|---|---|---|---|---|---|
+| | every 6000 ms, 150 px, vulnerable +15 % for 3000 ms | +30 px radius | +5 % vulnerable | +1000 ms | +30 px radius, +5 % vulnerable |
+
+| Endure (`endure`, buff) | L1 | L2 | L3 | L4 | L5 |
+|---|---|---|---|---|---|
+| | starts on a contact hit: −50 % contact damage for 2000 ms, cooldown 12 000 ms from activation | +1000 ms | −20 % cooldown | +1000 ms | +200 ms hit window for the rest of the run |
+
+| Class passive (Swordman only) | Per level | Max |
+|---|---|---|
+| Sword Mastery | +8 % damage to `melee` skills (Bash, Magnum Break) | L5 |
+| Increase HP Recovery | +0.5 HP/s (run clock) | L5 |
+
+Level-up pools: Swordman = Bash, Magnum Break, Provoke, Endure, 4 shared passives, Sword Mastery, Increase HP Recovery; Wizard = Fire Bolt, Sight, 4 shared passives (Magnum Break removed). Heal fills empty cards.
 
 ## Resolved questions
 

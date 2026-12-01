@@ -8,7 +8,7 @@ import {
   spawn,
   step,
 } from './helpers/runHooks';
-import { errorNameOf, takeUpgrade } from './helpers/loadout';
+import { errorNameOf, setSkillOn, takeUpgrade, takeUpgradeTimes } from './helpers/loadout';
 import { applyStatus, openForStatuses, statusState } from './helpers/statuses';
 
 // Slice 14 (docs/slices/14-enemy-statuses.md). Common setup: ?test=1&seed=1, spawning off, Fire Bolt
@@ -91,9 +91,12 @@ test('AC-1: three walkers chasing through a frozen walker (arcade separation) do
 test('AC-2: a brute frozen 10 000 ms stays frozen after 2 Magnum Break pulses; the 3rd ends the freeze', async ({
   page,
 }) => {
-  await openForStatuses(page);
-  await takeUpgrade(page, 'magnumBreak');
-  await spawn(page, 'brute', 1, { x: 60, y: 0 });
+  // Slice 17: Swordman (Magnum Break left the Wizard). L2 (radius 105) and a brute at (20, 0): each
+  // pulse pushes it 40 px, so the pulses land at 20, 60 and 100 px.
+  await openForStatuses(page, '?test=1&seed=1&class=swordman');
+  await setSkillOn(page, false, 'bash');
+  await takeUpgradeTimes(page, 'magnumBreak', 2);
+  await spawn(page, 'brute', 1, { x: 20, y: 0 });
   expect(await applyStatus(page, 0, 'freeze', { durationMs: 10000 })).toBe(1);
 
   await step(page, 100); // pulse 1
@@ -256,7 +259,8 @@ test('AC-3: the boss is pushed only 10 px by a 40 px knockback', async ({ page }
 // ---------------------------------------------------------------------------------------------
 
 test('AC-4: vulnerable 0.2 turns a 12-damage Magnum Break pulse into 14.4', async ({ page }) => {
-  await openForStatuses(page);
+  await openForStatuses(page, '?test=1&seed=1&class=swordman');
+  await setSkillOn(page, false, 'bash');
   await takeUpgrade(page, 'magnumBreak');
   await spawn(page, 'brute', 1, { x: 60, y: 0 });
   await applyStatus(page, 0, 'vulnerable', { strength: 0.2, durationMs: 3000 });

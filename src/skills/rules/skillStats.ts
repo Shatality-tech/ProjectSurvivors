@@ -28,6 +28,10 @@ export interface SkillUpgrade {
   readonly speedPercent?: number;
   /** px added to area (strike splash radius). */
   readonly areaAdd?: number;
+  /** Ms added to the duration of the skill's on-hit status or self buff. */
+  readonly effectDurationAdd?: number;
+  /** Added to the strength of the skill's on-hit status or the cut of its self buff. */
+  readonly effectStrengthAdd?: number;
 }
 
 /** Nouns used in card text for one skill (the thing `countAdd`, `rangeAdd` and `speedPercent` change). */

@@ -183,3 +183,208 @@ describe('SkillLoadout: projectile pierce limits (phase 9 review)', () => {
     expect(() => loadout.setModifiers(lessPierce)).toThrow(RangeError);
   });
 });
+
+describe('SkillLoadout: effect values (slice 17)', () => {
+  it('AC-1: Provoke reports its vulnerable duration and strength per level', () => {
+    const loadout = newLoadout();
+    loadout.addSkill('provoke');
+    expect(loadout.require('provoke').effect).toEqual({ durationMs: 3000, strength: 0.15 });
+    loadout.setLevel('provoke', 3);
+    expect(loadout.require('provoke').effect.strength).toBeCloseTo(0.2, 9);
+    expect(loadout.require('provoke').effect.durationMs).toBe(3000);
+    loadout.setLevel('provoke', 5);
+    expect(loadout.require('provoke').effect.strength).toBeCloseTo(0.25, 9);
+    expect(loadout.require('provoke').effect.durationMs).toBe(4000);
+  });
+
+  it('AC-1: Endure reports its buff duration and cut per level', () => {
+    const loadout = newLoadout();
+    loadout.addSkill('endure');
+    expect(loadout.require('endure').effect).toEqual({ durationMs: 2000, strength: 0.5 });
+    loadout.setLevel('endure', 2);
+    expect(loadout.require('endure').effect.durationMs).toBe(3000);
+    loadout.setLevel('endure', 4);
+    expect(loadout.require('endure').effect.durationMs).toBe(4000);
+  });
+
+  it('AC-2: a status below its fromLevel reports 0 (Magnum Break L1 to L4), from it the real values', () => {
+    const loadout = newLoadout();
+    loadout.addSkill('magnumBreak');
+    for (const level of [1, 2, 3, 4]) {
+      loadout.setLevel('magnumBreak', level);
+      expect(loadout.require('magnumBreak').effect, `L${level}`).toEqual({
+        durationMs: 0,
+        strength: 0,
+      });
+    }
+    loadout.setLevel('magnumBreak', 5);
+    expect(loadout.require('magnumBreak').effect).toEqual({ durationMs: 3000, strength: 2 });
+  });
+
+  it('AC-1: a skill with neither a status nor a buff reports 0', () => {
+    const loadout = newLoadout();
+    loadout.addSkill('fireBolt');
+    expect(loadout.require('fireBolt').effect).toEqual({ durationMs: 0, strength: 0 });
+  });
+
+  it('AC-1: describe() carries effectDurationMs and effectStrength', () => {
+    const loadout = newLoadout();
+    loadout.addSkill('bash');
+    loadout.addSkill('provoke');
+    loadout.addSkill('endure');
+    const byId = Object.fromEntries(loadout.describe().map((skill) => [skill.id, skill]));
+    expect(byId.bash).toMatchObject({ effectDurationMs: 0, effectStrength: 0 });
+    expect(byId.provoke).toMatchObject({ effectDurationMs: 3000 });
+    expect(byId.provoke!.effectStrength).toBeCloseTo(0.15, 9);
+    expect(byId.endure).toMatchObject({ effectDurationMs: 2000, effectStrength: 0.5 });
+  });
+
+  it('AC-1: Bash Fatal Blow reports 1000 ms from L5 only', () => {
+    const loadout = newLoadout();
+    loadout.addSkill('bash');
+    loadout.setLevel('bash', 4);
+    expect(loadout.require('bash').effect.durationMs).toBe(0);
+    loadout.setLevel('bash', 5);
+    expect(loadout.require('bash').effect.durationMs).toBe(1000);
+  });
+});
+
+describe('SkillLoadout: level-change callback (slice 17)', () => {
+  it('AC-4: runs after setLevel with the skill at its new level, and not on addSkill', () => {
+    const seen: { id: string; level: number }[] = [];
+    const loadout = new SkillLoadout(
+      () => undefined,
+      (skill) => seen.push({ id: skill.def.id, level: skill.level }),
+    );
+    loadout.addSkill('endure');
+    expect(seen).toEqual([]);
+    loadout.setLevel('endure', 3);
+    expect(seen).toEqual([{ id: 'endure', level: 3 }]);
+  });
+
+  it('AC-4: the constructor callback is optional (existing calls stay valid)', () => {
+    const loadout = new SkillLoadout(() => undefined);
+    loadout.addSkill('endure');
+    expect(() => loadout.setLevel('endure', 2)).not.toThrow();
+  });
+});
+
+describe('SkillLoadout: timed bonus swap (slice 17, Magnum Break fire bonus)', () => {
+  it('AC-2: boosting gives physical skills +20% damage and leaves magic skills and cooldowns alone', () => {
+    const loadout = newLoadout();
+    loadout.addSkill('bash');
+    loadout.addSkill('fireBolt');
+    loadout.addSkill('magnumBreak');
+    const bashCooldown = loadout.require('bash').stats.cooldownMs;
+    expect(loadout.require('bash').stats.damage).toBeCloseTo(20, 9);
+    loadout.setBoosted(true);
+    expect(loadout.require('bash').stats.damage).toBeCloseTo(24, 9);
+    expect(loadout.require('bash').stats.cooldownMs).toBe(bashCooldown);
+    expect(loadout.require('fireBolt').stats.damage).toBe(10);
+    loadout.setBoosted(false);
+    expect(loadout.require('bash').stats.damage).toBeCloseTo(20, 9);
+  });
+
+  it('AC-2: boosting changes no cooldown gate (the bonus is damage only)', () => {
+    const loadout = newLoadout();
+    loadout.addSkill('bash');
+    loadout.addSkill('magnumBreak');
+    const bash = loadout.require('bash');
+    bash.cooldown.tryFire(0);
+    loadout.setBoosted(true);
+    expect(bash.cooldown.isReady(999)).toBe(false);
+    expect(bash.cooldown.isReady(1000)).toBe(true);
+    loadout.setBoosted(false);
+    expect(bash.cooldown.readyAtMs()).toBe(1000);
+  });
+
+  it('AC-2: plainStats and boostedStats are kept; stats points at the one that is on', () => {
+    const loadout = newLoadout();
+    loadout.addSkill('bash');
+    loadout.addSkill('magnumBreak');
+    const bash = loadout.require('bash');
+    expect(bash.plainStats.damage).toBeCloseTo(20, 9);
+    expect(bash.boostedStats.damage).toBeCloseTo(24, 9);
+    expect(bash.stats).toBe(bash.plainStats);
+    loadout.setBoosted(true);
+    expect(bash.stats).toBe(bash.boostedStats);
+    loadout.setBoosted(false);
+    expect(bash.stats).toBe(bash.plainStats);
+  });
+
+  it('AC-2: without the skill that grants the bonus, boosted stats equal plain stats', () => {
+    const loadout = newLoadout();
+    loadout.addSkill('bash');
+    const bash = loadout.require('bash');
+    expect(bash.boostedStats).toEqual(bash.plainStats);
+    loadout.setBoosted(true);
+    expect(bash.stats.damage).toBeCloseTo(20, 9);
+  });
+
+  it('AC-2: setBoosted twice in a row is harmless', () => {
+    const loadout = newLoadout();
+    loadout.addSkill('bash');
+    loadout.addSkill('magnumBreak');
+    loadout.setBoosted(true);
+    loadout.setBoosted(true);
+    expect(loadout.require('bash').stats.damage).toBeCloseTo(24, 9);
+    loadout.setBoosted(false);
+    loadout.setBoosted(false);
+    expect(loadout.require('bash').stats.damage).toBeCloseTo(20, 9);
+  });
+
+  it('AC-2: levelling a skill while boosted keeps it boosted at the new level (26 x 1.2)', () => {
+    const loadout = newLoadout();
+    loadout.addSkill('bash');
+    loadout.addSkill('magnumBreak');
+    loadout.setBoosted(true);
+    loadout.setLevel('bash', 2);
+    expect(loadout.require('bash').stats.damage).toBeCloseTo(31.2, 9);
+    loadout.setBoosted(false);
+    expect(loadout.require('bash').stats.damage).toBeCloseTo(26, 9);
+  });
+
+  it('AC-2: taking a skill while boosted gives it the boosted stats too', () => {
+    const loadout = newLoadout();
+    loadout.addSkill('magnumBreak');
+    loadout.setBoosted(true);
+    loadout.addSkill('bash');
+    expect(loadout.require('bash').stats.damage).toBeCloseTo(24, 9);
+    loadout.setBoosted(false);
+    expect(loadout.require('bash').stats.damage).toBeCloseTo(20, 9);
+  });
+
+  it('AC-2: new passive modifiers while boosted are added to the bonus (Might +0.5: 20 x 1.7 boosted, 30 plain)', () => {
+    const loadout = newLoadout();
+    loadout.addSkill('bash');
+    loadout.addSkill('magnumBreak');
+    loadout.setBoosted(true);
+    loadout.setModifiers([{ stat: 'damage', filter: {}, add: 0, bonus: 0.5 }]);
+    expect(loadout.require('bash').stats.damage).toBeCloseTo(34, 9);
+    loadout.setBoosted(false);
+    expect(loadout.require('bash').stats.damage).toBeCloseTo(30, 9);
+  });
+
+  it('AC-5: the fire bonus adds up with Might L2 and Sword Mastery L3 (20 x (1 + 0.24 + 0.20 + 0.20) = 32.8)', () => {
+    const loadout = newLoadout();
+    loadout.addSkill('bash');
+    loadout.addSkill('magnumBreak');
+    loadout.setModifiers([
+      { stat: 'damage', filter: {}, add: 0, bonus: 0.2 },
+      { stat: 'cooldownMs', filter: {}, add: 0, bonus: 0 },
+      { stat: 'damage', filter: { family: 'melee' }, add: 0, bonus: 0.24 },
+    ]);
+    loadout.setBoosted(true);
+    expect(loadout.require('bash').stats.damage).toBeCloseTo(32.8, 9);
+  });
+
+  it('AC-2: Haste shortens the cooldown of the granting skill but the damage swap still works', () => {
+    const loadout = newLoadout();
+    loadout.addSkill('bash');
+    loadout.addSkill('magnumBreak');
+    loadout.setModifiers([{ stat: 'cooldownMs', filter: {}, add: 0, bonus: -0.4 }]);
+    loadout.setBoosted(true);
+    expect(loadout.require('magnumBreak').stats.cooldownMs).toBeCloseTo(1200, 9);
+    expect(loadout.require('bash').stats.damage).toBeCloseTo(24, 9);
+  });
+});

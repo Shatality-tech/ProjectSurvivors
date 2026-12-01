@@ -6,6 +6,8 @@ export interface Cooldown {
   tryFire(nowMs: number): boolean;
   /** Changes the cooldown length, keeping the last fire time. RangeError unless finite and > 0. */
   setDuration(cooldownMs: number): void;
+  /** Run-clock ms the gate is ready again: last fire + duration, or 0 if it never fired. */
+  readyAtMs(): number;
   /** Forgets the last fire. */
   reset(): void;
 }
@@ -35,6 +37,7 @@ export function createCooldown(initialCooldownMs: number): Cooldown {
       checkDuration(nextCooldownMs);
       cooldownMs = nextCooldownMs;
     },
+    readyAtMs: (): number => (hasFired ? lastFireMs + cooldownMs : 0),
     reset(): void {
       hasFired = false;
       lastFireMs = 0;

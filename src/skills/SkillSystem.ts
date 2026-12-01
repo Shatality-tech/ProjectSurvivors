@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import type { SkillId } from '../data/skills';
 import type { EnemySystem } from '../enemies/EnemySystem';
 import type { Player } from '../player/Player';
+import { SelfBuffs } from './kinds/buff/SelfBuffs';
 import { StrikeHitter } from './kinds/strike/StrikeHitter';
 import { NovaEmitter } from './kinds/nova/NovaEmitter';
 import { OrbitBlades } from './kinds/orbit/OrbitBlades';
@@ -10,12 +11,14 @@ import { ProjectileLauncher } from './kinds/projectile/ProjectileLauncher';
 import type { SkillHooks, SkillKindBehaviour } from './kinds/skillKind';
 import type { SkillKind } from './rules/skillTypes';
 import { SkillLoadout } from './SkillLoadout';
+import { TimedBonuses } from './TimedBonuses';
 
 /**
  * The order the kind modules run in each frame. Orbit before nova before strike: a kill of the boss ends
- * the run before any later kind acts that frame. Every kind must be listed (checked at construction).
+ * the run before any later kind acts that frame, and a nova's Provoke or fire bonus is in place before
+ * a strike lands. Every kind must be listed (checked at construction).
  */
-const KIND_ORDER: readonly SkillKind[] = ['projectile', 'orbit', 'nova', 'strike'];
+const KIND_ORDER: readonly SkillKind[] = ['projectile', 'orbit', 'nova', 'strike', 'buff'];
 
 /**
  * All of the player's skills for one run: the loadout (what is owned, at which level and with
@@ -28,6 +31,9 @@ export class SkillSystem {
   readonly orbit: OrbitBlades;
   readonly nova: NovaEmitter;
   readonly strike: StrikeHitter;
+  readonly buff: SelfBuffs;
+  /** Damage bonuses granted by a skill's casts (Magnum Break's fire bonus) and their glow. */
+  readonly timedBonuses: TimedBonuses;
   /** The module for each kind; the type makes a kind without a module a compile error. */
   private readonly behaviours: Readonly<Record<SkillKind, SkillKindBehaviour>>;
 
@@ -40,22 +46,33 @@ export class SkillSystem {
   ) {
     // Creation order fixes the pool registration order; every kind is preallocated per run,
     // whether or not one of its skills is taken.
+    this.timedBonuses = new TimedBonuses(scene, player, (on) => this.loadout.setBoosted(on));
     this.projectiles = new ProjectileLauncher(scene, player, enemies, projectilePoolSize);
     this.orbit = new OrbitBlades(scene, player, enemies, hooks.hitEnemy, hooks.isRunEnded);
-    this.nova = new NovaEmitter(scene, player, enemies, hooks.hitEnemy, hooks.isRunEnded);
+    this.nova = new NovaEmitter(scene, player, enemies, hooks, (skill, nowMs) =>
+      this.timedBonuses.start(skill, nowMs),
+    );
     this.strike = new StrikeHitter(scene, player, enemies, hooks);
+    this.buff = new SelfBuffs(scene, player);
     this.behaviours = {
       projectile: this.projectiles,
       orbit: this.orbit,
       nova: this.nova,
       strike: this.strike,
+      buff: this.buff,
     };
     const listed = new Set(KIND_ORDER);
     const kinds = Object.keys(this.behaviours) as SkillKind[];
     if (listed.size !== KIND_ORDER.length || !kinds.every((kind) => listed.has(kind))) {
       throw new Error('KIND_ORDER must list every skill kind exactly once');
     }
-    this.loadout = new SkillLoadout((def) => this.behaviours[def.kind].onSkillAdded(def));
+    this.loadout = new SkillLoadout(
+      (def) => {
+        this.behaviours[def.kind].onSkillAdded(def);
+        this.timedBonuses.onSkillAdded(def);
+      },
+      (skill) => this.behaviours[skill.def.kind].onSkillLevelChanged(skill),
+    );
     this.loadout.addSkill(player.character.startingSkill);
   }
 
@@ -68,14 +85,24 @@ export class SkillSystem {
   }
 
   /**
-   * Runs from GameScene.update() after physics: orbit blades move and hit, then novas fire, then strikes.
+   * Runs from GameScene.update() after physics: timed bonuses that ran out end first, then orbit
+   * blades move and hit, novas fire, strikes land and buff auras follow the player.
    * `tickedFrames` = run-clock frames that just ticked.
    */
   updateAfterPhysics(tickedFrames: number, nowMs: number): void {
+    this.timedBonuses.update(nowMs);
     const skills = this.loadout.skills;
     for (let i = 0; i < KIND_ORDER.length; i++) {
       this.behaviours[KIND_ORDER[i]!].updateAfterPhysics(skills, tickedFrames, nowMs);
     }
+  }
+
+  /**
+   * A contact hit is about to land on the player at `nowMs` (run-clock ms): starts the buff
+   * skills that are ready and returns the factor their effect puts on the hit (1 = none).
+   */
+  onContactHit(nowMs: number): number {
+    return this.buff.onContactHit(this.loadout.skills, nowMs);
   }
 
   /**
@@ -87,13 +114,15 @@ export class SkillSystem {
     return this.projectiles.fireAt(this.loadout.require(id), fromX, fromY, toX, toY);
   }
 
-  /** Called when the run ends, so fading effects (nova rings) do not stay frozen on screen. */
+  /** Called when the run ends, so fading effects (nova rings, glows) do not stay frozen on screen. */
   hideEffects(): void {
     for (let i = 0; i < KIND_ORDER.length; i++) this.behaviours[KIND_ORDER[i]!].hideEffects();
+    this.timedBonuses.hideEffects();
   }
 
-  /** Called on scene shutdown. Blades and rings are plain objects that need destroying. */
+  /** Called on scene shutdown. Blades, rings and glows are plain objects that need destroying. */
   destroy(): void {
     for (let i = 0; i < KIND_ORDER.length; i++) this.behaviours[KIND_ORDER[i]!].destroy();
+    this.timedBonuses.destroy();
   }
 }

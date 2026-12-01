@@ -1,4 +1,4 @@
-import { PASSIVE_MAX_LEVEL, PASSIVE_PERCENTS } from '../data/passives';
+import { PASSIVE_MAX_LEVEL, PASSIVE_PER_LEVEL } from '../data/passives';
 import type { Player } from '../player/Player';
 import {
   passiveSkillModifiers,
@@ -9,13 +9,18 @@ import {
 import type { GemSystem } from './GemSystem';
 import type { SkillLoadout } from '../skills/SkillLoadout';
 
-/** Passive levels for the run, and the code that applies their combined modifiers. */
+/**
+ * Passive levels for the run (all of them, also the ones the class is never offered), and the
+ * code that applies their combined modifiers.
+ */
 export class PassiveSystem {
   private readonly current: Record<PassiveId, number> = {
     swiftness: 0,
     might: 0,
     haste: 0,
     magnet: 0,
+    swordMastery: 0,
+    hpRecovery: 0,
   };
 
   constructor(
@@ -46,10 +51,11 @@ export class PassiveSystem {
 
   private apply(): void {
     const levels: PassiveLevels = this.current;
-    const modifiers = statModifiers(levels, PASSIVE_PERCENTS, PASSIVE_MAX_LEVEL);
+    const modifiers = statModifiers(levels, PASSIVE_PER_LEVEL, PASSIVE_MAX_LEVEL);
     const stats = this.player.character.stats;
     this.player.setMoveSpeed(stats.speed * modifiers.moveSpeedMultiplier);
     this.loadout.setModifiers(passiveSkillModifiers(modifiers));
     this.gems.setPickupRadius(stats.gemPickupRadius * modifiers.pickupRadiusMultiplier);
+    this.player.setHpRegen(modifiers.hpRegenPerSecond);
   }
 }

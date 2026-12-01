@@ -189,6 +189,7 @@ describe('skill data: Bash (slice 16)', () => {
       status: 'stun',
       chancePercent: 25,
       durationMs: 1000,
+      strength: 0,
       fromLevel: 5,
     });
   });

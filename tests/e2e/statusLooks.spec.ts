@@ -162,7 +162,8 @@ async function expectFlashThen(page: Page, colour: number): Promise<void> {
 test('AC-2: a poisoned brute hit by a skill is drawn with the white flash, then poison main again (not none)', async ({
   page,
 }) => {
-  await openForStatuses(page);
+  await openForStatuses(page, '?test=1&seed=1&class=swordman');
+  await setSkillOn(page, false, 'bash');
   await takeUpgrade(page, 'magnumBreak'); // Pulse hits the brute at (60, 0)
   await spawn(page, 'brute', 1, { x: 60, y: 0 });
   await applyStatus(page, 0, 'poison', { durationMs: 3000, damagePerTick: 2 });
@@ -184,7 +185,8 @@ test("AC-2: the same holds after a poison tick's own flash", async ({ page }) =>
 test('AC-2: a flash on an untinted enemy still clears to none (regression of slice 10)', async ({
   page,
 }) => {
-  await openForStatuses(page);
+  await openForStatuses(page, '?test=1&seed=1&class=swordman');
+  await setSkillOn(page, false, 'bash');
   await takeUpgrade(page, 'magnumBreak');
   await spawn(page, 'brute', 1, { x: 60, y: 0 });
   await stepUntil(page, (s) => s.statuses.looks.tints[0] === 'flash', 60);
@@ -640,11 +642,10 @@ const PINNED_AFTER_SCRIPT: unknown = {
   statusesList: [['poison'], ['slow'], ['burn'], ['blind'], ['vulnerable']],
 };
 
-/** The seeded script: statuses applied, Fire Bolt on, 20 s stepped, player invincible (a mortal player dies at 7.4 s on this script). */
+/** The seeded script (a Wizard run without Magnum Break since slice 17): statuses applied, Fire Bolt on, 20 s stepped, player invincible (a mortal player dies at 7.4 s on this script). */
 async function runPinnedScript(page: Page) {
   await openForStatuses(page);
   await setSkillOn(page, true, 'fireBolt');
-  await takeUpgrade(page, 'magnumBreak');
   await spawn(page, 'walker', 4, { x: 200, y: 0 });
   await spawn(page, 'swarmer', 3, { x: -250, y: 60 });
   await spawn(page, 'brute', 1, { x: 0, y: 150 });

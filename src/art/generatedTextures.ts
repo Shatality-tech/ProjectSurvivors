@@ -1,15 +1,22 @@
 import type Phaser from 'phaser';
 import { FIRE_BOLT_ART, GEM_ART } from '../data/art';
 import { GEM } from '../data/gems';
-import { SKILLS } from '../data/skills';
-import { PROJECTILE_TEXTURE_KEYS, TEXTURE_KEYS } from '../shared/textureKeys';
+import { ELEMENT_PALETTE } from '../data/elements';
+import { SKILLS, type SkillDef } from '../data/skills';
+import {
+  BUFF_AURA_TEXTURE_KEYS,
+  NOVA_TEXTURE_KEYS,
+  PROJECTILE_TEXTURE_KEYS,
+  TEXTURE_KEYS,
+} from '../shared/textureKeys';
 import { createCanvasTexture, cssColor, uploadAsPixelArt } from './canvasTexture';
 
 /**
- * Draws the skill textures that are not sheet art: the Fire Bolt pixel sprite, a plain
- * circle for any other projectile skill, the nova ring and the strike impact flash. The orbit blade is sheet art.
- * The circle and the ring are 2r x 2r, so a circular body at offset 0 centres on them; the Fire Bolt
- * follows its pixel pattern and `Projectile.launch` offsets its body to the centre.
+ * Draws the skill textures that are not sheet art: the Fire Bolt pixel sprite, a plain circle for
+ * any other projectile skill, one ring per nova skill (plain, or with flame tongues), one aura per
+ * buff skill, the strike impact flash and the soft glow under the player. The orbit blade is sheet
+ * art. The circle, rings and auras are 2r x 2r, so a circular body at offset 0 centres on them;
+ * the Fire Bolt follows its pixel pattern and `Projectile.launch` offsets its body to the centre.
  */
 export function createSkillTextures(scene: Phaser.Scene): void {
   const graphics = scene.make.graphics({}, false);
@@ -22,17 +29,78 @@ export function createSkillTextures(scene: Phaser.Scene): void {
       graphics.fillCircle(def.radius, def.radius, def.radius);
       graphics.generateTexture(PROJECTILE_TEXTURE_KEYS[def.id], size, size);
     } else if (def.kind === 'nova') {
-      // Stroke inside the edge (r - 2, 3 px wide) so the ring is not clipped by the texture.
-      graphics.lineStyle(3, def.color, 1);
-      graphics.strokeCircle(def.radius, def.radius, def.radius - 2);
-      graphics.generateTexture(TEXTURE_KEYS.novaRing, size, size);
+      drawNovaRing(graphics, def);
+      graphics.generateTexture(NOVA_TEXTURE_KEYS[def.id], size, size);
+    } else if (def.kind === 'buff') {
+      // A 2 px ring just inside the edge, so it is not clipped by the texture.
+      graphics.lineStyle(2, def.color, 1);
+      graphics.strokeCircle(def.radius, def.radius, def.radius - 1);
+      graphics.generateTexture(BUFF_AURA_TEXTURE_KEYS[def.id], size, size);
     } else if (def.kind === 'strike') {
       drawStarburst(graphics, def.radius, def.color);
       graphics.generateTexture(TEXTURE_KEYS.strikeFlash, size, size);
     }
     graphics.clear();
   }
+  drawBonusGlow(graphics);
+  graphics.generateTexture(TEXTURE_KEYS.bonusGlow, 2 * BONUS_GLOW_RADIUS, 2 * BONUS_GLOW_RADIUS);
   graphics.destroy();
+}
+
+/** Radius in px of the soft glow under the player while a timed bonus lasts. */
+const BONUS_GLOW_RADIUS = 24;
+/** Alpha of the three concentric discs of the glow, outermost first. */
+const BONUS_GLOW_ALPHAS = [0.15, 0.25, 0.35];
+
+/** Number of flame tongues around a flame burst ring. */
+const FLAME_TONGUE_COUNT = 12;
+/** Radius of the flame burst's ring as a fraction of the texture radius; the tongues fill the rest. */
+const FLAME_RING_FRACTION = 0.72;
+/** Half the angular width of a tongue's base, as a fraction of the angle between two tongues. */
+const FLAME_TONGUE_HALF_WIDTH = 0.3;
+
+/**
+ * A nova's ring in a 2r x 2r area: `plain` is a 3 px ring just inside the edge, `flameBurst` a
+ * fire ring with flame tongues pointing out to the edge and a light inner stroke.
+ */
+function drawNovaRing(graphics: Phaser.GameObjects.Graphics, def: SkillDef): void {
+  const radius = def.radius;
+  if (def.look === 'plain') {
+    graphics.lineStyle(3, def.color, 1);
+    graphics.strokeCircle(radius, radius, radius - 2);
+    return;
+  }
+  const fire = ELEMENT_PALETTE.fire;
+  const ringRadius = radius * FLAME_RING_FRACTION;
+  const tongueStep = (Math.PI * 2) / FLAME_TONGUE_COUNT;
+  graphics.fillStyle(fire.main, 1);
+  for (let tongue = 0; tongue < FLAME_TONGUE_COUNT; tongue++) {
+    const angle = tongue * tongueStep;
+    const baseAngleA = angle - tongueStep * FLAME_TONGUE_HALF_WIDTH;
+    const baseAngleB = angle + tongueStep * FLAME_TONGUE_HALF_WIDTH;
+    graphics.fillTriangle(
+      radius + Math.cos(baseAngleA) * ringRadius,
+      radius + Math.sin(baseAngleA) * ringRadius,
+      radius + Math.cos(baseAngleB) * ringRadius,
+      radius + Math.sin(baseAngleB) * ringRadius,
+      radius + Math.cos(angle) * (radius - 1),
+      radius + Math.sin(angle) * (radius - 1),
+    );
+  }
+  graphics.lineStyle(4, fire.main, 1);
+  graphics.strokeCircle(radius, radius, ringRadius);
+  graphics.lineStyle(2, fire.light, 1);
+  graphics.strokeCircle(radius, radius, ringRadius - 3);
+}
+
+/** A white disc in three concentric fills, so it fades softly at the edge; tinted per bonus at runtime. */
+function drawBonusGlow(graphics: Phaser.GameObjects.Graphics): void {
+  for (let step = 0; step < BONUS_GLOW_ALPHAS.length; step++) {
+    const stepRadius =
+      (BONUS_GLOW_RADIUS * (BONUS_GLOW_ALPHAS.length - step)) / BONUS_GLOW_ALPHAS.length;
+    graphics.fillStyle(0xffffff, BONUS_GLOW_ALPHAS[step]);
+    graphics.fillCircle(BONUS_GLOW_RADIUS, BONUS_GLOW_RADIUS, stepRadius);
+  }
 }
 
 /** Number of points of the strike impact starburst. */

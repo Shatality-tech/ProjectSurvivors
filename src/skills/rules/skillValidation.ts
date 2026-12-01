@@ -1,5 +1,12 @@
-import type { SkillStats } from './skillStats';
-import type { SkillEvolution, SkillKind, SkillStatusOnHit, SkillTags } from './skillTypes';
+import type { SkillStats, SkillUpgrade } from './skillStats';
+import type {
+  SkillEvolution,
+  SkillKind,
+  SkillSelfBuff,
+  SkillStatusOnHit,
+  SkillTags,
+  SkillTimedBonus,
+} from './skillTypes';
 
 /** The parts of a skill definition that `skillDataProblems` checks. `SkillDef` satisfies it. */
 export interface SkillShape {
@@ -10,15 +17,24 @@ export interface SkillShape {
   readonly evolution: SkillEvolution | null;
   /** The checks that need these are skipped when they are absent. */
   readonly kind?: SkillKind;
-  readonly base?: Pick<SkillStats, 'area'>;
-  readonly upgrades?: readonly unknown[];
-  readonly statusOnHit?: SkillStatusOnHit | null;
+  readonly base?: Pick<SkillStats, 'area' | 'damage'>;
+  readonly upgrades?: readonly Pick<
+    SkillUpgrade,
+    'damageAdd' | 'effectDurationAdd' | 'effectStrengthAdd'
+  >[];
+  readonly statusOnHit?:
+    (Omit<SkillStatusOnHit, 'strength'> & { readonly strength?: number }) | null;
+  readonly selfBuff?: SkillSelfBuff | null;
+  readonly knockbackPx?: number;
+  readonly timedBonus?: SkillTimedBonus | null;
 }
 
 /**
- * Checks the links between skills: tags, prerequisites (`requires`) and evolutions. Returns one
- * message per problem, prefixed with the skill id, or an empty list when the data is sound.
- * Pure and allocating; meant for unit tests of the skill table, not for runtime.
+ * Checks the links between skills and the shape of their effects: tags, prerequisites
+ * (`requires`), evolutions, damage type against damage, strike area, on-hit status, self buff,
+ * knockback and timed bonus. Returns one message per problem, prefixed with the skill id, or an
+ * empty list when the data is sound. Pure and allocating; meant for unit tests of the skill
+ * table, not for runtime.
  */
 export function skillDataProblems(skills: readonly SkillShape[]): string[] {
   const problems: string[] = [];
@@ -31,24 +47,62 @@ export function skillDataProblems(skills: readonly SkillShape[]): string[] {
     problems.push(...familyProblems(skill));
     problems.push(...requiresProblems(skill, byId));
     problems.push(...evolutionProblems(skill, byId));
-    problems.push(...strikeProblems(skill));
+    problems.push(...effectProblems(skill));
+  }
+  const bonusSources = skills.filter((skill) => skill.timedBonus != null);
+  if (bonusSources.length > 1) {
+    // The loadout precomputes one boosted stat set, which assumes a single source.
+    problems.push(`${bonusSources[1]!.id}: only one skill may have a timedBonus`);
   }
   return problems;
 }
 
-/** A strike skill needs a splash area; an on-hit status needs a sane chance, duration and level. */
-function strikeProblems(skill: SkillShape): string[] {
-  const problems: string[] = [];
-  if (skill.kind === 'strike' && !(skill.base !== undefined && skill.base.area > 0)) {
-    problems.push(`${skill.id}: strike skill needs base area > 0`);
+/** Damage-type, strike, status, buff, knockback and timed-bonus checks of one skill. */
+function effectProblems(skill: SkillShape): string[] {
+  return [
+    ...damageTypeProblems(skill),
+    ...strikeAreaProblems(skill),
+    ...statusProblems(skill),
+    ...selfBuffProblems(skill),
+    ...effectUpgradeProblems(skill),
+    ...knockbackProblems(skill),
+    ...timedBonusProblems(skill),
+  ];
+}
+
+/** A skill with no damage type deals no damage, and a skill with one deals some. */
+function damageTypeProblems(skill: SkillShape): string[] {
+  if (skill.base === undefined) return [];
+  const addsDamage = (skill.upgrades ?? []).some((upgrade) => upgrade.damageAdd !== undefined);
+  if (skill.tags.damageType === null && (skill.base.damage > 0 || addsDamage)) {
+    return [`${skill.id}: a skill with no damage type must deal no damage`];
   }
+  if (skill.tags.damageType !== null && skill.base.damage <= 0) {
+    return [`${skill.id}: a skill with a damage type needs base damage > 0`];
+  }
+  return [];
+}
+
+function strikeAreaProblems(skill: SkillShape): string[] {
+  if (skill.kind === 'strike' && !(skill.base !== undefined && skill.base.area > 0)) {
+    return [`${skill.id}: strike skill needs base area > 0`];
+  }
+  return [];
+}
+
+/** An on-hit status needs a sane chance, duration, strength and level. */
+function statusProblems(skill: SkillShape): string[] {
   const status = skill.statusOnHit;
-  if (status === undefined || status === null) return problems;
+  if (status === undefined || status === null) return [];
+  const problems: string[] = [];
   if (!(status.chancePercent > 0 && status.chancePercent <= 100)) {
     problems.push(`${skill.id}: statusOnHit chance must be in (0, 100]`);
   }
   if (!(status.durationMs > 0)) problems.push(`${skill.id}: statusOnHit duration must be > 0`);
-  const maxLevel = skill.upgrades === undefined ? Infinity : skill.upgrades.length + 1;
+  if (status.strength !== undefined && !(status.strength >= 0)) {
+    problems.push(`${skill.id}: statusOnHit strength must be >= 0`);
+  }
+  const maxLevel = maxLevelOf(skill);
   if (!(
     Number.isInteger(status.fromLevel) &&
     status.fromLevel >= 1 &&
@@ -57,6 +111,80 @@ function strikeProblems(skill: SkillShape): string[] {
     problems.push(`${skill.id}: statusOnHit fromLevel must be in 1..${maxLevel}`);
   }
   return problems;
+}
+
+/** A buff skill has buff data and no on-hit status; no other kind has buff data. */
+function selfBuffProblems(skill: SkillShape): string[] {
+  const buff = skill.selfBuff ?? null;
+  const problems: string[] = [];
+  if (skill.kind === 'buff' && buff === null) {
+    problems.push(`${skill.id}: buff skill needs selfBuff`);
+  }
+  if (skill.kind !== undefined && skill.kind !== 'buff' && buff !== null) {
+    problems.push(`${skill.id}: only a buff skill may have selfBuff`);
+  }
+  if (buff === null) return problems;
+  if (skill.statusOnHit != null) {
+    problems.push(`${skill.id}: a skill cannot have both statusOnHit and selfBuff`);
+  }
+  if (!(buff.durationMs > 0)) problems.push(`${skill.id}: selfBuff duration must be > 0`);
+  if (!(buff.contactDamageCut > 0 && buff.contactDamageCut <= 1)) {
+    problems.push(`${skill.id}: selfBuff contactDamageCut must be in (0, 1]`);
+  }
+  if (!(buff.invulnerabilityAddMs >= 0)) {
+    problems.push(`${skill.id}: selfBuff invulnerabilityAddMs must be >= 0`);
+  }
+  const maxCut = buff.contactDamageCut + totalStrengthAdd(skill);
+  if (!(maxCut > 0 && maxCut <= 1 + 1e-9)) {
+    problems.push(`${skill.id}: selfBuff contactDamageCut at max level must be in (0, 1]`);
+  }
+  const maxLevel = maxLevelOf(skill);
+  const fromLevel = buff.invulnerabilityFromLevel;
+  if (!(Number.isInteger(fromLevel) && fromLevel >= 1 && fromLevel <= maxLevel)) {
+    problems.push(`${skill.id}: selfBuff invulnerabilityFromLevel must be in 1..${maxLevel}`);
+  }
+  return problems;
+}
+
+/** Sum of every upgrade's `effectStrengthAdd` (what the strength gains by the last level). */
+function totalStrengthAdd(skill: SkillShape): number {
+  let total = 0;
+  for (const upgrade of skill.upgrades ?? []) total += upgrade.effectStrengthAdd ?? 0;
+  return total;
+}
+
+/** Effect upgrades only make sense on a skill that has a status or a buff to change. */
+function effectUpgradeProblems(skill: SkillShape): string[] {
+  const hasEffect = skill.statusOnHit != null || skill.selfBuff != null;
+  const changesEffect = (skill.upgrades ?? []).some(
+    (upgrade) => upgrade.effectDurationAdd !== undefined || upgrade.effectStrengthAdd !== undefined,
+  );
+  if (changesEffect && !hasEffect) {
+    return [`${skill.id}: effect upgrades need a statusOnHit or a selfBuff`];
+  }
+  return [];
+}
+
+function knockbackProblems(skill: SkillShape): string[] {
+  const knockback = skill.knockbackPx;
+  if (knockback === undefined || (Number.isFinite(knockback) && knockback >= 0)) return [];
+  return [`${skill.id}: knockbackPx must be a finite number >= 0`];
+}
+
+function timedBonusProblems(skill: SkillShape): string[] {
+  const bonus = skill.timedBonus;
+  if (bonus === undefined || bonus === null) return [];
+  const problems: string[] = [];
+  if (!(bonus.bonus > 0)) problems.push(`${skill.id}: timedBonus bonus must be > 0`);
+  if (!(bonus.cooldownFraction > 0 && bonus.cooldownFraction < 1)) {
+    problems.push(`${skill.id}: timedBonus cooldownFraction must be in (0, 1)`);
+  }
+  return problems;
+}
+
+/** Highest level of the skill (one more than its upgrades); unbounded when upgrades are unknown. */
+function maxLevelOf(skill: SkillShape): number {
+  return skill.upgrades === undefined ? Infinity : skill.upgrades.length + 1;
 }
 
 function familyProblems(skill: SkillShape): string[] {

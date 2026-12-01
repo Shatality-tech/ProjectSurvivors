@@ -45,11 +45,19 @@ export function rollsStatus(chancePercent: number, roll01: number): boolean {
 }
 
 /**
- * Card text for a skill's on-hit status at `level`, e.g. "25% stun 1 s": only at the level the
- * status starts (`fromLevel`), else an empty string. Allocates: pick time only.
+ * Card text for a skill's on-hit status at `level`, e.g. "25% stun 1 s" or, for a certain status,
+ * "burn 3 s": only at the level the status starts (`fromLevel`), else an empty string.
+ * Allocates: pick time only.
  */
-export function describeStatusOnHit(statusOnHit: SkillStatusOnHit | null, level: number): string {
+export function describeStatusOnHit(
+  statusOnHit: Pick<
+    SkillStatusOnHit,
+    'status' | 'chancePercent' | 'durationMs' | 'fromLevel'
+  > | null,
+  level: number,
+): string {
   if (statusOnHit === null || level !== statusOnHit.fromLevel) return '';
   const seconds = statusOnHit.durationMs / 1000;
-  return `${statusOnHit.chancePercent}% ${statusOnHit.status} ${seconds} s`;
+  const chance = statusOnHit.chancePercent === 100 ? '' : `${statusOnHit.chancePercent}% `;
+  return `${chance}${statusOnHit.status} ${seconds} s`;
 }

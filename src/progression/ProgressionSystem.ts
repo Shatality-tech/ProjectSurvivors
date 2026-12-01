@@ -18,15 +18,16 @@ export class ProgressionSystem {
   /** The cards of the open level-up; empty when none is pending. */
   choices: readonly UpgradeChoice[] = [];
 
-  /** Skill ids this class's level-ups may offer (passives are always offered). */
-  private readonly classSkills: ReadonlySet<string>;
+  /** Skill and class passive ids this class's level-ups may offer (shared passives always are). */
+  private readonly classEntries: ReadonlySet<string>;
 
   constructor(
     private readonly loadout: SkillLoadout,
     private readonly passives: PassiveSystem,
     private readonly player: Player,
   ) {
-    this.classSkills = new Set<string>(player.character.skillPool);
+    const { skillPool, classPassives } = player.character;
+    this.classEntries = new Set<string>([...skillPool, ...classPassives]);
   }
 
   /** Adds XP; returns true while at least one level-up is pending (rolls the cards on the first). */
@@ -73,12 +74,12 @@ export class ProgressionSystem {
   }
 
   /**
-   * Rolls 3 cards over the class's catalog (its skills plus the passives), narrowed by the test pool if one is set, without new skills
-   * of a kind that is full (MAX_SKILLS_OF_KIND; never the case with today's skills). Filtering does
-   * not touch the RNG.
+   * Rolls 3 cards over the class's catalog (its skills, the shared passives and its class
+   * passives), narrowed by the test pool if one is set, without new skills of a kind that is full
+   * (MAX_SKILLS_OF_KIND; never the case with today's skills). Filtering does not touch the RNG.
    */
   private roll(): void {
-    const catalog = classCatalog(UPGRADES, this.classSkills, getUpgradePool()).filter(
+    const catalog = classCatalog(UPGRADES, this.classEntries, getUpgradePool()).filter(
       (upgrade) => upgrade.kind !== 'skill' || this.loadout.hasRoomFor(upgrade.id),
     );
     const levels = { ...this.loadout.ownedLevels(), ...this.passives.levels() };

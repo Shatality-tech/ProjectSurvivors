@@ -83,12 +83,14 @@ describe('AC-6: classCatalog', () => {
 });
 
 describe('AC-6: the real catalog per class', () => {
-  it('AC-6: the Wizard catalog is unchanged: Fire Bolt, Sight, Magnum Break, 4 passives, in that order', () => {
-    const pool = new Set<string>(CHARACTERS.wizard.skillPool);
-    expect(idsOf(classCatalog(UPGRADES, pool, null))).toEqual([
+  /** What ProgressionSystem builds: the class's skills plus its class passives. */
+  const classEntriesOf = (id: 'wizard' | 'swordman'): Set<string> =>
+    new Set<string>([...CHARACTERS[id].skillPool, ...CHARACTERS[id].classPassives]);
+
+  it('AC-1: the Wizard catalog is Fire Bolt, Sight, then the 4 shared passives, in that order', () => {
+    expect(idsOf(classCatalog(UPGRADES, classEntriesOf('wizard'), null))).toEqual([
       'fireBolt',
       'sight',
-      'magnumBreak',
       'swiftness',
       'might',
       'haste',
@@ -96,15 +98,84 @@ describe('AC-6: the real catalog per class', () => {
     ]);
   });
 
-  it('AC-6: the Swordman catalog is Bash, Magnum Break and the 4 passives', () => {
-    const pool = new Set<string>(CHARACTERS.swordman.skillPool);
-    expect(idsOf(classCatalog(UPGRADES, pool, null))).toEqual([
+  it('AC-1: the Swordman catalog is Bash, Magnum Break, Provoke, Endure, the 4 shared passives, Sword Mastery and Increase HP Recovery', () => {
+    expect(idsOf(classCatalog(UPGRADES, classEntriesOf('swordman'), null))).toEqual([
       'bash',
       'magnumBreak',
+      'provoke',
+      'endure',
       'swiftness',
       'might',
       'haste',
       'magnet',
+      'swordMastery',
+      'hpRecovery',
     ]);
+  });
+
+  it('AC-5: the Wizard never gets a class passive, the Swordman gets both', () => {
+    const wizard = idsOf(classCatalog(UPGRADES, classEntriesOf('wizard'), null));
+    expect(wizard).not.toContain('swordMastery');
+    expect(wizard).not.toContain('hpRecovery');
+    const swordman = idsOf(classCatalog(UPGRADES, classEntriesOf('swordman'), null));
+    expect(swordman).toContain('swordMastery');
+    expect(swordman).toContain('hpRecovery');
+  });
+
+  it('AC-6: a test pool of a class passive the class does not list leaves nothing (Wizard)', () => {
+    const result = classCatalog(UPGRADES, classEntriesOf('wizard'), new Set(['swordMastery']));
+    expect(result).toEqual([]);
+  });
+});
+
+describe('AC-6: class-only passives (slice 17)', () => {
+  type ClassEntry = Entry & { classOnly?: boolean };
+  const CATALOG_WITH_CLASS_PASSIVES: readonly ClassEntry[] = [
+    { id: 'bash', kind: 'skill' },
+    { id: 'fireBolt', kind: 'skill' },
+    { id: 'swiftness', kind: 'passive', classOnly: false },
+    { id: 'swordMastery', kind: 'passive', classOnly: true },
+    { id: 'hpRecovery', kind: 'passive', classOnly: true },
+    { id: 'might', kind: 'passive' },
+  ];
+
+  it('AC-6: a classOnly passive is dropped unless the class lists it', () => {
+    const result = classCatalog(CATALOG_WITH_CLASS_PASSIVES, new Set(['bash']), null);
+    expect(idsOf(result)).toEqual(['bash', 'swiftness', 'might']);
+  });
+
+  it('AC-6: a class that lists a classOnly passive gets it, in catalog order', () => {
+    const result = classCatalog(
+      CATALOG_WITH_CLASS_PASSIVES,
+      new Set(['bash', 'hpRecovery', 'swordMastery']),
+      null,
+    );
+    expect(idsOf(result)).toEqual(['bash', 'swiftness', 'swordMastery', 'hpRecovery', 'might']);
+  });
+
+  it('AC-6: listing only one of two classOnly passives gives only that one', () => {
+    const result = classCatalog(CATALOG_WITH_CLASS_PASSIVES, new Set(['hpRecovery']), null);
+    expect(idsOf(result)).toEqual(['swiftness', 'hpRecovery', 'might']);
+  });
+
+  it('AC-6: the test pool still narrows a listed class passive (intersection)', () => {
+    const result = classCatalog(
+      CATALOG_WITH_CLASS_PASSIVES,
+      new Set(['bash', 'swordMastery']),
+      new Set(['swordMastery', 'swiftness']),
+    );
+    expect(idsOf(result)).toEqual(['swiftness', 'swordMastery']);
+  });
+
+  it('AC-6: a classOnly flag set to false keeps the passive for every class', () => {
+    const result = classCatalog(CATALOG_WITH_CLASS_PASSIVES, new Set(), null);
+    expect(idsOf(result)).toContain('swiftness');
+    expect(idsOf(result)).toContain('might');
+  });
+
+  it('AC-6: a class listing a skill id that is only a class passive name does not make skills appear', () => {
+    const result = classCatalog(CATALOG_WITH_CLASS_PASSIVES, new Set(['hpRecovery']), null);
+    expect(idsOf(result)).not.toContain('bash');
+    expect(idsOf(result)).not.toContain('fireBolt');
   });
 });

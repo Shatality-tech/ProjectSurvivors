@@ -64,7 +64,7 @@ test('AC-2: the next level-up offers { sight, 2 }; picking it gives 2 blades', a
 test('AC-2: Pulse pool offers { magnumBreak, 1 }; picking adds Pulse L1 with its stats', async ({
   page,
 }) => {
-  await open(page);
+  await open(page, '?test=1&seed=1&class=swordman');
   await setUpgradePool(page, ['magnumBreak']);
   await grantXp(page, 5);
   await step(page, 100);
@@ -77,7 +77,7 @@ test('AC-2: Pulse pool offers { magnumBreak, 1 }; picking adds Pulse L1 with its
     choices.findIndex((c) => c.id === 'magnumBreak'),
   );
   s = await loadoutState(page);
-  expect(s.skills[0]).toMatchObject({ id: 'fireBolt', level: 1 });
+  expect(s.skills[0]).toMatchObject({ id: 'bash', level: 1 });
   expect(s.skills[1]).toMatchObject({
     id: 'magnumBreak',
     level: 1,

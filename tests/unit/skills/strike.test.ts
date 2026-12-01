@@ -188,6 +188,7 @@ describe('AC-5: describeStatusOnHit (card text)', () => {
       status: 'stun',
       chancePercent: 25,
       durationMs: 1000,
+      strength: 0,
       fromLevel: 5,
     });
   });
@@ -204,9 +205,40 @@ describe('AC-5: describeStatusOnHit (card text)', () => {
     expect(describeStatusOnHit(null, 5)).toBe('');
   });
 
-  it('AC-5: the other skills have no status on hit', () => {
-    for (const id of ['fireBolt', 'sight', 'magnumBreak'] as const) {
+  it('AC-5: Fire Bolt, Sight and Endure have no status on hit', () => {
+    for (const id of ['fireBolt', 'sight', 'endure'] as const) {
       expect(SKILLS[id].statusOnHit).toBeNull();
     }
+  });
+
+  it('AC-2: Magnum Break burns from L5 (3 s, 2 per tick, certain)', () => {
+    expect(SKILLS.magnumBreak.statusOnHit).toEqual({
+      status: 'burn',
+      chancePercent: 100,
+      durationMs: 3000,
+      strength: 2,
+      fromLevel: 5,
+    });
+    expect(describeStatusOnHit(SKILLS.magnumBreak.statusOnHit, 5)).toBe('burn 3 s');
+  });
+
+  it('AC-3: Provoke applies vulnerable from L1 (certain)', () => {
+    expect(SKILLS.provoke.statusOnHit).toEqual({
+      status: 'vulnerable',
+      chancePercent: 100,
+      durationMs: 3000,
+      strength: 0.15,
+      fromLevel: 1,
+    });
+    expect(describeStatusOnHit(SKILLS.provoke.statusOnHit, 1)).toBe('vulnerable 3 s');
+  });
+
+  it('AC-1: a status that is certain (100%) leaves the chance out of the card text', () => {
+    const burn = { status: 'burn', chancePercent: 100, durationMs: 3000, fromLevel: 5 };
+    const stun = { status: 'stun', chancePercent: 25, durationMs: 1000, fromLevel: 5 };
+    const slowStun = { status: 'stun', chancePercent: 99, durationMs: 1500, fromLevel: 2 };
+    expect(describeStatusOnHit(burn, 5)).toBe('burn 3 s');
+    expect(describeStatusOnHit(stun, 5)).toBe('25% stun 1 s');
+    expect(describeStatusOnHit(slowStun, 2)).toBe('99% stun 1.5 s');
   });
 });

@@ -64,3 +64,44 @@ describe('cooldown gate', () => {
     }
   });
 });
+
+describe('cooldown readyAtMs (slice 17, Endure state)', () => {
+  it('AC-4: is 0 when the gate never fired', () => {
+    expect(createCooldown(12000).readyAtMs()).toBe(0);
+  });
+
+  it('AC-4: is the last fire plus the duration after a fire', () => {
+    const gate = createCooldown(12000);
+    gate.tryFire(500);
+    expect(gate.readyAtMs()).toBe(12500);
+    expect(gate.isReady(12499)).toBe(false);
+    expect(gate.isReady(12500)).toBe(true);
+  });
+
+  it('AC-4: a rejected tryFire does not move it', () => {
+    const gate = createCooldown(1000);
+    gate.tryFire(0);
+    expect(gate.tryFire(400)).toBe(false);
+    expect(gate.readyAtMs()).toBe(1000);
+  });
+
+  it('AC-4: follows setDuration (the last fire is kept)', () => {
+    const gate = createCooldown(12000);
+    gate.tryFire(1000);
+    gate.setDuration(9600);
+    expect(gate.readyAtMs()).toBe(10600);
+  });
+
+  it('AC-4: reset() returns it to 0', () => {
+    const gate = createCooldown(800);
+    gate.tryFire(300);
+    gate.reset();
+    expect(gate.readyAtMs()).toBe(0);
+  });
+
+  it('AC-4: a fire at run time 0 reads as the duration, not as never fired', () => {
+    const gate = createCooldown(800);
+    gate.tryFire(0);
+    expect(gate.readyAtMs()).toBe(800);
+  });
+});

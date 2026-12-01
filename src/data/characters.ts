@@ -1,3 +1,4 @@
+import type { PassiveId } from '../progression/rules/passives';
 import { PLAYER_ART, SWORDMAN_ART, type SpriteArt } from './art';
 import { PLAYER, SWORDMAN } from './player';
 import { STARTING_SKILL, type SkillId } from './skills';
@@ -27,8 +28,13 @@ export interface CharacterDef {
   readonly art: SpriteArt;
   /** Skill the run starts with, at level 1. */
   readonly startingSkill: SkillId;
-  /** Skills its level-ups may offer; passives are always offered. */
+  /**
+   * Skills its level-ups may offer; shared passives are always offered, class passives only if
+   * listed in `classPassives`.
+   */
   readonly skillPool: readonly SkillId[];
+  /** Class-only passives its level-ups may offer (the ones flagged `classOnly` in data/passives). */
+  readonly classPassives: readonly PassiveId[];
 }
 
 /**
@@ -42,7 +48,8 @@ export const CHARACTERS: Readonly<Record<CharacterId, CharacterDef>> = {
     stats: PLAYER,
     art: PLAYER_ART,
     startingSkill: STARTING_SKILL,
-    skillPool: ['fireBolt', 'sight', 'magnumBreak'],
+    skillPool: ['fireBolt', 'sight'],
+    classPassives: [],
   },
   swordman: {
     id: 'swordman',
@@ -50,7 +57,8 @@ export const CHARACTERS: Readonly<Record<CharacterId, CharacterDef>> = {
     stats: SWORDMAN,
     art: SWORDMAN_ART,
     startingSkill: 'bash',
-    skillPool: ['bash', 'magnumBreak'],
+    skillPool: ['bash', 'magnumBreak', 'provoke', 'endure'],
+    classPassives: ['swordMastery', 'hpRecovery'],
   },
 };
 

@@ -24,7 +24,7 @@ import type { SkillHooks } from '../skills/kinds/skillKind';
 import { SkillSystem } from '../skills/SkillSystem';
 import { CombatSystem } from './CombatSystem';
 import { createPauseState, type PauseReason, type PauseState } from './rules/pauseState';
-import { createRunClock, type RunClock } from './rules/runClock';
+import { createRunClock, FRAME_MS, type RunClock } from './rules/runClock';
 import { decideOutcome, type RunOutcome } from './rules/runOutcome';
 import type { RunSummary } from './rules/runSummary';
 import { ScrollingGround } from './ScrollingGround';
@@ -178,8 +178,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   /**
-   * One frame of the run, after physics. Order: clock → outcome → orbit/nova skills → effects → spawns →
-   * sounds → gems/XP → HUD. Each `runEnded` check stops the frame at the point the run ended.
+   * One frame of the run, after physics. Order: clock → outcome → skills → regeneration → status
+   * ticks → effects → spawns → sounds → gems/XP → HUD. Each `runEnded` check stops the frame at the point the run ended.
    */
   override update(_time: number, delta: number): void {
     if (this.skipNextUpdate) {
@@ -194,6 +194,7 @@ export class GameScene extends Phaser.Scene {
     this.skills.updateAfterPhysics(tickedFrames, this.clock.elapsedMs);
     // A boss kill by an orbit or nova skill ends the run.
     if (this.runEnded) return;
+    this.player.regenerate(tickedFrames * FRAME_MS);
     this.combat.tickStatuses(this.clock.elapsedMs);
     // A poison or burn tick can kill the boss.
     if (this.runEnded) return;
@@ -236,6 +237,7 @@ export class GameScene extends Phaser.Scene {
       damageNumbers: this.damageNumbers,
       isRunEnded: () => this.runEnded,
       checkOutcome: () => this.checkOutcome(),
+      contactDamageMultiplier: (nowMs) => this.skills.onContactHit(nowMs),
     });
     this.passives = new PassiveSystem(this.player, this.skills.loadout, this.gems);
     this.progression = new ProgressionSystem(this.skills.loadout, this.passives, this.player);

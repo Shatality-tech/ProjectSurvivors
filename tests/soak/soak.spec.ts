@@ -8,8 +8,10 @@ import {
   step,
 } from '../e2e/helpers/runHooks';
 import { loadoutState, takeUpgrade } from '../e2e/helpers/loadout';
+import { openClass } from '../e2e/helpers/bash';
 
-// Slice 08 AC-4: a full 5:00 run with invincibility on, spawning on, Orbit and Pulse owned.
+// Slice 08 AC-4: a full 5:00 run with invincibility on, spawning on, Orbit owned (Wizard).
+// Slice 17 AC-6: the same bounds for a Swordman with Magnum Break, Provoke and Endure owned.
 
 const CHUNK_MS = 1000;
 const MAX_CHUNKS = 600;
@@ -37,16 +39,22 @@ interface SoakState {
 const soakState = async (page: import('@playwright/test').Page): Promise<SoakState> =>
   (await loadoutState(page)) as unknown as SoakState;
 
-test('AC-4: 5:00 soak survives with bounded pools, boss at 4:00 and no errors', async ({
-  page,
-}) => {
+/** Opens the run and takes the skills the case needs (the soak loop restores the full class pool). */
+type Setup = (page: import('@playwright/test').Page) => Promise<void>;
+
+/**
+ * One full 5:00 run: `setup` opens the page and takes its skills; the loop then steps 1 s at a time
+ * (answering level-ups with card 0) and checks the bounds; at the end `expectedIds` are all owned.
+ */
+async function runSoak(
+  page: import('@playwright/test').Page,
+  setup: Setup,
+  expectedIds: string[],
+): Promise<void> {
   const errors = collectErrors(page);
   const wallStart = Date.now();
 
-  await open(page, '?test=1&seed=1', false);
-  await setInvincible(page, true);
-  await takeUpgrade(page, 'sight');
-  await takeUpgrade(page, 'magnumBreak');
+  await setup(page);
   await setUpgradePool(page, null);
 
   const firstPoolTotals = new Map<string, number>();
@@ -105,6 +113,45 @@ test('AC-4: 5:00 soak survives with bounded pools, boss at 4:00 and no errors', 
   expect(['won', 'timeUp']).toContain(current.gameOver!.outcome);
   expect(current.elapsedMs).toBeLessThanOrEqual(RUN_LENGTH_MS);
   const ids = current.skills.map((w) => w.id);
-  expect(ids).toEqual(expect.arrayContaining(['fireBolt', 'sight', 'magnumBreak']));
+  expect(ids).toEqual(expect.arrayContaining(expectedIds));
   expect(errors).toEqual([]);
+}
+
+test('AC-4: 5:00 soak survives with bounded pools, boss at 4:00 and no errors', async ({
+  page,
+}) => {
+  await runSoak(
+    page,
+    async (p) => {
+      await open(p, '?test=1&seed=1', false);
+      await setInvincible(p, true);
+      await takeUpgrade(p, 'sight');
+    },
+    ['fireBolt', 'sight'],
+  );
+});
+
+test('AC-6: Swordman 5:00 soak (Magnum Break, Provoke, Endure) survives with the same bounds', async ({
+  page,
+}) => {
+  await runSoak(
+    page,
+    async (p) => {
+      await openClass(p, 'swordman');
+      // openClass turns the spawner and gem pickup off; the soak needs the real waves and gems.
+      await p.evaluate(() => {
+        const api = window.__test as unknown as {
+          setSpawning(on: boolean): void;
+          setPickup(on: boolean): void;
+        };
+        api.setSpawning(true);
+        api.setPickup(true);
+      });
+      await setInvincible(p, true);
+      await takeUpgrade(p, 'magnumBreak');
+      await takeUpgrade(p, 'provoke');
+      await takeUpgrade(p, 'endure');
+    },
+    ['bash', 'magnumBreak', 'provoke', 'endure'],
+  );
 });
