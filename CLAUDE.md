@@ -80,6 +80,7 @@ Full rules: `docs/code-rules.md` (it wins over this summary).
 ## Workflow
 
 - Features go through the `/slice` skill: spec → **user approval** → implementation plan (main session, Opus) → `test-author` agent → `implementer` agent (both Sonnet) → `npm run verify` → `qa-playtester` agent → `/code-review` → update docs → propose a commit.
+- Small fixes and tweaks (about 1–3 `src/` files, no new system): the `/quick-fix <task>` skill (plan → test first → fix → `verify` → self-review → docs → propose a commit).
 - Use plan mode for changes touching more than ~3 files or adding a system.
 - Don't claim something works without evidence (test output, QA report). Say plainly what was not verified.
 - Note out-of-scope ideas in `docs/roadmap.md` under "Ideas". Don't implement them.

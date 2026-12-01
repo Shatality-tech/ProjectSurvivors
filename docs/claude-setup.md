@@ -42,6 +42,7 @@ How Claude Code is set up for this project and how to work with it. The reasonin
 |---|---|---|
 | Project memory | `CLAUDE.md` | Commands, stack, architecture rules, Definition of Done. Loaded every session. Keep it short. |
 | Workflow skill | `.claude/skills/slice/SKILL.md` | The "manager": spec → tests → code → verify → QA → review → commit. Runs only when you type `/slice`. |
+| Workflow skill | `.claude/skills/quick-fix/SKILL.md` | Light /slice for small fixes: plan → test-first fix → verify → self-review → docs → commit proposal. No spec file, no agents. Runs only when you type `/quick-fix <what to do>`. |
 | Reference skill | `.claude/skills/phaser-patterns/SKILL.md` | Phaser 3.90 patterns, pooling, performance rules, test hooks. Claude loads it when needed. |
 | QA agent | `.claude/agents/qa-playtester.md` | Plays the game in a browser, checks acceptance criteria, reports bugs. Read-only. |
 | Test agent | `.claude/agents/test-author.md` | Writes tests from the spec, independently of the code author. Only touches `tests/`. |
@@ -138,7 +139,7 @@ What `/slice` does, and where you come in:
 
 **Definition of Done** (also in CLAUDE.md): every AC has a test or is marked manual · `verify` passes · no blocker or major QA bugs open · review findings handled · docs updated · one commit.
 
-**Fixing a bug outside a slice:** no spec needed. Say *"Bug: <what happens> / expected: <what should happen> / repro: <steps>. Write a failing test first, then fix, then run verify."*
+**Fixing a bug outside a slice:** use `/quick-fix <what happens, what should happen>` (plan, failing test, fix, verify, self-review, docs; it switches to `/slice` if the fix grows). Or say *"Bug: <what happens> / expected: <what should happen> / repro: <steps>. Write a failing test first, then fix, then run verify."*
 
 **Small tweaks** (tuning a number, renaming): just ask directly. The Stop hook still runs the checks.
 
