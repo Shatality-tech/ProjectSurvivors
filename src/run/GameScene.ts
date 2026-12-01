@@ -228,6 +228,8 @@ export class GameScene extends Phaser.Scene {
       this.skillHooks(),
     );
     this.gems = new GemSystem(this, this.player, WORLD.gemPoolSize);
+    // After every other pool, so the registry order (and the overlay and state listing) is unchanged.
+    this.skills.castLooks.registerPools();
     this.combat = new CombatSystem({
       clock: this.clock,
       player: this.player,

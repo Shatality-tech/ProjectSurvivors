@@ -1,7 +1,8 @@
 // Balance probe: plays one scripted run against the built dist/ and prints a JSON summary line.
-// Usage: npm run balance -- <policy: circle|roam|kite|idle> <seed> [smart|first] [inv] [--chunk <ms>]
+// Usage: npm run balance -- <policy: circle|roam|kite|idle> <seed> [smart|first] [inv] [--chunk <ms>] [--class <id>]
 //   smart (default) picks level-up cards by a fixed priority list, first picks card 0,
-//   inv turns on invincibility, --chunk sets the step size in ms (default 100).
+//   inv turns on invincibility, --chunk sets the step size in ms (default 100), --class plays
+//   that character (e.g. swordman; default: the game's default class).
 // Exit code 1 if the page logged a console error. Not part of `verify`.
 import { chromium } from '@playwright/test';
 import { preview } from 'vite';
@@ -11,7 +12,7 @@ const DEFAULT_CHUNK_MS = 100;
 /** Run length plus a 30 s margin; the step limit is this divided by the chunk size. */
 const MAX_RUN_MS = 330000;
 const USAGE =
-  'Usage: npm run balance -- <circle|roam|kite|idle> <integer seed> [smart|first] [inv] [--chunk <ms>]';
+  'Usage: npm run balance -- <circle|roam|kite|idle> <integer seed> [smart|first] [inv] [--chunk <ms>] [--class <id>]';
 const MAX_PLAYER_HP = 100;
 const PRIORITY = [
   'sight',
@@ -26,11 +27,11 @@ const PRIORITY = [
 const POLICIES = ['circle', 'roam', 'kite', 'idle'];
 
 /**
- * @typedef {{ policy: string, seed: number, pickMode: string, invincible: boolean, chunkMs: number }} ProbeOptions
+ * @typedef {{ policy: string, seed: number, pickMode: string, invincible: boolean, chunkMs: number, className: string | null }} ProbeOptions
  */
 
 /**
- * Reads the command line: positional policy, seed, pick mode, `inv`, and `--chunk <ms>`.
+ * Reads the command line: positional policy, seed, pick mode, `inv`, and `--chunk <ms>` and `--class <id>`.
  * @returns {ProbeOptions}
  */
 function parseArguments() {
@@ -40,6 +41,15 @@ function parseArguments() {
   if (chunkFlag !== -1) {
     chunkMs = Number(args[chunkFlag + 1]);
     args.splice(chunkFlag, 2);
+  }
+  let className = null;
+  const classFlag = args.indexOf('--class');
+  if (classFlag !== -1) {
+    className = args[classFlag + 1] ?? '';
+    if (className === '' || className.startsWith('--')) {
+      throw new Error(`--class needs a class id. ${USAGE}`);
+    }
+    args.splice(classFlag, 2);
   }
   const policy = args[0] ?? 'kite';
   if (!POLICIES.includes(policy)) {
@@ -58,6 +68,7 @@ function parseArguments() {
     pickMode: args[2] === 'first' ? 'first' : 'smart',
     invincible: args.includes('inv'),
     chunkMs,
+    className,
   };
 }
 
@@ -242,6 +253,7 @@ function summarize(options, run) {
     pickMode: options.pickMode,
     invincible: options.invincible,
     chunkMs: options.chunkMs,
+    class: state.character,
     outcome: end.outcome,
     timeS: Math.round((end.timeMs ?? state.elapsedMs) / 1000),
     kills: end.kills ?? state.kills,
@@ -276,18 +288,28 @@ try {
     errors.push(message.text());
   });
   page.on('pageerror', (error) => errors.push(String(error)));
-  await page.goto(`http://localhost:${PORT}/?test=1&seed=${options.seed}`);
+  const classQuery = options.className === null ? '' : `&class=${options.className}`;
+  await page.goto(`http://localhost:${PORT}/?test=1&seed=${options.seed}${classQuery}`);
   await page.waitForFunction(() => window.__test?.ready === true);
-  if (options.invincible) await page.evaluate(() => window.__test?.setInvincible(true));
-  const run = await playRun(page, options);
-  console.log(JSON.stringify(summarize(options, run)));
-  if (!run.state.gameOver) {
-    console.error('warning: step limit reached without game over');
+  // The game falls back to its default class for an unknown or locked one.
+  const character = await page.evaluate(() => window.__test?.state().character);
+  if (options.className !== null && character !== options.className) {
+    console.error(
+      `Unknown or locked class "${options.className}" (the game started "${character}")`,
+    );
     failed = true;
-  }
-  if (errors.length > 0) {
-    console.error('console errors:', errors);
-    failed = true;
+  } else {
+    if (options.invincible) await page.evaluate(() => window.__test?.setInvincible(true));
+    const run = await playRun(page, options);
+    console.log(JSON.stringify(summarize(options, run)));
+    if (!run.state.gameOver) {
+      console.error('warning: step limit reached without game over');
+      failed = true;
+    }
+    if (errors.length > 0) {
+      console.error('console errors:', errors);
+      failed = true;
+    }
   }
 } finally {
   await browser.close();

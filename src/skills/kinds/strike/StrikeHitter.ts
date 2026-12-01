@@ -11,7 +11,7 @@ import { collectSplash } from '../../rules/strike';
 import { findNearestInRange } from '../../rules/targeting';
 import type { OwnedSkill } from '../../SkillLoadout';
 import { applyOnHitStatus, type OnHitStatusContext } from '../onHitStatus';
-import type { SkillHooks, SkillKindBehaviour } from '../skillKind';
+import type { SkillKindBehaviour, SkillModuleHooks } from '../skillKind';
 import { StrikeLooks, type StrikeAim } from './StrikeLooks';
 
 /**
@@ -48,7 +48,7 @@ export class StrikeHitter implements SkillKindBehaviour {
     scene: Phaser.Scene,
     private readonly player: Player,
     private readonly enemies: EnemySystem,
-    private readonly hooks: SkillHooks,
+    private readonly hooks: SkillModuleHooks,
   ) {
     const application: StatusApplication = { durationMs: 0, strength: 0, sourceX: 0, sourceY: 0 };
     this.statusContext = { hooks, application, player, result: { rolled: false, outcome: null } };
@@ -139,6 +139,7 @@ export class StrikeHitter implements SkillKindBehaviour {
     if (targetIndex < 0) return;
     skill.cooldown.tryFire(nowMs);
     this.firedCount++;
+    this.hooks.onCast(skill.def, nowMs);
     const target = targets[targetIndex]!;
     const aim = this.aim;
     aim.angleDeg = Phaser.Math.RadToDeg(

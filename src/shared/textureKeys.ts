@@ -17,6 +17,8 @@ export const TEXTURE_KEYS = {
   strikeSlash: 'strike-slash',
   /** Soft disc under the player while a timed bonus lasts (tinted per bonus). */
   bonusGlow: 'bonus-glow',
+  /** Ring under the player when a magic skill fires (tinted per element). */
+  castCircle: 'cast-circle',
   gem: 'gem',
   ground: 'ground',
   /** Canvas the damage digit glyphs are drawn on (source of the `damageFont` bitmap font). */

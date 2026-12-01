@@ -56,6 +56,8 @@ export interface SkillDef {
   readonly requires: readonly SkillId[];
   /** How this skill evolves, or null. Validated by the data tests; unused until phase 19. */
   readonly evolution: SkillEvolution<SkillId> | null;
+  /** Shows the skill name over the player's head when it fires; only for big, slow skills. */
+  readonly callOut: boolean;
 }
 
 /**
@@ -91,6 +93,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     look: 'plain',
     requires: [],
     evolution: null,
+    callOut: false,
   },
   fireBolt: {
     id: 'fireBolt',
@@ -115,6 +118,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     look: 'plain',
     requires: [],
     evolution: null,
+    callOut: false,
   },
   sight: {
     id: 'sight',
@@ -139,6 +143,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     look: 'plain',
     requires: [],
     evolution: null,
+    callOut: false,
   },
   magnumBreak: {
     id: 'magnumBreak',
@@ -176,6 +181,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     look: 'flameBurst',
     requires: [],
     evolution: null,
+    callOut: true,
   },
   provoke: {
     id: 'provoke',
@@ -206,6 +212,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     look: 'filledRing',
     requires: [],
     evolution: null,
+    callOut: true,
   },
   endure: {
     id: 'endure',
@@ -235,6 +242,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     look: 'plain',
     requires: [],
     evolution: null,
+    callOut: true,
   },
 };
 
@@ -295,6 +303,30 @@ export const TIMED_BONUS_LOOK = {
   alphas: [0.3, 0.45, 0.6],
   overlayColor: 0xff8a2a,
   overlayAlpha: 0.6,
+} as const;
+
+/**
+ * The casting circle under the player (magic skills) and the skill name call-out over the head
+ * (skills with `callOut`). Times in run-clock ms, sizes in px, depths above the ground.
+ */
+export const CAST_LOOK = {
+  circleDurationMs: 200,
+  circleStartScale: 0.6,
+  circleStartAlpha: 0.8,
+  /** Under the bonus glow (0.9) and the player. */
+  circleDepth: 0.85,
+  callOutDurationMs: 900,
+  callOutFadeStartMs: 600,
+  callOutRisePx: 12,
+  callOutGapPx: 4,
+  /** A skill calls out at most this often. */
+  callOutMinGapMs: 5000,
+  /** Above the damage numbers (5). */
+  callOutDepth: 6,
+  callOutFontPx: 14,
+  callOutColor: '#ffffff',
+  callOutStroke: '#000000',
+  callOutStrokePx: 3,
 } as const;
 
 /** Provoke's `filledRing` nova: stroke width in px and the alpha of its translucent fill. */

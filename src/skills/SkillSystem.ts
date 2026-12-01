@@ -1,7 +1,8 @@
 import type Phaser from 'phaser';
-import type { SkillId } from '../data/skills';
+import type { SkillDef, SkillId } from '../data/skills';
 import type { EnemySystem } from '../enemies/EnemySystem';
 import type { Player } from '../player/Player';
+import { CastLooks } from './CastLooks';
 import { SelfBuffs } from './kinds/buff/SelfBuffs';
 import { StrikeHitter } from './kinds/strike/StrikeHitter';
 import { NovaEmitter } from './kinds/nova/NovaEmitter';
@@ -34,6 +35,8 @@ export class SkillSystem {
   readonly buff: SelfBuffs;
   /** Damage bonuses granted by a skill's casts (Magnum Break's fire bonus) and their glow. */
   readonly timedBonuses: TimedBonuses;
+  /** The casting circle and skill call-out looks every cast reports to. */
+  readonly castLooks: CastLooks;
   /** The module for each kind; the type makes a kind without a module a compile error. */
   private readonly behaviours: Readonly<Record<SkillKind, SkillKindBehaviour>>;
 
@@ -47,13 +50,20 @@ export class SkillSystem {
     // Creation order fixes the pool registration order; every kind is preallocated per run,
     // whether or not one of its skills is taken.
     this.timedBonuses = new TimedBonuses(scene, player, (on) => this.loadout.setBoosted(on));
-    this.projectiles = new ProjectileLauncher(scene, player, enemies, projectilePoolSize);
+    // Built once; forwards lazily because `castLooks` is created after the modules that call it.
+    const onCast = (def: SkillDef, nowMs: number): void => this.castLooks.onCast(def, nowMs);
+    this.projectiles = new ProjectileLauncher(scene, player, enemies, {
+      poolSize: projectilePoolSize,
+      onCast,
+    });
     this.orbit = new OrbitBlades(scene, player, enemies, hooks.hitEnemy, hooks.isRunEnded);
-    this.nova = new NovaEmitter(scene, player, enemies, hooks, (skill, nowMs) =>
-      this.timedBonuses.start(skill, nowMs),
-    );
-    this.strike = new StrikeHitter(scene, player, enemies, hooks);
-    this.buff = new SelfBuffs(scene, player);
+    this.nova = new NovaEmitter(scene, player, enemies, hooks, (skill, nowMs) => {
+      this.timedBonuses.start(skill, nowMs);
+      onCast(skill.def, nowMs);
+    });
+    this.strike = new StrikeHitter(scene, player, enemies, { ...hooks, onCast });
+    this.buff = new SelfBuffs(scene, player, onCast);
+    this.castLooks = new CastLooks(scene, player, () => this.buff.visibleIconTopY());
     this.behaviours = {
       projectile: this.projectiles,
       orbit: this.orbit,
@@ -70,6 +80,7 @@ export class SkillSystem {
       (def) => {
         this.behaviours[def.kind].onSkillAdded(def);
         this.timedBonuses.onSkillAdded(def);
+        this.castLooks.onSkillAdded(def);
       },
       (skill) => this.behaviours[skill.def.kind].onSkillLevelChanged(skill),
     );
@@ -86,7 +97,8 @@ export class SkillSystem {
 
   /**
    * Runs from GameScene.update() after physics: timed bonuses that ran out end first, then orbit
-   * blades move and hit, novas fire, strikes land and buff auras follow the player.
+   * blades move and hit, novas fire, strikes land and buff auras follow the player, then the cast
+   * looks follow the player.
    * `tickedFrames` = run-clock frames that just ticked.
    */
   updateAfterPhysics(tickedFrames: number, nowMs: number): void {
@@ -95,6 +107,7 @@ export class SkillSystem {
     for (let i = 0; i < KIND_ORDER.length; i++) {
       this.behaviours[KIND_ORDER[i]!].updateAfterPhysics(skills, tickedFrames, nowMs);
     }
+    this.castLooks.update(nowMs);
   }
 
   /**
@@ -118,11 +131,13 @@ export class SkillSystem {
   hideEffects(): void {
     for (let i = 0; i < KIND_ORDER.length; i++) this.behaviours[KIND_ORDER[i]!].hideEffects();
     this.timedBonuses.hideEffects();
+    this.castLooks.hideEffects();
   }
 
   /** Called on scene shutdown. Blades, rings and glows are plain objects that need destroying. */
   destroy(): void {
     for (let i = 0; i < KIND_ORDER.length; i++) this.behaviours[KIND_ORDER[i]!].destroy();
     this.timedBonuses.destroy();
+    this.castLooks.destroy();
   }
 }

@@ -40,8 +40,8 @@ npm run build
 npm run verify:fast   # typecheck + lint + unit tests + asset check (Stop hook, pre-commit)
 npm run verify        # verify:fast + build + e2e. Must be green before a slice is done. Tests run at low CPU priority, 4 e2e workers (PW_WORKERS=N to change)
 npm run test:soak     # full 5:00 soak run; at the end of each phase from Phase 5, and CI
-npm run bench         # perf benchmark in headed Chromium (300 enemies, both separations); log result in docs/perf.md
-npm run balance -- <circle|roam|kite|idle> <seed> [smart|first] [inv] [--chunk ms]   # bot plays one seeded run on dist/, prints a JSON balance summary (one run at a time: fixed port 4175)
+npm run bench         # perf benchmark in headed Chromium (300 enemies; standard, statuses, swordman scenarios; both separations); log result in docs/perf.md
+npm run balance -- <circle|roam|kite|idle> <seed> [smart|first] [inv] [--chunk ms] [--class id]   # bot plays one seeded run on dist/, prints a JSON balance summary (one run at a time: fixed port 4175)
 npm run format        # Prettier write (lint runs prettier --check)
 npm run gen:sfx       # regenerate public/assets/audio/sfx/*.wav from scripts/gen-sfx.mjs (commit the result; a unit test compares)
 npm run test -- <file>          # single unit test file (use this, not bare `npx vitest`: see below)

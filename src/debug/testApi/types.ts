@@ -51,6 +51,33 @@ export interface TestState {
       }[]
     | null;
   /**
+   * The casting circle under the player (magic skills): shows, centre x and y (y = `feetY`, the
+   * player body's bottom), element tint, scale, alpha, casts that showed it. Null before a run exists.
+   */
+  castCircle: {
+    visible: boolean;
+    x: number;
+    y: number;
+    feetY: number;
+    tint: number;
+    scale: number;
+    alpha: number;
+    shownCount: number;
+  } | null;
+  /**
+   * The skill name over the player's head (Magnum Break, Provoke, Endure): shows, text, centre x,
+   * y of its bottom edge, y of the player sprite's top, alpha, call-outs shown. Null before a run exists.
+   */
+  callOut: {
+    visible: boolean;
+    text: string;
+    x: number;
+    bottomY: number;
+    playerTop: number;
+    alpha: number;
+    shownCount: number;
+  } | null;
+  /**
    * One entry per owned buff skill (Endure), in the order taken: active, when it ends, when its
    * cooldown is over (0 if never used), the aura shows. Null before a run exists.
    */

@@ -1,5 +1,5 @@
-// Runs the enemy benchmark for both separations (sep=none, sep=arcade), each with and without statuses,
-// in headed Chromium against the built dist/.
+// Runs the enemy benchmark for both separations (sep=none, sep=arcade): standard, with statuses, and the
+// Swordman build (Bash, Magnum Break, Provoke, Endure at L5), in headed Chromium against the built dist/.
 // Usage: npm run bench   (add --headless for a CI-style run; numbers then mean little)
 import { execSync } from 'node:child_process';
 import { chromium } from '@playwright/test';
@@ -13,10 +13,18 @@ const EXPECTED_GEMS = 200;
 const EXPECTED_BLADES = 3;
 const MIN_DAMAGE_NUMBERS = 50;
 const SEPARATIONS = ['none', 'arcade'];
-/** Scenarios: the standard bench, and the one with statuses (and every status look) on half the enemies. */
+/** Swordman scenario floors over warm-up + timed frames (Bash ~1 s and Magnum Break ~2 s cooldowns). */
+const MIN_SWORDMAN_STRIKES = 8;
+const MIN_SWORDMAN_NOVAS = 5;
+/**
+ * Scenarios: the standard bench, the one with statuses (and every status look) on half the enemies,
+ * and the Swordman build (its own class and skills, walkers kept in reach).
+ */
+/** @type {{ name: string, statuses: boolean, build: 'wizard' | 'swordman' }[]} */
 const SCENARIOS = [
-  { name: 'standard', statuses: false },
-  { name: 'statuses', statuses: true },
+  { name: 'standard', statuses: false, build: 'wizard' },
+  { name: 'statuses', statuses: true, build: 'wizard' },
+  { name: 'swordman', statuses: false, build: 'swordman' },
 ];
 
 /** Every scenario with every separation, in print order. */
@@ -24,6 +32,31 @@ function* runs() {
   for (const scenario of SCENARIOS) {
     for (const separation of SEPARATIONS) yield { scenario, separation };
   }
+}
+
+/**
+ * Checks the Swordman build's activity floors; prints each miss and returns true if any failed.
+ * @param {{ strikes: number, novas: number, provokeMarksMax: number, callOuts: number }} result
+ */
+function checkSwordman(result) {
+  let failed = false;
+  if (result.strikes < MIN_SWORDMAN_STRIKES) {
+    console.error(`expected at least ${MIN_SWORDMAN_STRIKES} Bash strikes, got ${result.strikes}`);
+    failed = true;
+  }
+  if (result.novas < MIN_SWORDMAN_NOVAS) {
+    console.error(`expected at least ${MIN_SWORDMAN_NOVAS} novas, got ${result.novas}`);
+    failed = true;
+  }
+  if (result.provokeMarksMax < 1) {
+    console.error('expected a visible Provoke mark at some point, got none');
+    failed = true;
+  }
+  if (result.callOuts < 1) {
+    console.error('expected at least 1 skill call-out, got none');
+    failed = true;
+  }
+  return failed;
 }
 
 /** @param {import('@playwright/test').Page} page */
@@ -39,9 +72,9 @@ async function readRenderer(page) {
 /**
  * @param {import('@playwright/test').Browser} browser
  * @param {string} separation
- * @param {boolean} statuses
+ * @param {{ statuses: boolean, build: 'wizard' | 'swordman' }} scenario
  */
-async function runOne(browser, separation, statuses) {
+async function runOne(browser, separation, scenario) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   /** @type {string[]} */
   const errors = [];
@@ -52,15 +85,16 @@ async function runOne(browser, separation, statuses) {
     errors.push(message.text());
   });
   page.on('pageerror', (error) => errors.push(String(error)));
-  await page.goto(`http://localhost:${PORT}/?test=1&bench=1&seed=1&sep=${separation}`);
+  const classQuery = scenario.build === 'swordman' ? '&class=swordman' : '';
+  await page.goto(`http://localhost:${PORT}/?test=1&bench=1&seed=1&sep=${separation}${classQuery}`);
   await page.waitForFunction(() => window.__test?.ready === true);
   const renderer = await readRenderer(page);
   const result = await page.evaluate(
-    ({ frames, statuses }) => {
+    ({ frames, statuses, build }) => {
       if (!window.__test) throw new Error('__test hooks missing');
-      return window.__test.bench({ frames, statuses });
+      return window.__test.bench({ frames, statuses, build });
     },
-    { frames: FRAMES, statuses },
+    { frames: FRAMES, statuses: scenario.statuses, build: scenario.build },
   );
   await page.close();
   return { result, errors, renderer };
@@ -80,11 +114,11 @@ try {
   const commit = execSync('git rev-parse --short HEAD').toString().trim();
   console.log(`commit ${commit}, ${FRAMES} timed frames, pool ${EXPECTED_ENEMIES}`);
   console.log(
-    'scenario  separation  enemies  projectiles  gems  blades  numbers  novas  orbitHits  statusTicks  ice  stars  zzz  mark  snare  p50(ms)  p95(ms)  max(ms)',
+    'scenario  separation  enemies  projectiles  gems  blades  numbers  novas  orbitHits  strikes  marks  callouts  statusTicks  ice  stars  zzz  mark  snare  p50(ms)  p95(ms)  max(ms)',
   );
   let renderer = 'unknown';
   for (const { scenario, separation } of runs()) {
-    const run = await runOne(browser, separation, scenario.statuses);
+    const run = await runOne(browser, separation, scenario);
     renderer = run.renderer;
     const { result } = run;
     console.log(
@@ -98,6 +132,9 @@ try {
         String(result.damageNumbers).padEnd(8),
         String(result.novas).padEnd(7),
         String(result.orbitHits).padEnd(10),
+        String(result.strikes).padEnd(8),
+        String(result.provokeMarksMax).padEnd(6),
+        String(result.callOuts).padEnd(9),
         String(result.statusTicks).padEnd(12),
         String(result.overlayMin.iceBlock).padEnd(5),
         String(result.overlayMin.stunStars).padEnd(7),
@@ -125,7 +162,7 @@ try {
       console.error(`expected ${EXPECTED_GEMS} gems, got ${result.gems}`);
       failed = true;
     }
-    if (result.orbitBlades !== EXPECTED_BLADES) {
+    if (scenario.build === 'wizard' && result.orbitBlades !== EXPECTED_BLADES) {
       console.error(`expected ${EXPECTED_BLADES} orbit blades, got ${result.orbitBlades}`);
       failed = true;
     }
@@ -152,10 +189,11 @@ try {
         }
       }
     }
-    if (result.orbitHits < 1) {
+    if (scenario.build === 'wizard' && result.orbitHits < 1) {
       console.error(`expected at least 1 orbit hit, got ${result.orbitHits}`);
       failed = true;
     }
+    if (scenario.build === 'swordman') failed = checkSwordman(result) || failed;
   }
   // Headed Chromium can silently fall back to SwiftShader, which makes the numbers meaningless.
   console.log(`WebGL renderer: ${renderer}`);

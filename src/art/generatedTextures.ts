@@ -14,7 +14,7 @@ import { createCanvasTexture, cssColor, uploadAsPixelArt } from './canvasTexture
 /**
  * Draws the skill textures that are not sheet art: the Fire Bolt pixel sprite, a plain circle for
  * any other projectile skill, one ring per nova skill (plain, or with flame tongues), one aura per
- * buff skill, the strike impact flash and the soft glow under the player. The orbit blade is sheet
+ * buff skill, the strike impact flash, the soft glow and the casting circle under the player. The orbit blade is sheet
  * art. The circle, rings and auras are 2r x 2r, so a circular body at offset 0 centres on them;
  * the Fire Bolt follows its pixel pattern and `Projectile.launch` offsets its body to the centre.
  */
@@ -48,7 +48,27 @@ export function createSkillTextures(scene: Phaser.Scene): void {
     2 * TIMED_BONUS_LOOK.glowRadius,
     2 * TIMED_BONUS_LOOK.glowRadius,
   );
+  graphics.clear();
+  drawCastCircle(graphics);
+  graphics.generateTexture(TEXTURE_KEYS.castCircle, 2 * CAST_CIRCLE_RADIUS, 2 * CAST_CIRCLE_RADIUS);
   graphics.destroy();
+}
+
+/** Radius, stroke width (px) and inner fill alpha of the casting circle texture. */
+const CAST_CIRCLE_RADIUS = 22;
+const CAST_CIRCLE_STROKE_PX = 3;
+const CAST_CIRCLE_FILL_ALPHA = 0.15;
+
+/** A white ring just inside the edge with a faint fill, so it reads as a circle on the ground. */
+function drawCastCircle(graphics: Phaser.GameObjects.Graphics): void {
+  graphics.fillStyle(0xffffff, CAST_CIRCLE_FILL_ALPHA);
+  graphics.fillCircle(CAST_CIRCLE_RADIUS, CAST_CIRCLE_RADIUS, CAST_CIRCLE_RADIUS);
+  graphics.lineStyle(CAST_CIRCLE_STROKE_PX, 0xffffff, 1);
+  graphics.strokeCircle(
+    CAST_CIRCLE_RADIUS,
+    CAST_CIRCLE_RADIUS,
+    CAST_CIRCLE_RADIUS - CAST_CIRCLE_STROKE_PX / 2,
+  );
 }
 
 /** Number of flame tongues around a flame burst ring. */

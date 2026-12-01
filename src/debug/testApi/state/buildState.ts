@@ -14,6 +14,7 @@ import type { DebugOverlayScene } from '../../DebugOverlayScene';
 import type { TestState } from '../types';
 import { buildArtState } from './artState';
 import { buildAudioState, isAudioLocked } from './audioState';
+import { buildCallOutState, buildCastCircleState } from './castLookState';
 import { buildMenuState } from './menuState';
 import {
   buildBuffsState,
@@ -49,6 +50,8 @@ export function buildState(game: Phaser.Game, ready: boolean, seed: number): Tes
     invulnerabilityMs:
       run?.player.invulnerabilityMs ?? CHARACTERS[DEFAULT_CHARACTER].stats.invulnerabilityMs,
     timedBonuses: run ? buildTimedBonusesState(run) : null,
+    castCircle: run ? buildCastCircleState(run) : null,
+    callOut: run ? buildCallOutState(run) : null,
     buffs: run ? buildBuffsState(run) : null,
     novas: run ? buildNovasState(run) : null,
     enemies: run ? enemiesState(run) : null,

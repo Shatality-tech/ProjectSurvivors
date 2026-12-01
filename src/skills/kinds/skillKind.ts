@@ -22,6 +22,23 @@ export interface SkillHooks {
   readonly isRunEnded: () => boolean;
 }
 
+/** Reported by a kind module each time one of its skills fires, with the run-clock time in ms (drives the cast looks). */
+export type SkillCastCallback = (def: SkillDef, nowMs: number) => void;
+
+/** `SkillHooks` plus the cast report: what a module that also drives the cast looks is given. */
+export interface SkillModuleHooks extends SkillHooks {
+  /** A skill of this module just fired. */
+  readonly onCast: SkillCastCallback;
+}
+
+/** Pool size and cast report of the projectile module. */
+export interface ProjectileLauncherOptions {
+  /** Projectiles preallocated for the run. */
+  readonly poolSize: number;
+  /** A shot was fired. */
+  readonly onCast: SkillCastCallback;
+}
+
 /**
  * The behaviour of one skill kind (projectile, orbit, nova…). Each module acts only on the owned
  * skills of its own kind: it gets every owned skill, in the order taken, and skips the others

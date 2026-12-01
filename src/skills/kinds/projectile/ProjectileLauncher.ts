@@ -14,7 +14,7 @@ import {
 } from '../../rules/targeting';
 import { isSkillEnabled } from '../../../run/runOverrides';
 import type { OwnedSkill } from '../../SkillLoadout';
-import type { SkillKindBehaviour } from '../skillKind';
+import type { ProjectileLauncherOptions, SkillKindBehaviour } from '../skillKind';
 
 /**
  * The projectile kind (Fire Bolt): owns the pooled projectiles, shared by every projectile skill,
@@ -28,14 +28,17 @@ export class ProjectileLauncher implements SkillKindBehaviour {
   shotCount = 0;
   private readonly scratch: Vec2 = { x: 0, y: 0 };
   /** Target indices already used by the shot being fired (reused every frame, no allocation). */
+  private readonly onCast: ProjectileLauncherOptions['onCast'];
   private readonly excludedIndices = new Array<number>(MAX_PROJECTILE_COUNT).fill(-1);
 
   constructor(
     scene: Phaser.Scene,
     private readonly player: Player,
     private readonly enemies: EnemySystem,
-    poolSize: number,
+    options: ProjectileLauncherOptions,
   ) {
+    this.onCast = options.onCast;
+    const poolSize = options.poolSize;
     this.group = scene.physics.add.group({ classType: Projectile, maxSize: poolSize });
     // Two loops on purpose: a get-then-release loop would hand back the same member every time.
     for (let i = 0; i < poolSize; i++) {
@@ -200,6 +203,7 @@ export class ProjectileLauncher implements SkillKindBehaviour {
     if (firedAny) {
       skill.cooldown.tryFire(nowMs);
       this.shotCount++;
+      this.onCast(skill.def, nowMs);
     }
   }
 }

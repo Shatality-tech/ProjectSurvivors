@@ -3,15 +3,15 @@ import type { Separation } from '../data/world';
 import type { Vec2 } from '../shared/vec2';
 import type { StatusApplication, StatusId } from '../enemies/rules/statusTypes';
 import type { GameScene } from '../run/GameScene';
+import { setUpBenchBuild, type BenchBuild } from './benchBuilds';
+import { benchFormationPoint, putWalkersBack, walkerPoint } from './benchFormation';
 import { getLaunchOptions } from '../shared/launchOptions';
 import {
   areSkillsEnabled,
   isInvincible,
   isPickupEnabled,
-  isSkillFlagOn,
   setInvincible,
   setPickupEnabled,
-  setSkillEnabled,
   setSkillsEnabled,
 } from '../run/runOverrides';
 import { percentile } from './stats';
@@ -31,6 +31,11 @@ export interface BenchOptions {
    * (default false, so the standard bench stays comparable). Needs a warm-up of at least 30 frames.
    */
   statuses?: boolean;
+  /**
+   * The skills the player runs with at level 5: `wizard` Sight + Magnum Break (default), `swordman`
+   * Bash, Magnum Break, Provoke and Endure, with walkers put back in reach every 60 frames.
+   */
+  build?: BenchBuild;
 }
 
 /** Step-time percentiles of one benchmark run, in milliseconds. */
@@ -53,6 +58,14 @@ export interface BenchResult {
   overlayMin: StatusLooksState['overlays'];
   /** Poison ticks delivered during warm-up and timed frames (0 without statuses). */
   statusTicks: number;
+  /** The build that ran. */
+  build: BenchBuild;
+  /** Strike skill hits during warm-up and timed frames (0 in the wizard build). */
+  strikes: number;
+  /** Highest visible Provoke mark count after a timed frame (0 in the wizard build). */
+  provokeMarksMax: number;
+  /** Skill call-outs shown during warm-up and timed frames. */
+  callOuts: number;
   p50Ms: number;
   p95Ms: number;
   maxMs: number;
@@ -61,16 +74,10 @@ export interface BenchResult {
 
 const DEFAULT_FRAMES = 600;
 const DEFAULT_WARMUP = 60;
-const ENEMIES_PER_RING = 30;
-const FIRST_RING_RADIUS = 150;
-const RING_SPACING = 60;
 /** Bench enemies cannot be killed, so all 300 stay alive for the whole run. */
 const BENCH_ENEMY_HP = 1e9;
 /** Bench bolts pierce everything and fly their full range. */
 const BENCH_PROJECTILE_HITS = 1e9;
-/** Walkers placed on the inner ring, inside the reach of Magnum Break L5 (120 px) and Sight L5 (112 px). */
-const INNER_RING_ENEMIES = 12;
-const INNER_RING_RADIUS = 100;
 /** Pool slots 0..149 carry statuses in the status scenario. */
 const STATUS_ENEMIES = 150;
 /** First applies are spread over this many frames so poison ticks land evenly, not 150 at once. */
@@ -95,20 +102,8 @@ const SLOTS_PER_LOOK_STATUS = 50;
 
 /** Projectile start offsets are spread over this many frames of travel so expiries do not coincide. */
 const STAGGER_STEPS = 60;
-
-/**
- * Offset of formation slot `index` from the formation centre: ring = floor(index / 30),
- * radius 150 + 60 * ring, angle 2 pi * (index mod 30) / 30. No RNG, so every bench run starts
- * identically. `runBench` adds the player position to centre the formation on the player.
- */
-export function benchFormationPoint(index: number, out: Vec2): Vec2 {
-  const ring = Math.floor(index / ENEMIES_PER_RING);
-  const radius = FIRST_RING_RADIUS + RING_SPACING * ring;
-  const angle = (2 * Math.PI * (index % ENEMIES_PER_RING)) / ENEMIES_PER_RING;
-  out.x = radius * Math.cos(angle);
-  out.y = radius * Math.sin(angle);
-  return out;
-}
+/** The Swordman build puts walkers back on their points this often (knockback pushes them out of reach). */
+const WALKER_RESET_FRAMES = 60;
 
 /**
  * Tops the projectile pool up with bolts fired from the player at formation slots. Each new bolt
@@ -141,14 +136,6 @@ function topUpProjectiles(scene: GameScene, point: Vec2, nextSlot: number): numb
     slot++;
   }
   return slot;
-}
-
-/** Offset of inner-ring slot `index` (of INNER_RING_ENEMIES) from the formation centre. No RNG. */
-function innerRingPoint(index: number, out: Vec2): Vec2 {
-  const angle = (2 * Math.PI * index) / INNER_RING_ENEMIES;
-  out.x = INNER_RING_RADIUS * Math.cos(angle);
-  out.y = INNER_RING_RADIUS * Math.sin(angle);
-  return out;
 }
 
 /** Folds the current overlay counts into the running minimums. */
@@ -209,8 +196,8 @@ function checkCount(name: string, value: number, minimum: number): void {
  * Fills the enemy pool with walkers with an HP override so none dies: 12 on an inner ring at 100 px
  * so Sight and Magnum Break have targets, the rest in a formation centred on the player's current
  * position so nothing is recycled. Turns invincibility on, tops the projectile pool up before
- * every frame (see topUpProjectiles) and forces the global skills flag plus the Sight and Magnum Break
- * flags on. Gives the player Sight L5 and Magnum Break L5, which stay owned afterwards. Runs `warmup`
+ * every frame (see topUpProjectiles) and forces the global skills flag plus the build's skill flags
+ * on. Gives the player the build's skills at L5 (see benchBuilds.ts), which stay owned afterwards. Runs `warmup`
  * untimed frames then `frames` timed frames through `stepFrame` (each a rendering game step) and
  * returns step-time percentiles. The debug overlay sleeps meanwhile: its text update would sit
  * right in p95. `enemies` is the active count after timing. Timing is CPU side (async GPU work
@@ -245,21 +232,18 @@ export function runBench(
   // Gems collected mid-bench could open a level-up and pause the timed frames.
   setPickupEnabled(false);
   setInvincible(true);
-  // The run requires Sight and Magnum Break activity, so force them on and restore afterwards.
+  // The run requires the build's skills to be active, so force the global flag on and restore it.
   const skillsWereEnabled = areSkillsEnabled();
-  const sightFlagWasOn = isSkillFlagOn('sight');
-  const magnumBreakFlagWasOn = isSkillFlagOn('magnumBreak');
   setSkillsEnabled(true);
-  setSkillEnabled('sight', true);
-  setSkillEnabled('magnumBreak', true);
 
+  const build = options.build ?? 'wizard';
   const centreX = scene.player.x;
   const centreY = scene.player.y;
+  const centre: Vec2 = { x: centreX, y: centreY };
   const point: Vec2 = { x: 0, y: 0 };
   const poolSize = scene.enemies.totalCount();
   for (let slot = 0; slot < poolSize; slot++) {
-    if (slot < INNER_RING_ENEMIES) innerRingPoint(slot, point);
-    else benchFormationPoint(slot - INNER_RING_ENEMIES, point);
+    walkerPoint(slot, build, point);
     point.x += centreX;
     point.y += centreY;
     if (scene.enemies.spawnAt('walker', point.x, point.y, BENCH_ENEMY_HP) === null) break;
@@ -273,12 +257,7 @@ export function runBench(
     scene.gems.drop(centreX + point.x, centreY + point.y, 1);
   }
 
-  // Worst case for the area skills: 3 blades and a 120 px nova among 300 enemies.
-  for (const id of ['sight', 'magnumBreak'] as const) {
-    if (scene.skills.loadout.levelOf(id) === 0) scene.skills.loadout.addSkill(id);
-    scene.skills.loadout.setLevel(id, 5);
-  }
-  scene.refreshLoadout();
+  const buildRun = setUpBenchBuild(scene, build);
   const novasBefore = scene.skills.nova.firedCount;
   const orbitHitsBefore = scene.skills.orbit.hitCount;
   const ticksBefore = scene.statusTicks;
@@ -307,12 +286,18 @@ export function runBench(
     for (let i = 0; i < warmup; i++) {
       nextSlot = topUpProjectiles(scene, point, nextSlot);
       if (withStatuses) applyDueStatuses(scene, application, frame);
+      if (buildRun.keepsWalkersInReach && frame % WALKER_RESET_FRAMES === 0) {
+        putWalkersBack(scene, build, point, centre);
+      }
       frame++;
       stepFrame();
     }
     for (let i = 0; i < frames; i++) {
       nextSlot = topUpProjectiles(scene, point, nextSlot);
       if (withStatuses) applyDueStatuses(scene, application, frame);
+      if (buildRun.keepsWalkersInReach && frame % WALKER_RESET_FRAMES === 0) {
+        putWalkersBack(scene, build, point, centre);
+      }
       frame++;
       const startMs = performance.now();
       stepFrame();
@@ -322,13 +307,13 @@ export function runBench(
       minBlades = Math.min(minBlades, scene.skills.orbit.shownCount);
       minDamageNumbers = Math.min(minDamageNumbers, scene.damageNumbers.activeCount());
       foldOverlayMinimums(overlayMin, scene);
+      buildRun.afterTimedFrame();
     }
   } finally {
     setInvincible(wasInvincible);
     setPickupEnabled(wasPickupEnabled);
     setSkillsEnabled(skillsWereEnabled);
-    setSkillEnabled('sight', sightFlagWasOn);
-    setSkillEnabled('magnumBreak', magnumBreakFlagWasOn);
+    buildRun.restore();
     if (overlayWasActive) manager.wake(SCENE_KEYS.debugOverlay);
   }
   timings.sort((a, b) => a - b);
@@ -344,6 +329,8 @@ export function runBench(
     orbitHits: scene.skills.orbit.hitCount - orbitHitsBefore,
     overlayMin,
     statusTicks: scene.statusTicks - ticksBefore,
+    build,
+    ...buildRun.report(),
     p50Ms: percentile(timings, 50),
     p95Ms: percentile(timings, 95),
     maxMs: percentile(timings, 100),

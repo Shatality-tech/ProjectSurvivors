@@ -6,7 +6,7 @@ import { BUFF_AURA_TEXTURE_KEYS, BUFF_ICON_TEXTURE_KEYS } from '../../../shared/
 import { contactMultiplier } from '../../rules/skillEffects';
 import { pulseScale } from '../../rules/skillLooks';
 import type { OwnedSkill } from '../../SkillLoadout';
-import type { SkillKindBehaviour } from '../skillKind';
+import type { SkillCastCallback, SkillKindBehaviour } from '../skillKind';
 
 /**
  * The buff kind (Endure): each owned buff skill starts on the first contact hit that lands while
@@ -30,6 +30,7 @@ export class SelfBuffs implements SkillKindBehaviour {
   constructor(
     scene: Phaser.Scene,
     private readonly player: Player,
+    private readonly onCast: SkillCastCallback,
   ) {
     for (let slot = 0; slot < MAX_BUFF_SKILLS; slot++) {
       // Any generated aura texture will do: `onSkillAdded` sets the slot's own.
@@ -95,6 +96,7 @@ export class SelfBuffs implements SkillKindBehaviour {
       if (isSkillEnabled(skill.def.id) && skill.cooldown.tryFire(nowMs)) {
         this.activeSinceMs[slot] = nowMs;
         this.activeUntilMs[slot] = nowMs + skill.effect.durationMs;
+        this.onCast(skill.def, nowMs);
       }
       multiplier *= contactMultiplier(this.activeUntilMs[slot]!, nowMs, skill.effect.strength);
       slot++;
@@ -167,6 +169,18 @@ export class SelfBuffs implements SkillKindBehaviour {
   /** Y in px of the bottom edge of the icon of slot `slot`. */
   iconBottomYAt(slot: number): number {
     return this.icons[slot]!.y;
+  }
+
+  /** Y in px of the top edge of the highest icon showing, or NaN if none shows. No allocation. */
+  visibleIconTopY(): number {
+    let topY = Number.NaN;
+    for (let slot = 0; slot < MAX_BUFF_SKILLS; slot++) {
+      const icon = this.icons[slot]!;
+      if (!icon.visible) continue;
+      const iconTopY = icon.y - icon.displayHeight;
+      if (Number.isNaN(topY) || iconTopY < topY) topY = iconTopY;
+    }
+    return topY;
   }
 
   /** Base hit window of the character plus the bonus of every buff skill at its level. */
