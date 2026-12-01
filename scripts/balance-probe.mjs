@@ -275,7 +275,9 @@ const server = await preview({
   preview: { port: PORT, strictPort: true },
   logLevel: 'error',
 });
-const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+const browser = await chromium.launch({
+  args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'],
+});
 let failed = false;
 try {
   const page = await browser.newPage();

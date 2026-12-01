@@ -93,8 +93,11 @@ export const MUSIC_FADES = {
   outMs: 1500,
 } as const;
 
-/** Master volume steps of the sound button; the last (0) is muted. The first is the default. */
+/** Master volume steps of the sound button; the last (0) is muted. */
 export const VOLUME_LEVELS = [1, 0.6, 0.3, 0] as const;
+
+/** Index into VOLUME_LEVELS the game starts at on each page load: 60 % (medium). */
+export const DEFAULT_VOLUME_LEVEL = 1;
 
 /** The sound button: centre in screen px (960 x 540, bottom-right), icon and click area sizes. */
 export const SOUND_BUTTON = { x: 932, y: 512, iconSize: 32, hitSize: 40 } as const;

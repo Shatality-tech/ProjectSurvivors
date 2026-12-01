@@ -13,8 +13,9 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     ...devices['Desktop Chrome'],
-    // Lets the audio context start without a click, so tests and the bench run with real playback.
-    launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] },
+    // Lets the audio context start without a click, so tests run with real playback (the game's
+    // audio state is real), while --mute-audio keeps the speakers silent.
+    launchOptions: { args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'] },
   },
   projects: [
     { name: 'e2e', testDir: 'tests/e2e' },

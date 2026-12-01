@@ -106,8 +106,8 @@ const server = await preview({
 });
 const browser = await chromium.launch({
   headless: process.argv.includes('--headless'),
-  // Real audio playback during the measurement (no click to unlock it).
-  args: ['--autoplay-policy=no-user-gesture-required'],
+  // Real audio playback during the measurement (no click to unlock it), silent on the speakers.
+  args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'],
 });
 let failed = false;
 try {

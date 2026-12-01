@@ -5,6 +5,7 @@ import {
   MUSIC_TRACKS,
   SFX,
   SFX_KEYS,
+  DEFAULT_VOLUME_LEVEL,
   VOLUME_LEVELS,
   type MusicTrack,
   type SfxKey,
@@ -71,7 +72,7 @@ export class AudioDirector {
   private readonly appliedMusicVolume = new Float64Array(MUSIC_TRACKS.length).fill(-1);
   /** The track the game asked for last; it starts fading once it has loaded. */
   private wanted: MusicTrack | null = null;
-  private volumeState: VolumeState = { level: 0, mutedByKey: false };
+  private volumeState: VolumeState = { level: DEFAULT_VOLUME_LEVEL, mutedByKey: false };
   /** Plays per SFX key this run, indexed like SFX_KEYS. */
   private readonly playedCounts = new Uint32Array(SFX_KEYS.length);
 
@@ -86,6 +87,7 @@ export class AudioDirector {
       }
       this.voices.push(instances);
     }
+    this.applyMasterVolume();
     game.events.on(Phaser.Core.Events.POST_STEP, this.onStep);
   }
 

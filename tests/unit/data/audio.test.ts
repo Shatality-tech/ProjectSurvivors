@@ -6,6 +6,7 @@ import {
   SFX,
   SFX_KEYS,
   SOUND_BUTTON,
+  DEFAULT_VOLUME_LEVEL,
   VOLUME_LEVELS,
 } from '../../../src/data/audio';
 
@@ -85,6 +86,7 @@ describe('audio data (slice 12)', () => {
 
   it('AC-6: volume levels are [1, 0.6, 0.3, 0] and the button is 32 px with a 40 px hit area', () => {
     expect([...VOLUME_LEVELS]).toEqual([1, 0.6, 0.3, 0]);
+    expect(VOLUME_LEVELS[DEFAULT_VOLUME_LEVEL]).toBe(0.6);
     expect(SOUND_BUTTON.iconSize).toBe(32);
     expect(SOUND_BUTTON.hitSize).toBe(40);
   });

@@ -28,13 +28,13 @@ async function pressM(page: Page): Promise<void> {
   await step(page, 17);
 }
 
-test('AC-6: the button starts at level 0 (100 %), unmuted, visible in the bottom-right corner', async ({
+test('AC-6: the button starts at level 1 (60 %), unmuted, visible in the bottom-right corner', async ({
   page,
 }) => {
   await openRun(page);
   const audio = await audioState(page);
-  expect(audio.volumeLevel).toBe(0);
-  expect(audio.volume).toBe(1);
+  expect(audio.volumeLevel).toBe(1);
+  expect(audio.volume).toBe(0.6);
   expect(audio.muted).toBe(false);
   expect(audio.button.visible).toBe(true);
   expect(audio.button.x).toBeGreaterThan(960 * 0.85);
@@ -43,11 +43,11 @@ test('AC-6: the button starts at level 0 (100 %), unmuted, visible in the bottom
   expect(audio.button.y).toBeLessThanOrEqual(540);
 });
 
-test('AC-6: clicking cycles 100 % > 60 % > 30 % > muted > 100 % and wraps around', async ({
+test('AC-6: clicking cycles 60 % > 30 % > muted > 100 % > 60 % and wraps around', async ({
   page,
 }) => {
   await openRun(page);
-  const expectedLevels = [1, 2, 3, 0, 1];
+  const expectedLevels = [2, 3, 0, 1, 2];
   for (const level of expectedLevels) {
     await clickButton(page);
     const audio = await audioState(page);
@@ -57,34 +57,36 @@ test('AC-6: clicking cycles 100 % > 60 % > 30 % > muted > 100 % and wraps around
   }
 });
 
-test('AC-6: the icon frame follows the level (3 waves, 2, 1, speaker with X)', async ({ page }) => {
+test('AC-6: the icon frame follows the level (2 waves, 1, speaker with X, 3 waves)', async ({
+  page,
+}) => {
   await openRun(page);
   const frames: number[] = [(await audioState(page)).button.frame];
   for (let i = 0; i < 3; i += 1) {
     await clickButton(page);
     frames.push((await audioState(page)).button.frame);
   }
-  expect(frames).toEqual([0, 1, 2, 3]);
+  expect(frames).toEqual([1, 2, 3, 0]);
 });
 
 test('AC-6: M mutes and keeps the level; a second M restores it', async ({ page }) => {
   await openRun(page);
   await clickButton(page);
-  expect((await audioState(page)).volumeLevel).toBe(1);
+  expect((await audioState(page)).volumeLevel).toBe(2);
   await pressM(page);
   let audio = await audioState(page);
   expect(audio.muted).toBe(true);
-  expect(audio.volumeLevel).toBe(1);
+  expect(audio.volumeLevel).toBe(2);
   await pressM(page);
   audio = await audioState(page);
   expect(audio.muted).toBe(false);
-  expect(audio.volumeLevel).toBe(1);
-  expect(audio.volume).toBe(0.6);
+  expect(audio.volumeLevel).toBe(2);
+  expect(audio.volume).toBe(0.3);
 });
 
 test('AC-6: M from the muted level 3 unmutes to 100 %', async ({ page }) => {
   await openRun(page);
-  for (let i = 0; i < 3; i += 1) await clickButton(page);
+  for (let i = 0; i < 2; i += 1) await clickButton(page);
   expect((await audioState(page)).muted).toBe(true);
   await pressM(page);
   const audio = await audioState(page);
@@ -103,8 +105,8 @@ test('AC-6: a click while muted by M unmutes at the current level and does not s
   await clickButton(page);
   const audio = await audioState(page);
   expect(audio.muted).toBe(false);
-  expect(audio.volumeLevel).toBe(1);
-  expect(audio.volume).toBe(0.6);
+  expect(audio.volumeLevel).toBe(2);
+  expect(audio.volume).toBe(0.3);
 });
 
 test('AC-6: holding M (key repeat) toggles only once', async ({ page }) => {
@@ -144,7 +146,7 @@ test('AC-6: clicking the button with the level-up open does not pick a card', as
   const after = await fullState(page);
   expect(after.overlay).toBe('levelUp');
   expect(after.level).toBe(levelBefore);
-  expect((await audioState(page)).volumeLevel).toBe(1);
+  expect((await audioState(page)).volumeLevel).toBe(2);
 });
 
 test('AC-6: the button is visible and clickable on the pause overlay, without resuming', async ({
@@ -157,7 +159,7 @@ test('AC-6: the button is visible and clickable on the pause overlay, without re
   expect((await audioState(page)).button.visible).toBe(true);
   await clickButton(page);
   expect((await fullState(page)).overlay).toBe('pause');
-  expect((await audioState(page)).volumeLevel).toBe(1);
+  expect((await audioState(page)).volumeLevel).toBe(2);
 });
 
 test('AC-6: on GameOver the button is visible and a click does not restart', async ({ page }) => {
@@ -167,7 +169,7 @@ test('AC-6: on GameOver the button is visible and a click does not restart', asy
   await clickButton(page);
   const s = await fullState(page);
   expect(s.scene).toBe('GameOver');
-  expect((await audioState(page)).volumeLevel).toBe(1);
+  expect((await audioState(page)).volumeLevel).toBe(2);
 });
 
 test('AC-6: on the menu the button is visible, a click does not start the run, M does not start it', async ({
@@ -187,7 +189,7 @@ test('AC-6: on the menu the button is visible, a click does not start the run, M
   await page.waitForFunction(
     () =>
       (window.__test!.state() as unknown as { audio: { volumeLevel: number } }).audio
-        .volumeLevel === 1,
+        .volumeLevel === 2,
   );
   await page.keyboard.press('m');
   await page.waitForFunction(
@@ -198,12 +200,11 @@ test('AC-6: on the menu the button is visible, a click does not start the run, M
   expect(s.scene).toBe('Menu');
   expect(s.ready).toBe(false);
   audio = await audioState(page);
-  expect(audio.volumeLevel).toBe(1);
+  expect(audio.volumeLevel).toBe(2);
 });
 
 test('AC-6: the setting survives a restart in the same page load', async ({ page }) => {
   await openRun(page);
-  await clickButton(page);
   await clickButton(page);
   expect((await audioState(page)).volumeLevel).toBe(2);
   await dieByBrute(page);
@@ -218,7 +219,7 @@ test('AC-6: the setting survives a restart in the same page load', async ({ page
 test('AC-6: the setting is not kept across a reload', async ({ page }) => {
   await openRun(page);
   await clickButton(page);
-  expect((await audioState(page)).volumeLevel).toBe(1);
+  expect((await audioState(page)).volumeLevel).toBe(2);
   await openRun(page);
-  expect((await audioState(page)).volumeLevel).toBe(0);
+  expect((await audioState(page)).volumeLevel).toBe(1);
 });
