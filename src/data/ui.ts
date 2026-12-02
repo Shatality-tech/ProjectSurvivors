@@ -39,3 +39,18 @@ export const UI_COLORS = {
   cardSelected: 0xffd34d,
   cardLockedAlpha: 0.4,
 } as const;
+
+/**
+ * Reroll / banish line under the level-up cards: y offset below the card bottom edge (cards are
+ * centred on the canvas), gap between the two buttons, font, text colours and the red border the
+ * normal cards get while banish is armed.
+ */
+export const LEVEL_UP_CONTROLS_BAR = {
+  yBelowCards: 28,
+  gapPx: 40,
+  fontPx: 18,
+  enabledColor: '#ffffff',
+  disabledColor: '#777777',
+  armedColor: '#ff5050',
+  armedCardStroke: 0xff4040,
+} as const;

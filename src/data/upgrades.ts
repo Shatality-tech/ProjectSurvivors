@@ -84,3 +84,9 @@ export const OFFER_WEIGHTS = { owned: 130, fresh: 100 } as const;
 
 /** The filler card offered when no upgrade is available. amount = HP restored. */
 export const HEAL = { name: 'Heal', amount: 30 } as const;
+
+/**
+ * Level-up controls a run starts with (docs/design-numbers.md): rerolls redraw the 3 normal cards,
+ * banishes remove one card's entry from the run's offers for good. They carry across level-ups.
+ */
+export const LEVEL_UP_CONTROLS = { rerolls: 3, banishes: 2 } as const;

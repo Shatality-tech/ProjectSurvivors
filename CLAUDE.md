@@ -59,7 +59,7 @@ Layout: feature folders (`app/ run/ player/ enemies/ skills/ progression/ feel/ 
 3. **Pool everything that spawns** (enemies, projectiles, gems, damage numbers). Never create or destroy per spawn or kill. Release with `disableBody(true, true)`, not just `setActive(false)`.
 4. **No allocations in `update()` hot paths:** no `new`, closures, spread/map/filter.
 5. **Seeded RNG only** (`src/shared/rng.ts`, `gameRng(stream)`: one named stream per kind of roll, new ones take the next fixed index). Never `Math.random()`, `Phaser.Math.RND`/`Between`/`FloatBetween`/`RandomXY` or `Phaser.Utils.Array.Shuffle`/`GetRandom` in game code.
-6. **Test hooks** (`window.__test`: `ready`, `step`, `seed`, `spawn` (optional starting `hp`), `grantXp`, `setInvincible`, `setSpawning`, `setSkills` (optionally per skill), `applyStatus`, `setPickup`, `setUpgradePool`, `setMove`, `dropGem`, `pickUpgrade`, `state`) exist only in dev or `?test=1`, never in production behaviour. No `if (test)` branches in game logic. Stepping rules: `docs/dev-plan.md` §3.1.
+6. **Test hooks** (`window.__test`: `ready`, `step`, `seed`, `spawn` (optional starting `hp`), `grantXp`, `setInvincible`, `setSpawning`, `setSkills` (optionally per skill), `applyStatus`, `setPickup`, `setUpgradePool`, `setMove`, `dropGem`, `pickUpgrade`, `rerollUpgrades`, `banishUpgrade`, `state`) exist only in dev or `?test=1`, never in production behaviour. No `if (test)` branches in game logic. Stepping rules: `docs/dev-plan.md` §3.1.
 7. **Game time** comes from the run clock (`run/rules/runClock.ts`) (advanced by fixed frame delta), never `time.now` or wall clock. One pause mechanism for level-up, Esc and tab blur.
 8. Measure before optimizing. Performance budget: benchmark p95 step time ≤ 12 ms (dev-plan §4.2).
 

@@ -9,7 +9,7 @@ import type { GameScene } from '../../../run/GameScene';
 import { getMoveOverride } from '../../../run/runOverrides';
 import { getPools } from '../../../shared/poolRegistry';
 import { SCENE_KEYS } from '../../../shared/sceneKeys';
-import type { LevelUpLayout, LevelUpScene } from '../../../ui/LevelUpScene';
+import type { LevelUpControlsState, LevelUpLayout, LevelUpScene } from '../../../ui/LevelUpScene';
 import type { DebugOverlayScene } from '../../DebugOverlayScene';
 import type { TestState } from '../types';
 import { buildArtState } from './artState';
@@ -95,6 +95,11 @@ export function buildState(game: Phaser.Game, ready: boolean, seed: number): Tes
             choices: [...run.progression.choices],
             evolution: run.progression.evolutionChoice?.evolvesInto ?? null,
             layout: levelUpLayout(game),
+            rerolls: run.progression.controls.rerollsLeft,
+            banishes: run.progression.controls.banishesLeft,
+            banished: [...run.progression.controls.banished],
+            banishArmed: levelUpControls(game)?.banishArmed ?? false,
+            controls: levelUpControls(game)?.controls ?? null,
           }
         : null,
     gems: run
@@ -128,6 +133,11 @@ function activeSceneName(game: Phaser.Game): TestState['scene'] {
 function levelUpLayout(game: Phaser.Game): LevelUpLayout | null {
   if (!game.scene.isActive(SCENE_KEYS.levelUp)) return null;
   return (game.scene.getScene(SCENE_KEYS.levelUp) as LevelUpScene).layout();
+}
+
+function levelUpControls(game: Phaser.Game): LevelUpControlsState | null {
+  if (!game.scene.isActive(SCENE_KEYS.levelUp)) return null;
+  return (game.scene.getScene(SCENE_KEYS.levelUp) as LevelUpScene).controlsState();
 }
 
 function isDebugOverlayVisible(game: Phaser.Game): boolean {

@@ -1,11 +1,20 @@
 import { EVOLUTIONS } from '../data/evolutions';
-import { HEAL, OFFER_WEIGHTS, UPGRADES, findUpgrade } from '../data/upgrades';
+import { HEAL, LEVEL_UP_CONTROLS, OFFER_WEIGHTS, UPGRADES, findUpgrade } from '../data/upgrades';
 import { PASSIVE_IDS } from './rules/passives';
 import { SKILLS, type SkillId } from '../data/skills';
 import type { Player } from '../player/Player';
 import { classCatalog } from './rules/classPool';
 import { createProgression } from './rules/progression';
-import { HEAL_ID, pickUpgrades, type UpgradeChoice } from './rules/upgradePicks';
+import {
+  CHOICES_PER_LEVEL_UP,
+  HEAL_ID,
+  pickReplacement,
+  pickUpgrades,
+  rerollChoices,
+  type UpgradeChoice,
+  type UpgradeOption,
+} from './rules/upgradePicks';
+import { LevelUpControls } from './rules/levelUpControls';
 import { gameRng } from '../shared/rng';
 import type { ClassEvolutionRecipe } from '../data/characters';
 import type { EvolutionTracker } from './EvolutionTracker';
@@ -16,7 +25,6 @@ import type { SkillLoadout } from '../skills/SkillLoadout';
 /** Every skill id, to narrow a recipe's base string to a `SkillId`. */
 const SKILL_IDS = Object.keys(SKILLS) as SkillId[];
 
-const CHOICES_PER_LEVEL_UP = 3;
 /** Card index of the highlighted evolution card (after the normal cards). */
 const EVOLUTION_CARD_INDEX = CHOICES_PER_LEVEL_UP;
 
@@ -29,6 +37,8 @@ export class ProgressionSystem {
   choices: readonly UpgradeChoice[] = [];
   /** The recipe offered as the extra 4th card of the open level-up, or null. */
   evolutionChoice: ClassEvolutionRecipe | null = null;
+  /** Rerolls, banishes and the banished entries of this run (a new system per run resets them). */
+  readonly controls = new LevelUpControls(LEVEL_UP_CONTROLS);
 
   /** Skill and class passive ids this class's level-ups may offer. */
   private readonly classEntries: ReadonlySet<string>;
@@ -147,26 +157,15 @@ export class ProgressionSystem {
 
   /**
    * Rolls 3 cards over the class's catalog (its skills, its class passives and, if the class has
-   * them, the shared passives), narrowed by the test pool if one is set, without new skills of a kind that is full
+   * them, the shared passives), narrowed by the test pool if one is set, without banished entries, without new skills of a kind that is full
    * (MAX_SKILLS_OF_KIND; never the case with today's skills) and without entries an evolution
    * replaced. Filtering does not touch the RNG. Owned entries weigh more (OFFER_WEIGHTS). Then looks for a ready evolution recipe for the
    * extra card (no RNG either).
    */
   private roll(): void {
-    const retired = this.evolutions.retired();
-    const catalog = classCatalog(
-      UPGRADES,
-      this.classEntries,
-      getUpgradePool(),
-      this.sharedPassives,
-    ).filter(
-      (upgrade) =>
-        !retired.has(upgrade.id) &&
-        (upgrade.kind !== 'skill' || this.loadout.hasRoomFor(upgrade.id)),
-    );
-    const levels = { ...this.loadout.ownedLevels(), ...this.passives.levels() };
+    const levels = this.offerLevels();
     this.choices = pickUpgrades(
-      catalog,
+      this.offerCatalog(),
       levels,
       gameRng('upgrades'),
       CHOICES_PER_LEVEL_UP,
@@ -174,6 +173,67 @@ export class ProgressionSystem {
     );
     this.evolutionChoice = this.evolutions.ready(levels, maxLevelOf, (recipe) =>
       this.canApplyEvolution(recipe),
+    );
+  }
+
+  /**
+   * Redraws the 3 normal cards with the level-up roll's rules (one draw on the `upgrades` stream).
+   * The evolution card stays and is not counted as skipped. False, with no draw, when no reroll is
+   * left. Error if no level-up is pending.
+   */
+  reroll(): boolean {
+    if (this.pendingLevelUps <= 0) throw new Error('No level-up is pending');
+    if (!this.controls.spendReroll()) return false;
+    this.choices = rerollChoices(
+      this.offerCatalog(),
+      this.offerLevels(),
+      gameRng('upgrades'),
+      OFFER_WEIGHTS,
+    );
+    return true;
+  }
+
+  /**
+   * Banishes the entry on normal card `index` for the rest of the run and replaces only that card
+   * (one draw over the catalog minus the other two shown entries; Heal if nothing is left).
+   * False, changing nothing, for an index outside 0..2, a Heal card or no banish left. Error if no
+   * level-up is pending. Owned levels are untouched.
+   */
+  banish(index: number): boolean {
+    if (this.pendingLevelUps <= 0) throw new Error('No level-up is pending');
+    if (!Number.isInteger(index) || index < 0 || index >= CHOICES_PER_LEVEL_UP) return false;
+    const banished = this.choices[index];
+    if (banished === undefined || banished.id === HEAL_ID) return false;
+    if (!this.controls.banish(banished.id)) return false;
+    const otherShownIds = this.choices
+      .filter((_choice, cardIndex) => cardIndex !== index)
+      .map((choice) => choice.id);
+    const replacement = pickReplacement(
+      this.offerCatalog(),
+      this.offerLevels(),
+      otherShownIds,
+      gameRng('upgrades'),
+      OFFER_WEIGHTS,
+    );
+    this.choices = this.choices.map((choice, cardIndex) =>
+      cardIndex === index ? replacement : choice,
+    );
+    return true;
+  }
+
+  /** Current level of every owned skill and passive. Allocates: level-up time only. */
+  private offerLevels(): Record<string, number> {
+    return { ...this.loadout.ownedLevels(), ...this.passives.levels() };
+  }
+
+  /** Entries the offers draw from, after the class, retired, banished and full-kind filters. */
+  private offerCatalog(): UpgradeOption[] {
+    const retired = this.evolutions.retired();
+    return classCatalog(UPGRADES, this.classEntries, getUpgradePool(), this.sharedPassives).filter(
+      (upgrade) =>
+        !retired.has(upgrade.id) &&
+        !this.controls.banished.has(upgrade.id) &&
+        (upgrade.kind !== 'skill' || this.loadout.hasRoomFor(upgrade.id)),
     );
   }
 }

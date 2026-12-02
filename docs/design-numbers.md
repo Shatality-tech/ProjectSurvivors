@@ -382,6 +382,14 @@ Values live in `src/data/skills.ts`, `src/data/evolutions.ts`, `src/data/charact
 | Looks | Dragon Breath: orange-red (0xff4d1a) 60 deg fan with a bright core streak (0xffe8a0) on its centre line, fading by 400 ms, call-out "Dragon Breath!!"; Wind Cutter: pale-mint (0xbff5d0) ring with two crescent arcs turning one full turn over 250 ms, call-out "Wind Cutter!!"; Storm Blast: Bowling Bash's swing tinted pale mint (0xbff5d0) and a mint ring burst (80 px, 250 ms) at each landing, call-out "Storm Blast!!". Pool `landingBursts` (9), registered after the evolution pools and before the cast looks |
 | Knight recipes | 15 (the 12 above, then Dragon Breath, Wind Cutter, Storm Blast in knight.md order); every Knight pool entry is the base of a recipe or half of a union (checked by data validation for `COMPLETE_EVOLUTION_CLASSES`) |
 
+## 23. Reroll and banish (slice 19g, 2026-12-02)
+
+| Item | Value |
+|---|---|
+| Rerolls per run (`LEVEL_UP_CONTROLS.rerolls`) | 3 (redraw the 3 normal cards; the evolution card stays) |
+| Banishes per run (`LEVEL_UP_CONTROLS.banishes`) | 2 (one card's entry leaves the run; only that card is redrawn) |
+| Refills | none yet (chests, phase 39) |
+
 ## Resolved questions
 
 1. Boss is a plain chaser in the MVP (no special attacks); revisit in 5b.

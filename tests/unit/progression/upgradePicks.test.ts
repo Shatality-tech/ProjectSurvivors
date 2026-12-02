@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   HEAL_ID,
+  pickReplacement,
   pickUpgrades,
+  rerollChoices,
+  type IntSource,
   type UpgradeChoice,
   type UpgradeOption,
 } from '../../../src/progression/rules/upgradePicks';
@@ -221,6 +224,92 @@ describe('AC-2: owned entries are offered more often (offer weights)', () => {
       { owned: 1.5, fresh: 100 },
     ]) {
       expect(() => pickUpgrades(OPTIONS, {}, createRng(1), 3, bad)).toThrow(RangeError);
+    }
+  });
+});
+
+/** Wraps a seeded rng and counts the draws, so a test can pin how many `int` calls a function makes. */
+function countingRng(seed: number): IntSource & { calls: number } {
+  const inner = createRng(seed);
+  const counted = {
+    calls: 0,
+    int(min: number, max: number): number {
+      counted.calls++;
+      return inner.int(min, max);
+    },
+  };
+  return counted;
+}
+
+describe('rerollChoices', () => {
+  it('AC-1: is exactly one pickUpgrades(..., 3, ...) call: same cards, same number of draws', () => {
+    const levels = { a: 1, b: 0, c: 2, d: 0, e: 4 };
+    const weights = { owned: 130, fresh: 100 };
+    for (let seed = 1; seed <= 30; seed++) {
+      const viaReroll = countingRng(seed);
+      const viaPick = countingRng(seed);
+      expect(rerollChoices(OPTIONS, levels, viaReroll, weights)).toEqual(
+        pickUpgrades(OPTIONS, levels, viaPick, 3, weights),
+      );
+      expect(viaReroll.calls).toBe(viaPick.calls);
+    }
+  });
+  it('AC-1: leaves the rng in the same state as a normal draw (next value equal)', () => {
+    const a = createRng(7);
+    const b = createRng(7);
+    rerollChoices(OPTIONS, {}, a, { owned: 130, fresh: 100 });
+    pickUpgrades(OPTIONS, {}, b, 3, { owned: 130, fresh: 100 });
+    expect(a.int(0, 1_000_000)).toBe(b.int(0, 1_000_000));
+  });
+});
+
+describe('pickReplacement', () => {
+  const weights = { owned: 130, fresh: 100 };
+  it('AC-2: never returns an id in `shown`', () => {
+    for (let seed = 1; seed <= 100; seed++) {
+      const choice = pickReplacement(OPTIONS, { a: 1 }, ['a', 'b'], createRng(seed), weights);
+      expect(['c', 'd', 'e']).toContain(choice.id);
+      expect(choice.level).toBe(1);
+    }
+  });
+  it('AC-2: offers the next level of an owned entry', () => {
+    const choice = pickReplacement([{ id: 'x', maxLevel: 5 }], { x: 2 }, [], createRng(1), weights);
+    expect(choice).toEqual({ id: 'x', level: 3 });
+  });
+  it('AC-2: makes exactly one rng.int draw', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const rng = countingRng(seed);
+      pickReplacement(OPTIONS, {}, ['a', 'b'], rng, weights);
+      expect(rng.calls).toBe(1);
+    }
+  });
+  it('AC-2: makes no draw and returns Heal when nothing is left (3-entry catalog, all shown)', () => {
+    const rng = countingRng(1);
+    expect(pickReplacement(OPTIONS.slice(0, 3), {}, ['a', 'b', 'c'], rng, weights)).toEqual({
+      id: HEAL_ID,
+      level: 0,
+    });
+    expect(rng.calls).toBe(0);
+  });
+  it('AC-2: returns Heal when the rest of the catalog is maxed', () => {
+    const levels = { a: 5, b: 5, c: 5, d: 5, e: 5 };
+    expect(pickReplacement(OPTIONS, levels, [], createRng(1), weights)).toEqual({
+      id: HEAL_ID,
+      level: 0,
+    });
+  });
+  it('AC-2: does not mutate options, levels or shown', () => {
+    const levels = { a: 1 };
+    const shown = ['a', 'b'];
+    const before = JSON.stringify([OPTIONS, levels, shown]);
+    pickReplacement(OPTIONS, levels, shown, createRng(1), weights);
+    expect(JSON.stringify([OPTIONS, levels, shown])).toBe(before);
+  });
+  it('AC-2: deterministic per seed', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      expect(pickReplacement(OPTIONS, {}, ['a'], createRng(seed), weights)).toEqual(
+        pickReplacement(OPTIONS, {}, ['a'], createRng(seed), weights),
+      );
     }
   });
 });

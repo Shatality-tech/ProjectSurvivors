@@ -81,6 +81,24 @@ export function pickUpgrade(run: GameScene, index: number): void {
   run.chooseUpgrade(index);
 }
 
+/** Rerolls the open level-up's cards. Error unless a level-up is open; false when none is left. */
+export function rerollUpgrades(run: GameScene): boolean {
+  return run.rerollUpgrades();
+}
+
+/**
+ * Banishes the entry on card `index` of the open level-up. Error unless a level-up is open;
+ * RangeError unless an integer in 0..3 (nothing changes); false for index 3, a Heal card or when
+ * no banish is left.
+ */
+export function banishUpgrade(run: GameScene, index: number): boolean {
+  if (run.pauseState.reason !== 'levelUp') throw new Error('No level-up is open');
+  if (!Number.isInteger(index) || index < 0 || index > 3) {
+    throw new RangeError(`Invalid choice index: ${index}`);
+  }
+  return run.banishUpgrade(index);
+}
+
 /** Drops a gem through the kill path. TypeError for a bad position, RangeError for bad XP. */
 export function dropGem(run: GameScene, x: number, y: number, xp: number): void {
   if (!(Number.isFinite(x) && Number.isFinite(y))) {

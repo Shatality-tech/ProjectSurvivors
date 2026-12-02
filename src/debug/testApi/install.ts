@@ -58,6 +58,14 @@ export function installTestHooks(game: Phaser.Game, options: TestHookOptions): v
       requireReady('pickUpgrade');
       commands.pickUpgrade(gameScene(), index);
     },
+    rerollUpgrades(): boolean {
+      requireReady('rerollUpgrades');
+      return commands.rerollUpgrades(gameScene());
+    },
+    banishUpgrade(index: number): boolean {
+      requireReady('banishUpgrade');
+      return commands.banishUpgrade(gameScene(), index);
+    },
     dropGem(x: number, y: number, xp: number): void {
       requireReady('dropGem');
       commands.dropGem(gameScene(), x, y, xp);

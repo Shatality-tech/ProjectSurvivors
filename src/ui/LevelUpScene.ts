@@ -11,6 +11,8 @@ import { SCENE_KEYS } from '../shared/sceneKeys';
 import type { ClassEvolutionRecipe } from '../data/characters';
 import { describeEvolutionCard, type EvolutionCardText } from './rules/evolutionCard';
 import { EVOLUTION_INDEX, LevelUpCards, NORMAL_CARD_COUNT } from './LevelUpCards';
+import { LevelUpControlsBar, type ControlsBarSnapshot } from './LevelUpControlsBar';
+import { BANISH_HEADING } from './rules/levelUpControlsText';
 
 /** Display sizes of the card texts, for `state()` (px). */
 export interface LevelUpLayout {
@@ -23,6 +25,13 @@ export interface LevelUpLayout {
   readonly padding: number;
   readonly titleWidths: number[];
   readonly effectHeights: number[];
+}
+
+/** Reroll / banish state for `state()`. */
+export interface LevelUpControlsState {
+  /** True while the overlay waits for the card to banish. */
+  readonly banishArmed: boolean;
+  readonly controls: ControlsBarSnapshot;
 }
 
 /**
@@ -66,19 +75,23 @@ function entryName(id: string): string {
 
 /**
  * Overlay over the paused run: three upgrade cards, plus a gold evolution card when a recipe is
- * ready, picked with keys 1-4 or a click.
+ * ready, picked with keys 1-4 or a click. R rerolls the 3 normal cards; B arms banish, then a normal
+ * card (key or click) is banished instead of picked.
  */
 export class LevelUpScene extends Phaser.Scene {
   private cards!: LevelUpCards;
   private heading!: Phaser.GameObjects.Text;
-  private pickedThisFrame = false;
+  private bar!: LevelUpControlsBar;
+  private banishArmed = false;
+  private actedThisFrame = false;
 
   constructor() {
     super(SCENE_KEYS.levelUp);
   }
 
   create(): void {
-    this.pickedThisFrame = false;
+    this.actedThisFrame = false;
+    this.banishArmed = false;
     const centerX = this.scale.width / 2;
     const centerY = this.scale.height / 2;
     this.add
@@ -94,12 +107,19 @@ export class LevelUpScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.cards = new LevelUpCards(this, (index) => this.pick(index));
+    this.bar = new LevelUpControlsBar(
+      this,
+      () => this.reroll(),
+      () => this.toggleBanish(),
+    );
 
     const keyboard = this.input.keyboard!;
     keyboard.on('keydown-ONE', this.pickFirst);
     keyboard.on('keydown-TWO', this.pickSecond);
     keyboard.on('keydown-THREE', this.pickThird);
     keyboard.on('keydown-FOUR', this.pickFourth);
+    keyboard.on('keydown-R', this.rerollKey);
+    keyboard.on('keydown-B', this.banishKey);
 
     const gameEvents = this.gameScene().events;
     gameEvents.on('choices-changed', this.redraw);
@@ -121,8 +141,13 @@ export class LevelUpScene extends Phaser.Scene {
     };
   }
 
+  /** Armed state and button labels, for `state()`. */
+  controlsState(): LevelUpControlsState {
+    return { banishArmed: this.banishArmed, controls: this.bar.snapshot() };
+  }
+
   override update(): void {
-    this.pickedThisFrame = false;
+    this.actedThisFrame = false;
   }
 
   private gameScene(): GameScene {
@@ -133,7 +158,14 @@ export class LevelUpScene extends Phaser.Scene {
     const game = this.gameScene();
     const choices = game.progression.choices;
     // The level being resolved: with several pending level-ups, game.level is already the final one.
-    this.heading.setText(`Level ${game.level - game.progression.pendingLevelUps + 1}`);
+    this.heading.setText(
+      this.banishArmed
+        ? BANISH_HEADING
+        : `Level ${game.level - game.progression.pendingLevelUps + 1}`,
+    );
+    this.cards.setBanishMarked(this.banishArmed);
+    const { controls } = game.progression;
+    this.bar.update(controls.rerollsLeft, controls.banishesLeft, this.banishArmed);
     const evolutionCard = describeOfferedEvolution(game.progression.evolutionChoice);
     this.cards.show(evolutionCard === null ? NORMAL_CARD_COUNT : EVOLUTION_INDEX + 1);
     for (let index = 0; index < NORMAL_CARD_COUNT; index++) {
@@ -160,6 +192,44 @@ export class LevelUpScene extends Phaser.Scene {
     if (!event.repeat) this.pick(EVOLUTION_INDEX);
   };
 
+  private readonly rerollKey = (event: KeyboardEvent): void => {
+    if (!event.repeat) this.reroll();
+  };
+  private readonly banishKey = (event: KeyboardEvent): void => {
+    if (!event.repeat) this.toggleBanish();
+  };
+
+  /** Rerolls the normal cards (same guards as a pick). Does nothing with none left. */
+  private reroll(): void {
+    const game = this.gameScene();
+    if (game.pauseState.reason !== 'levelUp') return;
+    if (this.actedThisFrame) return;
+    if (game.progression.controls.rerollsLeft <= 0) return;
+    this.actedThisFrame = true;
+    // A reroll replaces the cards, so an armed banish is cancelled.
+    this.banishArmed = false;
+    // The choices-changed event this raises redraws the overlay.
+    game.rerollUpgrades();
+  }
+
+  /**
+   * Arms or disarms banish. Arming needs a banish left. Takes no action slot: it changes no game
+   * state, and replayed keys B then 2 in one frame must arm and then banish.
+   */
+  private toggleBanish(): void {
+    const game = this.gameScene();
+    if (game.pauseState.reason !== 'levelUp') return;
+    if (!this.banishArmed && !this.canArmBanish(game)) return;
+    this.banishArmed = !this.banishArmed;
+    this.redraw();
+  }
+
+  /** True with a banish left and at least one normal card that is not Heal. */
+  private canArmBanish(game: GameScene): boolean {
+    if (game.progression.controls.banishesLeft <= 0) return false;
+    return game.progression.choices.some((choice) => choice.id !== HEAL_ID);
+  }
+
   /**
    * Both guards are load-bearing. Phaser replays queued key events while the test loop sleeps and
    * this scene lives until the next step after the last pick, so a replayed key must neither throw
@@ -169,9 +239,26 @@ export class LevelUpScene extends Phaser.Scene {
   private pick(index: number): void {
     const game = this.gameScene();
     if (game.pauseState.reason !== 'levelUp') return;
-    if (this.pickedThisFrame) return;
+    if (this.actedThisFrame) return;
     if (index >= this.cards.cardCount) return;
-    this.pickedThisFrame = true;
+    if (this.banishArmed) {
+      this.banishCard(game, index);
+      return;
+    }
+    this.actedThisFrame = true;
     game.chooseUpgrade(index);
+  }
+
+  /**
+   * Armed pick: banishes a normal card and disarms. The evolution card and a Heal card do nothing
+   * and stay armed.
+   */
+  private banishCard(game: GameScene, index: number): void {
+    if (index >= NORMAL_CARD_COUNT) return;
+    if (game.progression.choices[index]?.id === HEAL_ID) return;
+    this.actedThisFrame = true;
+    game.banishUpgrade(index);
+    this.banishArmed = false;
+    this.redraw();
   }
 }

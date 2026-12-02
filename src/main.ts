@@ -30,8 +30,7 @@ const seed =
   params.seedProvided || params.test ? params.seed : crypto.getRandomValues(new Uint32Array(1))[0]!;
 setGameSeed(seed);
 const pickedCharacter = characterFromUrl(window.location.search);
-// The bench fires Fire Bolt via fireAt, which a Knight does not own, so class= is ignored there.
-if (pickedCharacter !== null && !(params.test && params.bench)) chooseCharacter(pickedCharacter);
+if (pickedCharacter !== null) chooseCharacter(pickedCharacter);
 setLaunchOptions({
   startWithMenu: wantsMenu(window.location.search),
   startWithClickToBegin: wantsClickToBegin(window.location.search),

@@ -10,7 +10,7 @@ import type { StatusId } from '../../enemies/rules/statusTypes';
 import type { UpgradeChoice } from '../../progression/rules/upgradePicks';
 import type { RunSummary } from '../../run/rules/runSummary';
 import type { HudSnapshot } from '../../ui/Hud';
-import type { LevelUpLayout } from '../../ui/LevelUpScene';
+import type { LevelUpControlsState, LevelUpLayout } from '../../ui/LevelUpScene';
 import type { SkillDescription } from '../../skills/SkillLoadout';
 import type { BuffTrigger } from '../../skills/rules/skillTypes';
 import type { BenchOptions, BenchResult } from '../bench';
@@ -233,6 +233,16 @@ export interface TestState {
     /** The evolution offered as the extra 4th card, or null (3 cards). */
     evolution: EvolutionId | null;
     layout: LevelUpLayout | null;
+    /** Rerolls left this run. */
+    rerolls: number;
+    /** Banishes left this run. */
+    banishes: number;
+    /** Entries banished this run, in banish order. */
+    banished: string[];
+    /** True while the overlay waits for the card to banish. */
+    banishArmed: boolean;
+    /** Button labels and enabled flags; null until the LevelUp scene is active. */
+    controls: LevelUpControlsState['controls'] | null;
   } | null;
   gems: { active: number; total: number; xpTotal: number } | null;
   skills: SkillDescription[];
@@ -415,6 +425,17 @@ export interface TestApi {
    * RangeError unless an integer in 0..2, or 3 for the evolution card while one is offered.
    */
   pickUpgrade(index: number): void;
+  /**
+   * Rerolls the 3 normal cards of the open level-up. Error before ready or when no level-up is
+   * open; false (no RNG draw) when no reroll is left.
+   */
+  rerollUpgrades(): boolean;
+  /**
+   * Banishes the entry on card `index` and replaces only that card. Error before ready or when no
+   * level-up is open; RangeError unless an integer in 0..3; false (nothing changes) for index 3, a
+   * Heal card or when no banish is left.
+   */
+  banishUpgrade(index: number): boolean;
   /**
    * Drops an XP gem at (x, y) worth `xp`, through the same path as a kill. Error before ready or
    * after the run ended; TypeError unless x and y are finite; RangeError unless xp is a positive integer.

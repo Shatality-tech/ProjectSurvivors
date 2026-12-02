@@ -188,6 +188,32 @@ export class GameScene extends Phaser.Scene {
     this.refreshHud();
   }
 
+  /**
+   * Level-up reroll (overlay key/button or `__test.rerollUpgrades`). Error unless a level-up is
+   * open. False when no reroll is left; otherwise the cards are redrawn and the overlay refreshes.
+   */
+  rerollUpgrades(): boolean {
+    if (this.pauseState.reason !== 'levelUp') throw new Error('No level-up is open');
+    return this.announceChoicesChanged(this.progression.reroll());
+  }
+
+  /**
+   * Banishes the entry on normal card `index` and replaces that card. Error unless a level-up is
+   * open; false when refused (Heal, bad index, none left).
+   */
+  banishUpgrade(index: number): boolean {
+    if (this.pauseState.reason !== 'levelUp') throw new Error('No level-up is open');
+    return this.announceChoicesChanged(this.progression.banish(index));
+  }
+
+  /** After a successful reroll or banish: select sound and overlay refresh. Passes `changed` on. */
+  private announceChoicesChanged(changed: boolean): boolean {
+    if (!changed) return false;
+    getAudio().playSfx('select', this.clock.elapsedMs);
+    this.events.emit('choices-changed');
+    return true;
+  }
+
   /** Rewrites the HUD's skills and passives lines. Allocates: run start and after picks only. */
   refreshLoadout(): void {
     this.hud.showLoadout(

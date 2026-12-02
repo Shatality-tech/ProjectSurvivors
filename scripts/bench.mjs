@@ -1,5 +1,5 @@
 // Runs the enemy benchmark for both separations (sep=none, sep=arcade): standard, with statuses, and the
-// Knight build (Bash, Magnum Break, Provoke, Endure at L5), in headed Chromium against the built dist/.
+// Knight build (7 evolved skills at max level), in headed Chromium against the built dist/.
 // Usage: npm run bench   (add --headless for a CI-style run; numbers then mean little)
 import { execSync } from 'node:child_process';
 import { chromium } from '@playwright/test';
@@ -13,9 +13,14 @@ const EXPECTED_GEMS = 200;
 const EXPECTED_BLADES = 3;
 const MIN_DAMAGE_NUMBERS = 50;
 const SEPARATIONS = ['none', 'arcade'];
-/** Knight scenario floors over warm-up + timed frames (Bash ~1 s and Magnum Break ~2 s cooldowns). */
-const MIN_KNIGHT_STRIKES = 8;
-const MIN_KNIGHT_NOVAS = 5;
+/** Knight scenario floors over warm-up + timed frames (measured counts in the comment). */
+// First run (same in both separations): strikes 32, novas 9, line casts 17, cone casts 4, landing blasts 27,
+// boomerang throws 12 (printed only), Provoke marks 35, call-outs 7. Floors are about half.
+const MIN_KNIGHT_STRIKES = 16;
+const MIN_KNIGHT_NOVAS = 4;
+const MIN_KNIGHT_LINE_CASTS = 8;
+const MIN_KNIGHT_CONE_CASTS = 2;
+const MIN_KNIGHT_LANDING_BLASTS = 13;
 /**
  * Scenarios: the standard bench, the one with statuses (and every status look) on half the enemies,
  * and the Knight build (its own class and skills, walkers kept in reach).
@@ -36,16 +41,30 @@ function* runs() {
 
 /**
  * Checks the Knight build's activity floors; prints each miss and returns true if any failed.
- * @param {{ strikes: number, novas: number, provokeMarksMax: number, callOuts: number }} result
+ * @param {{ strikes: number, novas: number, lineCasts: number, coneCasts: number, landingBlasts: number, provokeMarksMax: number, callOuts: number }} result
  */
 function checkKnight(result) {
   let failed = false;
   if (result.strikes < MIN_KNIGHT_STRIKES) {
-    console.error(`expected at least ${MIN_KNIGHT_STRIKES} Bash strikes, got ${result.strikes}`);
+    console.error(`expected at least ${MIN_KNIGHT_STRIKES} strikes, got ${result.strikes}`);
     failed = true;
   }
   if (result.novas < MIN_KNIGHT_NOVAS) {
     console.error(`expected at least ${MIN_KNIGHT_NOVAS} novas, got ${result.novas}`);
+    failed = true;
+  }
+  if (result.lineCasts < MIN_KNIGHT_LINE_CASTS) {
+    console.error(`expected at least ${MIN_KNIGHT_LINE_CASTS} line casts, got ${result.lineCasts}`);
+    failed = true;
+  }
+  if (result.coneCasts < MIN_KNIGHT_CONE_CASTS) {
+    console.error(`expected at least ${MIN_KNIGHT_CONE_CASTS} cone casts, got ${result.coneCasts}`);
+    failed = true;
+  }
+  if (result.landingBlasts < MIN_KNIGHT_LANDING_BLASTS) {
+    console.error(
+      `expected at least ${MIN_KNIGHT_LANDING_BLASTS} landing blasts, got ${result.landingBlasts}`,
+    );
     failed = true;
   }
   if (result.provokeMarksMax < 1) {
@@ -114,7 +133,7 @@ try {
   const commit = execSync('git rev-parse --short HEAD').toString().trim();
   console.log(`commit ${commit}, ${FRAMES} timed frames, pool ${EXPECTED_ENEMIES}`);
   console.log(
-    'scenario  separation  enemies  projectiles  gems  blades  numbers  novas  orbitHits  strikes  marks  callouts  statusTicks  ice  stars  zzz  mark  snare  p50(ms)  p95(ms)  max(ms)',
+    'scenario  separation  enemies  projectiles  gems  blades  numbers  novas  orbitHits  strikes  lines  cones  blasts  throws  marks  callouts  statusTicks  ice  stars  zzz  mark  snare  p50(ms)  p95(ms)  max(ms)',
   );
   let renderer = 'unknown';
   for (const { scenario, separation } of runs()) {
@@ -133,6 +152,10 @@ try {
         String(result.novas).padEnd(7),
         String(result.orbitHits).padEnd(10),
         String(result.strikes).padEnd(8),
+        String(result.lineCasts).padEnd(6),
+        String(result.coneCasts).padEnd(6),
+        String(result.landingBlasts).padEnd(7),
+        String(result.boomerangThrows).padEnd(7),
         String(result.provokeMarksMax).padEnd(6),
         String(result.callOuts).padEnd(9),
         String(result.statusTicks).padEnd(12),

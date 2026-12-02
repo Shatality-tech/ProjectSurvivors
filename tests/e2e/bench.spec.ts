@@ -206,19 +206,33 @@ test('AC-5: bench({ build: "knight" }) runs with the Knight kit and reports buil
   expect(result.callOuts).toBeGreaterThanOrEqual(1);
 });
 
-test('AC-5: after the knight bench the HUD lists Bash, Magnum Break, Provoke and Endure at level 5', async ({
+// Slice 19g AC-5: the knight bench plays the real Knight with the 7 evolved skills (Bash replaced by Sonic Wave).
+// This replaces the slice 18 case that listed Bash, Magnum Break, Provoke and Endure (owner-approved build change).
+const KNIGHT_BENCH_SKILLS = [
+  'clashingSpiral',
+  'sonicWave',
+  'hundredSpears',
+  'stormBlast',
+  'dragonBreath',
+  'ignitionBreak',
+  'frenzy',
+];
+
+test('AC-5: the knight bench runs as the Knight with exactly the 7 evolved skills (no Bash)', async ({
   page,
 }) => {
   await open(page, '?test=1&bench=1&seed=1&class=knight');
   await page.evaluate(() =>
     (window.__test as unknown as BenchApi).bench({ frames: 10, build: 'knight' }),
   );
-  const hud = await page.evaluate(
-    () => (window.__test!.state() as unknown as { hud: { skills: string } }).hud,
-  );
-  for (const name of ['Bash 5', 'Magnum Break 5', 'Provoke 5', 'Endure 5']) {
-    expect(hud.skills).toContain(name);
-  }
+  const s = (await page.evaluate(() => window.__test!.state())) as unknown as {
+    character: string | null;
+    skills: { id: string }[];
+  };
+  expect(s.character).toBe('knight');
+  const owned = s.skills.map((skill) => skill.id).filter((id) => id !== 'fireBolt');
+  expect(owned.sort()).toEqual([...KNIGHT_BENCH_SKILLS].sort());
+  expect(s.skills.map((skill) => skill.id)).not.toContain('bash');
 });
 
 test('AC-5: the default bench build stays wizard', async ({ page }) => {
@@ -236,4 +250,55 @@ test('AC-5: sep=arcade is reported for the knight bench too', async ({ page }) =
   );
   expect(result.separation).toBe('arcade');
   expect(result.build).toBe('knight');
+});
+
+// Slice 19g review regressions (AC-5).
+
+test('AC-5: class=knight with the default bench build does not throw', async ({ page }) => {
+  await open(page, '?test=1&bench=1&seed=1&class=knight');
+  const result = await page.evaluate(() =>
+    (window.__test as unknown as BenchApi).bench({ frames: 10 }),
+  );
+  expect(result.frames).toBe(10);
+});
+
+async function ownedIds(page: Page): Promise<string[]> {
+  const s = (await page.evaluate(() => window.__test!.state())) as unknown as {
+    skills: { id: string }[];
+  };
+  return s.skills.map((skill) => skill.id);
+}
+
+test('AC-5: the knight build runs on a wizard-class page (no Bash owned) and owns Sonic Wave once', async ({
+  page,
+}) => {
+  await open(page, '?test=1&bench=1&seed=1');
+  const result = await page.evaluate(() =>
+    (window.__test as unknown as BenchApi).bench({ build: 'knight', frames: 10 }),
+  );
+  expect(result.build).toBe('knight');
+  const ids = await ownedIds(page);
+  expect(ids.filter((id) => id === 'sonicWave')).toHaveLength(1);
+  expect(ids).not.toContain('bash');
+});
+
+test('AC-5: two knight bench calls on one class=knight page do not throw and keep Sonic Wave once', async ({
+  page,
+}) => {
+  await open(page, '?test=1&bench=1&seed=1&class=knight');
+  const names = await page.evaluate(() => {
+    const api = window.__test as unknown as BenchApi;
+    return [1, 2].map(() => {
+      try {
+        api.bench({ build: 'knight', frames: 10 });
+        return 'ok';
+      } catch (e) {
+        return String(e);
+      }
+    });
+  });
+  expect(names).toEqual(['ok', 'ok']);
+  const ids = await ownedIds(page);
+  expect(ids.filter((id) => id === 'sonicWave')).toHaveLength(1);
+  expect(ids).not.toContain('bash');
 });

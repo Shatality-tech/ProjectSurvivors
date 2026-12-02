@@ -32,8 +32,9 @@ export interface BenchOptions {
    */
   statuses?: boolean;
   /**
-   * The skills the player runs with at level 5: `wizard` Sight + Magnum Break (default), `knight`
-   * Bash, Magnum Break, Provoke and Endure, with walkers put back in reach every 60 frames.
+   * The skills the player runs with: `wizard` Sight + Magnum Break at level 5 (default), `knight`
+   * the 7 evolved Knight skills at max level (Bash swapped for Sonic Wave), with walkers put back
+   * in reach every 60 frames.
    */
   build?: BenchBuild;
 }
@@ -62,6 +63,14 @@ export interface BenchResult {
   build: BenchBuild;
   /** Strike skill hits during warm-up and timed frames (0 in the wizard build). */
   strikes: number;
+  /** Line skill casts during warm-up and timed frames (0 in the wizard build). */
+  lineCasts: number;
+  /** Cone skill casts (0 in the wizard build). */
+  coneCasts: number;
+  /** Boomerang throws (0 in the wizard build). */
+  boomerangThrows: number;
+  /** Landing blasts of launched enemies (0 in the wizard build). */
+  landingBlasts: number;
   /** Highest visible Provoke mark count after a timed frame (0 in the wizard build). */
   provokeMarksMax: number;
   /** Skill call-outs shown during warm-up and timed frames. */

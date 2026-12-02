@@ -1,3 +1,6 @@
+/** Normal cards per level-up (the evolution card is an extra 4th). */
+export const CHOICES_PER_LEVEL_UP = 3;
+
 /** Id of the filler choice offered when too few upgrades are available. */
 export const HEAL_ID = 'heal';
 
@@ -100,4 +103,33 @@ function assertWeight(weight: number, name: string): void {
   if (!Number.isInteger(weight) || weight < 1) {
     throw new RangeError(`Invalid ${name} offer weight: ${weight}`);
   }
+}
+
+/**
+ * A reroll: exactly one normal draw of 3 cards (`pickUpgrades` with count 3), so it uses the RNG
+ * like a level-up roll does. Named so a unit test pins that.
+ */
+export function rerollChoices(
+  options: readonly UpgradeOption[],
+  levels: Readonly<Record<string, number>>,
+  rng: IntSource,
+  weights: OfferWeights,
+): UpgradeChoice[] {
+  return pickUpgrades(options, levels, rng, CHOICES_PER_LEVEL_UP, weights);
+}
+
+/**
+ * The card that replaces a banished one: one weighted draw over `options` without the ids in
+ * `shown` (the other cards on screen). With count 1 the final shuffle draws nothing, so this makes
+ * exactly one `rng.int`, or none and Heal when nothing is left. Allocates: level-up time only.
+ */
+export function pickReplacement(
+  options: readonly UpgradeOption[],
+  levels: Readonly<Record<string, number>>,
+  shown: readonly string[],
+  rng: IntSource,
+  weights: OfferWeights,
+): UpgradeChoice {
+  const candidates = options.filter((option) => !shown.includes(option.id));
+  return pickUpgrades(candidates, levels, rng, 1, weights)[0]!;
 }

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { LEVEL_UP_CARDS, UI_COLORS } from '../data/ui';
+import { LEVEL_UP_CARDS, LEVEL_UP_CONTROLS_BAR, UI_COLORS } from '../data/ui';
 
 /** Cards of the level-up overlay: the three normal ones plus the evolution card. */
 export const NORMAL_CARD_COUNT = 3;
@@ -113,6 +113,17 @@ export class LevelUpCards {
     }
     if (text.displayWidth > maxWidth) text.setWordWrapWidth(maxWidth);
     this.effects[index]!.setText(effect);
+  }
+
+  /**
+   * Red border on the three normal cards while banish is armed (they are the cards that can be
+   * banished); the normal green one otherwise. The evolution card keeps its gold border.
+   */
+  setBanishMarked(on: boolean): void {
+    const color = on ? LEVEL_UP_CONTROLS_BAR.armedCardStroke : NORMAL_STROKE_COLOR;
+    for (let index = 0; index < NORMAL_CARD_COUNT; index++) {
+      this.rects[index]!.setStrokeStyle(NORMAL_STROKE_PX, color);
+    }
   }
 
   private createSlot(index: number, centerY: number, onPick: (index: number) => void): void {
