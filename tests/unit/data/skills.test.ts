@@ -232,12 +232,12 @@ describe('skill data: Bash (slice 16)', () => {
 });
 
 describe('AC-4: skill call-out flag (slice 18)', () => {
-  it('AC-4: callOut is true exactly for Magnum Break, Provoke and Endure', () => {
+  it('AC-4: callOut is true exactly for Magnum Break, Provoke, Endure and (slice 19e) Frenzy and Ignition Break', () => {
     const flagged = Object.values(SKILLS)
       .filter((skill) => (skill as { callOut?: boolean }).callOut === true)
       .map((skill) => skill.id)
       .sort();
-    expect(flagged).toEqual(['endure', 'magnumBreak', 'provoke']);
+    expect(flagged).toEqual(['endure', 'frenzy', 'ignitionBreak', 'magnumBreak', 'provoke']);
   });
 
   it('AC-4: every skill has a boolean callOut (Bash, Fire Bolt and Sight false)', () => {

@@ -1,11 +1,14 @@
 import type { SkillStats, SkillUpgrade } from './skillStats';
 import type {
   HitsBySize,
+  SkillBlockBurst,
   SkillFinisher,
   SkillFreeThrow,
+  SkillInnerBurst,
   SkillKind,
   SkillLaunch,
   SkillProc,
+  SkillReflectWindow,
   SkillSelfBuff,
   SkillStatusOnHit,
   SkillTags,
@@ -46,7 +49,19 @@ export interface SkillShape {
   readonly freeThrow?: SkillFreeThrow | null;
   /** Pull-to distance of a line's hits; lines only, with no knockback. */
   readonly pullToPx?: number | null;
+  /** Extra damage in the middle of a nova; novas only, inside the nova's range. */
+  readonly innerBurst?: SkillInnerBurst | null;
+  /** A nova that also fires on proc blocks; novas only. */
+  readonly blockBurst?: SkillBlockBurst | null;
+  /** A timed reflect window; procs only. */
+  readonly reflectWindow?: SkillReflectWindow | null;
 }
+
+/**
+ * Skills with an `activeBonus` a player can own at once: the loadout precomputes one buffed stat
+ * set, which assumes a single source, so the table may have only this many.
+ */
+const MAX_ACTIVE_BONUS_SKILLS = 1;
 
 /**
  * Checks the links between skills and the shape of their effects: tags, prerequisites
@@ -68,12 +83,36 @@ export function skillDataProblems(skills: readonly SkillShape[]): string[] {
     problems.push(...effectProblems(skill), ...strikeExtraProblems(skill, byId));
     problems.push(...pullProblems(skill));
   }
-  const bonusSources = skills.filter((skill) => skill.timedBonus != null);
-  if (bonusSources.length > 1) {
-    // The loadout precomputes one boosted stat set, which assumes a single source.
-    problems.push(`${bonusSources[1]!.id}: only one skill may have a timedBonus`);
+  problems.push(...timedBonusSourceProblems(skills), ...activeBonusSourceProblems(skills));
+  return problems;
+}
+
+/**
+ * The loadout precomputes one boosted stat set, which assumes a single timed-bonus source owned at
+ * once. Several skills may carry a bonus only as one line of evolution (an evolution copies its
+ * base's bonus, kind and tags and replaces it, so they are never owned together); the class
+ * recipes say which skills are bases and evolutions, and their own data test checks the chain.
+ */
+function timedBonusSourceProblems(skills: readonly SkillShape[]): string[] {
+  const sources = skills.filter((skill) => skill.timedBonus != null);
+  const first = sources[0];
+  if (first === undefined) return [];
+  const problems: string[] = [];
+  for (const other of sources.slice(1)) {
+    const sameLine =
+      other.kind === first.kind &&
+      JSON.stringify(other.tags) === JSON.stringify(first.tags) &&
+      JSON.stringify(other.timedBonus) === JSON.stringify(first.timedBonus);
+    if (!sameLine) problems.push(`${other.id}: only one skill line may have a timedBonus`);
   }
   return problems;
+}
+
+/** At most `MAX_ACTIVE_BONUS_SKILLS` skills in the table grant an active bonus. */
+function activeBonusSourceProblems(skills: readonly SkillShape[]): string[] {
+  const sources = skills.filter((skill) => skill.selfBuff?.activeBonus != null);
+  if (sources.length <= MAX_ACTIVE_BONUS_SKILLS) return [];
+  return [`${sources[MAX_ACTIVE_BONUS_SKILLS]!.id}: only one skill may have an activeBonus`];
 }
 
 /** Damage-type, strike, status, buff, knockback and timed-bonus checks of one skill. */
@@ -84,6 +123,8 @@ function effectProblems(skill: SkillShape): string[] {
     ...launchProblems(skill),
     ...coneAndBounceProblems(skill),
     ...procProblems(skill),
+    ...novaExtraProblems(skill),
+    ...reflectWindowProblems(skill),
     ...cooldownProblems(skill),
     ...statusProblems(skill),
     ...selfBuffProblems(skill),
@@ -216,6 +257,51 @@ function procProblems(skill: SkillShape): string[] {
   return problems;
 }
 
+/** Inner burst and block burst belong to novas; the inner radius is inside the range. */
+function novaExtraProblems(skill: SkillShape): string[] {
+  const problems: string[] = [];
+  const innerBurst = skill.innerBurst ?? null;
+  const blockBurst = skill.blockBurst ?? null;
+  const isNova = skill.kind === undefined || skill.kind === 'nova';
+  if (innerBurst !== null) {
+    if (!isNova) problems.push(`${skill.id}: only a nova skill may have innerBurst`);
+    if (!(innerBurst.radiusPx > 0)) problems.push(`${skill.id}: innerBurst radiusPx must be > 0`);
+    if (!(innerBurst.damageMultiplier > 1)) {
+      problems.push(`${skill.id}: innerBurst damageMultiplier must be > 1`);
+    }
+    if (skill.base !== undefined && !(innerBurst.radiusPx < skill.base.range)) {
+      problems.push(`${skill.id}: innerBurst radiusPx must be below the nova range`);
+    }
+  }
+  if (blockBurst !== null) {
+    if (!isNova) problems.push(`${skill.id}: only a nova skill may have blockBurst`);
+    if (!(blockBurst.minGapMs > 0)) problems.push(`${skill.id}: blockBurst minGapMs must be > 0`);
+  }
+  return problems;
+}
+
+/** A reflect window belongs to procs and its numbers must be sane. */
+function reflectWindowProblems(skill: SkillShape): string[] {
+  const reflect = skill.reflectWindow ?? null;
+  if (reflect === null) return [];
+  const problems: string[] = [];
+  if (skill.kind !== undefined && skill.kind !== 'proc') {
+    problems.push(`${skill.id}: only a proc skill may have reflectWindow`);
+  }
+  if (!(reflect.periodMs > 0)) problems.push(`${skill.id}: reflectWindow periodMs must be > 0`);
+  if (!(reflect.openMs > 0 && reflect.openMs <= reflect.periodMs)) {
+    problems.push(`${skill.id}: reflectWindow openMs must be in (0, periodMs]`);
+  }
+  if (!(reflect.contactDamageCut > 0 && reflect.contactDamageCut < 1)) {
+    problems.push(`${skill.id}: reflectWindow contactDamageCut must be in (0, 1)`);
+  }
+  if (!(reflect.reflectMultiplier > 0)) {
+    problems.push(`${skill.id}: reflectWindow reflectMultiplier must be > 0`);
+  }
+  if (!(reflect.radiusPx > 0)) problems.push(`${skill.id}: reflectWindow radiusPx must be > 0`);
+  return problems;
+}
+
 /** Target rule, finisher and free throw belong to strikes and their numbers must be sane. */
 function strikeExtraProblems(skill: SkillShape, byId: ReadonlyMap<string, SkillShape>): string[] {
   const problems: string[] = [];
@@ -335,10 +421,33 @@ function selfBuffProblems(skill: SkillShape): string[] {
   if (!(maxCut > 0 && maxCut <= 1 + 1e-9)) {
     problems.push(`${skill.id}: selfBuff contactDamageCut at max level must be in (0, 1]`);
   }
+  problems.push(...timerBuffProblems(skill.id, buff));
   const maxLevel = maxLevelOf(skill);
   const fromLevel = buff.invulnerabilityFromLevel;
   if (!(Number.isInteger(fromLevel) && fromLevel >= 1 && fromLevel <= maxLevel)) {
     problems.push(`${skill.id}: selfBuff invulnerabilityFromLevel must be in 1..${maxLevel}`);
+  }
+  return problems;
+}
+
+/** An active bonus and a pulse belong to timer buffs, and their numbers must be sane. */
+function timerBuffProblems(id: string, buff: SkillSelfBuff): string[] {
+  const problems: string[] = [];
+  const bonus = buff.activeBonus;
+  const pulse = buff.pulse;
+  if (buff.trigger !== 'timer' && (bonus !== null || pulse !== null)) {
+    problems.push(`${id}: only a timer buff may have activeBonus or pulse`);
+  }
+  if (bonus !== null) {
+    if (!(bonus.damageBonus > 0)) problems.push(`${id}: activeBonus damageBonus must be > 0`);
+    if (!(bonus.cooldownReduction > 0 && bonus.cooldownReduction < 1)) {
+      problems.push(`${id}: activeBonus cooldownReduction must be in (0, 1)`);
+    }
+  }
+  if (pulse !== null) {
+    if (!(pulse.rangePx > 0)) problems.push(`${id}: pulse rangePx must be > 0`);
+    if (!(pulse.everyMs > 0)) problems.push(`${id}: pulse everyMs must be > 0`);
+    if (!(pulse.durationMs > 0)) problems.push(`${id}: pulse durationMs must be > 0`);
   }
   return problems;
 }

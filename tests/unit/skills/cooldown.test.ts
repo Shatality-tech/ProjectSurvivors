@@ -105,3 +105,73 @@ describe('cooldown readyAtMs (slice 17, Endure state)', () => {
     expect(gate.readyAtMs()).toBe(800);
   });
 });
+
+// Slice 19e AC-2: setNextFireScale, Frenzy's "cooldowns started while active are 30 % shorter".
+describe('cooldown gate: next-fire scale (slice 19e)', () => {
+  it('AC-2: the scale defaults to 1 (no change to existing gates)', () => {
+    const gate = createCooldown(1000);
+    gate.tryFire(0);
+    expect(gate.readyAtMs()).toBe(1000);
+  });
+
+  it('AC-2: a scale set after a fire does not shorten the running gate', () => {
+    const gate = createCooldown(1000);
+    gate.tryFire(0);
+    gate.setNextFireScale(0.7);
+    expect(gate.isReady(999)).toBe(false);
+    expect(gate.isReady(1000)).toBe(true);
+    expect(gate.readyAtMs()).toBe(1000);
+  });
+
+  it('AC-2: the next fire records the scale: 1000 ms at scale 0.7 is ready after 700 ms', () => {
+    const gate = createCooldown(1000);
+    gate.setNextFireScale(0.7);
+    expect(gate.tryFire(5000)).toBe(true);
+    expect(gate.isReady(5699)).toBe(false);
+    expect(gate.isReady(5700)).toBe(true);
+    expect(gate.readyAtMs()).toBeCloseTo(5700, 9);
+  });
+
+  it('AC-2: setting the scale back to 1 after a scaled fire leaves that gate scaled', () => {
+    const gate = createCooldown(1000);
+    gate.setNextFireScale(0.7);
+    gate.tryFire(0);
+    gate.setNextFireScale(1);
+    expect(gate.readyAtMs()).toBeCloseTo(700, 9);
+    gate.tryFire(700);
+    expect(gate.readyAtMs()).toBeCloseTo(1700, 9);
+  });
+
+  it('AC-2: setDuration is still retroactive and multiplies the recorded scale (500 ms x 0.7 = 350)', () => {
+    const gate = createCooldown(1000);
+    gate.setNextFireScale(0.7);
+    gate.tryFire(0);
+    gate.setDuration(500);
+    expect(gate.isReady(349)).toBe(false);
+    expect(gate.isReady(350)).toBe(true);
+  });
+
+  it('AC-2: a gate that never fired is ready whatever the scale', () => {
+    const gate = createCooldown(1000);
+    gate.setNextFireScale(0.5);
+    expect(gate.isReady(0)).toBe(true);
+    expect(gate.readyAtMs()).toBe(0);
+  });
+
+  it('AC-2: a rejected tryFire does not record the scale', () => {
+    const gate = createCooldown(1000);
+    gate.tryFire(0);
+    gate.setNextFireScale(0.5);
+    expect(gate.tryFire(500)).toBe(false);
+    expect(gate.readyAtMs()).toBe(1000);
+  });
+
+  it('AC-2: the scale must be finite and in (0, 1]; 1 and tiny positive values are accepted', () => {
+    const gate = createCooldown(1000);
+    for (const bad of [0, -0.5, 1.01, 2, Number.NaN, Infinity, -Infinity]) {
+      expect(() => gate.setNextFireScale(bad), String(bad)).toThrow(RangeError);
+    }
+    expect(() => gate.setNextFireScale(1)).not.toThrow();
+    expect(() => gate.setNextFireScale(0.0001)).not.toThrow();
+  });
+});

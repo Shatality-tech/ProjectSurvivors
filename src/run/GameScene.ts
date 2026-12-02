@@ -261,6 +261,7 @@ export class GameScene extends Phaser.Scene {
       checkOutcome: () => this.checkOutcome(),
       contactDamageMultiplier: (nowMs) => this.skills.onContactHit(nowMs),
       tryCounter: (enemy, nowMs) => this.skills.onContactAttempt(enemy, nowMs),
+      onContactLanded: (rawDamage, nowMs) => this.skills.onContactLanded(rawDamage, nowMs),
     });
     this.evolutions = new EvolutionTracker(this.player.character.evolutions);
     this.passives = new PassiveSystem(this.player, this.skills.loadout, this.gems, this.evolutions);

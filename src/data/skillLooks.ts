@@ -104,3 +104,17 @@ export const PHANTOM_LOOK = {
   growMs: 100,
   shrinkMs: 150,
 } as const;
+
+/**
+ * Death Bound's looks: a dark-violet ring (Counter Attack's ring texture, sized to the reflect
+ * radius) around the player at `windowAlpha` while the reflect window is open, and a ring burst
+ * that grows from `burstStartScale` of the reflect radius and fades over `burstMs` on each reflect.
+ */
+export const REFLECT_LOOK = {
+  color: 0x7a3dd1,
+  windowAlpha: 0.5,
+  windowDepth: 0.7,
+  burstMs: 300,
+  burstStartScale: 0.3,
+  burstDepth: 1.7,
+} as const;

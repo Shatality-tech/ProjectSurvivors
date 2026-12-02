@@ -58,3 +58,49 @@ describe('evolution data', () => {
     for (const id of Object.keys(EVOLUTIONS)) expect(offered.has(id), id).toBe(false);
   });
 });
+
+// Slice 19e AC-1: the three new Knight recipes (Ignition Break, the Frenzy union, Death Bound).
+
+describe('evolution data (slice 19e)', () => {
+  it('AC-1: the Knight has 12 recipes; the new 3 come after the existing 9 in knight.md order', () => {
+    const recipes = CHARACTERS.knight.evolutions;
+    expect(recipes).toHaveLength(12);
+    expect(recipes.slice(9)).toEqual([
+      { base: 'magnumBreak', partner: 'counterAttack', evolvesInto: 'ignitionBreak', union: false },
+      { base: 'provoke', partner: 'endure', evolvesInto: 'frenzy', union: true },
+      { base: 'counterAttack', partner: 'hpRecovery', evolvesInto: 'deathBound', union: false },
+    ]);
+  });
+
+  it('AC-1: Frenzy is the only union recipe of the Knight', () => {
+    const unions = CHARACTERS.knight.evolutions.filter((recipe) => recipe.union);
+    expect(unions.map((recipe) => recipe.evolvesInto)).toEqual(['frenzy']);
+  });
+
+  it('AC-1: the three evolutions are skill evolutions named as in knight.md', () => {
+    for (const [id, name] of [
+      ['ignitionBreak', 'Ignition Break'],
+      ['frenzy', 'Frenzy'],
+      ['deathBound', 'Death Bound'],
+    ] as const) {
+      expect(EVOLUTIONS[id].kind, id).toBe('skill');
+      expect(EVOLUTIONS[id].name, id).toBe(name);
+    }
+  });
+
+  it('AC-1: the three evolutions are SkillDefs in SKILLS, in no class pool, with no upgrades of their own', () => {
+    for (const id of ['ignitionBreak', 'frenzy', 'deathBound'] as const) {
+      expect(SKILLS[id], id).toBeDefined();
+      expect(SKILLS[id].upgrades, id).toEqual([]);
+      for (const character of Object.values(CHARACTERS)) {
+        const pool = character.skillPool as readonly string[];
+        expect(pool, `${id} in ${character.id}`).not.toContain(id);
+      }
+    }
+  });
+
+  it('AC-1: data validation passes with the 12 recipes', () => {
+    const evolutions = Object.values(EVOLUTIONS).map((def) => ({ id: def.id, kind: def.kind }));
+    expect(evolutionDataProblems(realClasses(), evolutions)).toEqual([]);
+  });
+});

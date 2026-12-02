@@ -61,6 +61,43 @@ export interface SkillProc {
   readonly chance: number;
 }
 
+/**
+ * What makes a nova hit harder in its middle (Ignition Break): enemies whose centre is within
+ * `radiusPx` of the player take `damageMultiplier` times the damage.
+ */
+export interface SkillInnerBurst {
+  /** Inner radius in px, > 0 and below the nova's range. */
+  readonly radiusPx: number;
+  /** Multiple of the nova's damage inside the inner radius, > 1. */
+  readonly damageMultiplier: number;
+}
+
+/**
+ * A nova that also fires, free, on every block of a proc skill (Ignition Break on Counter
+ * Attack's blocks), at most once per `minGapMs`.
+ */
+export interface SkillBlockBurst {
+  /** Least ms between two block-fired bursts, > 0. */
+  readonly minGapMs: number;
+}
+
+/**
+ * A timed window of a proc skill (Death Bound): open `openMs` out of every `periodMs`, it cuts
+ * contact damage and deals each landed contact hit back to the enemies around the player.
+ */
+export interface SkillReflectWindow {
+  /** Ms from one opening to the next; the first opening is as soon as the skill is owned. */
+  readonly periodMs: number;
+  /** Ms the window stays open, in (0, periodMs]. */
+  readonly openMs: number;
+  /** Fraction of contact damage removed while open, in (0, 1). */
+  readonly contactDamageCut: number;
+  /** Multiple of the hit's raw contact damage dealt back, > 0. */
+  readonly reflectMultiplier: number;
+  /** Enemies whose centre is within this many px of the player take the reflect, > 0. */
+  readonly radiusPx: number;
+}
+
 /** How big an enemy is for skills that hit a different number of times by size (Pierce). */
 export type TargetSize = 'small' | 'medium' | 'large';
 
@@ -83,11 +120,44 @@ export interface SkillStatusOnHit<Status extends string = string> {
   readonly fromLevel: number;
 }
 
+/** What starts a buff: the first contact hit that lands (Endure) or its own cooldown (Frenzy). */
+export type BuffTrigger = 'contactHit' | 'timer';
+
 /**
- * What a `buff` skill does for the player while it is active (Endure): contact hits are cut, and
- * from `invulnerabilityFromLevel` on the hit window after every hit is longer.
+ * Bonuses every other skill gets while a timer buff is active (Frenzy). The damage bonus joins the
+ * skills' damage bonus sum; the cooldown reduction joins the cooldown-reduction sum, but only for
+ * cooldowns that start while the buff is active (a running cooldown is never shortened).
  */
-export interface SkillSelfBuff {
+export interface SkillActiveBonus {
+  /** Fraction added to the damage bonuses (0.4 = +40 %), > 0. */
+  readonly damageBonus: number;
+  /** Fraction added to the cooldown reductions (0.3 = -30 %), in (0, 1). */
+  readonly cooldownReduction: number;
+}
+
+/**
+ * A status a timer buff puts on the enemies near the player at its start and every `everyMs`
+ * while it is active (Frenzy: Provoke's vulnerable mark).
+ */
+export interface SkillBuffPulse<Status extends string = string> {
+  readonly status: Status;
+  /** What the status's strength means, as in `SkillStatusOnHit`. */
+  readonly strength: number;
+  readonly durationMs: number;
+  /** Enemies whose centre is within this many px of the player are marked, > 0. */
+  readonly rangePx: number;
+  /** Ms between pulses while the buff is active, > 0. */
+  readonly everyMs: number;
+}
+
+/**
+ * What a `buff` skill does for the player while it is active (Endure, Frenzy): contact hits are
+ * cut, and from `invulnerabilityFromLevel` on the hit window after every hit is longer. A
+ * `timer` buff also starts on its own, may grant an active bonus to the other skills and pulse a status.
+ */
+export interface SkillSelfBuff<Status extends string = string> {
+  /** What starts the buff. */
+  readonly trigger: BuffTrigger;
   /** How long the buff lasts once started, in run-clock ms, > 0. */
   readonly durationMs: number;
   /** Fraction of contact damage removed while active, in (0, 1]. */
@@ -96,6 +166,10 @@ export interface SkillSelfBuff {
   readonly invulnerabilityAddMs: number;
   /** First skill level that adds `invulnerabilityAddMs`, 1..max level. */
   readonly invulnerabilityFromLevel: number;
+  /** Bonuses to the other skills while active; `timer` buffs only, else null. */
+  readonly activeBonus: SkillActiveBonus | null;
+  /** A status pulsed on nearby enemies while active; `timer` buffs only, else null. */
+  readonly pulse: SkillBuffPulse<Status> | null;
 }
 
 /**

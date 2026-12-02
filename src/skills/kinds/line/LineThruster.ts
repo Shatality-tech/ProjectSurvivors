@@ -95,6 +95,10 @@ export class LineThruster implements SkillKindBehaviour {
     // A new line skill starts with its looks hidden and its cooldown ready.
   }
 
+  onSkillRemoved(): void {
+    // Nothing is kept per skill by id: slots follow the loadout order, and the evolution hides the looks.
+  }
+
   onSkillLevelChanged(): void {
     // Length, width, count and damage are read from the skill's stats on every cast.
   }

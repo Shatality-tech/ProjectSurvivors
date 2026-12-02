@@ -40,6 +40,12 @@ export interface CombatParts {
    * by `enemy` is blocked. Rolls dice, so it is called only for hits that can land.
    */
   readonly tryCounter: (enemy: Enemy, nowMs: number) => boolean;
+  /**
+   * Tells the player's skills that a contact hit of `rawDamage` (the enemy's damage before the
+   * player's cuts) landed at `nowMs` and the run goes on (Death Bound deals it back). Called only
+   * for hits that took HP, after the outcome was checked.
+   */
+  readonly onContactLanded: (rawDamage: number, nowMs: number) => void;
 }
 
 /** Where damage comes from: a skill hit (counts toward freeze and sleep) or a poison / burn tick (never does). */
@@ -73,8 +79,16 @@ export class CombatSystem {
     _playerObject,
     enemyObject,
   ): void => {
-    const { player, clock, feel, isRunEnded, checkOutcome, contactDamageMultiplier, tryCounter } =
-      this.parts;
+    const {
+      player,
+      clock,
+      feel,
+      isRunEnded,
+      checkOutcome,
+      contactDamageMultiplier,
+      tryCounter,
+      onContactLanded,
+    } = this.parts;
     if (isRunEnded()) return;
     const enemy = enemyObject as unknown as Enemy;
     // Frozen, stunned and asleep enemies deal no damage and do not use up the player's hit window.
@@ -93,11 +107,14 @@ export class CombatSystem {
       return;
     }
     const damage = baseDamage * contactDamageMultiplier(clock.elapsedMs);
-    if (player.tryDamage(damage, clock.elapsedMs)) {
+    const landed = player.tryDamage(damage, clock.elapsedMs);
+    if (landed) {
       feel.hurtShake();
       getAudio().playSfx('hurt', clock.elapsedMs);
     }
     checkOutcome();
+    // A lethal hit reflects nothing: no kills, gems or numbers on the death frame.
+    if (landed && !isRunEnded()) onContactLanded(baseDamage, clock.elapsedMs);
   };
 
   /**

@@ -1,27 +1,18 @@
-import {
-  MAX_BOOMERANGS,
-  MAX_COOLDOWN_REDUCTION,
-  MAX_LAUNCH_TARGETS,
-  MAX_LINE_THRUSTS,
-  MAX_ORBIT_BLADES,
-  MAX_PIERCE,
-  MAX_SKILLS_OF_KIND,
-  MAX_PROJECTILE_COUNT,
-  SKILLS,
-  type SkillDef,
-  type SkillId,
-} from '../data/skills';
+import { MAX_SKILLS_OF_KIND, SKILLS, type SkillDef, type SkillId } from '../data/skills';
 import { hasRoomForKind } from './rules/kindLimits';
 import { createCooldown, type Cooldown } from './rules/cooldown';
 import { effectAtLevel, type SkillEffectValues } from './rules/skillEffects';
+import { launchDistanceAtLevel, type SkillStats, type StatModifier } from './rules/skillStats';
+import type { SkillActiveBonus, SkillTimedBonus } from './rules/skillTypes';
 import {
-  launchDistanceAtLevel,
-  skillStats,
-  type SkillStats,
-  type StatLimits,
-  type StatModifier,
-} from './rules/skillStats';
-import type { SkillTimedBonus } from './rules/skillTypes';
+  buildStatSets,
+  finalStats,
+  freeThrowSetsOf,
+  type FreeThrowSets,
+  gateLengthMs,
+  nextFireScale,
+  type StatSets,
+} from './LoadoutStatSets';
 
 /** One skill the player owns: its level, its stats and its fire gate. */
 export interface OwnedSkill {
@@ -29,13 +20,17 @@ export interface OwnedSkill {
   level: number;
   /**
    * Stats of the level with every matching stat modifier applied; what the skill actually uses.
-   * Always `plainStats` or `boostedStats` (the loadout swaps it), never a fresh object.
+   * Always one of the four sets below (the loadout swaps it), never a fresh object.
    */
   stats: SkillStats;
-  /** Level stats with the passive modifiers, without the timed bonus. */
+  /** Level stats with the passive modifiers, without the timed or active bonus. */
   plainStats: SkillStats;
   /** `plainStats` plus the damage bonus of the owned skill that grants a timed bonus. */
   boostedStats: SkillStats;
+  /** `plainStats` plus the bonuses of the owned timer buff that grants an active bonus (Frenzy). */
+  buffedStats: SkillStats;
+  /** `plainStats` plus the timed bonus and the active bonus. */
+  buffedBoostedStats: SkillStats;
   /**
    * Duration and strength of its on-hit status, self buff or proc at this level; 0 when it has
    * none yet. For a proc skill the strength is the chance per trigger.
@@ -48,6 +43,10 @@ export interface OwnedSkill {
    * null for a skill that throws none.
    */
   freeThrowStats: SkillStats | null;
+  /** The free weapon's stats without the active bonus; `freeThrowStats` points at this or the next. */
+  freeThrowPlainStats: SkillStats | null;
+  /** The free weapon's stats with the active bonus (Frenzy). */
+  freeThrowBuffedStats: SkillStats | null;
   readonly cooldown: Cooldown;
   /** True for a skill that replaced its base through an evolution (Sonic Wave); false from `addSkill`. */
   readonly evolved: boolean;
@@ -75,33 +74,36 @@ export interface SkillDescription {
 const NO_EFFECT: SkillEffectValues = { durationMs: 0, strength: 0 };
 
 /**
- * Length of the fire gate of a skill with no cooldown (a proc skill's is 0): the gate needs a
- * positive length, and a proc skill never fires through it.
- */
-const MIN_GATE_MS = 1;
-
-const STAT_LIMITS: StatLimits = { maxCooldownReduction: MAX_COOLDOWN_REDUCTION };
-
-/**
  * The skills the player owns (levels 1..5) and their current stats after modifiers. No Phaser:
  * `SkillSystem` reads it each frame and hands each skill's stats to the module of its kind.
  */
 export class SkillLoadout {
   private readonly owned: OwnedSkill[] = [];
   private modifiers: readonly StatModifier[] = [];
-  /** True while the timed bonus is on: every skill's `stats` is its `boostedStats`. */
+  /** True while the timed bonus is on (Magnum Break's). */
   private boosted = false;
+  /** True while the active bonus is on (Frenzy's). */
+  private buffed = false;
 
   /**
    * `onSkillAdded` runs after a skill is taken (e.g. to reset the orbit blades);
-   * `onSkillLevelChanged` (optional) runs after `setLevel`; `onSkillReplaced` (optional) runs
-   * after `replaceSkill` swapped a base for its evolution, before `onSkillAdded` reports the new skill.
+   * `onSkillLevelChanged` (optional) runs after `setLevel`; `onSkillsRemoved` (optional) runs
+   * after an evolution took its base's place (and, for a union, removed the partner), with the
+   * removed skills (base first) and the evolved one, before `onSkillAdded` reports the evolved skill.
    */
   constructor(
     private readonly onSkillAdded: (def: SkillDef) => void,
     private readonly onSkillLevelChanged: (skill: OwnedSkill) => void = () => undefined,
-    private readonly onSkillReplaced: (base: SkillDef, evolved: SkillDef) => void = () => undefined,
+    private readonly onSkillsRemoved: (
+      removed: readonly SkillDef[],
+      evolved: SkillDef,
+    ) => void = () => undefined,
   ) {}
+
+  /** True while the active bonus is on (Frenzy's). */
+  get activeBonusOn(): boolean {
+    return this.buffed;
+  }
 
   /** Owned skills in the order taken. Read-only view, no allocation (safe per frame). */
   get skills(): readonly OwnedSkill[] {
@@ -131,19 +133,27 @@ export class SkillLoadout {
    * gone; nothing changes then.
    */
   replaceSkill(baseId: SkillId, evolvedId: SkillId): void {
-    const index = this.indexOf(baseId);
-    if (index < 0) throw new Error(`Skill not owned: ${baseId}`);
+    if (this.indexOf(baseId) < 0) throw new Error(`Skill not owned: ${baseId}`);
     if (!this.canReplace(baseId, evolvedId)) {
       throw new RangeError(`${evolvedId}: no room to replace ${baseId} (MAX_SKILLS_OF_KIND)`);
     }
-    const baseDef = this.owned[index]!.def;
-    const evolvedDef = SKILLS[evolvedId];
-    // Built before the swap so a stats failure leaves the loadout untouched.
-    const evolved = this.newOwnedSkill(evolvedDef, true);
-    this.owned[index] = evolved;
-    this.recomputeAll();
-    this.onSkillReplaced(baseDef, evolvedDef);
-    this.onSkillAdded(evolvedDef);
+    this.evolve(baseId, null, evolvedId);
+  }
+
+  /**
+   * A union: the evolved skill takes `baseId`'s place in the order taken and `partnerId` leaves the
+   * loadout, so the list is one shorter. Error if either is not owned, RangeError if the evolved
+   * skill's kind has no room once both are gone; nothing changes then.
+   */
+  mergeSkills(baseId: SkillId, partnerId: SkillId, evolvedId: SkillId): void {
+    if (this.indexOf(baseId) < 0) throw new Error(`Skill not owned: ${baseId}`);
+    if (this.indexOf(partnerId) < 0) throw new Error(`Skill not owned: ${partnerId}`);
+    if (!this.canMerge(baseId, partnerId, evolvedId)) {
+      throw new RangeError(
+        `${evolvedId}: no room to merge ${baseId} and ${partnerId} (MAX_SKILLS_OF_KIND)`,
+      );
+    }
+    this.evolve(baseId, partnerId, evolvedId);
   }
 
   /**
@@ -152,10 +162,16 @@ export class SkillLoadout {
    */
   canReplace(baseId: SkillId, evolvedId: SkillId): boolean {
     if (this.indexOf(baseId) < 0) return false;
-    const ownedKinds = this.owned
-      .filter((skill) => skill.def.id !== baseId)
-      .map((skill) => skill.def.kind);
-    return hasRoomForKind(ownedKinds, SKILLS[evolvedId].kind, MAX_SKILLS_OF_KIND);
+    return this.hasRoomWithout([baseId], evolvedId);
+  }
+
+  /**
+   * True if both skills are owned and the evolved skill's kind has room once both are gone.
+   * Allocates: level-up time only.
+   */
+  canMerge(baseId: SkillId, partnerId: SkillId, evolvedId: SkillId): boolean {
+    if (this.indexOf(baseId) < 0 || this.indexOf(partnerId) < 0) return false;
+    return this.hasRoomWithout([baseId, partnerId], evolvedId);
   }
 
   /**
@@ -164,24 +180,35 @@ export class SkillLoadout {
    */
   setLevel(id: SkillId, level: number): void {
     const skill = this.require(id);
-    const plain = finalStats(skill.def, level, this.modifiers);
+    const sets = this.statSetsFor(skill.def, level);
     const effect = effectOf(skill.def, level);
     skill.level = level;
     skill.effect = effect;
     skill.launchDistancePx = launchDistanceOf(skill.def, level);
-    this.applyStats(skill, plain, this.boostedFor(skill.def, level));
+    this.applyStats(skill, sets);
     this.onSkillLevelChanged(skill);
   }
 
   /**
-   * Switches every owned skill between its plain and boosted stats (the timed bonus on or off).
-   * Swaps references only: no allocation, and no cooldown change (the bonus is damage only).
+   * Switches every owned skill to or from its boosted stats (the timed bonus on or off). Swaps
+   * references only: no allocation, and no cooldown change (the bonus is damage only).
    */
   setBoosted(on: boolean): void {
     this.boosted = on;
+    for (let i = 0; i < this.owned.length; i++) this.pointStats(this.owned[i]!);
+  }
+
+  /**
+   * Switches every owned skill to or from its buffed stats (the active bonus on or off: Frenzy's
+   * +40 % damage and -30 % cooldown). Swaps references and each gate's next-fire scale only: no
+   * allocation, and a cooldown that is already running keeps its length.
+   */
+  setActiveBonus(on: boolean): void {
+    this.buffed = on;
     for (let i = 0; i < this.owned.length; i++) {
       const skill = this.owned[i]!;
-      skill.stats = on ? skill.boostedStats : skill.plainStats;
+      this.pointStats(skill);
+      this.applyGateScale(skill);
     }
   }
 
@@ -266,53 +293,80 @@ export class SkillLoadout {
     return -1;
   }
 
-  /** A level 1 skill with the current modifiers and a ready cooldown. */
-  private newOwnedSkill(def: SkillDef, evolved: boolean): OwnedSkill {
-    const stats = finalStats(def, 1, this.modifiers);
-    return {
-      freeThrowStats: freeThrowStatsOf(def, this.modifiers),
-      def,
-      level: 1,
-      stats,
-      plainStats: stats,
-      boostedStats: stats,
-      effect: effectOf(def, 1),
-      launchDistancePx: launchDistanceOf(def, 1),
-      cooldown: createCooldown(gateLengthMs(stats)),
-      evolved,
-    };
+  /**
+   * Shared path of `replaceSkill` and `mergeSkills`: the evolved skill takes `baseId`'s index and
+   * `partnerId` (if any) is spliced out. The new skill is built first, so a stats failure leaves the
+   * loadout untouched.
+   */
+  private evolve(baseId: SkillId, partnerId: SkillId | null, evolvedId: SkillId): void {
+    const baseIndex = this.indexOf(baseId);
+    const removed: SkillDef[] = [this.owned[baseIndex]!.def];
+    const evolvedDef = SKILLS[evolvedId];
+    const evolved = this.newOwnedSkill(evolvedDef, true);
+    this.owned[baseIndex] = evolved;
+    if (partnerId !== null) {
+      const partnerIndex = this.indexOf(partnerId);
+      removed.push(this.owned[partnerIndex]!.def);
+      this.owned.splice(partnerIndex, 1);
+    }
+    this.recomputeAll();
+    this.onSkillsRemoved(removed, evolvedDef);
+    this.onSkillAdded(evolvedDef);
   }
 
-  /** Recomputes the plain and boosted stats of every owned skill, keeping the on/off state. */
+  /** True if skill `evolvedId`'s kind has room once the skills `gone` are no longer owned. */
+  private hasRoomWithout(gone: readonly SkillId[], evolvedId: SkillId): boolean {
+    const ownedKinds = this.owned
+      .filter((skill) => !gone.includes(skill.def.id))
+      .map((skill) => skill.def.kind);
+    return hasRoomForKind(ownedKinds, SKILLS[evolvedId].kind, MAX_SKILLS_OF_KIND);
+  }
+
+  /** A level 1 skill with the current modifiers and a ready cooldown. */
+  private newOwnedSkill(def: SkillDef, evolved: boolean): OwnedSkill {
+    const sets = this.statSetsFor(def, 1);
+    const skill: OwnedSkill = {
+      freeThrowStats: null,
+      freeThrowPlainStats: null,
+      freeThrowBuffedStats: null,
+      def,
+      level: 1,
+      stats: sets.plain,
+      plainStats: sets.plain,
+      boostedStats: sets.boosted,
+      buffedStats: sets.buffed,
+      buffedBoostedStats: sets.buffedBoosted,
+      effect: effectOf(def, 1),
+      launchDistancePx: launchDistanceOf(def, 1),
+      cooldown: createCooldown(gateLengthMs(sets.plain)),
+      evolved,
+    };
+    this.applyFreeThrowSets(skill, freeThrowSetsOf(def, this.modifiers, this.activeBonusSource()));
+    this.applyStats(skill, sets);
+    return skill;
+  }
+
+  /** Recomputes the stat sets of every owned skill, keeping the bonuses' on/off state. */
   private recomputeAll(): void {
     for (let i = 0; i < this.owned.length; i++) {
       const skill = this.owned[i]!;
-      const plain = finalStats(skill.def, skill.level, this.modifiers);
-      skill.freeThrowStats = freeThrowStatsOf(skill.def, this.modifiers);
-      this.applyStats(skill, plain, this.boostedFor(skill.def, skill.level));
+      this.applyFreeThrowSets(
+        skill,
+        freeThrowSetsOf(skill.def, this.modifiers, this.activeBonusSource()),
+      );
+      this.applyStats(skill, this.statSetsFor(skill.def, skill.level));
     }
   }
 
-  /**
-   * Stats of `def` at `level` with the modifiers plus the timed bonus of the owned skill that
-   * grants one. The bonus only matches the skills its filter names, so the others come out equal
-   * to their plain stats; the granting skill itself is never boosted. Allocates: pick and modifier time only.
-   */
-  private boostedFor(def: SkillDef, level: number): SkillStats {
-    const bonus = this.timedBonusSource();
-    // The skill that grants the bonus never gets it itself, even when its cooldown drops below
-    // the time the bonus still has left.
-    if (bonus === null || def.timedBonus !== null) return finalStats(def, level, this.modifiers);
-    const bonusModifier: StatModifier = {
-      stat: bonus.stat,
-      filter: bonus.filter,
-      add: 0,
-      bonus: bonus.bonus,
-    };
-    return finalStats(def, level, [...this.modifiers, bonusModifier]);
+  /** The four stat sets of `def` at `level` with the modifiers and the bonuses the owned skills grant. */
+  private statSetsFor(def: SkillDef, level: number): StatSets {
+    return buildStatSets(def, level, this.modifiers, {
+      timed: this.timedBonusSource(),
+      active: this.activeBonusSource(),
+    });
   }
 
-  /** The timed bonus of the owned skill that grants one (at most one skill does), else null. */
+  /** The timed bonus of the owned skill that grants one (at most one is owned), else null. */
   private timedBonusSource(): SkillTimedBonus | null {
     for (let i = 0; i < this.owned.length; i++) {
       const bonus = this.owned[i]!.def.timedBonus;
@@ -321,29 +375,58 @@ export class SkillLoadout {
     return null;
   }
 
-  /** Sets a skill's plain and boosted stats, points `stats` at the one in use, resizes its cooldown. */
-  private applyStats(skill: OwnedSkill, plain: SkillStats, boosted: SkillStats): void {
-    skill.plainStats = plain;
-    skill.boostedStats = boosted;
-    skill.stats = this.boosted ? boosted : plain;
-    skill.cooldown.setDuration(gateLengthMs(skill.stats));
+  /** The active bonus of the owned timer buff that grants one (at most one is owned), else null. */
+  private activeBonusSource(): SkillActiveBonus | null {
+    for (let i = 0; i < this.owned.length; i++) {
+      const bonus = this.owned[i]!.def.selfBuff?.activeBonus ?? null;
+      if (bonus !== null) return bonus;
+    }
+    return null;
+  }
+
+  /**
+   * Stores a skill's stat sets, points `stats` at the one in use and sizes its gate: the gate's
+   * length is always the plain cooldown (the active bonus cuts it through the next-fire scale, so
+   * it can never be cut twice).
+   */
+  private applyStats(skill: OwnedSkill, sets: StatSets): void {
+    skill.plainStats = sets.plain;
+    skill.boostedStats = sets.boosted;
+    skill.buffedStats = sets.buffed;
+    skill.buffedBoostedStats = sets.buffedBoosted;
+    this.pointStats(skill);
+    skill.cooldown.setDuration(gateLengthMs(sets.plain));
+    this.applyGateScale(skill);
+  }
+
+  /** Stores the free weapon's two stat sets (null for a skill that throws none) and points at one. */
+  private applyFreeThrowSets(skill: OwnedSkill, sets: FreeThrowSets | null): void {
+    skill.freeThrowPlainStats = sets?.plain ?? null;
+    skill.freeThrowBuffedStats = sets?.buffed ?? null;
+    this.pointStats(skill);
+  }
+
+  /** Points `skill.stats` and `skill.freeThrowStats` at the sets the bonus flags select. */
+  private pointStats(skill: OwnedSkill): void {
+    skill.freeThrowStats = this.buffed ? skill.freeThrowBuffedStats : skill.freeThrowPlainStats;
+    if (this.buffed) {
+      skill.stats = this.boosted ? skill.buffedBoostedStats : skill.buffedStats;
+    } else {
+      skill.stats = this.boosted ? skill.boostedStats : skill.plainStats;
+    }
+  }
+
+  /** Sets the gate's next-fire scale from the plain and buffed cooldowns. */
+  private applyGateScale(skill: OwnedSkill): void {
+    skill.cooldown.setNextFireScale(
+      nextFireScale(skill.plainStats, skill.buffedStats, this.buffed),
+    );
   }
 }
 
 /** The launch distance of `def` at `level`, or 0 for a skill that launches nothing. */
 function launchDistanceOf(def: SkillDef, level: number): number {
   return def.launch === null ? 0 : launchDistanceAtLevel(def.launch, def.upgrades, level);
-}
-
-/** The stats of the weapon `def` throws for free, at its fixed level; null when it throws none. */
-function freeThrowStatsOf(def: SkillDef, modifiers: readonly StatModifier[]): SkillStats | null {
-  if (def.freeThrow === null) return null;
-  return finalStats(SKILLS[def.freeThrow.skill], def.freeThrow.level, modifiers);
-}
-
-/** The fire gate length for a skill's stats: its cooldown, or `MIN_GATE_MS` when it has none. */
-function gateLengthMs(stats: SkillStats): number {
-  return Math.max(stats.cooldownMs, MIN_GATE_MS);
 }
 
 /**
@@ -365,47 +448,4 @@ function effectOf(def: SkillDef, level: number): SkillEffectValues {
   if (buff === null) return NO_EFFECT;
   const base = { durationMs: buff.durationMs, strength: buff.contactDamageCut };
   return effectAtLevel(base, def.upgrades, level);
-}
-
-/**
- * Final stats of `def` at `level` under `modifiers`, checked against the pool sizes, so an
- * over-limit level or modifier fails at pick time, not mid-frame.
- */
-function finalStats(def: SkillDef, level: number, modifiers: readonly StatModifier[]): SkillStats {
-  const stats = skillStats(def, level, modifiers, STAT_LIMITS);
-  checkPoolLimits(def, stats);
-  return stats;
-}
-
-/**
- * Fails at pick time, not mid-frame, if a level needs more orbit blades, more projectiles per shot
- * or more line thrusts than the look images hold, or more launch targets or spears than the
- * preallocated buffers hold, or more pierce than the preallocated arrays hold (the hit list holds MAX_PIERCE ids), or a
- * projectile pierce below 1 (0 would still hit once and report a wrong stat).
- */
-function checkPoolLimits(def: SkillDef, stats: SkillStats): void {
-  if (def.kind === 'orbit' && stats.count > MAX_ORBIT_BLADES) {
-    throw new RangeError(`${def.id} needs ${stats.count} blades, pool has ${MAX_ORBIT_BLADES}`);
-  }
-  if (def.kind === 'projectile' && stats.count > MAX_PROJECTILE_COUNT) {
-    throw new RangeError(
-      `${def.id} fires ${stats.count} projectiles, the limit is ${MAX_PROJECTILE_COUNT}`,
-    );
-  }
-  if (def.kind === 'line' && stats.count > MAX_LINE_THRUSTS) {
-    throw new RangeError(
-      `${def.id} makes ${stats.count} thrusts, the limit is ${MAX_LINE_THRUSTS}`,
-    );
-  }
-  if (def.launch !== null && stats.count > MAX_LAUNCH_TARGETS) {
-    throw new RangeError(
-      `${def.id} launches ${stats.count} targets, the limit is ${MAX_LAUNCH_TARGETS}`,
-    );
-  }
-  if (def.kind === 'bounce' && stats.count > MAX_BOOMERANGS) {
-    throw new RangeError(`${def.id} throws ${stats.count} spears, the pool has ${MAX_BOOMERANGS}`);
-  }
-  if (def.kind === 'projectile' && (stats.pierce < 1 || stats.pierce > MAX_PIERCE)) {
-    throw new RangeError(`${def.id} pierce ${stats.pierce} is outside 1..${MAX_PIERCE}`);
-  }
 }

@@ -84,34 +84,44 @@ export class ProgressionSystem {
   }
 
   /**
-   * True for a passive evolution, or a skill evolution whose kind has room once the base is gone
-   * (otherwise it could only throw). No RNG. Allocates: level-up time only.
+   * True for a passive evolution, or a skill evolution whose kind has room once the base (and, for
+   * a union, the partner) is gone (otherwise it could only throw). No RNG. Allocates: level-up
+   * time only.
    */
   private canApplyEvolution(recipe: ClassEvolutionRecipe): boolean {
     const evolution = EVOLUTIONS[recipe.evolvesInto];
     if (evolution.kind !== 'skill') return true;
     const baseSkill = SKILL_IDS.find((id) => id === recipe.base);
-    return baseSkill !== undefined && this.loadout.canReplace(baseSkill, evolution.skill);
+    if (baseSkill === undefined) return false;
+    if (!recipe.union) return this.loadout.canReplace(baseSkill, evolution.skill);
+    const partnerSkill = SKILL_IDS.find((id) => id === recipe.partner);
+    return (
+      partnerSkill !== undefined && this.loadout.canMerge(baseSkill, partnerSkill, evolution.skill)
+    );
   }
 
   /**
    * Takes the evolution and applies it to its kind: a skill evolution takes its base's loadout
-   * slot, a passive evolution zeroes its base. The skill branch records the evolution only after
-   * the base was replaced, so a failure records (and retires) nothing; the passive branch records
-   * first because `passives.evolve` reads the tracker. A union skill evolution (slice 19e) throws
-   * before anything changes.
+   * slot (a union also removes its partner), a passive evolution zeroes its base. The skill branch
+   * records the evolution only after the loadout changed, so a failure records (and retires)
+   * nothing; the passive branch records first because `passives.evolve` reads the tracker.
    */
   private applyEvolution(recipe: ClassEvolutionRecipe): void {
     const evolution = EVOLUTIONS[recipe.evolvesInto];
     if (evolution.kind === 'skill') {
-      if (recipe.union) {
-        throw new Error(`Union evolutions arrive in slice 19e: ${recipe.evolvesInto}`);
-      }
       const baseSkill = SKILL_IDS.find((id) => id === recipe.base);
       if (baseSkill === undefined || this.loadout.find(baseSkill) === null) {
         throw new Error(`Evolution base is not an owned skill: ${recipe.base}`);
       }
-      this.loadout.replaceSkill(baseSkill, evolution.skill);
+      if (recipe.union) {
+        const partnerSkill = SKILL_IDS.find((id) => id === recipe.partner);
+        if (partnerSkill === undefined) {
+          throw new Error(`Union partner is not a skill: ${recipe.partner}`);
+        }
+        this.loadout.mergeSkills(baseSkill, partnerSkill, evolution.skill);
+      } else {
+        this.loadout.replaceSkill(baseSkill, evolution.skill);
+      }
       this.evolutions.take(recipe);
       return;
     }

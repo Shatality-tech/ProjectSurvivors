@@ -74,6 +74,10 @@ export class ProjectileLauncher implements SkillKindBehaviour {
     // Nothing to reset: the pool is shared and each skill has its own cooldown.
   }
 
+  onSkillRemoved(): void {
+    // Nothing is kept per skill by id: slots follow the loadout order, and the evolution hides the looks.
+  }
+
   onSkillLevelChanged(): void {
     // Stats are read from the skill on every shot.
   }

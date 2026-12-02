@@ -13,7 +13,9 @@ import type { StatusApplication } from '../../../enemies/rules/statusTypes';
 import type { Player } from '../../../player/Player';
 import { isSkillEnabled } from '../../../run/runOverrides';
 import { NOVA_TEXTURE_KEYS } from '../../../shared/textureKeys';
+import { blockBurstDue, innerBurstDamage } from '../../rules/novaBurst';
 import { novaRingScale } from '../../rules/novaLook';
+import { removeSlot } from '../../rules/slotArrays';
 import type { OwnedSkill } from '../../SkillLoadout';
 import { applyOnHitStatus, type OnHitStatusContext } from '../onHitStatus';
 import type { SkillHooks, SkillKindBehaviour } from '../skillKind';
@@ -22,7 +24,9 @@ import type { SkillHooks, SkillKindBehaviour } from '../skillKind';
  * The nova kind (Magnum Break, Provoke): each owned nova skill, on its own cooldown, affects every
  * enemy within its radius: damage (if it has any), knockback away from the player and its on-hit
  * status. Its ring is an Image that grows over `NOVA_RING_MS`. Rings are preallocated, one per nova
- * slot: the n-th nova skill taken uses ring n (only an evolution removes a skill, and it hides the rings).
+ * slot; a skill finds its slot by id (`slotSkills`), so an evolution that removes a skill frees its
+ * slot and shifts the later ones down. A nova with a `blockBurst` (Ignition Break) also fires, free,
+ * when a proc skill blocks a hit (`fireOnBlock`).
  */
 export class NovaEmitter implements SkillKindBehaviour {
   private readonly rings: Phaser.GameObjects.Image[] = [];
@@ -32,12 +36,16 @@ export class NovaEmitter implements SkillKindBehaviour {
   private readonly ringStartMs = new Float64Array(MAX_NOVA_SKILLS);
   /** Scale of each ring at full size (nova radius / texture radius), fixed at the blast. */
   private readonly ringFullScale = new Float64Array(MAX_NOVA_SKILLS);
-  /** The skill whose ring each slot shows, in the order taken. */
+  /** Run-clock time of each slot's last block-fired burst; NaN = none yet. */
+  private readonly lastBlockBurstMs = new Float64Array(MAX_NOVA_SKILLS).fill(Number.NaN);
+  /** The skill whose ring each slot shows, in the order its slot was given out. */
   private readonly slotSkills: SkillId[] = [];
   /** Novas fired this run by all nova skills together (the emitter is rebuilt per run). */
   firedCount = 0;
   /** Novas fired this run that deal damage (Provoke does not count): the `pulse` sound reads it. */
   damagingFiredCount = 0;
+  /** Block-fired bursts this run (Ignition Break on a proc block); not part of `firedCount`. */
+  blockBurstCount = 0;
 
   private readonly statusContext: OnHitStatusContext;
 
@@ -67,13 +75,33 @@ export class NovaEmitter implements SkillKindBehaviour {
    * orbit or nova kill of the boss earlier in the frame stops the novas after it. No allocation.
    */
   updateAfterPhysics(skills: readonly OwnedSkill[], tickedFrames: number, nowMs: number): void {
-    let slot = 0;
     for (let i = 0; i < skills.length; i++) {
       const skill = skills[i]!;
       if (skill.def.kind !== 'nova') continue;
       if (this.hooks.isRunEnded()) return;
+      const slot = this.slotSkills.indexOf(skill.def.id);
       this.updateSlot(slot, skill, tickedFrames, nowMs, isSkillEnabled(skill.def.id));
-      slot++;
+    }
+  }
+
+  /**
+   * A proc skill just blocked a contact hit at `nowMs`: every enabled nova skill with a
+   * `blockBurst` fires one burst around the player, unless it fired one less than its minimum gap
+   * ago. A block burst has no in-range check, leaves the cooldown alone and starts no timed bonus or
+   * call-out. Nothing happens after the run ended. No allocation, no RNG.
+   */
+  fireOnBlock(skills: readonly OwnedSkill[], nowMs: number): void {
+    for (let i = 0; i < skills.length; i++) {
+      const skill = skills[i]!;
+      const blockBurst = skill.def.blockBurst;
+      if (skill.def.kind !== 'nova' || blockBurst === null) continue;
+      if (this.hooks.isRunEnded()) return;
+      if (!isSkillEnabled(skill.def.id)) continue;
+      const slot = this.slotSkills.indexOf(skill.def.id);
+      if (!blockBurstDue(this.lastBlockBurstMs[slot]!, nowMs, blockBurst.minGapMs)) continue;
+      this.lastBlockBurstMs[slot] = nowMs;
+      this.blockBurstCount++;
+      this.blast(slot, skill, nowMs);
     }
   }
 
@@ -82,6 +110,24 @@ export class NovaEmitter implements SkillKindBehaviour {
     const slot = this.slotSkills.length;
     this.slotSkills.push(def.id);
     this.rings[slot]!.setTexture(NOVA_TEXTURE_KEYS[def.id]);
+    this.visibleUntilMs[slot] = 0;
+    this.lastBlockBurstMs[slot] = Number.NaN;
+  }
+
+  /** Frees the skill's slot: later skills move down one slot, ring texture and timing with them. */
+  onSkillRemoved(def: SkillDef): void {
+    const slot = this.slotSkills.indexOf(def.id);
+    if (slot < 0) return;
+    const usedCount = this.slotSkills.length;
+    this.slotSkills.splice(slot, 1);
+    removeSlot(this.visibleUntilMs, slot, usedCount, 0);
+    removeSlot(this.ringStartMs, slot, usedCount, 0);
+    removeSlot(this.ringFullScale, slot, usedCount, 0);
+    removeSlot(this.lastBlockBurstMs, slot, usedCount, Number.NaN);
+    for (let index = slot; index < this.slotSkills.length; index++) {
+      this.rings[index]!.setTexture(NOVA_TEXTURE_KEYS[this.slotSkills[index]!]);
+    }
+    this.rings[usedCount - 1]!.setVisible(false);
   }
 
   onSkillLevelChanged(): void {
@@ -187,25 +233,45 @@ export class NovaEmitter implements SkillKindBehaviour {
     skill.cooldown.tryFire(nowMs);
     this.firedCount++;
     if (stats.damage > 0) this.damagingFiredCount++;
+    if (this.blast(slot, skill, nowMs)) this.onCast(skill, nowMs);
+  }
+
+  /**
+   * Affects every enemy within the skill's range and shows its ring. Returns false when the run
+   * ended during the blast (an orbit or nova kill of the boss), so the caller reports no cast and
+   * no ring stays on the frozen end frame.
+   */
+  private blast(slot: number, skill: OwnedSkill, nowMs: number): boolean {
+    const stats = skill.stats;
+    const rangeSquared = stats.range * stats.range;
+    const targets = this.enemies.members();
     for (let i = 0; i < targets.length; i++) {
       if (this.hooks.isRunEnded()) break;
       const enemy = targets[i]!;
       if (!enemy.active) continue;
       const dx = enemy.x - this.player.x;
       const dy = enemy.y - this.player.y;
-      if (dx * dx + dy * dy <= rangeSquared) this.affect(enemy, skill);
+      const distanceSquared = dx * dx + dy * dy;
+      if (distanceSquared <= rangeSquared) this.affect(enemy, skill, Math.sqrt(distanceSquared));
     }
-    // An orbit or nova kill of the boss just ended the run: no ring on the frozen end frame.
-    if (this.hooks.isRunEnded()) return;
+    if (this.hooks.isRunEnded()) return false;
     this.ringStartMs[slot] = nowMs;
     this.ringFullScale[slot] = stats.range / skill.def.radius;
     this.visibleUntilMs[slot] = nowMs + NOVA_RING_MS;
-    this.onCast(skill, nowMs);
+    return true;
   }
 
-  /** Damage, then knockback, then the on-hit status of one enemy in range. */
-  private affect(enemy: Enemy, skill: OwnedSkill): void {
-    if (skill.stats.damage > 0) this.hooks.hitEnemy(enemy, skill.stats.damage);
+  /**
+   * Damage (more inside the inner burst), then knockback, then the on-hit status of one enemy in
+   * range, `distancePx` from the player (centre to centre).
+   */
+  private affect(enemy: Enemy, skill: OwnedSkill, distancePx: number): void {
+    if (skill.stats.damage > 0) {
+      this.hooks.hitEnemy(
+        enemy,
+        innerBurstDamage(skill.stats.damage, distancePx, skill.def.innerBurst),
+      );
+    }
     if (this.hooks.isRunEnded()) return;
     if (skill.def.knockbackPx > 0) this.knockBack(enemy, skill.def.knockbackPx);
     const result = applyOnHitStatus(enemy, skill, this.statusContext);

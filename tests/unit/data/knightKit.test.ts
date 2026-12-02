@@ -87,6 +87,9 @@ describe('Endure data', () => {
 
   it('AC-1: self buff is -50% contact damage for 2000 ms, +200 ms invulnerability from level 5', () => {
     expect(SKILLS.endure.selfBuff).toEqual({
+      trigger: 'contactHit',
+      activeBonus: null,
+      pulse: null,
       durationMs: 2000,
       contactDamageCut: 0.5,
       invulnerabilityAddMs: 200,
@@ -168,11 +171,13 @@ describe('the other skills gain the new fields with neutral values', () => {
     }
   });
 
-  it('AC-1: only Magnum Break has a timed bonus, only Endure has a self buff', () => {
+  // Slice 19e (owner-approved invariant change, not a weakening): Ignition Break inherits Magnum
+  // Break's timed bonus and Frenzy joins Endure as a self buff. At most one of each pair is owned.
+  it('AC-1: only Magnum Break and Ignition Break have a timed bonus, only Endure and Frenzy have a self buff', () => {
     const withBonus = Object.values(SKILLS).filter((def) => def.timedBonus !== null);
-    expect(withBonus.map((def) => def.id)).toEqual(['magnumBreak']);
+    expect(withBonus.map((def) => def.id).sort()).toEqual(['ignitionBreak', 'magnumBreak']);
     const withBuff = Object.values(SKILLS).filter((def) => def.selfBuff !== null);
-    expect(withBuff.map((def) => def.id)).toEqual(['endure']);
+    expect(withBuff.map((def) => def.id).sort()).toEqual(['endure', 'frenzy']);
   });
 
   it('AC-1: the damage type is null exactly when the base damage is 0', () => {

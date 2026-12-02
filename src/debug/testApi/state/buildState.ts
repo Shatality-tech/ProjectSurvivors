@@ -53,6 +53,8 @@ export function buildState(game: Phaser.Game, ready: boolean, seed: number): Tes
     castCircle: run ? buildCastCircleState(run) : null,
     callOut: run ? buildCallOutState(run) : null,
     buffs: run ? buildBuffsState(run) : null,
+    activeBonusOn: run?.skills.loadout.activeBonusOn ?? false,
+    nova: run ? { blockBursts: run.skills.nova.blockBurstCount } : null,
     novas: run ? buildNovasState(run) : null,
     enemies: run ? enemiesState(run) : null,
     pickupRadius: run?.gems.pickupRadius ?? null,
@@ -210,6 +212,9 @@ function procsState(run: GameScene): TestState['procs'] {
     rolls: proc.rollCount,
     blocks: proc.blockCount,
     flashesVisible: proc.visibleFlashCount(),
+    windowOpen: proc.isAnyWindowOpen(run.skills.loadout.skills, run.clock.elapsedMs),
+    reflects: proc.reflectCount,
+    reflectHits: proc.reflectHitCount,
   };
 }
 

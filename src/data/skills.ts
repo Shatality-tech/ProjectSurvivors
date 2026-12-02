@@ -2,11 +2,14 @@ import type { UpgradeLabels, SkillStats, SkillUpgrade } from '../skills/rules/sk
 import type { KindLimits } from '../skills/rules/kindLimits';
 import type {
   HitsBySize,
+  SkillBlockBurst,
   SkillFinisher,
   SkillFreeThrow,
+  SkillInnerBurst,
   SkillKind,
   SkillLaunch,
   SkillProc,
+  SkillReflectWindow,
   SkillSelfBuff,
   SkillStatusOnHit,
   SkillTags,
@@ -33,7 +36,10 @@ export type SkillId =
   | 'counterAttack'
   | 'clashingSpiral'
   | 'hundredSpears'
-  | 'phantomThrust';
+  | 'phantomThrust'
+  | 'ignitionBreak'
+  | 'frenzy'
+  | 'deathBound';
 
 /**
  * How a skill's effect is drawn: `plain` is the shape of its kind, `flameBurst` and `filledRing`
@@ -81,7 +87,7 @@ export interface SkillDef {
   /** px every enemy a nova hits is pushed away from the player (statuses: bosses move less); 0 for none. */
   readonly knockbackPx: number;
   /** What a buff skill does for the player; set exactly for kind `buff`. */
-  readonly selfBuff: SkillSelfBuff | null;
+  readonly selfBuff: SkillSelfBuff<StatusId> | null;
   /** A damage bonus this skill grants other skills after each cast; null for none. */
   readonly timedBonus: SkillTimedBonus | null;
   /** How the skill's effect texture is drawn: `plain` is the shape of its kind, `flameBurst` a ring with flame tongues. */
@@ -107,6 +113,12 @@ export interface SkillDef {
   readonly freeThrow: SkillFreeThrow<SkillId> | null;
   /** A line pulls every enemy it hits along the thrust to this distance from the player (never outward); null for a push or nothing. Lines only. */
   readonly pullToPx: number | null;
+  /** Enemies near the player take extra damage from a nova (Ignition Break); null for none. Novas only. */
+  readonly innerBurst: SkillInnerBurst | null;
+  /** The nova also fires, free, on every proc block (Ignition Break); null for none. Novas only. */
+  readonly blockBurst: SkillBlockBurst | null;
+  /** A timed reflect window (Death Bound); null for none. Procs only. */
+  readonly reflectWindow: SkillReflectWindow | null;
 }
 
 /**
@@ -149,6 +161,9 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     finisher: null,
     freeThrow: null,
     pullToPx: null,
+    innerBurst: null,
+    blockBurst: null,
+    reflectWindow: null,
   },
   fireBolt: {
     id: 'fireBolt',
@@ -180,6 +195,9 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     finisher: null,
     freeThrow: null,
     pullToPx: null,
+    innerBurst: null,
+    blockBurst: null,
+    reflectWindow: null,
   },
   sight: {
     id: 'sight',
@@ -211,6 +229,9 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     finisher: null,
     freeThrow: null,
     pullToPx: null,
+    innerBurst: null,
+    blockBurst: null,
+    reflectWindow: null,
   },
   magnumBreak: {
     id: 'magnumBreak',
@@ -255,6 +276,9 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     finisher: null,
     freeThrow: null,
     pullToPx: null,
+    innerBurst: null,
+    blockBurst: null,
+    reflectWindow: null,
   },
   provoke: {
     id: 'provoke',
@@ -292,6 +316,9 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     finisher: null,
     freeThrow: null,
     pullToPx: null,
+    innerBurst: null,
+    blockBurst: null,
+    reflectWindow: null,
   },
   endure: {
     id: 'endure',
@@ -312,10 +339,13 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     statusOnHit: null,
     knockbackPx: 0,
     selfBuff: {
+      trigger: 'contactHit',
       durationMs: 2000,
       contactDamageCut: 0.5,
       invulnerabilityAddMs: 200,
       invulnerabilityFromLevel: 5,
+      activeBonus: null,
+      pulse: null,
     },
     timedBonus: null,
     look: 'plain',
@@ -328,6 +358,9 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     finisher: null,
     freeThrow: null,
     pullToPx: null,
+    innerBurst: null,
+    blockBurst: null,
+    reflectWindow: null,
   },
   pierce: {
     id: 'pierce',
@@ -354,6 +387,9 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     finisher: null,
     freeThrow: null,
     pullToPx: null,
+    innerBurst: null,
+    blockBurst: null,
+    reflectWindow: null,
   },
   spearStab: {
     id: 'spearStab',
@@ -381,6 +417,9 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     finisher: null,
     freeThrow: null,
     pullToPx: null,
+    innerBurst: null,
+    blockBurst: null,
+    reflectWindow: null,
   },
   sonicWave: {
     id: 'sonicWave',
@@ -407,6 +446,9 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     finisher: null,
     freeThrow: null,
     pullToPx: null,
+    innerBurst: null,
+    blockBurst: null,
+    reflectWindow: null,
   },
   bowlingBash: {
     id: 'bowlingBash',
@@ -433,6 +475,9 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     finisher: null,
     freeThrow: null,
     pullToPx: null,
+    innerBurst: null,
+    blockBurst: null,
+    reflectWindow: null,
   },
   brandishSpear: {
     id: 'brandishSpear',
@@ -464,6 +509,9 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     finisher: null,
     freeThrow: null,
     pullToPx: null,
+    innerBurst: null,
+    blockBurst: null,
+    reflectWindow: null,
   },
   spearBoomerang: {
     id: 'spearBoomerang',
@@ -491,6 +539,9 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     finisher: null,
     freeThrow: null,
     pullToPx: null,
+    innerBurst: null,
+    blockBurst: null,
+    reflectWindow: null,
   },
   counterAttack: {
     id: 'counterAttack',
@@ -522,6 +573,9 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     finisher: null,
     freeThrow: null,
     pullToPx: null,
+    innerBurst: null,
+    blockBurst: null,
+    reflectWindow: null,
   },
   clashingSpiral: {
     id: 'clashingSpiral',
@@ -548,6 +602,9 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     finisher: { radiusPx: 60, damageScale: 30 / 18, pushPx: 30 },
     freeThrow: null,
     pullToPx: null,
+    innerBurst: null,
+    blockBurst: null,
+    reflectWindow: null,
   },
   hundredSpears: {
     id: 'hundredSpears',
@@ -574,6 +631,9 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     finisher: { radiusPx: 50, damageScale: 5, pushPx: 0 },
     freeThrow: { skill: 'spearBoomerang', level: 5, chancePercent: 10 },
     pullToPx: null,
+    innerBurst: null,
+    blockBurst: null,
+    reflectWindow: null,
   },
   phantomThrust: {
     id: 'phantomThrust',
@@ -600,6 +660,131 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     finisher: null,
     freeThrow: null,
     pullToPx: 30,
+    innerBurst: null,
+    blockBurst: null,
+    reflectWindow: null,
+  },
+  ignitionBreak: {
+    id: 'ignitionBreak',
+    kind: 'nova',
+    name: 'Ignition Break',
+    description:
+      'Fire burst within 160 px, 36 damage (double in the middle) every 1.6 s, burns, also on every block',
+    color: 0xff6a1a,
+    radius: 80,
+    labels: { count: 'burst', range: 'radius', speed: 'speed', area: 'area' },
+    tags: { damageType: 'physical', element: 'fire', families: ['melee'] },
+    base: { damage: 36, cooldownMs: 1600, count: 1, pierce: 0, speed: 0, range: 160, area: 0 },
+    upgrades: [],
+    statusOnHit: {
+      status: 'burn',
+      chancePercent: 100,
+      durationMs: 3000,
+      strength: 3,
+      fromLevel: 1,
+    },
+    knockbackPx: 50,
+    selfBuff: null,
+    timedBonus: {
+      stat: 'damage',
+      filter: { damageType: 'physical' },
+      bonus: 0.2,
+      cooldownFraction: 0.5,
+      glowColor: ELEMENT_PALETTE.fire.main,
+    },
+    look: 'flameBurst',
+    requires: [],
+    callOut: true,
+    hitsBySize: null,
+    launch: null,
+    proc: null,
+    targetRule: 'nearest',
+    finisher: null,
+    freeThrow: null,
+    pullToPx: null,
+    innerBurst: { radiusPx: 60, damageMultiplier: 2 },
+    blockBurst: { minGapMs: 500 },
+    reflectWindow: null,
+  },
+  frenzy: {
+    id: 'frenzy',
+    kind: 'buff',
+    name: 'Frenzy',
+    description:
+      'Every 15 s, for 6 s: +40% damage, -30% cooldowns, -50% contact damage, enemies near you are provoked',
+    color: 0xff3b3b,
+    radius: BUFF_AURA.radius,
+    labels: { count: 'bolt', range: 'range', speed: 'speed', area: 'area' },
+    tags: { damageType: null, element: 'neutral', families: [] },
+    base: { damage: 0, cooldownMs: 15000, count: 1, pierce: 0, speed: 0, range: 0, area: 0 },
+    upgrades: [],
+    statusOnHit: null,
+    knockbackPx: 0,
+    selfBuff: {
+      trigger: 'timer',
+      durationMs: 6000,
+      contactDamageCut: 0.5,
+      invulnerabilityAddMs: 0,
+      invulnerabilityFromLevel: 1,
+      activeBonus: { damageBonus: 0.4, cooldownReduction: 0.3 },
+      pulse: {
+        status: 'vulnerable',
+        strength: 0.25,
+        durationMs: 3000,
+        rangePx: 150,
+        everyMs: 2000,
+      },
+    },
+    timedBonus: null,
+    look: 'plain',
+    requires: [],
+    callOut: true,
+    hitsBySize: null,
+    launch: null,
+    proc: null,
+    targetRule: 'nearest',
+    finisher: null,
+    freeThrow: null,
+    pullToPx: null,
+    innerBurst: null,
+    blockBurst: null,
+    reflectWindow: null,
+  },
+  deathBound: {
+    id: 'deathBound',
+    kind: 'proc',
+    name: 'Death Bound',
+    description:
+      '40% chance to block a touch and strike for 40; every 10 s, for 3 s, damage taken is halved and dealt back x5 around you',
+    color: 0x7a3dd1,
+    radius: 4,
+    labels: { count: 'strike', range: 'range', speed: 'speed', area: 'area' },
+    tags: { damageType: 'physical', element: 'neutral', families: ['melee'] },
+    base: { damage: 40, cooldownMs: 0, count: 1, pierce: 0, speed: 0, range: 0, area: 0 },
+    upgrades: [],
+    statusOnHit: null,
+    knockbackPx: 0,
+    selfBuff: null,
+    timedBonus: null,
+    look: 'plain',
+    requires: [],
+    callOut: false,
+    hitsBySize: null,
+    launch: null,
+    proc: { trigger: 'contactHit', chance: 0.4 },
+    targetRule: 'nearest',
+    finisher: null,
+    freeThrow: null,
+    pullToPx: null,
+    innerBurst: null,
+    blockBurst: null,
+    reflectWindow: {
+      periodMs: 10000,
+      openMs: 3000,
+      contactDamageCut: 0.5,
+      reflectMultiplier: 5,
+      radiusPx: 100,
+    },
   },
 };
 
@@ -655,7 +840,8 @@ export const MAX_SKILLS_OF_KIND: KindLimits = {
 
 /**
  * Skills with a `timedBonus` a player can own at once: the loadout precomputes one boosted stat
- * set, which assumes a single source (the data test checks the table has at most this many).
+ * set, which assumes a single source. The table has two such skills (Magnum Break and its
+ * evolution Ignition Break), which never coexist because the evolution replaces its base.
  */
 export const MAX_TIMED_BONUS_SKILLS = 1;
 

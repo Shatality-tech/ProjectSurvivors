@@ -106,6 +106,9 @@ export const CHARACTERS: Readonly<Record<CharacterId, CharacterDef>> = {
         evolvesInto: 'dragonTraining',
         union: false,
       },
+      { base: 'magnumBreak', partner: 'counterAttack', evolvesInto: 'ignitionBreak', union: false },
+      { base: 'provoke', partner: 'endure', evolvesInto: 'frenzy', union: true },
+      { base: 'counterAttack', partner: 'hpRecovery', evolvesInto: 'deathBound', union: false },
     ],
   },
 };

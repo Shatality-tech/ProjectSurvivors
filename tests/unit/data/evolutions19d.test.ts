@@ -32,8 +32,8 @@ const NEW_RECIPES = [
 ] as const;
 
 describe('AC-1: Knight recipes', () => {
-  it('AC-1: the Knight has 9 recipes: the 2 existing, then the 7 new ones in knight.md order', () => {
-    const recipes = CHARACTERS.knight.evolutions;
+  it('AC-1: the first 9 Knight recipes: the 2 existing, then the 7 of slice 19d in knight.md order (slice 19e appends 3 more)', () => {
+    const recipes = CHARACTERS.knight.evolutions.slice(0, 9);
     expect(recipes).toHaveLength(9);
     expect(recipes[0]!.evolvesInto).toBe('tensionRelax');
     expect(recipes[1]!.evolvesInto).toBe('sonicWave');

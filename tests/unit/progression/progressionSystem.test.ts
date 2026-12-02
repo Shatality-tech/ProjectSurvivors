@@ -36,6 +36,7 @@ function build(withRecipes: boolean, passives: Record<string, number> = {}): Fak
   const loadout = {
     hasRoomFor: () => true,
     canReplace: () => true,
+    canMerge: () => true,
     ownedLevels: () => ({ ...skillLevels }),
     addSkill: (id: string) => {
       skillLevels[id] = 1;

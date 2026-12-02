@@ -70,9 +70,9 @@ describe('AC-4: Counter Attack data', () => {
     for (const upgrade of def.upgrades) expect(upgrade).toEqual({ effectStrengthAdd: 0.08 });
   });
 
-  it('AC-4: no other skill has a proc, and only Counter Attack has the proc kind', () => {
+  it('AC-4: no other skill has a proc, and only Counter Attack has the proc kind (Death Bound, its evolution, is the one allowed exception since slice 19e)', () => {
     for (const other of Object.values(SKILLS)) {
-      if (other.id === 'counterAttack') continue;
+      if (other.id === 'counterAttack' || other.id === 'deathBound') continue;
       expect(other.proc, other.id).toBeNull();
       expect(other.kind, other.id).not.toBe('proc');
     }

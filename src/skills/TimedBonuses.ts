@@ -7,6 +7,7 @@ import {
 } from '../data/skills';
 import type { Player } from '../player/Player';
 import { TEXTURE_KEYS } from '../shared/textureKeys';
+import { removeSlot } from './rules/slotArrays';
 import { timedBonusDurationMs } from './rules/skillEffects';
 import type { OwnedSkill } from './SkillLoadout';
 
@@ -54,7 +55,32 @@ export class TimedBonuses {
     const slot = this.slotSkills.length;
     if (slot >= MAX_TIMED_BONUS_SKILLS) throw new RangeError(`${def.id}: no free timed bonus slot`);
     this.slotSkills.push(def.id);
-    this.glows[slot]!.setTint(def.timedBonus.glowColor);
+    this.untilMs[slot] = 0;
+    this.isActive[slot] = false;
+    this.glows[slot]!.setTint(def.timedBonus.glowColor).setVisible(false);
+  }
+
+  /**
+   * A skill with a timed bonus left the loadout (Magnum Break evolved into Ignition Break). If its
+   * bonus is on it ends first (the loadout goes back to plain stats, the glow hides), then the slot
+   * is freed; otherwise the loadout would stay boosted with nothing left to end the bonus.
+   */
+  onSkillRemoved(def: SkillDef): void {
+    const slot = this.slotSkills.indexOf(def.id);
+    if (slot < 0) return;
+    if (this.isActive[slot]!) {
+      this.isActive[slot] = false;
+      this.setBoosted(false);
+    }
+    this.glows[slot]!.setVisible(false);
+    const usedCount = this.slotSkills.length;
+    this.slotSkills.splice(slot, 1);
+    removeSlot(this.untilMs, slot, usedCount, 0);
+    for (let index = slot; index < usedCount - 1; index++) {
+      this.isActive[index] = this.isActive[index + 1]!;
+    }
+    this.isActive[usedCount - 1] = false;
+    if (!this.anyActive()) this.overlay.setVisible(false);
   }
 
   /**

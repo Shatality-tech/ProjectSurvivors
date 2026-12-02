@@ -12,6 +12,7 @@ import type { RunSummary } from '../../run/rules/runSummary';
 import type { HudSnapshot } from '../../ui/Hud';
 import type { LevelUpLayout } from '../../ui/LevelUpScene';
 import type { SkillDescription } from '../../skills/SkillLoadout';
+import type { BuffTrigger } from '../../skills/rules/skillTypes';
 import type { BenchOptions, BenchResult } from '../bench';
 
 /** What `window.__test.state()` returns: plain JSON describing the game right now. */
@@ -79,15 +80,19 @@ export interface TestState {
     shownCount: number;
   } | null;
   /**
-   * One entry per owned buff skill (Endure), in the order taken: active, when it ends, when its
+   * One entry per owned buff skill (Endure, Frenzy), in slot order (an evolved skill takes the next free slot): active, when it ends, when its
    * cooldown is over (0 if never used), the aura shows. Null before a run exists.
    */
   buffs:
     | {
         skill: SkillId;
+        /** What starts the buff: a landed contact hit (Endure) or its own cooldown (Frenzy). */
+        trigger: BuffTrigger;
         active: boolean;
         untilMs: number;
         readyAtMs: number;
+        /** Pulses the buff has fired this run (Frenzy's marks). */
+        pulses: number;
         auraVisible: boolean;
         iconVisible: boolean;
         /** Bottom edge of the shield icon in px (a fixed gap above the sprite top). */
@@ -95,8 +100,12 @@ export interface TestState {
         auraScale: number;
       }[]
     | null;
+  /** True while the loadout's active bonus (Frenzy's +damage, -cooldown) is on. */
+  activeBonusOn: boolean;
+  /** Nova bursts fired on a proc block (Ignition Break) this run; null before a run exists. */
+  nova: { blockBursts: number } | null;
   /**
-   * One entry per owned nova skill, in the order taken: its ring texture, whether the ring shows
+   * One entry per owned nova skill, in slot order (an evolved skill takes the next free slot): its ring texture, whether the ring shows
    * and its current scale. Null before a run exists.
    */
   novas:
@@ -158,10 +167,20 @@ export interface TestState {
    */
   bounces: { thrown: number; hits: number; active: number } | null;
   /**
-   * Proc skills this run: rolls drawn, contact hits blocked and counter flashes showing. Null
-   * before a run exists.
+   * Proc skills this run: rolls drawn, contact hits blocked, counter flashes showing, and Death
+   * Bound's reflect window and bursts. Null before a run exists.
    */
-  procs: { rolls: number; blocks: number; flashesVisible: number } | null;
+  procs: {
+    rolls: number;
+    blocks: number;
+    flashesVisible: number;
+    /** Any reflect window (Death Bound) is open now. */
+    windowOpen: boolean;
+    /** Reflect bursts this run (one per landed contact hit inside an open window). */
+    reflects: number;
+    /** Enemies hit by reflect bursts this run (one per enemy per burst). */
+    reflectHits: number;
+  } | null;
   /** The player's aim: unit vector of the last movement direction (1, 0 at run start); null before a run exists. */
   aim: { x: number; y: number } | null;
   /** Active regular enemies in slot order; empty before ready. */

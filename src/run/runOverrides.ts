@@ -27,6 +27,9 @@ const skillEnabledById: Record<SkillId, boolean> = {
   clashingSpiral: true,
   hundredSpears: true,
   phantomThrust: true,
+  ignitionBreak: true,
+  frenzy: true,
+  deathBound: true,
 };
 let pickupEnabled = true;
 let upgradePool: ReadonlySet<string> | null = null;

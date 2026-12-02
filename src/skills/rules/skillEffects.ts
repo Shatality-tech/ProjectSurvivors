@@ -67,6 +67,8 @@ export function describeSelfBuffLevel(
   level: number,
 ): string {
   if (buff === null || level !== buff.invulnerabilityFromLevel) return '';
+  // A buff with no hit window bonus (Frenzy) has nothing to say.
+  if (buff.invulnerabilityAddMs <= 0) return '';
   return `+${buff.invulnerabilityAddMs} ms invulnerability`;
 }
 

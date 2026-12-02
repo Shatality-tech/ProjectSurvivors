@@ -76,6 +76,10 @@ export class OrbitBlades implements SkillKindBehaviour {
     if (!isOwned) this.hideAll();
   }
 
+  onSkillRemoved(): void {
+    // Nothing is kept per skill by id: slots follow the loadout order, and the evolution hides the looks.
+  }
+
   onSkillLevelChanged(): void {
     // Blade count and radius are read from the skill's stats every frame.
   }

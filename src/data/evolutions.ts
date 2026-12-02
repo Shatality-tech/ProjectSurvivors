@@ -12,7 +12,10 @@ export type EvolutionId =
   | 'spearDynamo'
   | 'auraBlade'
   | 'enchantBlade'
-  | 'dragonTraining';
+  | 'dragonTraining'
+  | 'ignitionBreak'
+  | 'frenzy'
+  | 'deathBound';
 
 /** An evolution that is a passive: no level, a card text, and the effect it applies. */
 export interface PassiveEvolutionDef {
@@ -138,5 +141,26 @@ export const EVOLUTIONS: Readonly<Record<EvolutionId, EvolutionDef>> = {
       { stat: 'damage', filter: { family: 'spear' }, add: 0, bonus: 0.15 },
     ],
     moveSpeedBonus: 0.2,
+  },
+  ignitionBreak: {
+    id: 'ignitionBreak',
+    name: 'Ignition Break',
+    kind: 'skill',
+    skill: 'ignitionBreak',
+    effect: '160 px fire burst, double in the middle; also on every block',
+  },
+  frenzy: {
+    id: 'frenzy',
+    name: 'Frenzy',
+    kind: 'skill',
+    skill: 'frenzy',
+    effect: 'Every 15 s, 6 s: +40% damage, -30% cooldowns, half contact damage',
+  },
+  deathBound: {
+    id: 'deathBound',
+    name: 'Death Bound',
+    kind: 'skill',
+    skill: 'deathBound',
+    effect: 'Every 10 s, 3 s: half damage taken, dealt back x5 around you',
   },
 };

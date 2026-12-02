@@ -610,3 +610,119 @@ test.describe('AC-6: determinism', () => {
     expect(await cards()).toEqual(await cards());
   });
 });
+
+// Slice 19e AC-1 (docs/slices/19e-union-frenzy-ignition-death-bound.md): Ignition Break, the Frenzy
+// union and Death Bound. Same setup as above.
+
+const RECIPES_19E = [
+  { id: 'ignitionBreak', base: 'magnumBreak', partner: 'counterAttack', union: false },
+  { id: 'frenzy', base: 'provoke', partner: 'endure', union: true },
+  { id: 'deathBound', base: 'counterAttack', partner: 'hpRecovery', union: false },
+] as const;
+
+const hitWindowMs = (page: Page) =>
+  page.evaluate(
+    () => (window.__test!.state() as unknown as { invulnerabilityMs: number }).invulnerabilityMs,
+  );
+
+test.describe('AC-1 (slice 19e): the three new recipes', () => {
+  for (const recipe of RECIPES_19E) {
+    test(`AC-1: ${recipe.base} + ${recipe.partner} at Lv 5 offers ${recipe.id} as the 4th card; picking it puts it in evolutions and takes the base slot`, async ({
+      page,
+    }) => {
+      await openKnight(page);
+      await setSkillOn(page, false, 'bash');
+      await takeToLevel5(page, [recipe.base, recipe.partner]);
+      const before = await spearState(page);
+      const open = await openNextLevelUp(page);
+      expect(open.levelUp!.evolution).toBe(recipe.id);
+      expect(open.levelUp!.choices).toHaveLength(3);
+      await pickUpgrade(page, 3);
+      await step(page, FRAME_MS);
+
+      const s = await spearState(page);
+      expect(s.evolutions).toEqual([recipe.id]);
+      expect(s.levelUp).toBeNull();
+      const beforeIds = before.skills.map((skill) => skill.id);
+      const afterIds = s.skills.map((skill) => skill.id);
+      expect(afterIds).toContain(recipe.id);
+      expect(afterIds).not.toContain(recipe.base);
+      // Both bases are before their partners in these runs, so the evolution sits at the base's index.
+      expect(afterIds.indexOf(recipe.id)).toBe(beforeIds.indexOf(recipe.base));
+      const entry = s.skills.find((skill) => skill.id === recipe.id) as { evolved?: boolean };
+      expect(entry.evolved).toBe(true);
+      if (recipe.union) {
+        expect(afterIds).not.toContain(recipe.partner);
+        expect(afterIds).toHaveLength(beforeIds.length - 1);
+      }
+    });
+  }
+
+  test('AC-1: Ignition Break (non-union) keeps Counter Attack Lv 5 as a skill; Death Bound keeps Hp Recovery Lv 5', async ({
+    page,
+  }) => {
+    await evolved(page, 'ignitionBreak', 'magnumBreak', 'counterAttack');
+    const ignition = await spearState(page);
+    expect(ignition.skills.find((skill) => skill.id === 'counterAttack')!.level).toBe(5);
+
+    await evolved(page, 'deathBound', 'counterAttack', 'hpRecovery');
+    const bound = await spearState(page);
+    expect(bound.passives!.hpRecovery).toBe(5);
+  });
+
+  test('AC-1: after Frenzy, Provoke and Endure are gone from skills and never offered again over 20 level-ups; Frenzy is not offered twice', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await evolved(page, 'frenzy', 'provoke', 'endure');
+    for (let levelUp = 0; levelUp < 20; levelUp++) {
+      const open = await openNextLevelUp(page);
+      const ids = open.levelUp!.choices.map((choice) => choice.id);
+      expect(ids, `level-up ${levelUp}`).not.toContain('provoke');
+      expect(ids, `level-up ${levelUp}`).not.toContain('endure');
+      expect(ids, `level-up ${levelUp}`).not.toContain('frenzy');
+      expect(open.levelUp!.evolution, `level-up ${levelUp}`).not.toBe('frenzy');
+      await pickUpgrade(page, 0);
+      await step(page, FRAME_MS);
+    }
+    const skills = (await spearState(page)).skills.map((skill) => skill.id);
+    expect(skills).not.toContain('provoke');
+    expect(skills).not.toContain('endure');
+  });
+
+  test("AC-1: the player's hit window keeps Endure L5's +200 ms after the union (700 ms)", async ({
+    page,
+  }) => {
+    await openKnight(page);
+    await setSkillOn(page, false, 'bash');
+    await takeToLevel5(page, ['provoke', 'endure']);
+    expect(await hitWindowMs(page)).toBe(700);
+    await pickEvolution(page, 'frenzy');
+    expect(await hitWindowMs(page)).toBe(700);
+  });
+
+  test('AC-1: an Endure below Lv 5 grants no hit window bonus, and the union with Provoke Lv 5 cannot be offered', async ({
+    page,
+  }) => {
+    await openKnight(page);
+    await setSkillOn(page, false, 'bash');
+    await takeUpgradeTimes(page, 'provoke', 5);
+    await takeUpgradeTimes(page, 'endure', 4);
+    await setUpgradePool(page, null);
+    const open = await openNextLevelUp(page);
+    expect(open.levelUp!.evolution).toBeNull();
+    expect(await hitWindowMs(page)).toBe(500);
+  });
+
+  test('AC-1: with one of the pair at Lv 4 there is no 4th card (Counter Attack Lv 4 + Magnum Break Lv 5)', async ({
+    page,
+  }) => {
+    await openKnight(page);
+    await setSkillOn(page, false, 'bash');
+    await takeUpgradeTimes(page, 'magnumBreak', 5);
+    await takeUpgradeTimes(page, 'counterAttack', 4);
+    await setUpgradePool(page, null);
+    const open = await openNextLevelUp(page);
+    expect(open.levelUp!.evolution).toBeNull();
+  });
+});

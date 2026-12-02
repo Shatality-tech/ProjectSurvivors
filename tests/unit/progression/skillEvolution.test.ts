@@ -21,6 +21,7 @@ interface Built {
   skillLevels: Record<string, number>;
   passiveLevels: Record<string, number>;
   replaced: [string, string][];
+  merged: [string, string, string][];
 }
 
 /** A Knight with Bash L5, Spear Stab L1 and Sword Mastery L5 (the AC-5 setup); `canReplace` is configurable. */
@@ -46,9 +47,17 @@ function build(
     twoHandQuicken: 0,
   };
   const replaced: [string, string][] = [];
+  const merged: [string, string, string][] = [];
   const loadout = {
     hasRoomFor: () => true,
     canReplace: () => canReplace,
+    canMerge: () => true,
+    mergeSkills: (base: string, partner: string, evolved: string) => {
+      merged.push([base, partner, evolved]);
+      delete skillLevels[base];
+      delete skillLevels[partner];
+      skillLevels[evolved] = 1;
+    },
     ownedLevels: () => ({ ...skillLevels }),
     levelOf: (id: string) => skillLevels[id] ?? 0,
     find: (id: string) => (skillLevels[id] === undefined ? null : { level: skillLevels[id] }),
@@ -80,7 +89,7 @@ function build(
     health: { heal: () => undefined },
   } as unknown as Player;
   const system = new ProgressionSystem(loadout, passives, player, tracker);
-  return { system, tracker, skillLevels, passiveLevels, replaced };
+  return { system, tracker, skillLevels, passiveLevels, replaced, merged };
 }
 
 function openLevelUp(system: ProgressionSystem): string[] {
@@ -213,23 +222,44 @@ describe('skill evolution that cannot apply (code review)', () => {
   });
 });
 
-// Code review: unions arrive in slice 19e; applying one must fail loudly and record nothing.
-describe('union skill evolution is not supported yet (code review)', () => {
-  const UNION: ClassEvolutionRecipe = {
-    base: 'bash',
-    partner: 'magnumBreak',
-    evolvesInto: 'sonicWave',
-    union: true,
-  };
+// Slice 19e AC-1: unions are applied. The old code-review assertion (choose(3) on a union throws
+// and mentions 19e) was replaced by this owner-approved behaviour. The loadout fake records
+// mergeSkills; its index handling is covered in unionLoadout.test.ts.
+describe('union skill evolution (slice 19e AC-1)', () => {
+  const FRENZY = CHARACTERS.knight.evolutions.filter((recipe) => recipe.evolvesInto === 'frenzy');
 
-  it('choose(3) on a union throws an Error mentioning 19e and changes nothing', () => {
-    const built = build(true, false, [UNION], { bash: 5, magnumBreak: 5 });
-    openLevelUp(built.system);
-    expect(built.system.evolutionChoice).toEqual(UNION);
-    expect(() => built.system.choose(3)).toThrow(/19e/);
-    expect(built.tracker.owned()).toHaveLength(0);
-    expect(built.tracker.retired().size).toBe(0);
-    expect(built.replaced).toEqual([]);
-    expect(built.skillLevels).toEqual({ bash: 5, magnumBreak: 5 });
+  it('AC-1: Provoke Lv 5 + Endure Lv 5 offer Frenzy as the evolution card; 3 normal cards stay', () => {
+    const { system } = build(true, false, FRENZY, { provoke: 5, endure: 5 });
+    openLevelUp(system);
+    expect(system.evolutionChoice).toEqual(FRENZY[0]);
+    expect(system.choices).toHaveLength(3);
+    expect(system.choices.map((choice) => choice.id)).not.toContain('frenzy');
+  });
+
+  it('AC-1: choose(3) merges Provoke and Endure into Frenzy through mergeSkills (not replaceSkill) and records the union', () => {
+    const { system, tracker, merged, replaced } = build(true, false, FRENZY, {
+      provoke: 5,
+      endure: 5,
+    });
+    openLevelUp(system);
+    system.choose(3);
+    expect(merged).toEqual([['provoke', 'endure', 'frenzy']]);
+    expect(replaced).toEqual([]);
+    expect(tracker.ownsEvolution('frenzy')).toBe(true);
+    expect(tracker.owned()[0]!.originals).toEqual(['provoke', 'endure']);
+    expect([...tracker.retired()].sort()).toEqual(['endure', 'provoke']);
+  });
+
+  it('AC-1: Provoke and Endure are never offered after the union (40 level-ups)', () => {
+    const { system } = build(true, false, FRENZY, { provoke: 5, endure: 5 });
+    openLevelUp(system);
+    system.choose(3);
+    for (let round = 0; round < 40; round++) {
+      const ids = openLevelUp(system);
+      expect(ids, `round ${round}`).not.toContain('provoke');
+      expect(ids, `round ${round}`).not.toContain('endure');
+      expect(system.evolutionChoice, `round ${round}`).toBeNull();
+      system.choose(0);
+    }
   });
 });

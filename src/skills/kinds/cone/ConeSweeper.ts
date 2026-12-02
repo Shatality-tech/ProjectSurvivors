@@ -73,6 +73,10 @@ export class ConeSweeper implements SkillKindBehaviour {
     if (def.kind === 'cone') this.looks.prepareFan(def.base.area);
   }
 
+  onSkillRemoved(): void {
+    // Nothing is kept per skill by id: slots follow the loadout order, and the evolution hides the looks.
+  }
+
   onSkillLevelChanged(): void {
     // Range, angle and damage are read from the skill's stats on every cast.
   }

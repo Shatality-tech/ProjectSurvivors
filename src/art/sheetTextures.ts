@@ -15,7 +15,7 @@ import {
   ENEMY_TEXTURE_KEYS,
   TEXTURE_KEYS,
 } from '../shared/textureKeys';
-import { createCanvasTexture, uploadAsPixelArt } from './canvasTexture';
+import { createCanvasTexture, cssColor, uploadAsPixelArt } from './canvasTexture';
 
 /**
  * Draws every texture that comes from the sprite sheet: each character, each enemy type, the Orbit
@@ -78,6 +78,7 @@ export function createSheetTextures(
       art.frame,
       art.size,
       sourceFrames,
+      art.tint,
     );
   }
   drawGroundTexture(textures, sheet);
@@ -88,6 +89,7 @@ export function createSheetTextures(
  * Draws sheet frame `frame` into its own canvas texture `key`, `size` x `size` px, and records the
  * source frame. Pre-scaling the texture (instead of scaling the sprite) keeps Arcade body radii
  * whole numbers: a scaled sprite gets halfWidth = floor(size * scale / 2), which can lose a pixel.
+ * A `tint` washes the drawn pixels (not the transparent ones) in that colour.
  */
 function drawSpriteTexture(
   textures: Phaser.Textures.TextureManager,
@@ -96,13 +98,28 @@ function drawSpriteTexture(
   frame: number,
   size: number,
   sourceFrames: Record<string, number>,
+  tint?: number,
 ): void {
   const texture = createCanvasTexture(textures, key, size, size);
   const context = texture.getContext();
   context.imageSmoothingEnabled = false;
   drawSheetFrame(sheet, context, frame, 0, 0, size);
+  if (tint !== undefined) washInColor(context, size, tint);
   uploadAsPixelArt(texture);
   sourceFrames[key] = frame;
+}
+
+/** Share of the tint colour mixed into the drawn pixels of a tinted icon. */
+const TINT_STRENGTH = 0.6;
+
+/** Mixes `color` into the opaque pixels of a `size` x `size` canvas, leaving transparent ones alone. */
+function washInColor(context: CanvasRenderingContext2D, size: number, color: number): void {
+  context.globalCompositeOperation = 'source-atop';
+  context.globalAlpha = TINT_STRENGTH;
+  context.fillStyle = cssColor(color);
+  context.fillRect(0, 0, size, size);
+  context.globalAlpha = 1;
+  context.globalCompositeOperation = 'source-over';
 }
 
 /** The ground: GROUND_ART.layout drawn tile by tile, then recoloured. */

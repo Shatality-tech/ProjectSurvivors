@@ -159,6 +159,13 @@ function drawNovaRing(graphics: Phaser.GameObjects.Graphics, def: SkillDef): voi
   graphics.strokeCircle(radius, radius, ringRadius);
   graphics.lineStyle(2, fire.light, 1);
   graphics.strokeCircle(radius, radius, ringRadius - 3);
+  if (def.innerBurst !== null) {
+    // A brighter ring marking the inner burst. Exact only at the base range: a range modifier scales
+    // the whole ring, while the inner radius stays fixed.
+    const innerRingRadius = radius * (def.innerBurst.radiusPx / def.base.range);
+    graphics.lineStyle(3, 0xffffff, 1);
+    graphics.strokeCircle(radius, radius, innerRingRadius);
+  }
 }
 
 /** A white disc in three concentric fills, so it fades softly at the edge; tinted per bonus at runtime. */

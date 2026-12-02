@@ -128,6 +128,10 @@ export class StrikeHitter implements SkillKindBehaviour {
     // A new strike skill starts with its flash hidden and its cooldown ready.
   }
 
+  onSkillRemoved(): void {
+    // Nothing is kept per skill by id: slots follow the loadout order, and the evolution hides the looks.
+  }
+
   onSkillLevelChanged(): void {
     // Reach, splash and damage are read from the skill's stats on every strike.
   }

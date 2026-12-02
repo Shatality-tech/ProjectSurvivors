@@ -62,9 +62,15 @@ export const LINE_ART = {
   waveHeight: 48,
 } as const;
 
-/** Icon over the player's head while a buff skill is active, per buff skill (sheet frame, px). */
-export const BUFF_ICON_ART: Readonly<Record<'endure', { frame: number; size: number }>> = {
+/**
+ * Icon over the player's head while a buff skill is active, per buff skill (sheet frame, px). A
+ * `tint` recolours the frame (a temporary look: Frenzy is Endure's shield in red).
+ */
+export const BUFF_ICON_ART: Readonly<
+  Record<'endure' | 'frenzy', { frame: number; size: number; tint?: number }>
+> = {
   endure: { frame: 102, size: 24 },
+  frenzy: { frame: 102, size: 24, tint: 0xe02a2a },
 };
 
 /**

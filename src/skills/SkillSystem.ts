@@ -89,11 +89,20 @@ export class SkillSystem {
         this.bounce.throwFree(def, stats, targetX, targetY),
     };
     this.strike = new StrikeHitter(scene, player, enemies, { ...hooks, onCast, freeThrower });
-    this.buff = new SelfBuffs(scene, player, onCast);
+    this.buff = new SelfBuffs(scene, player, enemies, hooks, {
+      onCast,
+      isActiveBonusOn: () => this.loadout.activeBonusOn,
+      setActiveBonus: (on) => this.loadout.setActiveBonus(on),
+    });
     this.line = new LineThruster(scene, player, enemies, { ...hooks, onCast });
     this.cone = new ConeSweeper(scene, player, enemies, { ...hooks, onCast });
     this.bounce = new BoomerangThrower(scene, player, enemies, { ...hooks, onCast });
-    this.proc = new CounterProcs(scene, player, hooks);
+    this.proc = new CounterProcs(scene, player, {
+      enemies,
+      hooks,
+      // A block fires the nova skills that answer blocks (Ignition Break), free.
+      onBlock: (nowMs) => this.nova.fireOnBlock(this.loadout.skills, nowMs),
+    });
     this.castLooks = new CastLooks(scene, player, () => this.buff.visibleIconTopY());
     this.behaviours = {
       projectile: this.projectiles,
@@ -118,10 +127,15 @@ export class SkillSystem {
         this.castLooks.onSkillAdded(def);
       },
       (skill) => this.behaviours[skill.def.kind].onSkillLevelChanged(skill),
-      (base, evolved) => {
-        // An evolution shifts the kind modules' slots (n-th skill of the kind): hide the looks of
-        // both kinds, the level-up pause hides the cut.
-        this.behaviours[base.kind].hideEffects();
+      (removed, evolved) => {
+        // Each module frees the slots of the skills that left; the modules that count skills in
+        // loadout order shift on their own. Then the looks of every affected kind are hidden: the
+        // level-up pause hides the cut.
+        for (let i = 0; i < removed.length; i++) {
+          this.behaviours[removed[i]!.kind].onSkillRemoved(removed[i]!);
+          this.timedBonuses.onSkillRemoved(removed[i]!);
+          this.behaviours[removed[i]!.kind].hideEffects();
+        }
         this.behaviours[evolved.kind].hideEffects();
       },
     );
@@ -138,6 +152,8 @@ export class SkillSystem {
     this.bounce.registerPools();
     this.proc.registerPools();
     this.strike.registerEvolutionPools();
+    this.buff.registerPools();
+    this.proc.registerReflectPools();
     // The cast circle and call-out stay the last two pools (slice 18 asserts it).
     this.castLooks.registerPools();
   }
@@ -151,14 +167,17 @@ export class SkillSystem {
   }
 
   /**
-   * Runs from GameScene.update() after physics: timed bonuses that ran out end first, then orbit
-   * blades move and hit, novas fire, strikes land and buff auras follow the player, then the cast
-   * looks follow the player.
+   * Runs from GameScene.update() after physics: timed bonuses that ran out end first, then the timer
+   * buffs (Frenzy) start, end and pulse, then orbit blades move and hit, novas fire, strikes land
+   * and buff auras follow the player, then the cast looks follow the player.
    * `tickedFrames` = run-clock frames that just ticked.
    */
   updateAfterPhysics(tickedFrames: number, nowMs: number): void {
     this.timedBonuses.update(nowMs);
     const skills = this.loadout.skills;
+    // Before the kind loop, so Frenzy's bonus, cut and first pulse are in place for every kind on
+    // its start frame and gone on its end frame.
+    this.buff.updateTimers(skills, tickedFrames, nowMs);
     for (let i = 0; i < KIND_ORDER.length; i++) {
       this.behaviours[KIND_ORDER[i]!].updateAfterPhysics(skills, tickedFrames, nowMs);
     }
@@ -167,10 +186,20 @@ export class SkillSystem {
 
   /**
    * A contact hit is about to land on the player at `nowMs` (run-clock ms): starts the buff
-   * skills that are ready and returns the factor their effect puts on the hit (1 = none).
+   * skills that are ready and returns the factor their effect and the open reflect windows put on
+   * the hit (1 = none).
    */
   onContactHit(nowMs: number): number {
-    return this.buff.onContactHit(this.loadout.skills, nowMs);
+    const skills = this.loadout.skills;
+    return this.buff.onContactHit(skills, nowMs) * this.proc.contactMultiplier(skills, nowMs);
+  }
+
+  /**
+   * A contact hit of `rawDamage` (before the player's cuts) just landed on the player at `nowMs`
+   * (run-clock ms) and the run goes on: an open reflect window deals it back to the enemies around.
+   */
+  onContactLanded(rawDamage: number, nowMs: number): void {
+    this.proc.reflect(this.loadout.skills, rawDamage, nowMs);
   }
 
   /**
@@ -194,6 +223,7 @@ export class SkillSystem {
   hideEffects(): void {
     for (let i = 0; i < KIND_ORDER.length; i++) this.behaviours[KIND_ORDER[i]!].hideEffects();
     this.timedBonuses.hideEffects();
+    this.loadout.setActiveBonus(false);
     this.castLooks.hideEffects();
   }
 

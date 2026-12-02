@@ -102,6 +102,10 @@ export class BoomerangThrower implements SkillKindBehaviour, FreeThrower {
     // The pool is shared by every bounce skill; a new one needs nothing of its own.
   }
 
+  onSkillRemoved(): void {
+    // Nothing is kept per skill by id: slots follow the loadout order, and the evolution hides the looks.
+  }
+
   onSkillLevelChanged(): void {
     // Count, damage, range and speed are read from the skill's stats on every throw.
   }

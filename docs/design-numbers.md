@@ -354,6 +354,20 @@ Values live in `src/data/skills.ts`, `src/data/evolutions.ts`, `src/data/charact
 | Looks | Clashing Spiral: gold (0xffd34d) jab streak spinning 720° over 150 ms, gone by 250 ms, plus the strike flash at the burst radius; Hundred Spears: 3 jab streaks 15° apart, shown 50 ms apart, each 150 ms, plus Pierce's flash; Phantom Thrust: pale-violet (0xc8a8ff) streak growing over 100 ms, then shrinking back toward the player over 150 ms. Pools `drillStreaks` (6), `flurryStreaks` (18) |
 | Knight recipes | 9 (Tension Relax, Sonic Wave, then these 7 in knight.md order) |
 
+## 21. Union, Frenzy, Ignition Break, Death Bound (slice 19e, 2026-12-02)
+
+Values live in `src/data/skills.ts`, `src/data/evolutions.ts`, `src/data/characters.ts` and `src/data/skillLooks.ts`. First guesses. Contact cuts multiply (Frenzy × Death Bound × Endure only while Endure is still owned, which it is not once Frenzy exists): 0.5 × 0.5 = 0.25.
+
+| Evolution | Values |
+|---|---|
+| Frenzy (Provoke L5 + Endure L5, a **union**; buff, no damage type / neutral / no family) | starts on its own cooldown, 15000 ms (first cast as soon as owned, as other skills), active 6000 ms. While active: +0.40 to every other skill's damage bonus sum; +0.30 to the cooldown-reduction sum for cooldowns **started** while active (cap applies; a running cooldown is not shortened); contact damage ×0.5; a pulse at the start, +2 s and +4 s: enemies whose centre is within 150 px get `vulnerable` 0.25 for 3000 ms (Provoke L5 strength). Endure L5's +200 ms hit window stays for the run. |
+| Ignition Break (Magnum Break L5 + Counter Attack L5; nova, physical / fire / `melee`) | 36 dmg, 1600 ms, radius 160, inner radius 60 takes ×2 (72), knockback 50, burn 100 % 3000 ms strength 3, keeps Magnum Break's timed bonus (+20 % physical damage for half its cooldown). Block-fired: one extra Ignition Break around the player per successful Counter Attack / Death Bound block, at most one per 500 ms, no in-range check, no cooldown change, no timed bonus, no call-out. |
+| Death Bound (Counter Attack L5 + Increase HP Recovery L5; proc, physical / neutral / `melee`) | blocks as Counter Attack L5: 40 % chance, 40 dmg strike on the toucher. Window: every 10000 ms (first as soon as owned), open 3000 ms. While open: contact damage ×0.5; each contact hit that lands (not blocked, not inside the hit window, not lethal) deals 5 × the hit's **raw** contact damage (before the player's cuts; no skill modifiers) to every enemy whose centre is within 100 px of the player, physical, no push, one number each. Bosses take it (their damage cuts apply as for any hit). |
+| Looks | Frenzy: red aura pulsing on the player (as Endure's, colour 0xff3b3b) with Endure's shield icon washed in red, and Provoke's filled red ring on each pulse (grows over 250 ms), call-out "Frenzy!!"; Ignition Break: Magnum Break's flame burst at radius 160 with a white inner ring at 60/160 of the radius, call-out "Ignition Break!!"; Death Bound: dark-violet (0x7a3dd1) ring at the reflect radius on the player while the window is open (alpha 0.5), and a violet ring burst (300 ms) on each reflect. Pools `buffPulseRings` (6) and `reflectLooks` (4), registered after the evolution pools and before the cast looks |
+| Union | the evolution takes the base's slot, the partner leaves the loadout (one skill fewer, one more free slot of its kind), both read level 0 and are never offered again |
+| Knight recipes | 12 (the 9 above, then Ignition Break, Frenzy, Death Bound in knight.md order) |
+| Side effect (accepted) | while Frenzy's cooldown cut is on, `OrbitBlades`' re-hit interval and Ignition Break's timed-bonus length shrink with the cooldown (no Knight orbit skill; the +20 % lasts 30 % shorter when cast in Frenzy) |
+
 ## Resolved questions
 
 1. Boss is a plain chaser in the MVP (no special attacks); revisit in 5b.

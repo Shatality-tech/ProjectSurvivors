@@ -31,21 +31,23 @@ export function buildBuffsState(run: GameScene): NonNullable<TestState['buffs']>
   const buffs = run.skills.buff;
   const nowMs = run.clock.elapsedMs;
   const entries: NonNullable<TestState['buffs']> = [];
-  let slot = 0;
   for (const skill of run.skills.loadout.skills) {
-    if (skill.def.kind !== 'buff') continue;
+    const buff = skill.def.selfBuff;
+    if (skill.def.kind !== 'buff' || buff === null) continue;
+    const slot = buffs.slotOf(skill.def.id);
     const untilMs = buffs.activeUntilMsAt(slot);
     entries.push({
       skill: skill.def.id,
+      trigger: buff.trigger,
       active: nowMs < untilMs,
       untilMs,
       readyAtMs: skill.cooldown.readyAtMs(),
+      pulses: buffs.pulseCountAt(slot),
       auraVisible: buffs.isAuraVisibleAt(slot),
       iconVisible: buffs.isIconVisibleAt(slot),
       iconBottomY: buffs.iconBottomYAt(slot),
       auraScale: buffs.auraScaleAt(slot),
     });
-    slot++;
   }
   return entries;
 }
