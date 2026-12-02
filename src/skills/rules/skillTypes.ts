@@ -19,7 +19,26 @@ export interface SkillLaunch {
   readonly distancePx: number;
   /** px every enemy on the path is pushed along it, >= 0. */
   readonly pathPushPx: number;
+  /** What each launched target does where it lands (Storm Blast); null for none (Bowling Bash). */
+  readonly landingBlast: SkillLandingBlast | null;
 }
+
+/**
+ * A blast where a launched target lands, once its push ends: every other enemy whose centre is
+ * within `radiusPx` of that point takes `damageFraction` of the cast's hit damage and is pushed
+ * `pushPx` away from it.
+ */
+export interface SkillLandingBlast {
+  /** Blast radius in px (centre distance), > 0. */
+  readonly radiusPx: number;
+  /** Fraction of the cast's hit damage each enemy takes, in (0, 1]. */
+  readonly damageFraction: number;
+  /** px each enemy is pushed away from the landing point, > 0. */
+  readonly pushPx: number;
+}
+
+/** Where a cone aims: along the player's move direction, or at the densest group in range. */
+export type ConeAim = 'move' | 'densest';
 
 /** Which enemy a strike picks as its target: the nearest, the boss else the nearest, or the toughest. */
 export type TargetRule = 'nearest' | 'bossFirst' | 'toughest';

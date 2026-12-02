@@ -9,6 +9,7 @@ import { collectOnLine, type LinePoint } from '../../rules/line';
 import { findNearestInRange } from '../../rules/targeting';
 import type { OwnedSkill } from '../../SkillLoadout';
 import type { SkillHooks } from '../skillKind';
+import type { LandingBlasts } from './LandingBlasts';
 
 /**
  * The launch half of the strike kind (Bowling Bash). `plan` picks up to `count` nearest enemies in
@@ -19,6 +20,8 @@ import type { SkillHooks } from '../skillKind';
  * at most once per cast. Paths are resolved at once from the positions at cast time.
  */
 export class StrikeLaunch {
+  /** Enemies launched this run (a target the cast killed is not launched). */
+  launchedCount = 0;
   /** Enemy-list index of each launched target, refilled per cast. */
   private readonly targetIndices: number[] = new Array<number>(MAX_LAUNCH_TARGETS).fill(-1);
   /** `collectOnLine` output per path (the target included), sized to the enemy pool. */
@@ -51,6 +54,7 @@ export class StrikeLaunch {
     private readonly player: Player,
     private readonly enemies: EnemySystem,
     private readonly hooks: SkillHooks,
+    private readonly landings: LandingBlasts,
   ) {
     const poolSize = enemies.members().length;
     for (let path = 0; path < MAX_LAUNCH_TARGETS; path++) {
@@ -135,7 +139,7 @@ export class StrikeLaunch {
    * Carries out the planned cast: damage to every target, then to every path enemy, then the
    * launches and the path pushes of whoever is still standing. Stops once the run has ended.
    */
-  execute(skill: OwnedSkill): void {
+  execute(skill: OwnedSkill, nowMs: number): void {
     const members = this.enemies.members();
     const damage = skill.stats.damage;
     for (let k = 0; k < this.plannedTargets && !this.hooks.isRunEnded(); k++) {
@@ -148,10 +152,33 @@ export class StrikeLaunch {
     for (let k = 0; k < this.plannedTargets; k++) {
       this.launch(members[this.targetIndices[k]!]!, skill.launchDistancePx);
     }
+    this.trackLandings(skill, damage, nowMs);
     const pushPx = skill.def.launch!.pathPushPx;
     for (let i = 0; i < this.plannedPathEnemies; i++) {
       const enemyIndex = this.pathEnemies[i]!;
       this.pushAlongPath(members[enemyIndex]!, pushPx, this.pathOf(enemyIndex));
+    }
+  }
+
+  /**
+   * Hands every target of a skill with a landing blast (Storm Blast) to `LandingBlasts`, after the
+   * launches: a survivor blasts when its push ends, a target the cast killed at once where it stood.
+   */
+  private trackLandings(skill: OwnedSkill, hitDamage: number, nowMs: number): void {
+    const blast = skill.def.launch!.landingBlast;
+    if (blast === null) return;
+    const members = this.enemies.members();
+    for (let k = 0; k < this.plannedTargets && !this.hooks.isRunEnded(); k++) {
+      const index = this.targetIndices[k]!;
+      this.landings.track(
+        members[index]!,
+        index,
+        this.pathStartX[k]!,
+        this.pathStartY[k]!,
+        blast,
+        hitDamage,
+        nowMs,
+      );
     }
   }
 
@@ -206,8 +233,9 @@ export class StrikeLaunch {
     application.sourceX = this.player.x;
     application.sourceY = this.player.y;
     // A launched target flies through the other enemies like a bowling ball.
-    if (this.hooks.applyStatus(target, 'knockback', application) !== null) {
+    if (this.hooks.applyStatus(target, 'knockback', application) === 'applied') {
       target.passesThrough = true;
+      this.launchedCount++;
     }
   }
 

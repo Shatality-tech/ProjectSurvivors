@@ -1,5 +1,6 @@
 import type { SkillStats, SkillUpgrade } from './skillStats';
 import type {
+  ConeAim,
   HitsBySize,
   SkillBlockBurst,
   SkillFinisher,
@@ -55,6 +56,10 @@ export interface SkillShape {
   readonly blockBurst?: SkillBlockBurst | null;
   /** A timed reflect window; procs only. */
   readonly reflectWindow?: SkillReflectWindow | null;
+  /** Where a cone aims; exactly the `cone` kind has one (null for others). */
+  readonly coneAim?: ConeAim | null;
+  /** Nova hits per enemy per cast, an integer >= 1; above 1 only on novas. */
+  readonly hitsPerCast?: number;
 }
 
 /**
@@ -125,6 +130,8 @@ function effectProblems(skill: SkillShape): string[] {
     ...procProblems(skill),
     ...novaExtraProblems(skill),
     ...reflectWindowProblems(skill),
+    ...coneAimProblems(skill),
+    ...hitsPerCastProblems(skill),
     ...cooldownProblems(skill),
     ...statusProblems(skill),
     ...selfBuffProblems(skill),
@@ -199,6 +206,14 @@ function launchProblems(skill: SkillShape): string[] {
   }
   if (!(launch.distancePx > 0)) problems.push(`${skill.id}: launch distance must be > 0`);
   if (!(launch.pathPushPx >= 0)) problems.push(`${skill.id}: launch pathPushPx must be >= 0`);
+  const blast = launch.landingBlast ?? null;
+  if (blast !== null) {
+    if (!(blast.radiusPx > 0)) problems.push(`${skill.id}: landingBlast radiusPx must be > 0`);
+    if (!(blast.pushPx > 0)) problems.push(`${skill.id}: landingBlast pushPx must be > 0`);
+    if (!(blast.damageFraction > 0 && blast.damageFraction <= 1)) {
+      problems.push(`${skill.id}: landingBlast damageFraction must be in (0, 1]`);
+    }
+  }
   // A launch replaces the splash, the hits by size and the on-hit status (StrikeLaunch has none).
   if (skill.base !== undefined && skill.base.area > 0) {
     problems.push(`${skill.id}: a launch strike must have base area 0`);
@@ -278,6 +293,29 @@ function novaExtraProblems(skill: SkillShape): string[] {
     if (!(blockBurst.minGapMs > 0)) problems.push(`${skill.id}: blockBurst minGapMs must be > 0`);
   }
   return problems;
+}
+
+/** A cone has an aim rule and no other kind does (a shape without the field is not checked). */
+function coneAimProblems(skill: SkillShape): string[] {
+  if (skill.coneAim === undefined || skill.kind === undefined) return [];
+  const isCone = skill.kind === 'cone';
+  if (isCone && skill.coneAim === null) return [`${skill.id}: a cone skill needs a coneAim`];
+  if (!isCone && skill.coneAim !== null) {
+    return [`${skill.id}: only a cone skill may have a coneAim`];
+  }
+  return [];
+}
+
+/** A nova may hit more than once per cast; everything else hits once. */
+function hitsPerCastProblems(skill: SkillShape): string[] {
+  if (skill.hitsPerCast === undefined) return [];
+  if (!Number.isInteger(skill.hitsPerCast) || skill.hitsPerCast < 1) {
+    return [`${skill.id}: hitsPerCast must be an integer >= 1`];
+  }
+  if (skill.hitsPerCast > 1 && skill.kind !== undefined && skill.kind !== 'nova') {
+    return [`${skill.id}: only a nova skill may have hitsPerCast above 1`];
+  }
+  return [];
 }
 
 /** A reflect window belongs to procs and its numbers must be sane. */

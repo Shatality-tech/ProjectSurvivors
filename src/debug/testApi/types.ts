@@ -103,7 +103,7 @@ export interface TestState {
   /** True while the loadout's active bonus (Frenzy's +damage, -cooldown) is on. */
   activeBonusOn: boolean;
   /** Nova bursts fired on a proc block (Ignition Break) this run; null before a run exists. */
-  nova: { blockBursts: number } | null;
+  nova: { blockBursts: number; hits: number } | null;
   /**
    * One entry per owned nova skill, in slot order (an evolved skill takes the next free slot): its ring texture, whether the ring shows
    * and its current scale. Null before a run exists.
@@ -153,6 +153,13 @@ export interface TestState {
     freeThrows: number;
     /** `procs` rolls drawn by the free-throw chance this run (one per landed stab). */
     freeRolls: number;
+    /** Enemies launched by launch strikes this run. */
+    launched: number;
+    /** Landing blasts that went off, and the enemies they hit, this run (Storm Blast). */
+    landingBlasts: number;
+    landingBlastHits: number;
+    /** Landing burst rings showing. */
+    landingBurstsVisible: number;
   } | null;
   /**
    * Line skills this run: casts, enemy hits, status rolls drawn, and line looks showing. Null
@@ -160,7 +167,7 @@ export interface TestState {
    */
   lines: { fired: number; rolls: number; hits: number; looksVisible: number } | null;
   /** Cone skills this run: casts, enemy hits and cone looks showing. Null before a run exists. */
-  cones: { fired: number; hits: number; looksVisible: number } | null;
+  cones: { fired: number; hits: number; looksVisible: number; lastAimDeg: number | null } | null;
   /**
    * Bounce skills this run: spears thrown (not casts), enemy hits and spears in the air. Null
    * before a run exists.

@@ -726,3 +726,136 @@ test.describe('AC-1 (slice 19e): the three new recipes', () => {
     expect(open.levelUp!.evolution).toBeNull();
   });
 });
+
+// Slice 19f (docs/slices/19f-dragon-breath-wind-cutter-storm-blast.md) AC-1 and AC-2.
+const RECIPES_19F = [
+  { id: 'dragonBreath', base: 'brandishSpear', partner: 'pecoPecoRide' },
+  { id: 'windCutter', base: 'bowlingBash', partner: 'twoHandQuicken' },
+  { id: 'stormBlast', base: 'bowlingBash', partner: 'swordMastery' },
+] as const;
+
+test.describe('AC-1 (19f): Dragon Breath, Wind Cutter, Storm Blast are offered and taken', () => {
+  for (const recipe of RECIPES_19F) {
+    test(`AC-1: ${recipe.base} + ${recipe.partner} at Lv 5 offers ${recipe.id} as the 4th card; picking puts it in the base's slot and retires the base`, async ({
+      page,
+    }) => {
+      await openKnight(page);
+      await setSkillOn(page, false, 'bash');
+      await takeToLevel5(page, [recipe.base, recipe.partner]);
+      const before = await spearState(page);
+      await pickEvolution(page, recipe.id);
+
+      const s = await spearState(page);
+      expect(s.evolutions).toEqual([recipe.id]);
+      const ids = s.skills.map((skill) => skill.id);
+      expect(ids).toContain(recipe.id);
+      expect(ids).not.toContain(recipe.base);
+      expect(ids.indexOf(recipe.id)).toBe(
+        before.skills.map((skill) => skill.id).indexOf(recipe.base),
+      );
+      expect(s.passives![recipe.partner]).toBe(5);
+
+      // The base is never offered again, and the evolution is not a card (20 level-ups).
+      await setUpgradePool(page, [recipe.base, 'magnumBreak', 'provoke', 'endure']);
+      for (let round = 0; round < 20; round++) {
+        const open = await openNextLevelUp(page);
+        const offered = open.levelUp!.choices.map((choice) => choice.id);
+        expect(offered, `round ${round}`).not.toContain(recipe.base);
+        expect(offered, `round ${round}`).not.toContain(recipe.id);
+        await pickUpgrade(page, 0);
+        await step(page, FRAME_MS);
+      }
+    });
+  }
+});
+
+test.describe('AC-2: two roads from Bowling Bash, and skipping', () => {
+  /**
+   * Bowling Bash, Sword Mastery then Two-Hand Quicken at Lv 5 (that order: levelling past a ready
+   * Wind Cutter would skip it and rotate the card order). Sword Mastery + Two-Hand Quicken is
+   * also the Aura Blade recipe (data order: before Wind Cutter), so Aura Blade is taken first; it
+   * retires Sword Mastery, which still counts as the Storm Blast partner (evolved entry = original).
+   */
+  async function openTwoRoads(page: Page): Promise<void> {
+    await openKnight(page);
+    await setSkillOn(page, false, 'bash');
+    await takeToLevel5(page, ['bowlingBash', 'swordMastery', 'twoHandQuicken']);
+    await pickEvolution(page, 'auraBlade');
+  }
+
+  test('AC-2: the 4th card is Wind Cutter; a normal card instead shows Storm Blast next; skipping that shows Wind Cutter again', async ({
+    page,
+  }) => {
+    await openTwoRoads(page);
+    const first = await openNextLevelUp(page);
+    expect(first.levelUp!.evolution).toBe('windCutter');
+    await pickUpgrade(page, 0);
+    await step(page, FRAME_MS);
+
+    const second = await openNextLevelUp(page);
+    expect(second.levelUp!.evolution).toBe('stormBlast');
+    await pickUpgrade(page, 0);
+    await step(page, FRAME_MS);
+
+    const third = await openNextLevelUp(page);
+    expect(third.levelUp!.evolution).toBe('windCutter');
+    expect((await spearState(page)).evolutions).toEqual(['auraBlade']);
+  });
+
+  test('AC-2: picking Storm Blast retires Bowling Bash; Wind Cutter is never offered (20 level-ups)', async ({
+    page,
+  }) => {
+    await openTwoRoads(page);
+    await openNextLevelUp(page);
+    await pickUpgrade(page, 0); // skip Wind Cutter
+    await step(page, FRAME_MS);
+    const second = await openNextLevelUp(page);
+    expect(second.levelUp!.evolution).toBe('stormBlast');
+    await pickUpgrade(page, 3);
+    await step(page, FRAME_MS);
+    const s = await spearState(page);
+    expect(s.evolutions).toEqual(['auraBlade', 'stormBlast']);
+    expect(s.skills.map((skill) => skill.id)).not.toContain('bowlingBash');
+    for (let round = 0; round < 20; round++) {
+      const open = await openNextLevelUp(page);
+      expect(open.levelUp!.evolution, `round ${round}`).toBeNull();
+      expect(open.levelUp!.choices.map((choice) => choice.id)).not.toContain('windCutter');
+      await pickUpgrade(page, 0);
+      await step(page, FRAME_MS);
+    }
+  });
+
+  test('AC-2: picking Wind Cutter retires Bowling Bash; Storm Blast is never offered (20 level-ups)', async ({
+    page,
+  }) => {
+    await openTwoRoads(page);
+    const open = await openNextLevelUp(page);
+    expect(open.levelUp!.evolution).toBe('windCutter');
+    await pickUpgrade(page, 3);
+    await step(page, FRAME_MS);
+    const s = await spearState(page);
+    expect(s.evolutions).toEqual(['auraBlade', 'windCutter']);
+    expect(s.skills.map((skill) => skill.id)).not.toContain('bowlingBash');
+    for (let round = 0; round < 20; round++) {
+      const next = await openNextLevelUp(page);
+      expect(next.levelUp!.evolution, `round ${round}`).toBeNull();
+      expect(next.levelUp!.choices.map((choice) => choice.id)).not.toContain('stormBlast');
+      await pickUpgrade(page, 0);
+      await step(page, FRAME_MS);
+    }
+  });
+
+  test('AC-2: with one ready recipe, skipping shows it again (Wind Cutter only)', async ({
+    page,
+  }) => {
+    await openKnight(page);
+    await setSkillOn(page, false, 'bash');
+    await takeToLevel5(page, ['bowlingBash', 'twoHandQuicken']);
+    const first = await openNextLevelUp(page);
+    expect(first.levelUp!.evolution).toBe('windCutter');
+    await pickUpgrade(page, 0);
+    await step(page, FRAME_MS);
+    const again = await openNextLevelUp(page);
+    expect(again.levelUp!.evolution).toBe('windCutter');
+  });
+});

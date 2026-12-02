@@ -22,6 +22,9 @@ export interface PassiveEvolutionEffects {
 export class EvolutionTracker {
   private readonly ownedEvolutions: OwnedEvolution<EvolutionId>[] = [];
 
+  /** Index in `recipes` of the recipe whose card was skipped last, or -1; `take` clears it. */
+  private skippedIndex = -1;
+
   constructor(private readonly recipes: readonly ClassEvolutionRecipe[]) {}
 
   /** Evolutions owned so far, in the order taken. */
@@ -34,19 +37,35 @@ export class EvolutionTracker {
     return retiredEntries(this.ownedEvolutions);
   }
 
-  /** The first ready recipe of the class that `canApply` accepts (default: any), or null (see `readyEvolution`). */
+  /**
+   * The next ready recipe of the class that `canApply` accepts (default: any), or null: the first
+   * in data order, or the first after the one just skipped (see `readyEvolution`).
+   */
   ready(
     levels: Readonly<Record<string, number>>,
     maxLevelOf: (id: string) => number,
     canApply?: (recipe: ClassEvolutionRecipe) => boolean,
   ): ClassEvolutionRecipe | null {
-    return readyEvolution(this.recipes, levels, maxLevelOf, this.ownedEvolutions, canApply);
+    return readyEvolution(
+      this.recipes,
+      levels,
+      maxLevelOf,
+      this.ownedEvolutions,
+      canApply,
+      this.skippedIndex,
+    );
+  }
+
+  /** Remembers that the player passed on `recipe`'s card, so the next offer rotates to the next ready recipe. */
+  skip(recipe: ClassEvolutionRecipe): void {
+    this.skippedIndex = this.recipes.indexOf(recipe);
   }
 
   /** Records that the player took `recipe`'s evolution; its base (and a union's partner) retire. */
   take(recipe: ClassEvolutionRecipe): void {
     const originals = recipe.union ? [recipe.base, recipe.partner] : [recipe.base];
     this.ownedEvolutions.push({ id: recipe.evolvesInto, originals });
+    this.skippedIndex = -1;
   }
 
   /** True if the evolution is owned. */

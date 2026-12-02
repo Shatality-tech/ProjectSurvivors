@@ -109,9 +109,19 @@ export const CHARACTERS: Readonly<Record<CharacterId, CharacterDef>> = {
       { base: 'magnumBreak', partner: 'counterAttack', evolvesInto: 'ignitionBreak', union: false },
       { base: 'provoke', partner: 'endure', evolvesInto: 'frenzy', union: true },
       { base: 'counterAttack', partner: 'hpRecovery', evolvesInto: 'deathBound', union: false },
+      { base: 'brandishSpear', partner: 'pecoPecoRide', evolvesInto: 'dragonBreath', union: false },
+      { base: 'bowlingBash', partner: 'twoHandQuicken', evolvesInto: 'windCutter', union: false },
+      { base: 'bowlingBash', partner: 'swordMastery', evolvesInto: 'stormBlast', union: false },
     ],
   },
 };
+
+/**
+ * Classes whose every pool entry must be able to evolve (classes/README section 10); the data
+ * tests check them with `unevolvableEntryProblems`. Each class phase adds its id once its recipes
+ * are all in (the Wizard joins in phase 21).
+ */
+export const COMPLETE_EVOLUTION_CLASSES: readonly CharacterId[] = ['knight'];
 
 /** The character of a run that never passes the menu (test mode without `class=`). */
 export const DEFAULT_CHARACTER: CharacterId = 'wizard';

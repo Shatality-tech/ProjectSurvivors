@@ -29,7 +29,10 @@ export function retiredEntries(owned: readonly OwnedEvolution[]): ReadonlySet<st
 }
 
 /**
- * The first recipe, in data order, that is ready, or null. Ready: the evolution is not owned yet,
+ * The first recipe, in data order, that is ready, or null. With `startAfterIndex` (the index of the
+ * recipe whose card the player just skipped) the scan starts right after it and wraps, so the
+ * skipped recipe comes last and a base with two ready roads shows both in turn; the default -1
+ * scans from the first. Ready: the evolution is not owned yet,
  * the base is still owned un-evolved at its max level, and the partner is at its max level or
  * stands behind an owned evolution (an evolved entry counts as its original, a union as both).
  * `levels` holds owned entry levels (0 or absent = not owned). A recipe for which the optional
@@ -42,6 +45,7 @@ export function readyEvolution<Recipe extends EvolutionRecipe>(
   maxLevelOf: (id: string) => number,
   owned: readonly OwnedEvolution[],
   canApply?: (recipe: Recipe) => boolean,
+  startAfterIndex = -1,
 ): Recipe | null {
   const retired = retiredEntries(owned);
   const isOwned = (evolutionId: string): boolean =>
@@ -50,7 +54,10 @@ export function readyEvolution<Recipe extends EvolutionRecipe>(
     const level = levels[entryId] ?? 0;
     return level > 0 && level >= maxLevelOf(entryId);
   };
-  for (const recipe of recipes) {
+  const count = recipes.length;
+  const firstIndex = startAfterIndex >= 0 && startAfterIndex < count ? startAfterIndex + 1 : 0;
+  for (let step = 0; step < count; step++) {
+    const recipe = recipes[(firstIndex + step) % count]!;
     if (isOwned(recipe.evolvesInto)) continue;
     if (retired.has(recipe.base) || !isAtMax(recipe.base)) continue;
     if (!isAtMax(recipe.partner) && !retired.has(recipe.partner)) continue;

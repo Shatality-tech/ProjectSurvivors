@@ -10,6 +10,7 @@ import {
   PROJECTILE_TEXTURE_KEYS,
   TEXTURE_KEYS,
 } from '../shared/textureKeys';
+import { drawWindSpinRing } from './windSpinTexture';
 import { createCanvasTexture, cssColor, uploadAsPixelArt } from './canvasTexture';
 
 /**
@@ -121,7 +122,7 @@ const FLAME_TONGUE_HALF_WIDTH = 0.3;
 
 /**
  * A nova's ring in a 2r x 2r area: `plain` is a 3 px ring just inside the edge, `filledRing` a
- * thicker ring with a translucent fill, `flameBurst` a fire ring with flame tongues pointing out
+ * thicker ring with a translucent fill, `windSpin` a ring with two crescents, `flameBurst` a fire ring with flame tongues pointing out
  * to the edge and a light inner stroke.
  */
 function drawNovaRing(graphics: Phaser.GameObjects.Graphics, def: SkillDef): void {
@@ -136,6 +137,10 @@ function drawNovaRing(graphics: Phaser.GameObjects.Graphics, def: SkillDef): voi
     graphics.fillCircle(radius, radius, radius - 2);
     graphics.lineStyle(PROVOKE_RING.strokePx, def.color, 1);
     graphics.strokeCircle(radius, radius, radius - PROVOKE_RING.strokePx / 2);
+    return;
+  }
+  if (def.look === 'windSpin') {
+    drawWindSpinRing(graphics, radius, def.color);
     return;
   }
   const fire = ELEMENT_PALETTE.fire;

@@ -368,6 +368,20 @@ Values live in `src/data/skills.ts`, `src/data/evolutions.ts`, `src/data/charact
 | Knight recipes | 12 (the 9 above, then Ignition Break, Frenzy, Death Bound in knight.md order) |
 | Side effect (accepted) | while Frenzy's cooldown cut is on, `OrbitBlades`' re-hit interval and Ignition Break's timed-bonus length shrink with the cooldown (no Knight orbit skill; the +20 % lasts 30 % shorter when cast in Frenzy) |
 
+## 22. Dragon Breath, Wind Cutter, Storm Blast, "every entry can evolve" (slice 19f, 2026-12-02)
+
+Values live in `src/data/skills.ts`, `src/data/evolutions.ts`, `src/data/characters.ts` and `src/data/skillLooks.ts`. First guesses. All three keep their base's tags (neutral element); Dragon Breath's fire is its burn and its colour.
+
+| Evolution | Values |
+|---|---|
+| Dragon Breath (Brandish Spear L5 + Peco Peco Ride L5; cone, physical / neutral / `spear`) | 70 dmg, 4000 ms, range 180 px, angle 60 deg, no push; burn 100 % 3000 ms strength 4. Aim: of the enemies whose centre is within range, the one whose direction gives the cone with the most enemies (ties: the nearer candidate, then the lower pool index); casts only when an enemy is within range. Spear modifiers apply (Peco Peco Ride stays owned, so +30 % range at Lv 5; Dragon Training +20 %) |
+| Wind Cutter (Bowling Bash L5 + Two-Hand Quicken L5; nova, physical / neutral / `melee`) | 28 dmg x 2 hits, 1400 ms, radius 120 px (centre distance), knockback 80 px. Both hits land on the cast frame, each its own hit; an enemy killed by the first takes no second. Melee modifiers apply per hit |
+| Storm Blast (Bowling Bash L5 + Sword Mastery L5; strike with launch, physical / neutral / `melee`) | 40 dmg, 1600 ms, reach 100 px, the 3 nearest launched 200 px, path enemies hit and pushed 40 px. Landing blast per launched target when its push ends: every other enemy whose centre is within 80 px takes 0.6 x the cast's hit damage (24 at base) and is pushed 40 px away. A target killed by the cast blasts at once where it stood; one that dies or is released in flight blasts at its last position. Boss launched 1/4 as far, still blasts |
+| Limits | `MAX_LAUNCH_TARGETS` 3 (was 2), `MAX_PENDING_LANDINGS` 9 (3 targets x up to 3 casts in flight) |
+| Skipped evolution card | the next level-up shows the next ready recipe after the skipped one in data order (wrapping); no RNG |
+| Looks | Dragon Breath: orange-red (0xff4d1a) 60 deg fan with a bright core streak (0xffe8a0) on its centre line, fading by 400 ms, call-out "Dragon Breath!!"; Wind Cutter: pale-mint (0xbff5d0) ring with two crescent arcs turning one full turn over 250 ms, call-out "Wind Cutter!!"; Storm Blast: Bowling Bash's swing tinted pale mint (0xbff5d0) and a mint ring burst (80 px, 250 ms) at each landing, call-out "Storm Blast!!". Pool `landingBursts` (9), registered after the evolution pools and before the cast looks |
+| Knight recipes | 15 (the 12 above, then Dragon Breath, Wind Cutter, Storm Blast in knight.md order); every Knight pool entry is the base of a recipe or half of a union (checked by data validation for `COMPLETE_EVOLUTION_CLASSES`) |
+
 ## Resolved questions
 
 1. Boss is a plain chaser in the MVP (no special attacks); revisit in 5b.

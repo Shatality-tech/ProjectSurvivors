@@ -6,6 +6,7 @@ import type {
   SkillFinisher,
   SkillFreeThrow,
   SkillInnerBurst,
+  ConeAim,
   SkillKind,
   SkillLaunch,
   SkillProc,
@@ -39,14 +40,17 @@ export type SkillId =
   | 'phantomThrust'
   | 'ignitionBreak'
   | 'frenzy'
-  | 'deathBound';
+  | 'deathBound'
+  | 'dragonBreath'
+  | 'windCutter'
+  | 'stormBlast';
 
 /**
  * How a skill's effect is drawn: `plain` is the shape of its kind, `flameBurst` and `filledRing`
- * are nova rings, `wave` a blade wave, `drill`, `flurry` and `phantom` the spear evolutions' looks.
+ * are nova rings, `windSpin` a nova ring with two turning crescents, `wave` a blade wave, `drill`, `flurry` and `phantom` the spear evolutions' looks.
  */
 export type SkillLook =
-  'plain' | 'flameBurst' | 'filledRing' | 'wave' | 'drill' | 'flurry' | 'phantom';
+  'plain' | 'flameBurst' | 'filledRing' | 'wave' | 'drill' | 'flurry' | 'phantom' | 'windSpin';
 
 /**
  * A skill type (docs/design-numbers.md section 7). Stat meaning per kind: range = projectile travel /
@@ -119,6 +123,10 @@ export interface SkillDef {
   readonly blockBurst: SkillBlockBurst | null;
   /** A timed reflect window (Death Bound); null for none. Procs only. */
   readonly reflectWindow: SkillReflectWindow | null;
+  /** Where a cone aims; set exactly for kind `cone`, null for every other kind. */
+  readonly coneAim: ConeAim | null;
+  /** Times a nova hits each enemy inside it per cast (Wind Cutter 2); 1 for every other skill. */
+  readonly hitsPerCast: number;
 }
 
 /**
@@ -164,6 +172,8 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     innerBurst: null,
     blockBurst: null,
     reflectWindow: null,
+    coneAim: null,
+    hitsPerCast: 1,
   },
   fireBolt: {
     id: 'fireBolt',
@@ -198,6 +208,8 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     innerBurst: null,
     blockBurst: null,
     reflectWindow: null,
+    coneAim: null,
+    hitsPerCast: 1,
   },
   sight: {
     id: 'sight',
@@ -232,6 +244,8 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     innerBurst: null,
     blockBurst: null,
     reflectWindow: null,
+    coneAim: null,
+    hitsPerCast: 1,
   },
   magnumBreak: {
     id: 'magnumBreak',
@@ -279,6 +293,8 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     innerBurst: null,
     blockBurst: null,
     reflectWindow: null,
+    coneAim: null,
+    hitsPerCast: 1,
   },
   provoke: {
     id: 'provoke',
@@ -319,6 +335,8 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     innerBurst: null,
     blockBurst: null,
     reflectWindow: null,
+    coneAim: null,
+    hitsPerCast: 1,
   },
   endure: {
     id: 'endure',
@@ -361,6 +379,8 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     innerBurst: null,
     blockBurst: null,
     reflectWindow: null,
+    coneAim: null,
+    hitsPerCast: 1,
   },
   pierce: {
     id: 'pierce',
@@ -390,6 +410,8 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     innerBurst: null,
     blockBurst: null,
     reflectWindow: null,
+    coneAim: null,
+    hitsPerCast: 1,
   },
   spearStab: {
     id: 'spearStab',
@@ -420,6 +442,8 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     innerBurst: null,
     blockBurst: null,
     reflectWindow: null,
+    coneAim: null,
+    hitsPerCast: 1,
   },
   sonicWave: {
     id: 'sonicWave',
@@ -449,6 +473,8 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     innerBurst: null,
     blockBurst: null,
     reflectWindow: null,
+    coneAim: null,
+    hitsPerCast: 1,
   },
   bowlingBash: {
     id: 'bowlingBash',
@@ -469,7 +495,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     requires: [],
     callOut: false,
     hitsBySize: null,
-    launch: { distancePx: 160, pathPushPx: 40 },
+    launch: { distancePx: 160, pathPushPx: 40, landingBlast: null },
     proc: null,
     targetRule: 'nearest',
     finisher: null,
@@ -478,6 +504,8 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     innerBurst: null,
     blockBurst: null,
     reflectWindow: null,
+    coneAim: null,
+    hitsPerCast: 1,
   },
   brandishSpear: {
     id: 'brandishSpear',
@@ -512,6 +540,8 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     innerBurst: null,
     blockBurst: null,
     reflectWindow: null,
+    coneAim: 'move',
+    hitsPerCast: 1,
   },
   spearBoomerang: {
     id: 'spearBoomerang',
@@ -542,6 +572,8 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     innerBurst: null,
     blockBurst: null,
     reflectWindow: null,
+    coneAim: null,
+    hitsPerCast: 1,
   },
   counterAttack: {
     id: 'counterAttack',
@@ -576,6 +608,8 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     innerBurst: null,
     blockBurst: null,
     reflectWindow: null,
+    coneAim: null,
+    hitsPerCast: 1,
   },
   clashingSpiral: {
     id: 'clashingSpiral',
@@ -605,6 +639,8 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     innerBurst: null,
     blockBurst: null,
     reflectWindow: null,
+    coneAim: null,
+    hitsPerCast: 1,
   },
   hundredSpears: {
     id: 'hundredSpears',
@@ -634,6 +670,8 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     innerBurst: null,
     blockBurst: null,
     reflectWindow: null,
+    coneAim: null,
+    hitsPerCast: 1,
   },
   phantomThrust: {
     id: 'phantomThrust',
@@ -663,6 +701,8 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     innerBurst: null,
     blockBurst: null,
     reflectWindow: null,
+    coneAim: null,
+    hitsPerCast: 1,
   },
   ignitionBreak: {
     id: 'ignitionBreak',
@@ -705,6 +745,8 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     innerBurst: { radiusPx: 60, damageMultiplier: 2 },
     blockBurst: { minGapMs: 500 },
     reflectWindow: null,
+    coneAim: null,
+    hitsPerCast: 1,
   },
   frenzy: {
     id: 'frenzy',
@@ -749,6 +791,8 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     innerBurst: null,
     blockBurst: null,
     reflectWindow: null,
+    coneAim: null,
+    hitsPerCast: 1,
   },
   deathBound: {
     id: 'deathBound',
@@ -785,6 +829,111 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
       reflectMultiplier: 5,
       radiusPx: 100,
     },
+    coneAim: null,
+    hitsPerCast: 1,
+  },
+  dragonBreath: {
+    id: 'dragonBreath',
+    kind: 'cone',
+    name: 'Dragon Breath',
+    description: 'Fire breath 180 px in a 60° cone at the densest group for 70, burns',
+    color: 0xff4d1a,
+    radius: 4,
+    labels: { count: 'sweep', range: 'range', speed: 'speed', area: 'angle' },
+    tags: { damageType: 'physical', element: 'neutral', families: ['spear'] },
+    base: { damage: 70, cooldownMs: 4000, count: 1, pierce: 0, speed: 0, range: 180, area: 60 },
+    upgrades: [],
+    statusOnHit: {
+      status: 'burn',
+      chancePercent: 100,
+      durationMs: 3000,
+      strength: 4,
+      fromLevel: 1,
+    },
+    knockbackPx: 0,
+    selfBuff: null,
+    timedBonus: null,
+    look: 'plain',
+    requires: [],
+    callOut: true,
+    hitsBySize: null,
+    launch: null,
+    proc: null,
+    targetRule: 'nearest',
+    finisher: null,
+    freeThrow: null,
+    pullToPx: null,
+    innerBurst: null,
+    blockBurst: null,
+    reflectWindow: null,
+    coneAim: 'densest',
+    hitsPerCast: 1,
+  },
+  windCutter: {
+    id: 'windCutter',
+    kind: 'nova',
+    name: 'Wind Cutter',
+    description: 'Spins twice around you within 120 px for 28 each, pushes out',
+    color: 0xbff5d0,
+    radius: 64,
+    labels: { count: 'burst', range: 'radius', speed: 'speed', area: 'area' },
+    tags: { damageType: 'physical', element: 'neutral', families: ['melee'] },
+    base: { damage: 28, cooldownMs: 1400, count: 1, pierce: 0, speed: 0, range: 120, area: 0 },
+    upgrades: [],
+    statusOnHit: null,
+    knockbackPx: 80,
+    selfBuff: null,
+    timedBonus: null,
+    look: 'windSpin',
+    requires: [],
+    callOut: true,
+    hitsBySize: null,
+    launch: null,
+    proc: null,
+    targetRule: 'nearest',
+    finisher: null,
+    freeThrow: null,
+    pullToPx: null,
+    innerBurst: null,
+    blockBurst: null,
+    reflectWindow: null,
+    coneAim: null,
+    hitsPerCast: 2,
+  },
+  stormBlast: {
+    id: 'stormBlast',
+    kind: 'strike',
+    name: 'Storm Blast',
+    description: 'Launches the 3 nearest 200 px; each lands with an 80 px wind blast',
+    color: 0xa6edc0,
+    radius: 32,
+    labels: { count: 'target', range: 'reach', speed: 'speed', area: 'splash' },
+    tags: { damageType: 'physical', element: 'neutral', families: ['melee'] },
+    base: { damage: 40, cooldownMs: 1600, count: 3, pierce: 0, speed: 0, range: 100, area: 0 },
+    upgrades: [],
+    statusOnHit: null,
+    knockbackPx: 0,
+    selfBuff: null,
+    timedBonus: null,
+    look: 'plain',
+    requires: [],
+    callOut: true,
+    hitsBySize: null,
+    launch: {
+      distancePx: 200,
+      pathPushPx: 40,
+      landingBlast: { radiusPx: 80, damageFraction: 0.6, pushPx: 40 },
+    },
+    proc: null,
+    targetRule: 'nearest',
+    finisher: null,
+    freeThrow: null,
+    pullToPx: null,
+    innerBurst: null,
+    blockBurst: null,
+    reflectWindow: null,
+    coneAim: null,
+    hitsPerCast: 1,
   },
 };
 
@@ -823,8 +972,11 @@ export const MAX_PROC_SKILLS = 2;
 /** Thrown spears in the pool, all bounce skills together (two skills at 3 spears use 6). */
 export const MAX_BOOMERANGS = 8;
 
-/** Enemies one launch strike may launch per cast (Bowling Bash L5 = 2); sizes the path buffers. */
-export const MAX_LAUNCH_TARGETS = 2;
+/** Enemies one launch strike may launch per cast (Bowling Bash L5 = 2, Storm Blast = 3); sizes the path buffers. */
+export const MAX_LAUNCH_TARGETS = 3;
+
+/** Landing blasts waiting for their target's push to end: 3 targets of up to 3 casts in flight. */
+export const MAX_PENDING_LANDINGS = 9;
 
 /** Skills of one kind a player can own at once; kinds not listed have no limit. */
 export const MAX_SKILLS_OF_KIND: KindLimits = {

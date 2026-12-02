@@ -95,7 +95,7 @@ export function levelStats(
  * upgrades[0..level-2]. RangeError unless level is an integer in 1..upgrades.length + 1.
  */
 export function launchDistanceAtLevel(
-  launch: SkillLaunch,
+  launch: Pick<SkillLaunch, 'distancePx' | 'pathPushPx'>,
   upgrades: readonly SkillUpgrade[],
   level: number,
 ): number {

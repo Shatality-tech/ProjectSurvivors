@@ -17,6 +17,35 @@ export const CONE_LOOK = {
 } as const;
 
 /**
+ * How one cone skill's fan looks: the fan colour, the streak colour, how long the look lasts, and
+ * whether the streak sweeps across the cone (`sweep`) or stays on its centre line and fades with
+ * the fan.
+ */
+export interface ConeLookStyle {
+  readonly color: number;
+  readonly streakColor: number;
+  readonly goneMs: number;
+  readonly sweep: boolean;
+}
+
+/** The look of each cone skill by id; Brandish Spear is `CONE_LOOK`'s values. */
+export const CONE_LOOKS: Readonly<Record<string, ConeLookStyle>> = {
+  brandishSpear: {
+    color: CONE_LOOK.color,
+    streakColor: CONE_LOOK.color,
+    goneMs: CONE_LOOK.goneMs,
+    sweep: true,
+  },
+  /** An orange-red fan with a bright core streak along its centre, fading by 400 ms. */
+  dragonBreath: { color: 0xff4d1a, streakColor: 0xffe8a0, goneMs: 400, sweep: false },
+};
+
+/** The look of cone skill `skillId`; an unlisted cone looks like Brandish Spear. */
+export function coneLookFor(skillId: string): ConeLookStyle {
+  return CONE_LOOKS[skillId] ?? CONE_LOOKS.brandishSpear!;
+}
+
+/**
  * Spear Boomerang's flight: the spear's drawn length, its spin in degrees per second, the catch
  * radius around the player, the longest flight and the angle between the spears of a throw.
  */
@@ -71,6 +100,28 @@ export const BOWLING_STRIKE_LOOK = {
   tint: 0xffa040,
   scale: 1.3,
   baseRadiusPx: 30,
+} as const;
+
+/** The look of each launch strike by skill id: Bowling Bash's, and Storm Blast's mint tint of it. */
+export const LAUNCH_STRIKE_LOOKS: Readonly<
+  Record<string, { readonly tint: number; readonly scale: number; readonly baseRadiusPx: number }>
+> = {
+  bowlingBash: BOWLING_STRIKE_LOOK,
+  stormBlast: {
+    tint: 0xbff5d0,
+    scale: BOWLING_STRIKE_LOOK.scale,
+    baseRadiusPx: BOWLING_STRIKE_LOOK.baseRadiusPx,
+  },
+};
+
+/**
+ * Storm Blast's landing burst: a mint ring (the Counter Attack ring texture) that grows from the
+ * nova start fraction to the blast radius over `ringMs` while fading out.
+ */
+export const LANDING_BURST_LOOK = {
+  color: 0xbff5d0,
+  ringMs: 250,
+  depth: 0.65,
 } as const;
 
 /**

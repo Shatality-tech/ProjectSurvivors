@@ -5,8 +5,10 @@ import type { EnemySystem } from '../../../enemies/EnemySystem';
 import type { StatusApplication } from '../../../enemies/rules/statusTypes';
 import type { Player } from '../../../player/Player';
 import { isSkillEnabled } from '../../../run/runOverrides';
-import { collectInCone } from '../../rules/cone';
+import { coneLookFor } from '../../../data/skillLooks';
+import { collectInCone, pickDensestAim } from '../../rules/cone';
 import type { OwnedSkill } from '../../SkillLoadout';
+import { applyOnHitStatus, type OnHitStatusContext } from '../onHitStatus';
 import type { SkillKindBehaviour, SkillModuleHooks } from '../skillKind';
 import { ConeLooks } from './ConeLooks';
 
@@ -15,17 +17,26 @@ import { ConeLooks } from './ConeLooks';
  * is inside its cone, sweeps once. The cone points along the player's aim (the last movement
  * direction), reaches the skill's range and spans its angle; every enemy inside is hit once for
  * full damage and pushed `knockbackPx` away from the player. Enemies are collected before any
- * damage. With nothing inside the cooldown stays ready. The looks are in `ConeLooks`.
+ * damage. With nothing inside the cooldown stays ready. A cone with `coneAim: 'densest'` (Dragon
+ * Breath) points at the densest group within its range instead, and puts its on-hit status on every
+ * enemy it hits. The looks are in `ConeLooks`.
  */
 export class ConeSweeper implements SkillKindBehaviour {
   /** Casts this run by all cone skills together (the module is rebuilt per run). */
   firedCount = 0;
   /** Enemy hits this run (one per enemy per cast). */
   hitCount = 0;
+  /** Degrees of the last cast's aim; null before the first cast. */
+  lastAimDeg: number | null = null;
   readonly looks: ConeLooks;
 
   /** `collectInCone` output, sized to the enemy pool. */
   private readonly hitBuffer: number[];
+  /** Scratch for `pickDensestAim`: indices of the enemies in range, sized to the enemy pool. */
+  private readonly candidateBuffer: number[];
+  /** The aim `pickDensestAim` writes. */
+  private readonly densestAim = { x: 1, y: 0 };
+  private readonly statusContext: OnHitStatusContext;
   /** Reused for the push of every enemy hit. */
   private readonly pushApplication: StatusApplication = {
     durationMs: 0,
@@ -41,6 +52,13 @@ export class ConeSweeper implements SkillKindBehaviour {
     private readonly hooks: SkillModuleHooks,
   ) {
     this.hitBuffer = new Array<number>(enemies.members().length).fill(0);
+    this.candidateBuffer = new Array<number>(enemies.members().length).fill(0);
+    this.statusContext = {
+      hooks,
+      application: { durationMs: 0, strength: 0, sourceX: 0, sourceY: 0 },
+      player,
+      result: { rolled: false, outcome: null },
+    };
     this.looks = new ConeLooks(scene, player);
   }
 
@@ -96,11 +114,27 @@ export class ConeSweeper implements SkillKindBehaviour {
     const stats = skill.stats;
     const members = this.enemies.members();
     const player = this.player;
+    let aimX = player.aimX;
+    let aimY = player.aimY;
+    if (skill.def.coneAim === 'densest') {
+      const found = pickDensestAim(
+        player.x,
+        player.y,
+        stats.range,
+        stats.area / 2,
+        members,
+        this.candidateBuffer,
+        this.densestAim,
+      );
+      if (!found) return;
+      aimX = this.densestAim.x;
+      aimY = this.densestAim.y;
+    }
     const hitTotal = collectInCone(
       player.x,
       player.y,
-      player.aimX,
-      player.aimY,
+      aimX,
+      aimY,
       stats.range,
       stats.area / 2,
       members,
@@ -110,18 +144,20 @@ export class ConeSweeper implements SkillKindBehaviour {
     skill.cooldown.tryFire(nowMs);
     this.firedCount++;
     this.hooks.onCast(skill.def, nowMs);
-    const aimDeg = (Math.atan2(player.aimY, player.aimX) * 180) / Math.PI;
-    this.looks.start(slot, nowMs, aimDeg, stats.range, stats.area);
+    const aimDeg = (Math.atan2(aimY, aimX) * 180) / Math.PI;
+    this.lastAimDeg = aimDeg;
+    this.looks.start(slot, nowMs, aimDeg, stats.range, stats.area, coneLookFor(skill.def.id));
     for (let i = 0; i < hitTotal && !this.hooks.isRunEnded(); i++) {
       this.hitEnemy(members[this.hitBuffer[i]!]!, skill);
     }
   }
 
-  /** Damage, then the push away from the player. */
+  /** Damage, then the on-hit status (if any), then the push away from the player. */
   private hitEnemy(enemy: Enemy, skill: OwnedSkill): void {
     this.hooks.hitEnemy(enemy, skill.stats.damage);
     this.hitCount++;
     if (this.hooks.isRunEnded()) return;
+    applyOnHitStatus(enemy, skill, this.statusContext);
     if (skill.def.knockbackPx <= 0) return;
     const application = this.pushApplication;
     application.strength = skill.def.knockbackPx;

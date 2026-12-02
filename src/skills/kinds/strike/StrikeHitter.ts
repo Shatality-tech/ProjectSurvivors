@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { STRIKE_LOOK_ART } from '../../../data/art';
-import { BOWLING_STRIKE_LOOK } from '../../../data/skillLooks';
+import { LAUNCH_STRIKE_LOOKS } from '../../../data/skillLooks';
 import { MAX_STRIKE_SKILLS, STRIKE_FLASH_MS, STRIKE_MIN_LOOK_PX } from '../../../data/skills';
 import type { Enemy } from '../../../enemies/Enemy';
 import type { EnemySystem } from '../../../enemies/EnemySystem';
@@ -18,6 +18,7 @@ import {
 import type { OwnedSkill } from '../../SkillLoadout';
 import { applyOnHitStatus, type OnHitStatusContext } from '../onHitStatus';
 import type { SkillKindBehaviour, StrikeHooks } from '../skillKind';
+import { LandingBlasts } from './LandingBlasts';
 import { LaunchTrails } from './LaunchTrails';
 import { StrikeFinisher } from './StrikeFinisher';
 import { StrikeLaunch } from './StrikeLaunch';
@@ -65,7 +66,10 @@ export class StrikeHitter implements SkillKindBehaviour {
     slashTint: STRIKE_LOOK_ART.slashTint,
     sizeScale: 1,
   };
-  private readonly launch: StrikeLaunch;
+  /** The launch half of the strike kind; its counter is read by the test API. */
+  readonly launch: StrikeLaunch;
+  /** Storm Blast's landing blasts; its counters are read by the test API. */
+  readonly landings: LandingBlasts;
   /** The burst and free throws of the spear evolutions; its counters are read by the test API. */
   readonly finisher: StrikeFinisher;
   private visibleCount = 0;
@@ -85,7 +89,8 @@ export class StrikeHitter implements SkillKindBehaviour {
     }
     this.looks = new StrikeLooks(scene, player);
     this.trails = new LaunchTrails(scene);
-    this.launch = new StrikeLaunch(player, enemies, hooks);
+    this.landings = new LandingBlasts(scene, enemies, hooks);
+    this.launch = new StrikeLaunch(player, enemies, hooks, this.landings);
     this.finisher = new StrikeFinisher(enemies, hooks, hooks.freeThrower);
     this.splashBuffer = new Array<number>(enemies.members().length).fill(0);
     registerPool({
@@ -103,6 +108,7 @@ export class StrikeHitter implements SkillKindBehaviour {
   /** Adds the spear evolution looks' pools; called after every other kind module's pools, before the cast looks (which stay the last two). */
   registerEvolutionPools(): void {
     this.looks.registerPools();
+    this.landings.registerPools();
   }
 
   updateBeforePhysics(): void {
@@ -119,6 +125,7 @@ export class StrikeHitter implements SkillKindBehaviour {
       this.updateSlot(slot, skill, tickedFrames, nowMs);
       slot++;
     }
+    if (!this.hooks.isRunEnded()) this.landings.update(nowMs);
     this.refreshVisibleCount(nowMs);
     this.looks.refreshCounts(nowMs);
     this.trails.update(nowMs);
@@ -145,6 +152,7 @@ export class StrikeHitter implements SkillKindBehaviour {
     this.visibleCount = 0;
     this.looks.hide();
     this.trails.hide();
+    this.landings.hideEffects();
   }
 
   /** Called from the scene's SHUTDOWN (plain images do not destroy themselves). */
@@ -152,6 +160,7 @@ export class StrikeHitter implements SkillKindBehaviour {
     for (let slot = 0; slot < MAX_STRIKE_SKILLS; slot++) this.flashes[slot]!.destroy();
     this.looks.destroy();
     this.trails.destroy();
+    this.landings.destroy();
   }
 
   /** Number of impact flashes currently showing. */
@@ -218,11 +227,12 @@ export class StrikeHitter implements SkillKindBehaviour {
     if (this.launch.plan(skill) === 0) return;
     this.fireCooldown(skill, nowMs);
     // Read before the hits: a kill releases the sprite.
-    this.fillAim(skill, this.launch.targetOf(0), BOWLING_STRIKE_LOOK.baseRadiusPx);
-    this.aim.flashTint = BOWLING_STRIKE_LOOK.tint;
-    this.aim.slashTint = BOWLING_STRIKE_LOOK.tint;
-    this.aim.sizeScale = BOWLING_STRIKE_LOOK.scale;
-    this.launch.execute(skill);
+    const look = LAUNCH_STRIKE_LOOKS[skill.def.id] ?? LAUNCH_STRIKE_LOOKS.bowlingBash!;
+    this.fillAim(skill, this.launch.targetOf(0), look.baseRadiusPx);
+    this.aim.flashTint = look.tint;
+    this.aim.slashTint = look.tint;
+    this.aim.sizeScale = look.scale;
+    this.launch.execute(skill, nowMs);
     if (this.hooks.isRunEnded()) return;
     this.showImpact(slot, skill, nowMs);
     this.trails.startAll(slot, nowMs, this.launch);

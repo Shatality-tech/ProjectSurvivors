@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { LINE_ART } from '../../../data/art';
-import { CONE_LOOK } from '../../../data/skillLooks';
+import { CONE_LOOK, type ConeLookStyle } from '../../../data/skillLooks';
 import { MAX_CONE_SKILLS } from '../../../data/skills';
 import { registerPool } from '../../../shared/poolRegistry';
 import { TEXTURE_KEYS } from '../../../shared/textureKeys';
@@ -10,7 +10,8 @@ import { drawConeFanTexture } from '../../../art/coneFanTexture';
 /**
  * The looks of the cone kind, one pair of preallocated images per cone slot: a translucent fan
  * over the cone that fades out by `CONE_LOOK.goneMs`, and a spear streak that sweeps from one edge
- * of the cone to the other over `CONE_LOOK.sweepMs`. The fan texture is drawn once per cone angle
+ * of the cone to the other over `CONE_LOOK.sweepMs` (or, for a style that does not sweep, lies on the
+ * centre line). Each cast brings its own `ConeLookStyle` (colour and fade time). The fan texture is drawn once per cone angle
  * (when the skill is added), a wedge with its apex at the texture centre, so any angle up to a
  * full circle looks right without stretching. Looks only: no bodies, no RNG, run clock only,
  * so a pause freezes them. The pool `coneLooks` counts the slots showing.
@@ -19,6 +20,10 @@ export class ConeLooks {
   private readonly fans: Phaser.GameObjects.Image[] = [];
   private readonly streaks: Phaser.GameObjects.Image[] = [];
   private readonly startMs = new Float64Array(MAX_CONE_SKILLS);
+  /** Whether each slot's streak sweeps across the cone (else it stays on the centre line). */
+  private readonly sweeps: boolean[] = new Array<boolean>(MAX_CONE_SKILLS).fill(true);
+  /** How long each slot's look lasts, ms. */
+  private readonly goneMs = new Float64Array(MAX_CONE_SKILLS).fill(CONE_LOOK.goneMs);
   /** Run-clock time until which each slot shows; 0 = hidden. */
   private readonly untilMs = new Float64Array(MAX_CONE_SKILLS);
   /** Direction of the cone's middle per slot, degrees. */
@@ -71,17 +76,32 @@ export class ConeLooks {
 
   /**
    * Starts the look of the cone of slot `slot` at run-clock `nowMs`: pointing `aimDeg` degrees,
-   * `rangePx` long, `angleDeg` wide in total (`prepareFan` ran for that angle).
+   * `rangePx` long, `angleDeg` wide in total (`prepareFan` ran for that angle), drawn as `style`.
    */
-  start(slot: number, nowMs: number, aimDeg: number, rangePx: number, angleDeg: number): void {
+  start(
+    slot: number,
+    nowMs: number,
+    aimDeg: number,
+    rangePx: number,
+    angleDeg: number,
+    style: ConeLookStyle,
+  ): void {
     this.startMs[slot] = nowMs;
-    this.untilMs[slot] = nowMs + CONE_LOOK.goneMs;
+    this.untilMs[slot] = nowMs + style.goneMs;
+    this.goneMs[slot] = style.goneMs;
+    this.sweeps[slot] = style.sweep;
     this.aimDeg[slot] = aimDeg;
     this.halfAngleDeg[slot] = angleDeg / 2;
     this.prepareFan(angleDeg);
     const reachScale = rangePx / CONE_LOOK.textureRadiusPx;
-    this.fans[slot]!.setTexture(this.fanKeys.get(angleDeg)!).setAngle(aimDeg).setScale(reachScale);
-    this.streaks[slot]!.setScale(rangePx / LINE_ART.thrustWidth, LINE_ART.thrustThicknessScale);
+    this.fans[slot]!.setTexture(this.fanKeys.get(angleDeg)!)
+      .setTint(style.color)
+      .setAngle(aimDeg)
+      .setScale(reachScale);
+    this.streaks[slot]!.setTint(style.streakColor).setScale(
+      rangePx / LINE_ART.thrustWidth,
+      LINE_ART.thrustThicknessScale,
+    );
   }
 
   /** Fades the fan, sweeps the streak and hides what is over; call once per frame. */
@@ -124,8 +144,8 @@ export class ConeLooks {
 
   /** Both images follow the player; the streak turns across the cone as the fan fades. */
   private animate(slot: number, elapsedMs: number): void {
-    const sweep = Math.min(elapsedMs / CONE_LOOK.sweepMs, 1);
-    const alpha = fadeAlpha(elapsedMs, CONE_LOOK.goneMs);
+    const sweep = this.sweeps[slot]! ? Math.min(elapsedMs / CONE_LOOK.sweepMs, 1) : 0.5;
+    const alpha = fadeAlpha(elapsedMs, this.goneMs[slot]!);
     const half = this.halfAngleDeg[slot]!;
     this.fans[slot]!.setPosition(this.player.x, this.player.y)
       .setAlpha(CONE_LOOK.fanAlpha * alpha)

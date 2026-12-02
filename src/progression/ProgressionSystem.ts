@@ -72,6 +72,8 @@ export class ProgressionSystem {
       } else {
         this.applyUpgrade(choice);
       }
+      // Passing on a ready evolution makes the next offer show the next ready recipe.
+      if (this.evolutionChoice !== null) this.evolutions.skip(this.evolutionChoice);
     }
     this.pendingLevelUps--;
     if (this.pendingLevelUps > 0) {

@@ -43,12 +43,14 @@ describe('AC-1: Bowling Bash data', () => {
   });
 
   it('AC-1: launch data: 160 px launch, 40 px path push', () => {
-    expect(def.launch).toEqual({ distancePx: 160, pathPushPx: 40 });
+    expect(def.launch).toEqual({ distancePx: 160, pathPushPx: 40, landingBlast: null });
   });
 
-  it('AC-1: no other skill launches (launch is null everywhere else)', () => {
+  it('AC-1: no other skill launches (launch is null everywhere else; slice 19f: Storm Blast launches too)', () => {
     for (const other of Object.values(SKILLS)) {
-      if (other.id !== 'bowlingBash') expect(other.launch, other.id).toBeNull();
+      if (other.id !== 'bowlingBash' && other.id !== 'stormBlast') {
+        expect(other.launch, other.id).toBeNull();
+      }
     }
   });
 
@@ -71,8 +73,8 @@ describe('AC-1: Bowling Bash data', () => {
     expect(describeSkillUpgrade(def.upgrades[1]!, def.labels)).toBe('+40 px launch');
   });
 
-  it('AC-1: the launch limits: at most 2 targets, 8 boomerang spears', () => {
-    expect(MAX_LAUNCH_TARGETS).toBe(2);
+  it('AC-1: the launch limits: at most 3 targets (slice 19f raised it from 2), 8 boomerang spears', () => {
+    expect(MAX_LAUNCH_TARGETS).toBe(3);
     expect(MAX_BOOMERANGS).toBe(8);
     expect(statsAt('bowlingBash', 5).count).toBeLessThanOrEqual(MAX_LAUNCH_TARGETS);
   });
@@ -264,14 +266,9 @@ describe('AC-5: the Knight pool offers the 15 entries', () => {
     expect(CHARACTERS.wizard.classPassives).toEqual([]);
   });
 
-  it('AC-5: Bowling Bash and Brandish Spear are not a base or partner of any recipe yet (Counter Attack became a recipe base in slice 19e)', () => {
-    const recipeIds = CHARACTERS.knight.evolutions.flatMap((recipe) => [
-      recipe.base,
-      recipe.partner,
-    ]);
-    for (const id of ['bowlingBash', 'brandishSpear']) {
-      expect(recipeIds as string[], id).not.toContain(id);
-    }
+  it('AC-5: Bowling Bash and Brandish Spear are recipe bases since slice 19f (Wind Cutter, Storm Blast, Dragon Breath)', () => {
+    const bases = CHARACTERS.knight.evolutions.map((recipe) => recipe.base as string);
+    for (const id of ['bowlingBash', 'brandishSpear']) expect(bases, id).toContain(id);
   });
 
   it('AC-5: the skill table passes validation', () => {

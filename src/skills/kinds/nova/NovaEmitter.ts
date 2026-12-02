@@ -22,7 +22,7 @@ import type { SkillHooks, SkillKindBehaviour } from '../skillKind';
 
 /**
  * The nova kind (Magnum Break, Provoke): each owned nova skill, on its own cooldown, affects every
- * enemy within its radius: damage (if it has any), knockback away from the player and its on-hit
+ * enemy within its radius: damage (if it has any, `hitsPerCast` times), knockback away from the player and its on-hit
  * status. Its ring is an Image that grows over `NOVA_RING_MS`. Rings are preallocated, one per nova
  * slot; a skill finds its slot by id (`slotSkills`), so an evolution that removes a skill frees its
  * slot and shifts the later ones down. A nova with a `blockBurst` (Ignition Break) also fires, free,
@@ -46,6 +46,8 @@ export class NovaEmitter implements SkillKindBehaviour {
   damagingFiredCount = 0;
   /** Block-fired bursts this run (Ignition Break on a proc block); not part of `firedCount`. */
   blockBurstCount = 0;
+  /** Nova hits dealt this run: one per enemy per `hitsPerCast`, so Wind Cutter counts two per enemy. */
+  hitCount = 0;
 
   private readonly statusContext: OnHitStatusContext;
 
@@ -210,6 +212,10 @@ export class NovaEmitter implements SkillKindBehaviour {
       NOVA_RING_MS,
       NOVA_RING_START_FRACTION,
     );
+    // Only the wind spin turns (one full turn over the ring's life); others stay upright, also
+    // when a removal shifted a spinning ring's image to another skill.
+    const turns = skill.def.look === 'windSpin';
+    ring.setRotation(turns ? (2 * Math.PI * (nowMs - this.ringStartMs[slot]!)) / NOVA_RING_MS : 0);
     ring
       .setPosition(center.x, center.y)
       .setScale(scale)
@@ -267,10 +273,13 @@ export class NovaEmitter implements SkillKindBehaviour {
    */
   private affect(enemy: Enemy, skill: OwnedSkill, distancePx: number): void {
     if (skill.stats.damage > 0) {
-      this.hooks.hitEnemy(
-        enemy,
-        innerBurstDamage(skill.stats.damage, distancePx, skill.def.innerBurst),
-      );
+      const damage = innerBurstDamage(skill.stats.damage, distancePx, skill.def.innerBurst);
+      // Each hit is separate (own number); an enemy the first one kills takes no second.
+      for (let hit = 0; hit < skill.def.hitsPerCast; hit++) {
+        if (!enemy.active || this.hooks.isRunEnded()) break;
+        this.hooks.hitEnemy(enemy, damage);
+        this.hitCount++;
+      }
     }
     if (this.hooks.isRunEnded()) return;
     if (skill.def.knockbackPx > 0) this.knockBack(enemy, skill.def.knockbackPx);

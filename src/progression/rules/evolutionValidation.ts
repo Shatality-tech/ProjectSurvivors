@@ -142,3 +142,26 @@ function evolvedTagProblems(
   }
   return problems;
 }
+
+/**
+ * For each class whose id is in `completeClassIds`, every entry must be the base of a recipe or
+ * the base or partner of a union recipe ("every entry can evolve", classes/README section 10).
+ * One message per offending entry, in entry order: `knight: entry x cannot evolve`. Classes not
+ * listed are not checked. Allocates: for unit tests of the data, not for runtime.
+ */
+export function unevolvableEntryProblems(
+  classes: readonly EvolutionClassShape[],
+  completeClassIds: readonly string[],
+): string[] {
+  const problems: string[] = [];
+  for (const character of classes) {
+    if (!completeClassIds.includes(character.id)) continue;
+    for (const entry of character.entries) {
+      const canEvolve = character.recipes.some(
+        (recipe) => recipe.base === entry.id || (recipe.union && recipe.partner === entry.id),
+      );
+      if (!canEvolve) problems.push(`${character.id}: entry ${entry.id} cannot evolve`);
+    }
+  }
+  return problems;
+}

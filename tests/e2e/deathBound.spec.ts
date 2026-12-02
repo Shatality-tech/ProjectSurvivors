@@ -168,7 +168,9 @@ test.describe('AC-5: interactions', () => {
     test.setTimeout(90_000);
     await openEvolved(page, {
       ids: ['provoke', 'endure', 'counterAttack', 'hpRecovery'],
-      picks: ['frenzy', 'deathBound'],
+      // Death Bound first: levelling Counter Attack skipped the ready Frenzy card, so the
+      // rotation (slice 19f) now shows Death Bound before it.
+      picks: ['deathBound', 'frenzy'],
       mortal: true,
     });
     const state = await unionState(page);

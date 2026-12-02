@@ -54,7 +54,9 @@ export function buildState(game: Phaser.Game, ready: boolean, seed: number): Tes
     callOut: run ? buildCallOutState(run) : null,
     buffs: run ? buildBuffsState(run) : null,
     activeBonusOn: run?.skills.loadout.activeBonusOn ?? false,
-    nova: run ? { blockBursts: run.skills.nova.blockBurstCount } : null,
+    nova: run
+      ? { blockBursts: run.skills.nova.blockBurstCount, hits: run.skills.nova.hitCount }
+      : null,
     novas: run ? buildNovasState(run) : null,
     enemies: run ? enemiesState(run) : null,
     pickupRadius: run?.gems.pickupRadius ?? null,
@@ -198,7 +200,12 @@ function linesState(run: GameScene): TestState['lines'] {
 
 function conesState(run: GameScene): TestState['cones'] {
   const cone = run.skills.cone;
-  return { fired: cone.firedCount, hits: cone.hitCount, looksVisible: cone.looks.visibleLooks() };
+  return {
+    fired: cone.firedCount,
+    hits: cone.hitCount,
+    looksVisible: cone.looks.visibleLooks(),
+    lastAimDeg: cone.lastAimDeg,
+  };
 }
 
 function bouncesState(run: GameScene): TestState['bounces'] {
@@ -237,5 +244,9 @@ function strikesState(run: GameScene): TestState['strikes'] {
     launchTrailsVisible: strike.trails.visibleTrails(),
     freeThrows: strike.finisher.freeThrows,
     freeRolls: strike.finisher.freeRolls,
+    launched: strike.launch.launchedCount,
+    landingBlasts: strike.landings.blastCount,
+    landingBlastHits: strike.landings.hitCount,
+    landingBurstsVisible: strike.landings.visibleBursts(),
   };
 }

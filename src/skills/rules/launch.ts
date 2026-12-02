@@ -1,4 +1,5 @@
 import type { LinePoint } from './line';
+import type { SplashCandidate } from './strike';
 
 /**
  * Writes into `out` where a launched target ends up: its position moved `distance` px straight
@@ -62,4 +63,38 @@ function isTarget(
     if (targetIndices[i] === enemyIndex) return true;
   }
   return false;
+}
+
+/**
+ * Writes into `out` the indices of every active candidate whose centre is within `radiusPx` of the
+ * landing point (inclusive; centre distance, the enemy's own radius does not widen it), except
+ * `excludedIndex` (the launched target itself; -1 excludes none), in index order. Returns how many
+ * were written (capped at `out.length`). No allocation: `out` is the caller's.
+ */
+export function collectLandingBlastHits(
+  centerX: number,
+  centerY: number,
+  radiusPx: number,
+  excludedIndex: number,
+  candidates: readonly SplashCandidate[],
+  out: number[],
+): number {
+  const radiusSquared = radiusPx * radiusPx;
+  let count = 0;
+  for (let i = 0; i < candidates.length && count < out.length; i++) {
+    if (i === excludedIndex) continue;
+    const candidate = candidates[i]!;
+    if (!candidate.active) continue;
+    const dx = candidate.x - centerX;
+    const dy = candidate.y - centerY;
+    if (dx * dx + dy * dy > radiusSquared) continue;
+    out[count] = i;
+    count++;
+  }
+  return count;
+}
+
+/** Damage of one landing blast hit: `fraction` of the cast's hit damage (modifiers already in it). */
+export function landingBlastDamage(hitDamage: number, fraction: number): number {
+  return hitDamage * fraction;
 }

@@ -62,10 +62,10 @@ describe('evolution data', () => {
 // Slice 19e AC-1: the three new Knight recipes (Ignition Break, the Frenzy union, Death Bound).
 
 describe('evolution data (slice 19e)', () => {
-  it('AC-1: the Knight has 12 recipes; the new 3 come after the existing 9 in knight.md order', () => {
+  it('AC-1: the Knight recipes 10-12 (slice 19e; slice 19f appends 3 more) come after the existing 9 in knight.md order', () => {
     const recipes = CHARACTERS.knight.evolutions;
-    expect(recipes).toHaveLength(12);
-    expect(recipes.slice(9)).toEqual([
+    expect(recipes.length).toBeGreaterThanOrEqual(12);
+    expect(recipes.slice(9, 12)).toEqual([
       { base: 'magnumBreak', partner: 'counterAttack', evolvesInto: 'ignitionBreak', union: false },
       { base: 'provoke', partner: 'endure', evolvesInto: 'frenzy', union: true },
       { base: 'counterAttack', partner: 'hpRecovery', evolvesInto: 'deathBound', union: false },
@@ -99,7 +99,7 @@ describe('evolution data (slice 19e)', () => {
     }
   });
 
-  it('AC-1: data validation passes with the 12 recipes', () => {
+  it('AC-1: data validation passes with the 12 recipes of slice 19e (still true at 15)', () => {
     const evolutions = Object.values(EVOLUTIONS).map((def) => ({ id: def.id, kind: def.kind }));
     expect(evolutionDataProblems(realClasses(), evolutions)).toEqual([]);
   });

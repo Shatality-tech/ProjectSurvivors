@@ -15,7 +15,10 @@ export type EvolutionId =
   | 'dragonTraining'
   | 'ignitionBreak'
   | 'frenzy'
-  | 'deathBound';
+  | 'deathBound'
+  | 'dragonBreath'
+  | 'windCutter'
+  | 'stormBlast';
 
 /** An evolution that is a passive: no level, a card text, and the effect it applies. */
 export interface PassiveEvolutionDef {
@@ -162,5 +165,26 @@ export const EVOLUTIONS: Readonly<Record<EvolutionId, EvolutionDef>> = {
     kind: 'skill',
     skill: 'deathBound',
     effect: 'Every 10 s, 3 s: half damage taken, dealt back x5 around you',
+  },
+  dragonBreath: {
+    id: 'dragonBreath',
+    name: 'Dragon Breath',
+    kind: 'skill',
+    skill: 'dragonBreath',
+    effect: '180 px fire cone at the densest group, 70 dmg, burns',
+  },
+  windCutter: {
+    id: 'windCutter',
+    name: 'Wind Cutter',
+    kind: 'skill',
+    skill: 'windCutter',
+    effect: '120 px spin, hits everything twice, pushes out',
+  },
+  stormBlast: {
+    id: 'stormBlast',
+    name: 'Storm Blast',
+    kind: 'skill',
+    skill: 'stormBlast',
+    effect: 'Launches 3 enemies; each lands with a wind blast',
   },
 };

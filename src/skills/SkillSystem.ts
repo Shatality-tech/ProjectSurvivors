@@ -222,6 +222,7 @@ export class SkillSystem {
   /** Called when the run ends, so fading effects (nova rings, glows) do not stay frozen on screen. */
   hideEffects(): void {
     for (let i = 0; i < KIND_ORDER.length; i++) this.behaviours[KIND_ORDER[i]!].hideEffects();
+    this.strike.landings.dropPending();
     this.timedBonuses.hideEffects();
     this.loadout.setActiveBonus(false);
     this.castLooks.hideEffects();

@@ -30,6 +30,9 @@ const skillEnabledById: Record<SkillId, boolean> = {
   ignitionBreak: true,
   frenzy: true,
   deathBound: true,
+  dragonBreath: true,
+  windCutter: true,
+  stormBlast: true,
 };
 let pickupEnabled = true;
 let upgradePool: ReadonlySet<string> | null = null;
