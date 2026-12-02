@@ -43,6 +43,11 @@ export interface OwnedSkill {
   effect: SkillEffectValues;
   /** Launch distance in px at this level (strikes with a launch); 0 for every other skill. */
   launchDistancePx: number;
+  /**
+   * Stats of the weapon this skill throws for free (its `freeThrow`) with the current modifiers;
+   * null for a skill that throws none.
+   */
+  freeThrowStats: SkillStats | null;
   readonly cooldown: Cooldown;
   /** True for a skill that replaced its base through an evolution (Sonic Wave); false from `addSkill`. */
   readonly evolved: boolean;
@@ -265,6 +270,7 @@ export class SkillLoadout {
   private newOwnedSkill(def: SkillDef, evolved: boolean): OwnedSkill {
     const stats = finalStats(def, 1, this.modifiers);
     return {
+      freeThrowStats: freeThrowStatsOf(def, this.modifiers),
       def,
       level: 1,
       stats,
@@ -282,6 +288,7 @@ export class SkillLoadout {
     for (let i = 0; i < this.owned.length; i++) {
       const skill = this.owned[i]!;
       const plain = finalStats(skill.def, skill.level, this.modifiers);
+      skill.freeThrowStats = freeThrowStatsOf(skill.def, this.modifiers);
       this.applyStats(skill, plain, this.boostedFor(skill.def, skill.level));
     }
   }
@@ -326,6 +333,12 @@ export class SkillLoadout {
 /** The launch distance of `def` at `level`, or 0 for a skill that launches nothing. */
 function launchDistanceOf(def: SkillDef, level: number): number {
   return def.launch === null ? 0 : launchDistanceAtLevel(def.launch, def.upgrades, level);
+}
+
+/** The stats of the weapon `def` throws for free, at its fixed level; null when it throws none. */
+function freeThrowStatsOf(def: SkillDef, modifiers: readonly StatModifier[]): SkillStats | null {
+  if (def.freeThrow === null) return null;
+  return finalStats(SKILLS[def.freeThrow.skill], def.freeThrow.level, modifiers);
 }
 
 /** The fire gate length for a skill's stats: its cooldown, or `MIN_GATE_MS` when it has none. */

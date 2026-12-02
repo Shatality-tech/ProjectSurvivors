@@ -1,6 +1,8 @@
 import type { SkillStats, SkillUpgrade } from './skillStats';
 import type {
   HitsBySize,
+  SkillFinisher,
+  SkillFreeThrow,
   SkillKind,
   SkillLaunch,
   SkillProc,
@@ -8,6 +10,7 @@ import type {
   SkillStatusOnHit,
   SkillTags,
   SkillTimedBonus,
+  TargetRule,
 } from './skillTypes';
 
 /** The parts of a skill definition that `skillDataProblems` checks. `SkillDef` satisfies it. */
@@ -35,6 +38,14 @@ export interface SkillShape {
   readonly launch?: SkillLaunch | null;
   /** What a proc skill answers; exactly the `proc` kind has it. */
   readonly proc?: SkillProc | null;
+  /** Which enemy a strike targets; only a strike may say anything but `nearest`. */
+  readonly targetRule?: TargetRule;
+  /** Burst after a strike's hits; strikes only. */
+  readonly finisher?: SkillFinisher | null;
+  /** Free weapon thrown by a strike's hits; strikes only, resolved against the whole table. */
+  readonly freeThrow?: SkillFreeThrow | null;
+  /** Pull-to distance of a line's hits; lines only, with no knockback. */
+  readonly pullToPx?: number | null;
 }
 
 /**
@@ -54,7 +65,8 @@ export function skillDataProblems(skills: readonly SkillShape[]): string[] {
   for (const skill of skills) {
     problems.push(...familyProblems(skill));
     problems.push(...requiresProblems(skill, byId));
-    problems.push(...effectProblems(skill));
+    problems.push(...effectProblems(skill), ...strikeExtraProblems(skill, byId));
+    problems.push(...pullProblems(skill));
   }
   const bonusSources = skills.filter((skill) => skill.timedBonus != null);
   if (bonusSources.length > 1) {
@@ -200,6 +212,67 @@ function procProblems(skill: SkillShape): string[] {
   }
   if (skill.base !== undefined && !(skill.base.damage > 0)) {
     problems.push(`${skill.id}: proc skill needs base damage > 0`);
+  }
+  return problems;
+}
+
+/** Target rule, finisher and free throw belong to strikes and their numbers must be sane. */
+function strikeExtraProblems(skill: SkillShape, byId: ReadonlyMap<string, SkillShape>): string[] {
+  const problems: string[] = [];
+  const isStrike = skill.kind === undefined || skill.kind === 'strike';
+  if (!isStrike && skill.targetRule !== undefined && skill.targetRule !== 'nearest') {
+    problems.push(`${skill.id}: only a strike skill may have a non-nearest targetRule`);
+  }
+  if (skill.launch != null) {
+    // StrikeHitter's launch path ignores these, so data that sets them is a mistake.
+    const ignored =
+      (skill.targetRule ?? 'nearest') !== 'nearest' ||
+      (skill.finisher ?? null) !== null ||
+      (skill.freeThrow ?? null) !== null;
+    if (ignored) {
+      problems.push(`${skill.id}: a launch strike ignores targetRule, finisher and freeThrow`);
+    }
+  }
+  const finisher = skill.finisher ?? null;
+  if (finisher !== null) {
+    if (!isStrike) problems.push(`${skill.id}: only a strike skill may have a finisher`);
+    if (!(finisher.radiusPx > 0)) problems.push(`${skill.id}: finisher radiusPx must be > 0`);
+    if (!(finisher.damageScale > 0)) problems.push(`${skill.id}: finisher damageScale must be > 0`);
+    if (!(finisher.pushPx >= 0)) problems.push(`${skill.id}: finisher pushPx must be >= 0`);
+  }
+  const freeThrow = skill.freeThrow ?? null;
+  if (freeThrow === null) return problems;
+  if (!isStrike) problems.push(`${skill.id}: only a strike skill may have a freeThrow`);
+  const thrown = byId.get(freeThrow.skill);
+  if (thrown === undefined) {
+    problems.push(`${skill.id}: freeThrow skill ${freeThrow.skill} does not exist`);
+  } else {
+    if (thrown.kind !== 'bounce') {
+      problems.push(`${skill.id}: freeThrow skill ${freeThrow.skill} must be a bounce skill`);
+    }
+    const maxLevel = maxLevelOf(thrown);
+    const level = freeThrow.level;
+    if (!(Number.isInteger(level) && level >= 1 && level <= maxLevel)) {
+      problems.push(`${skill.id}: freeThrow level must be in 1..${maxLevel}`);
+    }
+  }
+  if (!(freeThrow.chancePercent > 0 && freeThrow.chancePercent <= 100)) {
+    problems.push(`${skill.id}: freeThrow chancePercent must be in (0, 100]`);
+  }
+  return problems;
+}
+
+/** A pull belongs to lines, is not negative, and replaces the knockback. */
+function pullProblems(skill: SkillShape): string[] {
+  const pullToPx = skill.pullToPx ?? null;
+  if (pullToPx === null) return [];
+  const problems: string[] = [];
+  if (skill.kind !== undefined && skill.kind !== 'line') {
+    problems.push(`${skill.id}: only a line skill may have pullToPx`);
+  }
+  if (!(pullToPx >= 0)) problems.push(`${skill.id}: pullToPx must be >= 0`);
+  if ((skill.knockbackPx ?? 0) !== 0) {
+    problems.push(`${skill.id}: a pulling line must have knockbackPx 0`);
   }
   return problems;
 }

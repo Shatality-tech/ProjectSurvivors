@@ -2,6 +2,7 @@ import type { SkillDef } from '../../data/skills';
 import type { Enemy } from '../../enemies/Enemy';
 import type { StatusApplication, StatusId, StatusOutcome } from '../../enemies/rules/statusTypes';
 import type { OwnedSkill } from '../SkillLoadout';
+import type { SkillStats } from '../rules/skillStats';
 
 /**
  * What the skill modules call back into the run for. One object built once by GameScene (combat
@@ -29,6 +30,23 @@ export type SkillCastCallback = (def: SkillDef, nowMs: number) => void;
 export interface SkillModuleHooks extends SkillHooks {
   /** A skill of this module just fired. */
   readonly onCast: SkillCastCallback;
+}
+
+/**
+ * Throws a bounce skill's weapon outside that skill's own cast (Hundred Spears' free spear). The
+ * bounce module implements it; strikes get it through `StrikeHooks`.
+ */
+export interface FreeThrower {
+  /**
+   * Throws one weapon of `def` with `stats` from the player toward (targetX, targetY), without
+   * touching any cooldown. False when no weapon is free (nothing is thrown).
+   */
+  throwFree(def: SkillDef, stats: SkillStats, targetX: number, targetY: number): boolean;
+}
+
+/** `SkillModuleHooks` plus the free thrower: what the strike module is given. */
+export interface StrikeHooks extends SkillModuleHooks {
+  readonly freeThrower: FreeThrower;
 }
 
 /** Pool size and cast report of the projectile module. */

@@ -107,3 +107,19 @@ export function passiveSkillModifiers(modifiers: StatModifiers): StatModifier[] 
     { stat: 'range', filter: { family: 'spear' }, add: 0, bonus: modifiers.spearRangeBonus },
   ];
 }
+
+/**
+ * The levels a passive evolution makes count: each id takes the larger of its real level and its
+ * kept level (an evolved base reads 0 but keeps its Lv 5 effect). Returns a new object; allocates
+ * (pick time only).
+ */
+export function withKeptLevels(
+  levels: PassiveLevels,
+  kept: Readonly<Partial<Record<PassiveId, number>>>,
+): PassiveLevels {
+  const effective = { ...levels };
+  for (const id of PASSIVE_IDS) {
+    effective[id] = Math.max(levels[id], kept[id] ?? 0);
+  }
+  return effective;
+}

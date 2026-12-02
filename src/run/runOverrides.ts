@@ -24,6 +24,9 @@ const skillEnabledById: Record<SkillId, boolean> = {
   brandishSpear: true,
   spearBoomerang: true,
   counterAttack: true,
+  clashingSpiral: true,
+  hundredSpears: true,
+  phantomThrust: true,
 };
 let pickupEnabled = true;
 let upgradePool: ReadonlySet<string> | null = null;

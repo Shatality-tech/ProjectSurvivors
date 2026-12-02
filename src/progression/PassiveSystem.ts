@@ -3,6 +3,7 @@ import type { Player } from '../player/Player';
 import {
   passiveSkillModifiers,
   statModifiers,
+  withKeptLevels,
   type PassiveId,
   type PassiveLevels,
 } from './rules/passives';
@@ -61,7 +62,9 @@ export class PassiveSystem {
   }
 
   private apply(): void {
-    const levels: PassiveLevels = this.current;
+    const effects = this.evolutions.passiveEffects();
+    // An evolved passive reads 0 but its evolution keeps the Lv 5 effect.
+    const levels: PassiveLevels = withKeptLevels(this.current, effects.keptLevels);
     const modifiers = statModifiers(
       levels,
       PASSIVE_PER_LEVEL,
@@ -69,8 +72,10 @@ export class PassiveSystem {
       PECO_SPEAR_RANGE_PER_LEVEL,
     );
     const stats = this.player.character.stats;
-    this.player.setMoveSpeed(stats.speed * modifiers.moveSpeedMultiplier);
-    this.loadout.setModifiers(passiveSkillModifiers(modifiers));
+    this.player.setMoveSpeed(
+      stats.speed * (modifiers.moveSpeedMultiplier + effects.moveSpeedBonus),
+    );
+    this.loadout.setModifiers([...passiveSkillModifiers(modifiers), ...effects.skillModifiers]);
     this.gems.setPickupRadius(stats.gemPickupRadius * modifiers.pickupRadiusMultiplier);
     this.player.setHpRegen(modifiers.hpRegenPerSecond);
     this.player.setRestRegen(this.evolutions.restRegen());

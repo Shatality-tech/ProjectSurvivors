@@ -264,12 +264,12 @@ describe('AC-5: the Knight pool offers the 15 entries', () => {
     expect(CHARACTERS.wizard.classPassives).toEqual([]);
   });
 
-  it('AC-5: none of the new skills is evolved from or into anything yet (no new recipes in 19c)', () => {
+  it('AC-5: the 19c skills 19e still owes are not a base or partner of any recipe yet', () => {
     const recipeIds = CHARACTERS.knight.evolutions.flatMap((recipe) => [
       recipe.base,
       recipe.partner,
     ]);
-    for (const id of ['bowlingBash', 'brandishSpear', 'spearBoomerang', 'counterAttack']) {
+    for (const id of ['bowlingBash', 'brandishSpear', 'counterAttack']) {
       expect(recipeIds as string[], id).not.toContain(id);
     }
   });

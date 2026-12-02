@@ -21,6 +21,36 @@ export interface SkillLaunch {
   readonly pathPushPx: number;
 }
 
+/** Which enemy a strike picks as its target: the nearest, the boss else the nearest, or the toughest. */
+export type TargetRule = 'nearest' | 'bossFirst' | 'toughest';
+
+/**
+ * What a strike does after the hits on its target (Clashing Spiral, Hundred Spears): every other
+ * enemy whose edge is within `radiusPx` of the target's cast-time position takes one hit of
+ * `damageScale` times the skill's final damage and is pushed `pushPx` away from that point.
+ */
+export interface SkillFinisher {
+  /** Burst radius in px, > 0. */
+  readonly radiusPx: number;
+  /** Multiple of the skill's final damage, > 0. */
+  readonly damageScale: number;
+  /** px each burst enemy is pushed away from the target, >= 0 (0 = no push at all). */
+  readonly pushPx: number;
+}
+
+/**
+ * A chance for each landed hit of a strike to throw one free weapon (Hundred Spears throws a Spear
+ * Boomerang): a `bounce` skill at a fixed level, with the owner's current modifiers.
+ */
+export interface SkillFreeThrow<Id extends string = string> {
+  /** The thrown skill's id (kind `bounce`). */
+  readonly skill: Id;
+  /** Level whose stats the thrown weapon has, 1..that skill's max level. */
+  readonly level: number;
+  /** Chance per landed hit, 0 < x <= 100. */
+  readonly chancePercent: number;
+}
+
 /** When a `proc` skill rolls: when an enemy's contact hit is about to land on the player. */
 export type ProcTrigger = 'contactHit';
 

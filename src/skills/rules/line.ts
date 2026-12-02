@@ -72,3 +72,12 @@ export function collectOnLine(
   }
   return count;
 }
+
+/**
+ * How far a hit enemy is pulled along the thrust so it ends `pullToPx` from the player:
+ * `alongPx` (its distance along the thrust from the player) minus `pullToPx`, never negative, so an
+ * enemy already close, or behind the player, is not pushed outward.
+ */
+export function pullDistance(alongPx: number, pullToPx: number): number {
+  return Math.max(0, alongPx - pullToPx);
+}

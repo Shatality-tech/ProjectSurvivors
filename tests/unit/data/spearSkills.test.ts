@@ -104,7 +104,7 @@ describe('AC-4: Knight pool and catalog', () => {
 
 describe('AC-4: recipe and evolution data', () => {
   it('AC-4: the Knight list has bash + swordMastery -> sonicWave (skill, not a union) after Tension Relax', () => {
-    expect(CHARACTERS.knight.evolutions).toEqual([
+    expect(CHARACTERS.knight.evolutions.slice(0, 2)).toEqual([
       { base: 'hpRecovery', partner: 'swordMastery', evolvesInto: 'tensionRelax', union: false },
       { base: 'bash', partner: 'swordMastery', evolvesInto: 'sonicWave', union: false },
     ]);
@@ -277,7 +277,9 @@ describe('Spear Stab, Pierce and Sonic Wave data (AC-1, AC-2, AC-5)', () => {
 
   it('AC-2: no other skill has hits by size', () => {
     for (const def of Object.values(SKILLS)) {
-      if (def.id !== 'pierce') expect(def.hitsBySize, def.id).toBeNull();
+      if (!['pierce', 'clashingSpiral', 'hundredSpears'].includes(def.id)) {
+        expect(def.hitsBySize, def.id).toBeNull();
+      }
     }
   });
 

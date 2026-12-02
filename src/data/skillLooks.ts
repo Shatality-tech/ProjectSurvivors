@@ -72,3 +72,35 @@ export const BOWLING_STRIKE_LOOK = {
   scale: 1.3,
   baseRadiusPx: 30,
 } as const;
+
+/**
+ * Clashing Spiral's drill: the jab streak (gold) spins `spinDeg` degrees over `spinMs` along the
+ * line to the target and is gone by `goneMs`.
+ */
+export const DRILL_LOOK = {
+  color: 0xffd34d,
+  spinDeg: 720,
+  spinMs: 150,
+  goneMs: 250,
+} as const;
+
+/**
+ * Hundred Spears' flurry: `streaks` jab streaks fanned `fanDeg` degrees apart, the k-th shown
+ * `staggerMs` after the strike, each gone `streakMs` after it appears.
+ */
+export const FLURRY_LOOK = {
+  streaks: 3,
+  fanDeg: 15,
+  staggerMs: 50,
+  streakMs: 150,
+} as const;
+
+/**
+ * Phantom Thrust's streak: pale violet, shooting out over `growMs` and shrinking back toward the
+ * player over the following `shrinkMs`.
+ */
+export const PHANTOM_LOOK = {
+  color: 0xc8a8ff,
+  growMs: 100,
+  shrinkMs: 150,
+} as const;

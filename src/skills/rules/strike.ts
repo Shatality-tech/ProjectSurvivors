@@ -57,6 +57,11 @@ export function rollsStatus(chancePercent: number, roll01: number): boolean {
   return roll01 < chancePercent / 100;
 }
 
+/** True if a roll in [0, 1) throws a free weapon at `chancePercent` (Hundred Spears). */
+export function rollsFreeThrow(chancePercent: number, roll01: number): boolean {
+  return roll01 < chancePercent / 100;
+}
+
 /**
  * Card text for a skill's on-hit status at `level`, e.g. "25% stun 1 s" or, for a certain status,
  * "burn 3 s": only at the level the status starts (`fromLevel`), else an empty string.

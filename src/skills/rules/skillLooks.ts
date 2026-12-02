@@ -20,6 +20,15 @@ export function fadeAlpha(elapsedMs: number, durationMs: number): number {
 }
 
 /**
+ * Fraction of full length of a streak that shoots out over `growMs` and then shrinks back to 0
+ * over `shrinkMs` (Phantom Thrust): 0 at the start, 1 at `growMs`, 0 from `growMs + shrinkMs` on.
+ */
+export function outAndBackFraction(elapsedMs: number, growMs: number, shrinkMs: number): number {
+  if (elapsedMs < growMs) return progressOf(elapsedMs, growMs);
+  return 1 - progressOf(elapsedMs - growMs, shrinkMs);
+}
+
+/**
  * Scale of a pulsing image `elapsedMs` after it started: a sine between `min` and `max` with
  * period `periodMs`, starting at the midpoint and rising first.
  */

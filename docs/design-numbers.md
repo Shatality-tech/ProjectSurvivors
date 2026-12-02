@@ -338,6 +338,22 @@ Values live in `src/data/skills.ts`, `src/data/passives.ts` and `src/data/skillL
 | Looks | Bowling Bash: Bash's swing and starburst tinted orange at 1.3× size, a brown dust trail 1.2× the target's diameter wide (alpha 0.7, fading over 250 ms) and an orange motion streak (70 px, 0.9× diameter) behind the launched target while it flies; Brandish Spear: silver fan (alpha 0.35, drawn per cone angle, any angle up to 360°) fading by 250 ms and a streak sweeping the cone over 120 ms; Spear Boomerang: spinning 50 px silver-steel streak (0xb8c4d0), 720 °/s; Counter Attack: white ring (radius 40 px, stroke 4, drawn above the flash, 0.7× to 1.2× over 150 ms) and a yellow starburst |
 | Knight pool | 15 entries (10 skills and passives before, plus these 5): with Bash owned a level-up shows Bash about 25 % of the time (20 % unweighted: 3 cards of 15) |
 
+## 20. Spear and passive evolutions (slice 19d, 2026-12-02)
+
+Values live in `src/data/skills.ts`, `src/data/evolutions.ts`, `src/data/characters.ts` and `src/data/skillLooks.ts`. First guesses. Burst and splash damage are multiples of one hit's final damage (flat adds and bonuses included).
+
+| Evolution | Values |
+|---|---|
+| Clashing Spiral (Pierce L5 + Spear Mastery L5; strike, `spear`) | 5 hits × 18 dmg, 1000 ms, reach 150 px, toughest target (boss first, else highest current HP, ties nearer); then every other enemy whose edge is within 60 px of the target's cast-time position takes 5/3 of a hit (30 base) and is pushed 30 px away from it (fires even if the target died) |
+| Hundred Spears (Spear Boomerang L5 + Spear Mastery L5; strike, `spear`) | 10 stabs × 7 dmg, 1600 ms, reach 200 px, boss or nearest; every other enemy whose edge is within 50 px of the target takes one hit of 5 stabs (35 base), no push; each landed stab rolls `procs` once: 10 % throws one free spear (Spear Boomerang L5 stats with current modifiers, no timed bonus) toward the target's cast-time position, skipped when all 8 spears fly |
+| Phantom Thrust (Spear Stab L5 + Peco Peco Ride L5; line, `spear`) | 30 dmg, 1200 ms, 260 × 40 px, 2 thrusts; each hit enemy pulled along its thrust to 30 px from the player (knockback status, bosses scaled; never pushed outward) |
+| Spear Dynamo (Two-Hand Quicken L5 + Spear Mastery L5; passive) | keeps Two-Hand Quicken L5 (−25 % `melee` cooldowns); +15 % damage and −10 % cooldown on every skill |
+| Aura Blade (Sword Mastery L5 + Two-Hand Quicken L5; passive) | keeps Sword Mastery L5 (+40 % `melee` damage); `melee` skills +5 flat damage and +25 % |
+| Enchant Blade (Spear Mastery L5 + Sword Mastery L5; passive) | keeps Spear Mastery L5 (+40 % `spear`); `spear` and `melee` skills +4 flat damage and +15 % (no skill has both families) |
+| Dragon Training (Peco Peco Ride L5 + Spear Mastery L5; passive) | keeps Peco Peco Ride L5 (+25 % speed, +30 % `spear` range); +20 % move speed, +20 % `spear` range, +15 % `spear` damage |
+| Looks | Clashing Spiral: gold (0xffd34d) jab streak spinning 720° over 150 ms, gone by 250 ms, plus the strike flash at the burst radius; Hundred Spears: 3 jab streaks 15° apart, shown 50 ms apart, each 150 ms, plus Pierce's flash; Phantom Thrust: pale-violet (0xc8a8ff) streak growing over 100 ms, then shrinking back toward the player over 150 ms. Pools `drillStreaks` (6), `flurryStreaks` (18) |
+| Knight recipes | 9 (Tension Relax, Sonic Wave, then these 7 in knight.md order) |
+
 ## Resolved questions
 
 1. Boss is a plain chaser in the MVP (no special attacks); revisit in 5b.

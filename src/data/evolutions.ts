@@ -1,8 +1,18 @@
 import type { RestRegen } from '../player/rules/regen';
+import type { StatModifier } from '../skills/rules/skillStats';
 import type { SkillId } from './skills';
 
 /** Identifier of an evolution; also the key in `EVOLUTIONS`. */
-export type EvolutionId = 'tensionRelax' | 'sonicWave';
+export type EvolutionId =
+  | 'tensionRelax'
+  | 'sonicWave'
+  | 'clashingSpiral'
+  | 'hundredSpears'
+  | 'phantomThrust'
+  | 'spearDynamo'
+  | 'auraBlade'
+  | 'enchantBlade'
+  | 'dragonTraining';
 
 /** An evolution that is a passive: no level, a card text, and the effect it applies. */
 export interface PassiveEvolutionDef {
@@ -11,8 +21,17 @@ export interface PassiveEvolutionDef {
   readonly kind: 'passive';
   /** Card text of the evolution card. */
   readonly effect: string;
-  /** Regeneration earned by staying unhurt (docs/design-numbers.md section 16). */
-  readonly restRegen: RestRegen;
+  /** Regeneration earned by staying unhurt (docs/design-numbers.md section 16); null for none. */
+  readonly restRegen: RestRegen | null;
+  /**
+   * Level of the base passive whose effect the evolution keeps (the retired base reads 0 but still
+   * counts at this level); 0 keeps nothing.
+   */
+  readonly keptBaseLevel: number;
+  /** Stat modifiers added to every skill's pipeline, on top of the kept base effect. */
+  readonly skillModifiers: readonly StatModifier[];
+  /** Fraction added to the move speed multiplier sum (0.2 = +20 %). */
+  readonly moveSpeedBonus: number;
 }
 
 /**
@@ -39,6 +58,9 @@ export const EVOLUTIONS: Readonly<Record<EvolutionId, EvolutionDef>> = {
     kind: 'passive',
     effect: '+3 HP/s, x3 after 2 s unhurt',
     restRegen: { hpPerSecond: 3, multiplier: 3, afterMs: 2000 },
+    keptBaseLevel: 0,
+    skillModifiers: [],
+    moveSpeedBonus: 0,
   },
   sonicWave: {
     id: 'sonicWave',
@@ -46,5 +68,75 @@ export const EVOLUTIONS: Readonly<Record<EvolutionId, EvolutionDef>> = {
     kind: 'skill',
     skill: 'sonicWave',
     effect: 'Blade wave: 260 px line, 40 dmg, 25% stun',
+  },
+  clashingSpiral: {
+    id: 'clashingSpiral',
+    name: 'Clashing Spiral',
+    kind: 'skill',
+    skill: 'clashingSpiral',
+    effect: '5 drill hits on the toughest, 60 px burst',
+  },
+  hundredSpears: {
+    id: 'hundredSpears',
+    name: 'Hundred Spears',
+    kind: 'skill',
+    skill: 'hundredSpears',
+    effect: '10 stabs, splash, free spears',
+  },
+  phantomThrust: {
+    id: 'phantomThrust',
+    name: 'Phantom Thrust',
+    kind: 'skill',
+    skill: 'phantomThrust',
+    effect: '2 thrusts, 260 px, pulls enemies to you',
+  },
+  spearDynamo: {
+    id: 'spearDynamo',
+    name: 'Spear Dynamo',
+    kind: 'passive',
+    effect: 'Quicken kept; +15% dmg, -10% cooldown',
+    restRegen: null,
+    keptBaseLevel: 5,
+    skillModifiers: [
+      { stat: 'damage', filter: {}, add: 0, bonus: 0.15 },
+      { stat: 'cooldownMs', filter: {}, add: 0, bonus: -0.1 },
+    ],
+    moveSpeedBonus: 0,
+  },
+  auraBlade: {
+    id: 'auraBlade',
+    name: 'Aura Blade',
+    kind: 'passive',
+    effect: 'Sword Mastery kept; +25% and +5 melee',
+    restRegen: null,
+    keptBaseLevel: 5,
+    skillModifiers: [{ stat: 'damage', filter: { family: 'melee' }, add: 5, bonus: 0.25 }],
+    moveSpeedBonus: 0,
+  },
+  enchantBlade: {
+    id: 'enchantBlade',
+    name: 'Enchant Blade',
+    kind: 'passive',
+    effect: 'Spear Mastery kept; +15%, +4 spear/melee',
+    restRegen: null,
+    keptBaseLevel: 5,
+    skillModifiers: [
+      { stat: 'damage', filter: { family: 'spear' }, add: 4, bonus: 0.15 },
+      { stat: 'damage', filter: { family: 'melee' }, add: 4, bonus: 0.15 },
+    ],
+    moveSpeedBonus: 0,
+  },
+  dragonTraining: {
+    id: 'dragonTraining',
+    name: 'Dragon Training',
+    kind: 'passive',
+    effect: 'Peco kept; +20% speed/range, +15% dmg',
+    restRegen: null,
+    keptBaseLevel: 5,
+    skillModifiers: [
+      { stat: 'range', filter: { family: 'spear' }, add: 0, bonus: 0.2 },
+      { stat: 'damage', filter: { family: 'spear' }, add: 0, bonus: 0.15 },
+    ],
+    moveSpeedBonus: 0.2,
   },
 };

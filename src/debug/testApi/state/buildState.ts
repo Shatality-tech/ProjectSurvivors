@@ -230,5 +230,7 @@ function strikesState(run: GameScene): TestState['strikes'] {
     slashAlpha: strike.looks.slashAlpha,
     slashTint: strike.looks.slashTint,
     launchTrailsVisible: strike.trails.visibleTrails(),
+    freeThrows: strike.finisher.freeThrows,
+    freeRolls: strike.finisher.freeRolls,
   };
 }

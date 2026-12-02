@@ -89,6 +89,23 @@ export const CHARACTERS: Readonly<Record<CharacterId, CharacterDef>> = {
     evolutions: [
       { base: 'hpRecovery', partner: 'swordMastery', evolvesInto: 'tensionRelax', union: false },
       { base: 'bash', partner: 'swordMastery', evolvesInto: 'sonicWave', union: false },
+      { base: 'pierce', partner: 'spearMastery', evolvesInto: 'clashingSpiral', union: false },
+      {
+        base: 'spearBoomerang',
+        partner: 'spearMastery',
+        evolvesInto: 'hundredSpears',
+        union: false,
+      },
+      { base: 'spearStab', partner: 'pecoPecoRide', evolvesInto: 'phantomThrust', union: false },
+      { base: 'twoHandQuicken', partner: 'spearMastery', evolvesInto: 'spearDynamo', union: false },
+      { base: 'swordMastery', partner: 'twoHandQuicken', evolvesInto: 'auraBlade', union: false },
+      { base: 'spearMastery', partner: 'swordMastery', evolvesInto: 'enchantBlade', union: false },
+      {
+        base: 'pecoPecoRide',
+        partner: 'spearMastery',
+        evolvesInto: 'dragonTraining',
+        union: false,
+      },
     ],
   },
 };

@@ -1,7 +1,7 @@
 import type { AudioSnapshot } from '../../audio/AudioDirector';
 import type { CharacterId } from '../../data/characters';
 import type { EnemyId } from '../../data/enemies';
-import type { SkillId } from '../../data/skills';
+import type { SkillId, SkillLook } from '../../data/skills';
 import type { EvolutionId } from '../../data/evolutions';
 import type { PassiveId } from '../../progression/rules/passives';
 import type { NewestDamageNumber } from '../../feel/DamageNumberSystem';
@@ -105,7 +105,7 @@ export interface TestState {
         textureKey: string;
         ringVisible: boolean;
         ringScale: number;
-        look: 'plain' | 'filledRing' | 'flameBurst' | 'wave';
+        look: SkillLook;
       }[]
     | null;
   enemies: { active: number; total: number; recycled: number; maxDistance: number } | null;
@@ -140,6 +140,10 @@ export interface TestState {
     slashTint: number;
     /** Launch dust trails showing (Bowling Bash). */
     launchTrailsVisible: number;
+    /** Free spears thrown by Hundred Spears this run. */
+    freeThrows: number;
+    /** `procs` rolls drawn by the free-throw chance this run (one per landed stab). */
+    freeRolls: number;
   } | null;
   /**
    * Line skills this run: casts, enemy hits, status rolls drawn, and line looks showing. Null

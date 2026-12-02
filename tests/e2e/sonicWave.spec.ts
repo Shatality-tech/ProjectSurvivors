@@ -158,7 +158,7 @@ test.describe('AC-5: after picking Sonic Wave', () => {
       const ids = s.levelUp!.choices.map((choice) => choice.id);
       expect(ids, `round ${round}`).not.toContain('bash');
       expect(ids, `round ${round}`).not.toContain('sonicWave');
-      expect(s.levelUp!.evolution, `round ${round}`).toBeNull();
+      expect(s.levelUp!.evolution, `round ${round}`).not.toBe('sonicWave');
       await pickUpgrade(page, 0);
       await step(page, FRAME_MS);
     }

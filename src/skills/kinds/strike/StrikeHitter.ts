@@ -10,13 +10,18 @@ import { isSkillEnabled } from '../../../run/runOverrides';
 import { registerPool } from '../../../shared/poolRegistry';
 import { TEXTURE_KEYS } from '../../../shared/textureKeys';
 import { collectSplash, strikeHitCount } from '../../rules/strike';
-import { findNearestInRange } from '../../rules/targeting';
+import {
+  findNearestInRange,
+  findPriorityOrNearestInRange,
+  findToughestInRange,
+} from '../../rules/targeting';
 import type { OwnedSkill } from '../../SkillLoadout';
 import { applyOnHitStatus, type OnHitStatusContext } from '../onHitStatus';
-import type { SkillKindBehaviour, SkillModuleHooks } from '../skillKind';
+import type { SkillKindBehaviour, StrikeHooks } from '../skillKind';
 import { LaunchTrails } from './LaunchTrails';
+import { StrikeFinisher } from './StrikeFinisher';
 import { StrikeLaunch } from './StrikeLaunch';
-import { StrikeLooks, type StrikeAim } from './StrikeLooks';
+import { StrikeLooks, type StrikeAim, type StrikeWeaponLook } from './StrikeLooks';
 
 /**
  * The strike kind (Bash): each owned strike skill, when its cooldown is ready and an enemy is
@@ -54,20 +59,22 @@ export class StrikeHitter implements SkillKindBehaviour {
     targetX: 0,
     targetY: 0,
     splashRadius: 0,
-    spear: false,
+    weapon: 'sword',
     color: 0xffffff,
     flashTint: 0xffffff,
     slashTint: STRIKE_LOOK_ART.slashTint,
     sizeScale: 1,
   };
   private readonly launch: StrikeLaunch;
+  /** The burst and free throws of the spear evolutions; its counters are read by the test API. */
+  readonly finisher: StrikeFinisher;
   private visibleCount = 0;
 
   constructor(
     scene: Phaser.Scene,
     private readonly player: Player,
     private readonly enemies: EnemySystem,
-    private readonly hooks: SkillModuleHooks,
+    private readonly hooks: StrikeHooks,
   ) {
     const application: StatusApplication = { durationMs: 0, strength: 0, sourceX: 0, sourceY: 0 };
     this.statusContext = { hooks, application, player, result: { rolled: false, outcome: null } };
@@ -79,6 +86,7 @@ export class StrikeHitter implements SkillKindBehaviour {
     this.looks = new StrikeLooks(scene, player);
     this.trails = new LaunchTrails(scene);
     this.launch = new StrikeLaunch(player, enemies, hooks);
+    this.finisher = new StrikeFinisher(enemies, hooks, hooks.freeThrower);
     this.splashBuffer = new Array<number>(enemies.members().length).fill(0);
     registerPool({
       name: 'strikeFlashes',
@@ -90,6 +98,11 @@ export class StrikeHitter implements SkillKindBehaviour {
   /** Adds the trail pool to the registry; called by the scene after every other pool exists. */
   registerPools(): void {
     this.trails.registerPools();
+  }
+
+  /** Adds the spear evolution looks' pools; called after every other kind module's pools, before the cast looks (which stay the last two). */
+  registerEvolutionPools(): void {
+    this.looks.registerPools();
   }
 
   updateBeforePhysics(): void {
@@ -168,23 +181,26 @@ export class StrikeHitter implements SkillKindBehaviour {
     }
     const stats = skill.stats;
     const targets = this.enemies.members();
-    const targetIndex = findNearestInRange(this.player.x, this.player.y, targets, stats.range);
+    const targetIndex = this.pickTarget(skill, targets);
     if (targetIndex < 0) return;
     this.fireCooldown(skill, nowMs);
     const target = targets[targetIndex]!;
     // A strike without splash (Pierce) still shows a flash and slash at a minimum size.
-    this.fillAim(skill, target, Math.max(stats.area, STRIKE_MIN_LOOK_PX));
+    this.fillAim(skill, target, this.lookRadiusOf(skill));
     // Splash is collected before any damage, from the positions at strike time.
     const splashCount =
       stats.area > 0 ? collectSplash(targetIndex, targets, stats.area, this.splashBuffer) : 0;
+    this.finisher.plan(skill, targetIndex, target);
     // Each hit is its own damage event; an earlier hit that kills the target drops the rest.
     const hitCount = strikeHitCount(skill.def.hitsBySize, target.def.size, stats.count);
     for (let hit = 0; hit < hitCount && target.active && !this.hooks.isRunEnded(); hit++) {
       this.hitAndRoll(target, skill);
+      this.finisher.afterHit(skill);
     }
     for (let i = 0; i < splashCount && !this.hooks.isRunEnded(); i++) {
       this.hitAndRoll(targets[this.splashBuffer[i]!]!, skill);
     }
+    this.finisher.execute(skill);
     // A boss kill just ended the run: no flash on the frozen end frame.
     if (this.hooks.isRunEnded()) return;
     this.showImpact(slot, skill, nowMs);
@@ -208,6 +224,31 @@ export class StrikeHitter implements SkillKindBehaviour {
     this.trails.startAll(slot, nowMs, this.launch);
   }
 
+  /** The enemy in reach the skill's target rule picks, or -1 for none. */
+  private pickTarget(skill: OwnedSkill, targets: readonly Enemy[]): number {
+    const { x, y } = this.player;
+    const range = skill.stats.range;
+    switch (skill.def.targetRule) {
+      case 'toughest':
+        return findToughestInRange(x, y, targets, range, this.enemies.bossIndex);
+      case 'bossFirst':
+        return findPriorityOrNearestInRange(x, y, targets, range, this.enemies.bossIndex);
+      case 'nearest':
+        return findNearestInRange(x, y, targets, range);
+    }
+  }
+
+  /**
+   * The radius the flash and slash are drawn at: the splash area (at least `STRIKE_MIN_LOOK_PX`, so
+   * a strike without splash still shows), or the finisher's burst radius for the drill.
+   */
+  private lookRadiusOf(skill: OwnedSkill): number {
+    if (skill.def.look === 'drill' && skill.def.finisher !== null) {
+      return skill.def.finisher.radiusPx;
+    }
+    return Math.max(skill.stats.area, STRIKE_MIN_LOOK_PX);
+  }
+
   private fireCooldown(skill: OwnedSkill, nowMs: number): void {
     skill.cooldown.tryFire(nowMs);
     this.firedCount++;
@@ -223,11 +264,17 @@ export class StrikeHitter implements SkillKindBehaviour {
     aim.targetX = target.x;
     aim.targetY = target.y;
     aim.splashRadius = splashRadius;
-    aim.spear = skill.def.tags.families.includes('spear');
+    aim.weapon = this.weaponLookOf(skill);
     aim.color = skill.def.color;
     aim.flashTint = 0xffffff;
     aim.slashTint = STRIKE_LOOK_ART.slashTint;
     aim.sizeScale = 1;
+  }
+
+  /** `drill` / `flurry` for the evolutions, else a jab for a spear strike and a sword swing for the rest. */
+  private weaponLookOf(skill: OwnedSkill): StrikeWeaponLook {
+    if (skill.def.look === 'drill' || skill.def.look === 'flurry') return skill.def.look;
+    return skill.def.tags.families.includes('spear') ? 'jab' : 'sword';
   }
 
   /** Shows the impact flash at the aim's target and starts the sword and slash looks. */

@@ -1,14 +1,17 @@
 import Phaser from 'phaser';
 import { LINE_ART } from '../../../data/art';
+import { PHANTOM_LOOK } from '../../../data/skillLooks';
 import { LINE_LOOK, MAX_LINE_SKILLS, MAX_LINE_THRUSTS } from '../../../data/skills';
 import { registerPool } from '../../../shared/poolRegistry';
 import { TEXTURE_KEYS } from '../../../shared/textureKeys';
-import { fadeAlpha } from '../../rules/skillLooks';
+import { fadeAlpha, outAndBackFraction } from '../../rules/skillLooks';
 
 /** What `LineLooks.start` needs to draw one thrust. All numbers in px / degrees. */
 export interface LineLookSpec {
   /** True for the blade wave (Sonic Wave), false for the spear thrust streak. */
   readonly isWave: boolean;
+  /** True for Phantom Thrust's streak: it shoots out, then shrinks back toward the player. */
+  readonly isPhantom: boolean;
   readonly color: number;
   readonly fromX: number;
   readonly fromY: number;
@@ -33,6 +36,7 @@ export class LineLooks {
   /** Run-clock time until which each image shows; 0 = hidden. */
   private readonly untilMs = new Float64Array(MAX_LINE_SKILLS * MAX_LINE_THRUSTS);
   private readonly isWave = new Uint8Array(MAX_LINE_SKILLS * MAX_LINE_THRUSTS);
+  private readonly isPhantom = new Uint8Array(MAX_LINE_SKILLS * MAX_LINE_THRUSTS);
   private readonly fromX = new Float64Array(MAX_LINE_SKILLS * MAX_LINE_THRUSTS);
   private readonly fromY = new Float64Array(MAX_LINE_SKILLS * MAX_LINE_THRUSTS);
   private readonly toX = new Float64Array(MAX_LINE_SKILLS * MAX_LINE_THRUSTS);
@@ -63,6 +67,7 @@ export class LineLooks {
     const image = this.images[index]!;
     this.startMs[index] = nowMs;
     this.isWave[index] = spec.isWave ? 1 : 0;
+    this.isPhantom[index] = spec.isPhantom ? 1 : 0;
     this.fromX[index] = spec.fromX;
     this.fromY[index] = spec.fromY;
     this.toX[index] = spec.toX;
@@ -76,7 +81,9 @@ export class LineLooks {
     } else {
       const lengthPx = Math.hypot(spec.toX - spec.fromX, spec.toY - spec.fromY);
       this.fullScaleX[index] = lengthPx / LINE_ART.thrustWidth;
-      this.untilMs[index] = nowMs + LINE_LOOK.thrustGoneMs;
+      this.untilMs[index] =
+        nowMs +
+        (spec.isPhantom ? PHANTOM_LOOK.growMs + PHANTOM_LOOK.shrinkMs : LINE_LOOK.thrustGoneMs);
       image
         .setTexture(TEXTURE_KEYS.lineThrust)
         // The texture's wide base is at its left edge: it stays at the player while the tip shoots out.
@@ -105,11 +112,17 @@ export class LineLooks {
         );
         image.setAlpha(fadeAlpha(elapsedMs, LINE_LOOK.waveGoneMs));
       } else {
-        const grow = Math.min(elapsedMs / LINE_LOOK.thrustGrowMs, 1);
         // The streak's base follows the player; the tip direction was fixed at the cast.
         image.setPosition(this.player.x, this.player.y);
-        image.setScale(this.fullScaleX[index]! * grow, LINE_ART.thrustThicknessScale);
-        image.setAlpha(fadeAlpha(elapsedMs, LINE_LOOK.thrustGoneMs));
+        if (this.isPhantom[index] === 1) {
+          const length = outAndBackFraction(elapsedMs, PHANTOM_LOOK.growMs, PHANTOM_LOOK.shrinkMs);
+          image.setScale(this.fullScaleX[index]! * length, LINE_ART.thrustThicknessScale);
+          image.setAlpha(1);
+        } else {
+          const grow = Math.min(elapsedMs / LINE_LOOK.thrustGrowMs, 1);
+          image.setScale(this.fullScaleX[index]! * grow, LINE_ART.thrustThicknessScale);
+          image.setAlpha(fadeAlpha(elapsedMs, LINE_LOOK.thrustGoneMs));
+        }
       }
       image.setVisible(true);
     }

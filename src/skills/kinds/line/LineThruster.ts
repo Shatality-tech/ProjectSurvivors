@@ -5,7 +5,7 @@ import type { EnemySystem } from '../../../enemies/EnemySystem';
 import type { StatusApplication } from '../../../enemies/rules/statusTypes';
 import type { Player } from '../../../player/Player';
 import { isSkillEnabled } from '../../../run/runOverrides';
-import { collectOnLine, lineEnd, type LinePoint } from '../../rules/line';
+import { collectOnLine, lineEnd, pullDistance, type LinePoint } from '../../rules/line';
 import { findNearestInRange } from '../../rules/targeting';
 import type { OwnedSkill } from '../../SkillLoadout';
 import { applyOnHitStatus, type OnHitStatusContext } from '../onHitStatus';
@@ -46,6 +46,7 @@ export class LineThruster implements SkillKindBehaviour {
   /** Refilled for every thrust and handed to the looks (no allocation per cast). */
   private readonly lookSpec: MutableLookSpec = {
     isWave: false,
+    isPhantom: false,
     color: 0xffffff,
     fromX: 0,
     fromY: 0,
@@ -214,6 +215,7 @@ export class LineThruster implements SkillKindBehaviour {
       this.endOfThrust(k, skill.stats.range, end);
       const spec = this.lookSpec;
       spec.isWave = skill.def.look === 'wave';
+      spec.isPhantom = skill.def.look === 'phantom';
       spec.color = skill.def.color;
       spec.fromX = this.player.x;
       spec.fromY = this.player.y;
@@ -234,21 +236,43 @@ export class LineThruster implements SkillKindBehaviour {
     this.hooks.hitEnemy(enemy, skill.stats.damage);
     if (this.hooks.isRunEnded()) return;
     this.hitCount++;
-    if (skill.def.knockbackPx > 0) this.pushAlongThrust(enemy, skill.def.knockbackPx, thrust);
+    if (skill.def.knockbackPx > 0) {
+      this.pushAlongThrust(enemy, skill.def.knockbackPx, thrust, 1);
+    }
+    if (skill.def.pullToPx !== null) this.pullAlongThrust(enemy, skill.def.pullToPx, thrust);
     if (applyOnHitStatus(enemy, skill, this.statusContext).rolled) this.rolls++;
   }
 
   /**
-   * Pushes `enemy` `distancePx` along the thrust. The shared knockback status pushes away from a
-   * source point, so the source is the enemy's own position moved back by the unit thrust vector:
-   * the push is exactly along the line, also for an enemy hit off-axis.
+   * Pulls `enemy` along the thrust toward the player until it is `pullToPx` from the player
+   * (measured along the thrust), never outward: an enemy already that close stays put.
    */
-  private pushAlongThrust(enemy: Enemy, distancePx: number, thrust: number): void {
+  private pullAlongThrust(enemy: Enemy, pullToPx: number, thrust: number): void {
+    const alongPx =
+      (enemy.x - this.player.x) * this.thrustDirX[thrust]! +
+      (enemy.y - this.player.y) * this.thrustDirY[thrust]!;
+    const distancePx = pullDistance(alongPx, pullToPx);
+    // A 0 px knockback would still stall the enemy and cancel a push in progress.
+    if (distancePx > 0) this.pushAlongThrust(enemy, distancePx, thrust, -1);
+  }
+
+  /**
+   * Pushes `enemy` `distancePx` along the thrust (`direction` 1 = away from the player, -1 = back
+   * toward it). The shared knockback status pushes away from a source point, so the source is the
+   * enemy's own position moved by the unit thrust vector the other way: the push is exactly along
+   * the line, also for an enemy hit off-axis.
+   */
+  private pushAlongThrust(
+    enemy: Enemy,
+    distancePx: number,
+    thrust: number,
+    direction: 1 | -1,
+  ): void {
     const application = this.statusContext.application;
     application.durationMs = 0;
     application.strength = distancePx;
-    application.sourceX = enemy.x - this.thrustDirX[thrust]!;
-    application.sourceY = enemy.y - this.thrustDirY[thrust]!;
+    application.sourceX = enemy.x - this.thrustDirX[thrust]! * direction;
+    application.sourceY = enemy.y - this.thrustDirY[thrust]! * direction;
     this.hooks.applyStatus(enemy, 'knockback', application);
   }
 }

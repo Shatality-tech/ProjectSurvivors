@@ -67,6 +67,52 @@ export function findPriorityOrNearestInRange(
   return findNearestInRange(originX, originY, candidates, range);
 }
 
+/** A target candidate that also has hit points; `Enemy` satisfies it structurally. */
+export interface ToughCandidate extends TargetCandidate {
+  readonly hp: number;
+}
+
+/**
+ * Index of the toughest target within `range` (inclusive) of the origin: `priorityIndex` (the boss)
+ * if it is active and in range, else the active candidate in range with the most current HP; HP
+ * ties go to the nearer one, then the lower index. -1 if nothing is in range. No allocation.
+ */
+export function findToughestInRange(
+  originX: number,
+  originY: number,
+  candidates: readonly ToughCandidate[],
+  range: number,
+  priorityIndex: number,
+): number {
+  const rangeSquared = range * range;
+  const priority = candidates[priorityIndex];
+  if (priority !== undefined && priority.active) {
+    const dx = priority.x - originX;
+    const dy = priority.y - originY;
+    if (dx * dx + dy * dy <= rangeSquared) return priorityIndex;
+  }
+  let bestIndex = -1;
+  let bestHp = -Infinity;
+  let bestDistanceSquared = Infinity;
+  for (let i = 0; i < candidates.length; i++) {
+    const candidate = candidates[i]!;
+    if (!candidate.active) continue;
+    const dx = candidate.x - originX;
+    const dy = candidate.y - originY;
+    const distanceSquared = dx * dx + dy * dy;
+    if (distanceSquared > rangeSquared) continue;
+    // Strict comparisons keep the lowest index when HP and distance both tie.
+    const tougher = candidate.hp > bestHp;
+    const sameHpButNearer = candidate.hp === bestHp && distanceSquared < bestDistanceSquared;
+    if (tougher || sameHpButNearer) {
+      bestIndex = i;
+      bestHp = candidate.hp;
+      bestDistanceSquared = distanceSquared;
+    }
+  }
+  return bestIndex;
+}
+
 /**
  * Whether a projectile may hit an enemy. A boss-only projectile (fired at the boss) passes through
  * everything except the boss; any other projectile may hit any enemy.

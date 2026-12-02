@@ -35,7 +35,7 @@ From Knight:
 
 ## Evolutions
 
-Both entries at Lv 5 → the evolution replaces the base in its slot; the partner stays ([README.md](README.md) §10).
+Both entries at Lv 5 → the evolution replaces the base in its slot; the partner stays ([README.md](README.md) §10). A passive evolution keeps its base's Lv 5 effect and adds its own (owner, 2026-12-02; Tension Relax replaces its base's regen with its own +3 HP/s). Numbers: [design-numbers.md](../design-numbers.md) §20.
 
 | Base (Lv 5) | + Partner (Lv 5) | → Evolution (RO class) | In the game |
 |---|---|---|---|

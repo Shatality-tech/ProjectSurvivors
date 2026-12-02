@@ -12,6 +12,10 @@ import type { Player } from '../../../player/Player';
 import { registerPool } from '../../../shared/poolRegistry';
 import { TEXTURE_KEYS } from '../../../shared/textureKeys';
 import { fadeAlpha, swingAngleDeg } from '../../rules/skillLooks';
+import { StrikeEvolutionLooks } from './StrikeEvolutionLooks';
+
+/** The weapon a strike shows: a sword swing, a spear jab, or an evolution's own look. */
+export type StrikeWeaponLook = 'sword' | 'jab' | 'drill' | 'flurry';
 
 /** Where and how a strike landed, for its looks. One object owned by the caller, refilled per strike. */
 export interface StrikeAim {
@@ -21,8 +25,8 @@ export interface StrikeAim {
   targetY: number;
   /** Splash radius in px: the slash is drawn at the splash diameter (at least `STRIKE_MIN_LOOK_PX`). */
   splashRadius: number;
-  /** True for a spear strike (Pierce): a short thrust jab replaces the sword swing. */
-  spear: boolean;
+  /** `jab` (a spear strike, Pierce) replaces the sword swing; `drill` and `flurry` replace both. */
+  weapon: StrikeWeaponLook;
   /** Skill colour, tints the jab. */
   color: number;
   /** Tint of the impact flash (white = none) and of the slash streaks. */
@@ -42,6 +46,8 @@ export interface StrikeAim {
 export class StrikeLooks {
   private readonly swords: Phaser.GameObjects.Image[] = [];
   private readonly slashes: Phaser.GameObjects.Image[] = [];
+  /** The drill and flurry looks of the spear evolutions. */
+  private readonly evolutionLooks: StrikeEvolutionLooks;
   /** Spear jab per slot: the `lineThrust` streak from the player to the target. */
   private readonly jabs: Phaser.GameObjects.Image[] = [];
   private readonly jabUntilMs = new Float64Array(MAX_STRIKE_SKILLS);
@@ -66,6 +72,7 @@ export class StrikeLooks {
     scene: Phaser.Scene,
     private readonly player: Player,
   ) {
+    this.evolutionLooks = new StrikeEvolutionLooks(scene, player);
     for (let slot = 0; slot < MAX_STRIKE_SKILLS; slot++) {
       // Both above the impact starburst (depth 1.5); the slash on top so it stays readable.
       this.swords.push(
@@ -104,17 +111,25 @@ export class StrikeLooks {
     });
   }
 
+  /** Adds the evolution looks' pools to the registry; called after every other kind module's pools, before the cast looks (which stay the last two). */
+  registerPools(): void {
+    this.evolutionLooks.registerPools();
+  }
+
   /** Starts the swing and the slash of a strike in `slot` at run-clock time `nowMs`. */
   start(slot: number, nowMs: number, aim: StrikeAim): void {
     this.latestSlot = slot;
     this.strikeStartMs[slot] = nowMs;
     this.strikeAngleDeg[slot] = aim.angleDeg;
-    // A spear strike jabs instead of swinging the sword.
-    this.swingUntilMs[slot] = aim.spear ? 0 : nowMs + STRIKE_SWING_MS;
+    const isJab = aim.weapon === 'jab';
+    // A spear strike jabs instead of swinging the sword; an evolution shows its own look.
+    this.swingUntilMs[slot] = aim.weapon === 'sword' ? nowMs + STRIKE_SWING_MS : 0;
     this.swords[slot]!.setTint(aim.flashTint).setScale(aim.sizeScale);
     this.slashUntilMs[slot] = nowMs + STRIKE_SLASH_MS;
-    this.jabUntilMs[slot] = aim.spear ? nowMs + LINE_LOOK.thrustGoneMs : 0;
-    if (aim.spear) {
+    this.jabUntilMs[slot] = isJab ? nowMs + LINE_LOOK.thrustGoneMs : 0;
+    if (aim.weapon === 'drill') this.evolutionLooks.startDrill(slot, nowMs, aim);
+    if (aim.weapon === 'flurry') this.evolutionLooks.startFlurry(slot, nowMs, aim, aim.color);
+    if (isJab) {
       const distance = Math.hypot(aim.targetX - this.player.x, aim.targetY - this.player.y);
       this.jabFullScaleX[slot] = distance / LINE_ART.thrustWidth;
       this.jabs[slot]!.setPosition(this.player.x, this.player.y)
@@ -133,6 +148,7 @@ export class StrikeLooks {
     this.updateSword(slot, nowMs);
     this.updateJab(slot, nowMs);
     this.updateSlash(slot, nowMs);
+    this.evolutionLooks.update(slot, nowMs);
   }
 
   /** Recounts the visible swords and slashes for the pool entries. */
@@ -148,6 +164,7 @@ export class StrikeLooks {
     this.visibleSwingCount = swingCount;
     this.visibleSlashCount = slashCount;
     this.visibleJabCount = jabCount;
+    this.evolutionLooks.refreshCounts(nowMs);
   }
 
   /** Hides everything and cancels the animations (the run ended). */
@@ -163,6 +180,7 @@ export class StrikeLooks {
     this.visibleSwingCount = 0;
     this.visibleSlashCount = 0;
     this.visibleJabCount = 0;
+    this.evolutionLooks.hide();
   }
 
   /** Called from the scene's SHUTDOWN (plain images do not destroy themselves). */
@@ -172,6 +190,7 @@ export class StrikeLooks {
       this.jabs[slot]!.destroy();
       this.slashes[slot]!.destroy();
     }
+    this.evolutionLooks.destroy();
   }
 
   /** True while the sword of the latest strike shows. */

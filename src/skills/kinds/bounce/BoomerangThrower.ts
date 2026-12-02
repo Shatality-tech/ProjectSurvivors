@@ -10,7 +10,9 @@ import { TEXTURE_KEYS } from '../../../shared/textureKeys';
 import { advanceBoomerang, fanAngle } from '../../rules/bounce';
 import { findNearestInRange } from '../../rules/targeting';
 import type { OwnedSkill } from '../../SkillLoadout';
-import type { SkillKindBehaviour, SkillModuleHooks } from '../skillKind';
+import type { FreeThrower, SkillKindBehaviour, SkillModuleHooks } from '../skillKind';
+import type { SkillDef } from '../../../data/skills';
+import type { SkillStats } from '../../rules/skillStats';
 import { Boomerang, type BoomerangLaunch } from './Boomerang';
 
 /**
@@ -22,7 +24,7 @@ import { Boomerang, type BoomerangLaunch } from './Boomerang';
  * enemy in range, or too few free spears, nothing is thrown and the cooldown stays ready. The
  * spears move in single run-clock frames so a fast spear cannot skip a small enemy.
  */
-export class BoomerangThrower implements SkillKindBehaviour {
+export class BoomerangThrower implements SkillKindBehaviour, FreeThrower {
   /** Spears thrown this run (not casts: a 3-spear throw counts 3). */
   thrownCount = 0;
   /** Enemy hits this run (one per enemy per spear per direction). */
@@ -177,23 +179,39 @@ export class BoomerangThrower implements SkillKindBehaviour {
     // An enemy exactly on the player gives no direction: throw to the right.
     const baseAngleRad = dx === 0 && dy === 0 ? 0 : Math.atan2(dy, dx);
     for (let k = 0; k < stats.count; k++) {
-      this.throwOne(skill, fanAngle(baseAngleRad, k, stats.count, BOUNCE_LOOK.fanSpreadDeg));
+      this.throwOne(
+        skill.def,
+        stats,
+        fanAngle(baseAngleRad, k, stats.count, BOUNCE_LOOK.fanSpreadDeg),
+      );
     }
   }
 
+  /**
+   * Throws one spear of `def` with `stats` toward (targetX, targetY) outside any cast: no cooldown,
+   * no cast look. Counts as a thrown spear. False when the pool is full.
+   */
+  throwFree(def: SkillDef, stats: SkillStats, targetX: number, targetY: number): boolean {
+    if (this.freeSpears() < 1) return false;
+    const dx = targetX - this.player.x;
+    const dy = targetY - this.player.y;
+    this.throwOne(def, stats, dx === 0 && dy === 0 ? 0 : Math.atan2(dy, dx));
+    return true;
+  }
+
   /** Takes a free spear and launches it along `angleRad`. */
-  private throwOne(skill: OwnedSkill, angleRad: number): void {
+  private throwOne(def: SkillDef, stats: SkillStats, angleRad: number): void {
     const spear = this.takeFreeSpear();
     const spec = this.launchSpec;
     spec.x = this.player.x;
     spec.y = this.player.y;
     spec.dirX = Math.cos(angleRad);
     spec.dirY = Math.sin(angleRad);
-    spec.tint = skill.def.color;
-    spec.damage = skill.stats.damage;
-    spec.hitRadius = skill.def.radius;
-    spec.range = skill.stats.range;
-    spec.speedPxPerSecond = skill.stats.speed;
+    spec.tint = def.color;
+    spec.damage = stats.damage;
+    spec.hitRadius = def.radius;
+    spec.range = stats.range;
+    spec.speedPxPerSecond = stats.speed;
     spear.launch(spec);
     this.activeSpears++;
     this.thrownCount++;

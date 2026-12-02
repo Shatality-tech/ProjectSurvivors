@@ -2,6 +2,8 @@ import type { UpgradeLabels, SkillStats, SkillUpgrade } from '../skills/rules/sk
 import type { KindLimits } from '../skills/rules/kindLimits';
 import type {
   HitsBySize,
+  SkillFinisher,
+  SkillFreeThrow,
   SkillKind,
   SkillLaunch,
   SkillProc,
@@ -9,6 +11,7 @@ import type {
   SkillStatusOnHit,
   SkillTags,
   SkillTimedBonus,
+  TargetRule,
 } from '../skills/rules/skillTypes';
 import type { StatusId } from '../enemies/rules/statusTypes';
 import { ELEMENT_PALETTE } from './elements';
@@ -27,7 +30,17 @@ export type SkillId =
   | 'bowlingBash'
   | 'brandishSpear'
   | 'spearBoomerang'
-  | 'counterAttack';
+  | 'counterAttack'
+  | 'clashingSpiral'
+  | 'hundredSpears'
+  | 'phantomThrust';
+
+/**
+ * How a skill's effect is drawn: `plain` is the shape of its kind, `flameBurst` and `filledRing`
+ * are nova rings, `wave` a blade wave, `drill`, `flurry` and `phantom` the spear evolutions' looks.
+ */
+export type SkillLook =
+  'plain' | 'flameBurst' | 'filledRing' | 'wave' | 'drill' | 'flurry' | 'phantom';
 
 /**
  * A skill type (docs/design-numbers.md section 7). Stat meaning per kind: range = projectile travel /
@@ -72,7 +85,7 @@ export interface SkillDef {
   /** A damage bonus this skill grants other skills after each cast; null for none. */
   readonly timedBonus: SkillTimedBonus | null;
   /** How the skill's effect texture is drawn: `plain` is the shape of its kind, `flameBurst` a ring with flame tongues. */
-  readonly look: 'plain' | 'flameBurst' | 'filledRing' | 'wave';
+  readonly look: SkillLook;
   /**
    * Skills that must be owned before this one is offered (genre-research P6). Validated by the data
    * tests; nothing reads it until a class needs it.
@@ -86,6 +99,14 @@ export interface SkillDef {
   readonly launch: SkillLaunch | null;
   /** What a proc skill answers and how often (Counter Attack); null for every other kind. */
   readonly proc: SkillProc | null;
+  /** Which enemy a strike targets; read by strikes only, every other kind says `nearest`. */
+  readonly targetRule: TargetRule;
+  /** What a strike does around its target after the hits (burst); null for none. Strikes only. */
+  readonly finisher: SkillFinisher | null;
+  /** A chance per landed hit to throw a free weapon; null for none. Strikes only. */
+  readonly freeThrow: SkillFreeThrow<SkillId> | null;
+  /** A line pulls every enemy it hits along the thrust to this distance from the player (never outward); null for a push or nothing. Lines only. */
+  readonly pullToPx: number | null;
 }
 
 /**
@@ -124,6 +145,10 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     hitsBySize: null,
     launch: null,
     proc: null,
+    targetRule: 'nearest',
+    finisher: null,
+    freeThrow: null,
+    pullToPx: null,
   },
   fireBolt: {
     id: 'fireBolt',
@@ -151,6 +176,10 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     hitsBySize: null,
     launch: null,
     proc: null,
+    targetRule: 'nearest',
+    finisher: null,
+    freeThrow: null,
+    pullToPx: null,
   },
   sight: {
     id: 'sight',
@@ -178,6 +207,10 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     hitsBySize: null,
     launch: null,
     proc: null,
+    targetRule: 'nearest',
+    finisher: null,
+    freeThrow: null,
+    pullToPx: null,
   },
   magnumBreak: {
     id: 'magnumBreak',
@@ -218,6 +251,10 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     hitsBySize: null,
     launch: null,
     proc: null,
+    targetRule: 'nearest',
+    finisher: null,
+    freeThrow: null,
+    pullToPx: null,
   },
   provoke: {
     id: 'provoke',
@@ -251,6 +288,10 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     hitsBySize: null,
     launch: null,
     proc: null,
+    targetRule: 'nearest',
+    finisher: null,
+    freeThrow: null,
+    pullToPx: null,
   },
   endure: {
     id: 'endure',
@@ -283,6 +324,10 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     hitsBySize: null,
     launch: null,
     proc: null,
+    targetRule: 'nearest',
+    finisher: null,
+    freeThrow: null,
+    pullToPx: null,
   },
   pierce: {
     id: 'pierce',
@@ -305,6 +350,10 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     hitsBySize: { small: 1, medium: 2, large: 3 },
     launch: null,
     proc: null,
+    targetRule: 'nearest',
+    finisher: null,
+    freeThrow: null,
+    pullToPx: null,
   },
   spearStab: {
     id: 'spearStab',
@@ -328,6 +377,10 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     hitsBySize: null,
     launch: null,
     proc: null,
+    targetRule: 'nearest',
+    finisher: null,
+    freeThrow: null,
+    pullToPx: null,
   },
   sonicWave: {
     id: 'sonicWave',
@@ -350,6 +403,10 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     hitsBySize: null,
     launch: null,
     proc: null,
+    targetRule: 'nearest',
+    finisher: null,
+    freeThrow: null,
+    pullToPx: null,
   },
   bowlingBash: {
     id: 'bowlingBash',
@@ -372,6 +429,10 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     hitsBySize: null,
     launch: { distancePx: 160, pathPushPx: 40 },
     proc: null,
+    targetRule: 'nearest',
+    finisher: null,
+    freeThrow: null,
+    pullToPx: null,
   },
   brandishSpear: {
     id: 'brandishSpear',
@@ -399,6 +460,10 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     hitsBySize: null,
     launch: null,
     proc: null,
+    targetRule: 'nearest',
+    finisher: null,
+    freeThrow: null,
+    pullToPx: null,
   },
   spearBoomerang: {
     id: 'spearBoomerang',
@@ -422,6 +487,10 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     hitsBySize: null,
     launch: null,
     proc: null,
+    targetRule: 'nearest',
+    finisher: null,
+    freeThrow: null,
+    pullToPx: null,
   },
   counterAttack: {
     id: 'counterAttack',
@@ -449,6 +518,88 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     hitsBySize: null,
     launch: null,
     proc: { trigger: 'contactHit', chance: 0.08 },
+    targetRule: 'nearest',
+    finisher: null,
+    freeThrow: null,
+    pullToPx: null,
+  },
+  clashingSpiral: {
+    id: 'clashingSpiral',
+    kind: 'strike',
+    name: 'Clashing Spiral',
+    description: '5 drill hits of 18 on the toughest enemy within 150 px, then a 60 px burst',
+    color: 0xffd34d,
+    radius: 32,
+    labels: { count: 'hit', range: 'reach', speed: 'speed', area: 'splash' },
+    tags: { damageType: 'physical', element: 'neutral', families: ['spear'] },
+    base: { damage: 18, cooldownMs: 1000, count: 1, pierce: 0, speed: 0, range: 150, area: 0 },
+    upgrades: [],
+    statusOnHit: null,
+    knockbackPx: 0,
+    selfBuff: null,
+    timedBonus: null,
+    look: 'drill',
+    requires: [],
+    callOut: false,
+    hitsBySize: { small: 5, medium: 5, large: 5 },
+    launch: null,
+    proc: null,
+    targetRule: 'toughest',
+    finisher: { radiusPx: 60, damageScale: 30 / 18, pushPx: 30 },
+    freeThrow: null,
+    pullToPx: null,
+  },
+  hundredSpears: {
+    id: 'hundredSpears',
+    kind: 'strike',
+    name: 'Hundred Spears',
+    description: '10 stabs of 7 on the boss or nearest within 200 px, splash 35, free spears',
+    color: 0xaecbff,
+    radius: 32,
+    labels: { count: 'hit', range: 'reach', speed: 'speed', area: 'splash' },
+    tags: { damageType: 'physical', element: 'neutral', families: ['spear'] },
+    base: { damage: 7, cooldownMs: 1600, count: 1, pierce: 0, speed: 0, range: 200, area: 0 },
+    upgrades: [],
+    statusOnHit: null,
+    knockbackPx: 0,
+    selfBuff: null,
+    timedBonus: null,
+    look: 'flurry',
+    requires: [],
+    callOut: false,
+    hitsBySize: { small: 10, medium: 10, large: 10 },
+    launch: null,
+    proc: null,
+    targetRule: 'bossFirst',
+    finisher: { radiusPx: 50, damageScale: 5, pushPx: 0 },
+    freeThrow: { skill: 'spearBoomerang', level: 5, chancePercent: 10 },
+    pullToPx: null,
+  },
+  phantomThrust: {
+    id: 'phantomThrust',
+    kind: 'line',
+    name: 'Phantom Thrust',
+    description: 'Thrusts 260 px at the 2 nearest enemies for 30 and pulls them to you',
+    color: 0xc8a8ff,
+    radius: 4,
+    labels: { count: 'thrust', range: 'length', speed: 'speed', area: 'width' },
+    tags: { damageType: 'physical', element: 'neutral', families: ['spear'] },
+    base: { damage: 30, cooldownMs: 1200, count: 2, pierce: 0, speed: 0, range: 260, area: 40 },
+    upgrades: [],
+    statusOnHit: null,
+    knockbackPx: 0,
+    selfBuff: null,
+    timedBonus: null,
+    look: 'phantom',
+    requires: [],
+    callOut: false,
+    hitsBySize: null,
+    launch: null,
+    proc: null,
+    targetRule: 'nearest',
+    finisher: null,
+    freeThrow: null,
+    pullToPx: 30,
   },
 };
 

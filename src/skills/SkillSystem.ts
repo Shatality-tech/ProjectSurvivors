@@ -15,6 +15,7 @@ import { OrbitBlades } from './kinds/orbit/OrbitBlades';
 import type { Projectile } from './kinds/projectile/Projectile';
 import { ProjectileLauncher } from './kinds/projectile/ProjectileLauncher';
 import type { SkillHooks, SkillKindBehaviour } from './kinds/skillKind';
+import type { SkillStats } from './rules/skillStats';
 import type { SkillKind } from './rules/skillTypes';
 import { SkillLoadout } from './SkillLoadout';
 import { TimedBonuses } from './TimedBonuses';
@@ -82,7 +83,12 @@ export class SkillSystem {
       this.timedBonuses.start(skill, nowMs);
       onCast(skill.def, nowMs);
     });
-    this.strike = new StrikeHitter(scene, player, enemies, { ...hooks, onCast });
+    // Built once; forwards lazily because the bounce module is created after the strike module.
+    const freeThrower = {
+      throwFree: (def: SkillDef, stats: SkillStats, targetX: number, targetY: number): boolean =>
+        this.bounce.throwFree(def, stats, targetX, targetY),
+    };
+    this.strike = new StrikeHitter(scene, player, enemies, { ...hooks, onCast, freeThrower });
     this.buff = new SelfBuffs(scene, player, onCast);
     this.line = new LineThruster(scene, player, enemies, { ...hooks, onCast });
     this.cone = new ConeSweeper(scene, player, enemies, { ...hooks, onCast });
@@ -131,6 +137,8 @@ export class SkillSystem {
     this.cone.registerPools();
     this.bounce.registerPools();
     this.proc.registerPools();
+    this.strike.registerEvolutionPools();
+    // The cast circle and call-out stay the last two pools (slice 18 asserts it).
     this.castLooks.registerPools();
   }
 

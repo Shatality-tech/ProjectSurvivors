@@ -1,7 +1,19 @@
 import type { ClassEvolutionRecipe } from '../data/characters';
 import { EVOLUTIONS, type EvolutionId } from '../data/evolutions';
 import type { RestRegen } from '../player/rules/regen';
+import type { StatModifier } from '../skills/rules/skillStats';
+import type { PassiveId } from './rules/passives';
 import { readyEvolution, retiredEntries, type OwnedEvolution } from './rules/evolution';
+
+/** What the owned passive evolutions add to the run (see `EvolutionTracker.passiveEffects`). */
+export interface PassiveEvolutionEffects {
+  /** Base passive levels that still count although the base is retired. */
+  readonly keptLevels: Partial<Record<PassiveId, number>>;
+  /** Stat modifiers for the skill pipeline. */
+  readonly skillModifiers: StatModifier[];
+  /** Fraction added to the move speed multiplier sum. */
+  readonly moveSpeedBonus: number;
+}
 
 /**
  * The evolutions the player owns this run: the one source of truth that the passive and
@@ -46,8 +58,29 @@ export class EvolutionTracker {
   restRegen(): RestRegen | null {
     for (const evolution of this.ownedEvolutions) {
       const definition = EVOLUTIONS[evolution.id];
-      if (definition.kind === 'passive') return definition.restRegen;
+      if (definition.kind === 'passive' && definition.restRegen !== null) {
+        return definition.restRegen;
+      }
     }
     return null;
+  }
+
+  /**
+   * The combined effect of the owned passive evolutions: kept base levels, skill modifiers and move
+   * speed bonus. Allocates: pick time only.
+   */
+  passiveEffects(): PassiveEvolutionEffects {
+    const keptLevels: Partial<Record<PassiveId, number>> = {};
+    const skillModifiers: StatModifier[] = [];
+    let moveSpeedBonus = 0;
+    for (const evolution of this.ownedEvolutions) {
+      const definition = EVOLUTIONS[evolution.id];
+      if (definition.kind !== 'passive') continue;
+      const base = evolution.originals[0] as PassiveId;
+      if (definition.keptBaseLevel > 0) keptLevels[base] = definition.keptBaseLevel;
+      skillModifiers.push(...definition.skillModifiers);
+      moveSpeedBonus += definition.moveSpeedBonus;
+    }
+    return { keptLevels, skillModifiers, moveSpeedBonus };
   }
 }
