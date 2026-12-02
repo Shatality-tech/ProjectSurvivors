@@ -2,7 +2,7 @@ import type { PassiveId, PassiveLevels } from '../progression/rules/passives';
 
 /**
  * A passive upgrade (docs/design-numbers.md section 7). Each level adds `perLevel`: a percent for
- * swiftness, might, haste, magnet, swordMastery, spearMastery and pecoPecoRide (its speed), HP per second for hpRecovery.
+ * swiftness, might, haste, magnet, swordMastery, spearMastery, twoHandQuicken and pecoPecoRide (its speed), HP per second for hpRecovery.
  */
 export interface PassiveDef {
   readonly id: PassiveId;
@@ -60,6 +60,13 @@ export const PASSIVES: Readonly<Record<PassiveId, PassiveDef>> = {
     effect: '+5% speed, +6% spear range',
     classOnly: true,
   },
+  twoHandQuicken: {
+    id: 'twoHandQuicken',
+    name: 'Two-Hand Quicken',
+    perLevel: 5,
+    effect: '-5% melee cooldowns',
+    classOnly: true,
+  },
 };
 
 /** Highest level of every passive. */
@@ -75,6 +82,7 @@ export const PASSIVE_PER_LEVEL: PassiveLevels = {
   hpRecovery: PASSIVES.hpRecovery.perLevel,
   spearMastery: PASSIVES.spearMastery.perLevel,
   pecoPecoRide: PASSIVES.pecoPecoRide.perLevel,
+  twoHandQuicken: PASSIVES.twoHandQuicken.perLevel,
 };
 
 /** Percent of spear skill range each Peco Peco Ride level adds (its speed share is the passive's `perLevel`). */

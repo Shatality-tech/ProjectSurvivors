@@ -88,6 +88,10 @@ describe('slice 16: Knight and the class list', () => {
       'endure',
       'pierce',
       'spearStab',
+      'bowlingBash',
+      'brandishSpear',
+      'spearBoomerang',
+      'counterAttack',
     ]);
   });
 
@@ -98,6 +102,7 @@ describe('slice 16: Knight and the class list', () => {
       'hpRecovery',
       'spearMastery',
       'pecoPecoRide',
+      'twoHandQuicken',
     ]);
   });
 

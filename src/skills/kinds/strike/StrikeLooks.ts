@@ -25,6 +25,11 @@ export interface StrikeAim {
   spear: boolean;
   /** Skill colour, tints the jab. */
   color: number;
+  /** Tint of the impact flash (white = none) and of the slash streaks. */
+  flashTint: number;
+  slashTint: number;
+  /** Multiplies the size of the flash and the slash (1 = the splash diameter). */
+  sizeScale: number;
 }
 
 /**
@@ -106,6 +111,7 @@ export class StrikeLooks {
     this.strikeAngleDeg[slot] = aim.angleDeg;
     // A spear strike jabs instead of swinging the sword.
     this.swingUntilMs[slot] = aim.spear ? 0 : nowMs + STRIKE_SWING_MS;
+    this.swords[slot]!.setTint(aim.flashTint).setScale(aim.sizeScale);
     this.slashUntilMs[slot] = nowMs + STRIKE_SLASH_MS;
     this.jabUntilMs[slot] = aim.spear ? nowMs + LINE_LOOK.thrustGoneMs : 0;
     if (aim.spear) {
@@ -118,7 +124,8 @@ export class StrikeLooks {
     }
     this.slashes[slot]!.setPosition(aim.targetX, aim.targetY)
       .setAngle(aim.angleDeg + 90)
-      .setScale((2 * aim.splashRadius) / STRIKE_LOOK_ART.slashSize);
+      .setTint(aim.slashTint)
+      .setScale((2 * aim.splashRadius * aim.sizeScale) / STRIKE_LOOK_ART.slashSize);
   }
 
   /** Moves the sword, fades the slash and hides what is over; call once per frame per slot. */

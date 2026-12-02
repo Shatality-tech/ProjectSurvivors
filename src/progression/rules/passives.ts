@@ -9,7 +9,8 @@ export type PassiveId =
   | 'swordMastery'
   | 'hpRecovery'
   | 'spearMastery'
-  | 'pecoPecoRide';
+  | 'pecoPecoRide'
+  | 'twoHandQuicken';
 
 /**
  * Passives in catalog order: the shared ones every class can be offered, then the class passives
@@ -24,6 +25,7 @@ export const PASSIVE_IDS: readonly PassiveId[] = [
   'hpRecovery',
   'spearMastery',
   'pecoPecoRide',
+  'twoHandQuicken',
 ];
 
 /** One number per passive (a level, or the effect per level). */
@@ -45,6 +47,8 @@ export interface StatModifiers {
   readonly spearDamageBonus: number;
   /** Extra range fraction for skills with the `spear` family (Peco Peco Ride). */
   readonly spearRangeBonus: number;
+  /** Cooldown reduction fraction for skills with the `melee` family (Two-Hand Quicken). */
+  readonly meleeCooldownReduction: number;
   /** HP restored per second of run-clock time (Increase HP Recovery). */
   readonly hpRegenPerSecond: number;
 }
@@ -76,6 +80,7 @@ export function statModifiers(
     meleeDamageBonus: fraction('swordMastery'),
     spearDamageBonus: fraction('spearMastery'),
     spearRangeBonus: (spearRangePerLevel * levels.pecoPecoRide) / 100,
+    meleeCooldownReduction: fraction('twoHandQuicken'),
     hpRegenPerSecond: perLevel.hpRecovery * levels.hpRecovery,
   };
 }
@@ -83,14 +88,21 @@ export function statModifiers(
 /**
  * The passives' effect on skills as stat modifiers for the skill pipeline: Might = damage bonus
  * and Haste = cooldown bonus (negative), both for every skill; Sword Mastery = damage bonus for
- * `melee` skills, Spear Mastery = damage bonus and Peco Peco Ride = range bonus for `spear` skills
- * (a skill without the family never matches). Allocates (pick time only).
+ * `melee` skills, Two-Hand Quicken = cooldown bonus (negative) for `melee` skills, Spear Mastery =
+ * damage bonus and Peco Peco Ride = range bonus for `spear` skills (a skill without the family
+ * never matches). The pipeline adds the cooldown bonuses and caps the total. Allocates (pick time only).
  */
 export function passiveSkillModifiers(modifiers: StatModifiers): StatModifier[] {
   return [
     { stat: 'damage', filter: {}, add: 0, bonus: modifiers.damageBonus },
     { stat: 'cooldownMs', filter: {}, add: 0, bonus: -modifiers.cooldownReduction },
     { stat: 'damage', filter: { family: 'melee' }, add: 0, bonus: modifiers.meleeDamageBonus },
+    {
+      stat: 'cooldownMs',
+      filter: { family: 'melee' },
+      add: 0,
+      bonus: -modifiers.meleeCooldownReduction,
+    },
     { stat: 'damage', filter: { family: 'spear' }, add: 0, bonus: modifiers.spearDamageBonus },
     { stat: 'range', filter: { family: 'spear' }, add: 0, bonus: modifiers.spearRangeBonus },
   ];

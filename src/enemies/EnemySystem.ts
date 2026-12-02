@@ -124,6 +124,7 @@ export class EnemySystem {
         const point = pointOnRing(playerX, playerY, WORLD.spawnRingRadius, angle, this.scratch);
         enemy.body!.reset(point.x, point.y);
         enemy.statuses.clear();
+        enemy.passesThrough = false;
         if (enemy === this.bossSlot) {
           this.bossRecycledCount++; // the boss keeps its HP, or kiting would reset the fight
         } else {
@@ -132,6 +133,8 @@ export class EnemySystem {
         }
       }
       this.setStatusVelocity(enemy, playerX, playerY, nowMs);
+      // A launched enemy stops passing through the others once its push is over.
+      if (enemy.passesThrough && !enemy.statuses.isPushed(nowMs)) enemy.passesThrough = false;
       // Immobile enemies are obstacles. Arcade's separateCircle still shoves a body that is only
       // not pushable; it has to be immovable too.
       const holds = enemy.statuses.holdsPlace(nowMs) && !enemy.statuses.isPushed(nowMs);
@@ -175,6 +178,15 @@ export class EnemySystem {
         break;
     }
   }
+
+  /**
+   * Process callback of the enemy-vs-enemy collider: false (no separation) for a pair that
+   * includes an enemy flying from a launch. A boolean read per pair, no allocation.
+   */
+  readonly shouldSeparate: Phaser.Types.Physics.Arcade.ArcadePhysicsCallback = (
+    first,
+    second,
+  ): boolean => !(first as Enemy).passesThrough && !(second as Enemy).passesThrough;
 
   /** Removes a killed enemy from play. */
   kill(enemy: Enemy): void {

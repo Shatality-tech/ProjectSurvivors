@@ -12,6 +12,12 @@ import { CHARACTER_TEXTURE_KEYS } from '../shared/textureKeys';
  */
 export class Player extends Phaser.Physics.Arcade.Sprite {
   readonly health: Health;
+  /**
+   * Unit vector of the last non-zero movement direction (right at run start); cone skills aim
+   * along it. Written by `PlayerController`.
+   */
+  aimX = 1;
+  aimY = 0;
   private moveSpeed: number;
   private readonly hitGate: HitGate;
   /** HP restored per second of run-clock time (Increase HP Recovery); 0 = none. */
@@ -110,6 +116,15 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.health.damage(amount);
     this.lastDamagedMs = nowMs;
     return true;
+  }
+
+  /**
+   * Starts the hit window without any damage: a contact hit that was blocked (Counter Attack).
+   * `lastDamagedMs` is left alone, so a block does not reset Tension Relax's rest timer. Call it
+   * only for a hit `canTakeHit` allowed.
+   */
+  blockHit(nowMs: number): void {
+    this.hitGate.tryHit(nowMs);
   }
 
   /** True while inside the hit window (not the test invincibility flag). */

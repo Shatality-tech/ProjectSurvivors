@@ -1,5 +1,7 @@
 import {
+  MAX_BOOMERANGS,
   MAX_COOLDOWN_REDUCTION,
+  MAX_LAUNCH_TARGETS,
   MAX_LINE_THRUSTS,
   MAX_ORBIT_BLADES,
   MAX_PIERCE,
@@ -13,6 +15,7 @@ import { hasRoomForKind } from './rules/kindLimits';
 import { createCooldown, type Cooldown } from './rules/cooldown';
 import { effectAtLevel, type SkillEffectValues } from './rules/skillEffects';
 import {
+  launchDistanceAtLevel,
   skillStats,
   type SkillStats,
   type StatLimits,
@@ -33,8 +36,13 @@ export interface OwnedSkill {
   plainStats: SkillStats;
   /** `plainStats` plus the damage bonus of the owned skill that grants a timed bonus. */
   boostedStats: SkillStats;
-  /** Duration and strength of its on-hit status or self buff at this level; 0 when it has none yet. */
+  /**
+   * Duration and strength of its on-hit status, self buff or proc at this level; 0 when it has
+   * none yet. For a proc skill the strength is the chance per trigger.
+   */
   effect: SkillEffectValues;
+  /** Launch distance in px at this level (strikes with a launch); 0 for every other skill. */
+  launchDistancePx: number;
   readonly cooldown: Cooldown;
   /** True for a skill that replaced its base through an evolution (Sonic Wave); false from `addSkill`. */
   readonly evolved: boolean;
@@ -60,6 +68,12 @@ export interface SkillDescription {
 }
 
 const NO_EFFECT: SkillEffectValues = { durationMs: 0, strength: 0 };
+
+/**
+ * Length of the fire gate of a skill with no cooldown (a proc skill's is 0): the gate needs a
+ * positive length, and a proc skill never fires through it.
+ */
+const MIN_GATE_MS = 1;
 
 const STAT_LIMITS: StatLimits = { maxCooldownReduction: MAX_COOLDOWN_REDUCTION };
 
@@ -149,6 +163,7 @@ export class SkillLoadout {
     const effect = effectOf(skill.def, level);
     skill.level = level;
     skill.effect = effect;
+    skill.launchDistancePx = launchDistanceOf(skill.def, level);
     this.applyStats(skill, plain, this.boostedFor(skill.def, level));
     this.onSkillLevelChanged(skill);
   }
@@ -256,7 +271,8 @@ export class SkillLoadout {
       plainStats: stats,
       boostedStats: stats,
       effect: effectOf(def, 1),
-      cooldown: createCooldown(stats.cooldownMs),
+      launchDistancePx: launchDistanceOf(def, 1),
+      cooldown: createCooldown(gateLengthMs(stats)),
       evolved,
     };
   }
@@ -303,13 +319,23 @@ export class SkillLoadout {
     skill.plainStats = plain;
     skill.boostedStats = boosted;
     skill.stats = this.boosted ? boosted : plain;
-    skill.cooldown.setDuration(skill.stats.cooldownMs);
+    skill.cooldown.setDuration(gateLengthMs(skill.stats));
   }
+}
+
+/** The launch distance of `def` at `level`, or 0 for a skill that launches nothing. */
+function launchDistanceOf(def: SkillDef, level: number): number {
+  return def.launch === null ? 0 : launchDistanceAtLevel(def.launch, def.upgrades, level);
+}
+
+/** The fire gate length for a skill's stats: its cooldown, or `MIN_GATE_MS` when it has none. */
+function gateLengthMs(stats: SkillStats): number {
+  return Math.max(stats.cooldownMs, MIN_GATE_MS);
 }
 
 /**
  * The effect of `def` at `level`: its on-hit status from the status's first level on, else its
- * self buff, else none.
+ * self buff, else its proc chance (as the strength), else none.
  */
 function effectOf(def: SkillDef, level: number): SkillEffectValues {
   const status = def.statusOnHit;
@@ -317,6 +343,10 @@ function effectOf(def: SkillDef, level: number): SkillEffectValues {
     if (level < status.fromLevel) return NO_EFFECT;
     const base = { durationMs: status.durationMs, strength: status.strength };
     return effectAtLevel(base, def.upgrades, level);
+  }
+  const proc = def.proc;
+  if (proc !== null) {
+    return effectAtLevel({ durationMs: 0, strength: proc.chance }, def.upgrades, level);
   }
   const buff = def.selfBuff;
   if (buff === null) return NO_EFFECT;
@@ -336,7 +366,8 @@ function finalStats(def: SkillDef, level: number, modifiers: readonly StatModifi
 
 /**
  * Fails at pick time, not mid-frame, if a level needs more orbit blades, more projectiles per shot
- * or more line thrusts than the look images hold, or more pierce than the preallocated arrays hold (the hit list holds MAX_PIERCE ids), or a
+ * or more line thrusts than the look images hold, or more launch targets or spears than the
+ * preallocated buffers hold, or more pierce than the preallocated arrays hold (the hit list holds MAX_PIERCE ids), or a
  * projectile pierce below 1 (0 would still hit once and report a wrong stat).
  */
 function checkPoolLimits(def: SkillDef, stats: SkillStats): void {
@@ -352,6 +383,14 @@ function checkPoolLimits(def: SkillDef, stats: SkillStats): void {
     throw new RangeError(
       `${def.id} makes ${stats.count} thrusts, the limit is ${MAX_LINE_THRUSTS}`,
     );
+  }
+  if (def.launch !== null && stats.count > MAX_LAUNCH_TARGETS) {
+    throw new RangeError(
+      `${def.id} launches ${stats.count} targets, the limit is ${MAX_LAUNCH_TARGETS}`,
+    );
+  }
+  if (def.kind === 'bounce' && stats.count > MAX_BOOMERANGS) {
+    throw new RangeError(`${def.id} throws ${stats.count} spears, the pool has ${MAX_BOOMERANGS}`);
   }
   if (def.kind === 'projectile' && (stats.pierce < 1 || stats.pierce > MAX_PIERCE)) {
     throw new RangeError(`${def.id} pierce ${stats.pierce} is outside 1..${MAX_PIERCE}`);

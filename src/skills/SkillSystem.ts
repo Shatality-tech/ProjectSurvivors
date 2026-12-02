@@ -1,10 +1,14 @@
 import type Phaser from 'phaser';
 import type { SkillDef, SkillId } from '../data/skills';
+import type { Enemy } from '../enemies/Enemy';
 import type { EnemySystem } from '../enemies/EnemySystem';
 import type { Player } from '../player/Player';
 import { CastLooks } from './CastLooks';
 import { SelfBuffs } from './kinds/buff/SelfBuffs';
+import { BoomerangThrower } from './kinds/bounce/BoomerangThrower';
+import { ConeSweeper } from './kinds/cone/ConeSweeper';
 import { LineThruster } from './kinds/line/LineThruster';
+import { CounterProcs } from './kinds/proc/CounterProcs';
 import { StrikeHitter } from './kinds/strike/StrikeHitter';
 import { NovaEmitter } from './kinds/nova/NovaEmitter';
 import { OrbitBlades } from './kinds/orbit/OrbitBlades';
@@ -18,10 +22,21 @@ import { TimedBonuses } from './TimedBonuses';
 /**
  * The order the kind modules run in each frame. Orbit before nova before strike: a kill of the boss ends
  * the run before any later kind acts that frame, and a nova's Provoke or fire bonus is in place before
- * a strike lands. Line comes last so the modules that existed before it keep their order (seeded
- * Wizard runs unchanged). Every kind must be listed (checked at construction).
+ * a strike lands. Line, cone, bounce and proc come last, in the order they were added, so the modules
+ * that existed before them keep their order (seeded Wizard runs unchanged). Every kind must be
+ * listed (checked at construction).
  */
-const KIND_ORDER: readonly SkillKind[] = ['projectile', 'orbit', 'nova', 'strike', 'buff', 'line'];
+const KIND_ORDER: readonly SkillKind[] = [
+  'projectile',
+  'orbit',
+  'nova',
+  'strike',
+  'buff',
+  'line',
+  'cone',
+  'bounce',
+  'proc',
+];
 
 /**
  * All of the player's skills for one run: the loadout (what is owned, at which level and with
@@ -36,6 +51,9 @@ export class SkillSystem {
   readonly strike: StrikeHitter;
   readonly buff: SelfBuffs;
   readonly line: LineThruster;
+  readonly cone: ConeSweeper;
+  readonly bounce: BoomerangThrower;
+  readonly proc: CounterProcs;
   /** Damage bonuses granted by a skill's casts (Magnum Break's fire bonus) and their glow. */
   readonly timedBonuses: TimedBonuses;
   /** The casting circle and skill call-out looks every cast reports to. */
@@ -67,6 +85,9 @@ export class SkillSystem {
     this.strike = new StrikeHitter(scene, player, enemies, { ...hooks, onCast });
     this.buff = new SelfBuffs(scene, player, onCast);
     this.line = new LineThruster(scene, player, enemies, { ...hooks, onCast });
+    this.cone = new ConeSweeper(scene, player, enemies, { ...hooks, onCast });
+    this.bounce = new BoomerangThrower(scene, player, enemies, { ...hooks, onCast });
+    this.proc = new CounterProcs(scene, player, hooks);
     this.castLooks = new CastLooks(scene, player, () => this.buff.visibleIconTopY());
     this.behaviours = {
       projectile: this.projectiles,
@@ -75,6 +96,9 @@ export class SkillSystem {
       strike: this.strike,
       buff: this.buff,
       line: this.line,
+      cone: this.cone,
+      bounce: this.bounce,
+      proc: this.proc,
     };
     const listed = new Set(KIND_ORDER);
     const kinds = Object.keys(this.behaviours) as SkillKind[];
@@ -96,6 +120,18 @@ export class SkillSystem {
       },
     );
     this.loadout.addSkill(player.character.startingSkill);
+  }
+
+  /**
+   * Adds the pools of the newer kinds and the cast looks to the pool registry. Called by the scene
+   * after every other pool exists, so they come last and the order of the earlier pools never changes.
+   */
+  registerPools(): void {
+    this.strike.registerPools();
+    this.cone.registerPools();
+    this.bounce.registerPools();
+    this.proc.registerPools();
+    this.castLooks.registerPools();
   }
 
   /** Runs on PRE_UPDATE after EnemySystem.update (`nowMs` is run-clock time): projectiles fire. */
@@ -127,6 +163,14 @@ export class SkillSystem {
    */
   onContactHit(nowMs: number): number {
     return this.buff.onContactHit(this.loadout.skills, nowMs);
+  }
+
+  /**
+   * An enemy's contact hit is about to land on the player at `nowMs` (run-clock ms), after the
+   * hit-window check: lets the proc skills (Counter Attack) block it. Returns true if blocked.
+   */
+  onContactAttempt(enemy: Enemy, nowMs: number): boolean {
+    return this.proc.tryBlock(this.loadout.skills, enemy, nowMs);
   }
 
   /**

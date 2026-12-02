@@ -206,10 +206,16 @@ describe('skill data: Bash (slice 16)', () => {
     expect(isSkillId('bash')).toBe(true);
   });
 
-  it('AC-4: only strike and line skills use area (line: the width); every other skill has base area 0', () => {
+  it('AC-4: only strike, line and cone skills use area (line: the width, cone: the angle); every other skill has base area 0', () => {
     for (const def of Object.values(SKILLS)) {
       if (def.kind === 'strike' || def.kind === 'line') {
-        if (def.hitsBySize === null) expect(def.base.area).toBeGreaterThan(0);
+        // A strike may have area 0 when it hits by size or launches (Bowling Bash).
+        if (def.hitsBySize === null && def.launch === null) {
+          expect(def.base.area).toBeGreaterThan(0);
+        }
+      } else if (def.kind === 'cone') {
+        expect(def.base.area).toBeGreaterThan(0); // a cone keeps its angle in degrees in area
+        expect(def.base.area).toBeLessThanOrEqual(360);
       } else expect(def.base.area).toBe(0);
     }
   });

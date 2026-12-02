@@ -26,6 +26,7 @@ const ZERO: PassiveLevels = {
   hpRecovery: 0,
   spearMastery: 0,
   pecoPecoRide: 0,
+  twoHandQuicken: 0,
 };
 const modifiers = (levels: PassiveLevels) =>
   statModifiers(levels, PASSIVE_PER_LEVEL, PASSIVE_MAX_LEVEL, PECO_SPEAR_RANGE_PER_LEVEL);
@@ -35,7 +36,7 @@ const statsWith = (id: 'spearStab' | 'pierce' | 'bash', levels: PassiveLevels) =
 
 describe('AC-3: spear passive data', () => {
   it('AC-3: both are appended to PASSIVE_IDS and are class passives of the Knight only', () => {
-    expect([...PASSIVE_IDS].slice(-2)).toEqual(['spearMastery', 'pecoPecoRide']);
+    expect([...PASSIVE_IDS].slice(-3, -1)).toEqual(['spearMastery', 'pecoPecoRide']);
     expect(PASSIVES.spearMastery.classOnly).toBe(true);
     expect(PASSIVES.pecoPecoRide.classOnly).toBe(true);
     expect(CHARACTERS.wizard.classPassives).not.toContain('spearMastery');

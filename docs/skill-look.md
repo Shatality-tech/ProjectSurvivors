@@ -41,13 +41,14 @@ One row per skill in the class files that has a strong RO identity. "Kind" is ou
 |---|---|---|
 | Bash ★ | A heavy weapon strike on one target with a big impact flash *(verify)*. | `strike` on the nearest enemy, impact flash, big single number. |
 | Provoke | Taunts a target: an angry mark appears over it *(verify)*; it loses defence and attacks the caster. | `nova` debuff: enemies in range get *vulnerable*; a red mark over each *(verify)*. |
+| Counter Attack | Stance: the next melee attack on you is blocked and answered with a sure critical hit. | `proc` (slice 19c): each contact hit has 8 % per level to be blocked and answered with a 40 hit; white ring on the player, yellow starburst on the enemy. |
 | Endure | Self buff: no flinching, extra MDEF; a short aura on use *(verify)*. | `buff`: knockback immunity / damage cut, a brief aura. |
-| Bowling Bash ★ | Hits a target and **sends it flying into others like a bowling ball**, hitting them too (knockback up to 5 cells). | `strike` + long knockback; the pushed enemy damages enemies it passes through. Keep the "bowling" read. |
-| Brandish Spear | A wide spear sweep in front of the Knight, damage strongest near the front. | `cone` in the movement direction. |
+| Bowling Bash ★ | Hits a target and **sends it flying into others like a bowling ball**, hitting them too (knockback up to 5 cells). | `strike` (slice 19c) on the nearest enemy within 80 px, launched 160 px away from the player and passing through other enemies; everyone on its path is hit at cast and pushed 40 px. Orange 1.3× swing and starburst, a brown dust trail and an orange streak behind the flying target. |
+| Brandish Spear | A wide spear sweep in front of the Knight, damage strongest near the front. | `cone` (slice 19c): 120°, 110 px along the last move direction, pushes 40 px; a pale-silver fan fades by 250 ms with a streak sweeping across it in 120 ms. Uniform damage (front bonus left out). |
 | Spear Stab | A forward spear thrust that hits every enemy on a short line and pushes them back (iRO: 4-cell line, knockback 6 cells). | `line` (slice 19b): instant 200 px thrust at the nearest enemy, hits the whole line, pushes 30 px along it; a silver thrust streak shoots out over 100 ms. |
 | Pierce | A quick spear jab on one target; 1 / 2 / 3 hits on small / medium / large monsters. | `strike` (slice 19b), no splash, hits by enemy size (boss 3); a short jab streak and one flash per cast; each hit its own number, stacked 10 px apart. |
 | Sonic Wave (Rune Knight) | A blade wave flies from the weapon toward the target. | Evolution of Bash (slice 19b), `line`: 260 × 40 px, damage lands at once; a pale-blue crescent travels the line over 150 ms. Keeps Fatal Blow. |
-| Spear Boomerang | A spear thrown that flies out and returns *(verify)*. | `bounce` (out and back). |
+| Spear Boomerang | A spear thrown that flies out and returns *(verify)*. | `bounce` (slice 19c): a spinning steel spear thrown at the nearest enemy, flies the full 300 px and comes back, one hit per enemy each way; more spears fan 20° apart. |
 | Grand Cross ★ | A **holy cross of light** around the caster; costs the caster HP. | `nova` (cross shape), white-gold; HP cost could stay as a small self-damage (owner call). |
 | Shield Boomerang | Shield thrown at a target and back *(verify)*. | `bounce`. |
 

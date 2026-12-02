@@ -3,6 +3,8 @@ import type { KindLimits } from '../skills/rules/kindLimits';
 import type {
   HitsBySize,
   SkillKind,
+  SkillLaunch,
+  SkillProc,
   SkillSelfBuff,
   SkillStatusOnHit,
   SkillTags,
@@ -21,7 +23,11 @@ export type SkillId =
   | 'endure'
   | 'pierce'
   | 'spearStab'
-  | 'sonicWave';
+  | 'sonicWave'
+  | 'bowlingBash'
+  | 'brandishSpear'
+  | 'spearBoomerang'
+  | 'counterAttack';
 
 /**
  * A skill type (docs/design-numbers.md section 7). Stat meaning per kind: range = projectile travel /
@@ -31,6 +37,13 @@ export type SkillId =
  * strike = reach to its target (centre to centre); area = strike splash radius, 0 for other kinds.
  * A line skill (spear thrust, blade wave) uses range = length px, area = full width px, count = thrusts
  * per cast and knockbackPx = the push along the line. A strike with `hitsBySize` may have area 0.
+ * A cone skill (Brandish Spear) uses range = reach px, area = the cone's full angle in degrees,
+ * count = unused and knockbackPx = the push away from the player; the angle sits in `area`, so a
+ * future `area` modifier must filter by kind. A bounce skill (Spear Boomerang) uses range = how far
+ * the spear flies out before it turns, speed = px/s, count = spears per throw and `radius` = the
+ * spear's hit radius. A proc skill (Counter Attack) has no cooldown (0) and no range; its chance
+ * comes from `proc` plus the `effectStrengthAdd` of its upgrades. A strike with `launch` (Bowling
+ * Bash) uses count = enemies launched per cast and may have area 0.
  * A buff skill uses only cooldownMs (the cooldown from its activation); its other stats are unused.
  */
 export interface SkillDef {
@@ -69,6 +82,10 @@ export interface SkillDef {
   readonly callOut: boolean;
   /** Hits a strike lands on a target of each size (Pierce); null for one hit. Strikes only. */
   readonly hitsBySize: HitsBySize | null;
+  /** Launches the strike's target into the enemies behind it (Bowling Bash); null for none. Strikes only. */
+  readonly launch: SkillLaunch | null;
+  /** What a proc skill answers and how often (Counter Attack); null for every other kind. */
+  readonly proc: SkillProc | null;
 }
 
 /**
@@ -105,6 +122,8 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     requires: [],
     callOut: false,
     hitsBySize: null,
+    launch: null,
+    proc: null,
   },
   fireBolt: {
     id: 'fireBolt',
@@ -130,6 +149,8 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     requires: [],
     callOut: false,
     hitsBySize: null,
+    launch: null,
+    proc: null,
   },
   sight: {
     id: 'sight',
@@ -155,6 +176,8 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     requires: [],
     callOut: false,
     hitsBySize: null,
+    launch: null,
+    proc: null,
   },
   magnumBreak: {
     id: 'magnumBreak',
@@ -193,6 +216,8 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     requires: [],
     callOut: true,
     hitsBySize: null,
+    launch: null,
+    proc: null,
   },
   provoke: {
     id: 'provoke',
@@ -224,6 +249,8 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     requires: [],
     callOut: true,
     hitsBySize: null,
+    launch: null,
+    proc: null,
   },
   endure: {
     id: 'endure',
@@ -254,6 +281,8 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     requires: [],
     callOut: true,
     hitsBySize: null,
+    launch: null,
+    proc: null,
   },
   pierce: {
     id: 'pierce',
@@ -274,6 +303,8 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     requires: [],
     callOut: false,
     hitsBySize: { small: 1, medium: 2, large: 3 },
+    launch: null,
+    proc: null,
   },
   spearStab: {
     id: 'spearStab',
@@ -295,6 +326,8 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     requires: [],
     callOut: false,
     hitsBySize: null,
+    launch: null,
+    proc: null,
   },
   sonicWave: {
     id: 'sonicWave',
@@ -315,6 +348,107 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     requires: [],
     callOut: false,
     hitsBySize: null,
+    launch: null,
+    proc: null,
+  },
+  bowlingBash: {
+    id: 'bowlingBash',
+    kind: 'strike',
+    name: 'Bowling Bash',
+    description: 'Hits the nearest enemy within 80 px for 25 and launches it 160 px into others',
+    color: 0xffa040,
+    radius: 32,
+    labels: { count: 'target', range: 'reach', speed: 'speed', area: 'splash' },
+    tags: { damageType: 'physical', element: 'neutral', families: ['melee'] },
+    base: { damage: 25, cooldownMs: 1600, count: 1, pierce: 0, speed: 0, range: 80, area: 0 },
+    upgrades: [{ damageAdd: 8 }, { launchAdd: 40 }, { cooldownPercent: -20 }, { countAdd: 1 }],
+    statusOnHit: null,
+    knockbackPx: 0,
+    selfBuff: null,
+    timedBonus: null,
+    look: 'plain',
+    requires: [],
+    callOut: false,
+    hitsBySize: null,
+    launch: { distancePx: 160, pathPushPx: 40 },
+    proc: null,
+  },
+  brandishSpear: {
+    id: 'brandishSpear',
+    kind: 'cone',
+    name: 'Brandish Spear',
+    description: 'Sweeps a spear 110 px in a 120° cone ahead for 18, pushes back',
+    color: 0xdfe6ee,
+    radius: 4,
+    labels: { count: 'sweep', range: 'range', speed: 'speed', area: 'angle' },
+    tags: { damageType: 'physical', element: 'neutral', families: ['spear'] },
+    base: { damage: 18, cooldownMs: 1800, count: 1, pierce: 0, speed: 0, range: 110, area: 120 },
+    upgrades: [
+      { rangeAdd: 20 },
+      { damageAdd: 6 },
+      { cooldownPercent: -20 },
+      { damageAdd: 6, rangeAdd: 20 },
+    ],
+    statusOnHit: null,
+    knockbackPx: 40,
+    selfBuff: null,
+    timedBonus: null,
+    look: 'plain',
+    requires: [],
+    callOut: false,
+    hitsBySize: null,
+    launch: null,
+    proc: null,
+  },
+  spearBoomerang: {
+    id: 'spearBoomerang',
+    kind: 'bounce',
+    name: 'Spear Boomerang',
+    description:
+      'Throws a spear 300 px at the nearest enemy for 14; it hits on the way out and back',
+    color: 0xb8c4d0,
+    radius: 10,
+    labels: { count: 'spear', range: 'range', speed: 'speed', area: 'area' },
+    tags: { damageType: 'physical', element: 'neutral', families: ['spear'] },
+    base: { damage: 14, cooldownMs: 2000, count: 1, pierce: 0, speed: 500, range: 300, area: 0 },
+    upgrades: [{ damageAdd: 5 }, { countAdd: 1 }, { rangeAdd: 60 }, { countAdd: 1, damageAdd: 5 }],
+    statusOnHit: null,
+    knockbackPx: 0,
+    selfBuff: null,
+    timedBonus: null,
+    look: 'plain',
+    requires: [],
+    callOut: false,
+    hitsBySize: null,
+    launch: null,
+    proc: null,
+  },
+  counterAttack: {
+    id: 'counterAttack',
+    kind: 'proc',
+    name: 'Counter Attack',
+    description: '8% chance to block an enemy touching you and strike it for 40',
+    color: 0xffe14d,
+    radius: 4,
+    labels: { count: 'strike', range: 'range', speed: 'speed', area: 'area' },
+    tags: { damageType: 'physical', element: 'neutral', families: ['melee'] },
+    base: { damage: 40, cooldownMs: 0, count: 1, pierce: 0, speed: 0, range: 0, area: 0 },
+    upgrades: [
+      { effectStrengthAdd: 0.08 },
+      { effectStrengthAdd: 0.08 },
+      { effectStrengthAdd: 0.08 },
+      { effectStrengthAdd: 0.08 },
+    ],
+    statusOnHit: null,
+    knockbackPx: 0,
+    selfBuff: null,
+    timedBonus: null,
+    look: 'plain',
+    requires: [],
+    callOut: false,
+    hitsBySize: null,
+    launch: null,
+    proc: { trigger: 'contactHit', chance: 0.08 },
   },
 };
 
@@ -341,6 +475,21 @@ export const MAX_LINE_SKILLS = 6;
 /** Buff skills a player can own at once (one aura each). */
 export const MAX_BUFF_SKILLS = 6;
 
+/** Cone skills a player can own at once (one fan look each). */
+export const MAX_CONE_SKILLS = 6;
+
+/** Bounce skills a player can own at once; their spears share the `MAX_BOOMERANGS` pool. */
+export const MAX_BOUNCE_SKILLS = 2;
+
+/** Proc skills a player can own at once (one counter flash each). */
+export const MAX_PROC_SKILLS = 2;
+
+/** Thrown spears in the pool, all bounce skills together (two skills at 3 spears use 6). */
+export const MAX_BOOMERANGS = 8;
+
+/** Enemies one launch strike may launch per cast (Bowling Bash L5 = 2); sizes the path buffers. */
+export const MAX_LAUNCH_TARGETS = 2;
+
 /** Skills of one kind a player can own at once; kinds not listed have no limit. */
 export const MAX_SKILLS_OF_KIND: KindLimits = {
   orbit: MAX_ORBIT_SKILLS,
@@ -348,6 +497,9 @@ export const MAX_SKILLS_OF_KIND: KindLimits = {
   strike: MAX_STRIKE_SKILLS,
   line: MAX_LINE_SKILLS,
   buff: MAX_BUFF_SKILLS,
+  cone: MAX_CONE_SKILLS,
+  bounce: MAX_BOUNCE_SKILLS,
+  proc: MAX_PROC_SKILLS,
 };
 
 /**

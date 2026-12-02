@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { FIRE_BOLT_ART, GEM_ART, LINE_ART } from '../data/art';
 import { GEM } from '../data/gems';
+import { COUNTER_LOOK } from '../data/skillLooks';
 import { ELEMENT_PALETTE } from '../data/elements';
 import { BUFF_AURA, PROVOKE_RING, SKILLS, TIMED_BONUS_LOOK, type SkillDef } from '../data/skills';
 import {
@@ -53,6 +54,13 @@ export function createSkillTextures(scene: Phaser.Scene): void {
   graphics.clear();
   drawCastCircle(graphics);
   graphics.generateTexture(TEXTURE_KEYS.castCircle, 2 * CAST_CIRCLE_RADIUS, 2 * CAST_CIRCLE_RADIUS);
+  graphics.clear();
+  drawCounterRing(graphics);
+  graphics.generateTexture(
+    TEXTURE_KEYS.counterRing,
+    2 * COUNTER_LOOK.ringRadiusPx,
+    2 * COUNTER_LOOK.ringRadiusPx,
+  );
   graphics.destroy();
 }
 
@@ -95,6 +103,13 @@ function drawCastCircle(graphics: Phaser.GameObjects.Graphics): void {
     CAST_CIRCLE_RADIUS,
     CAST_CIRCLE_RADIUS - CAST_CIRCLE_STROKE_PX / 2,
   );
+}
+
+/** Counter Attack's ring: a white stroke just inside the edge, no fill. */
+function drawCounterRing(graphics: Phaser.GameObjects.Graphics): void {
+  const { ringRadiusPx, ringStrokePx } = COUNTER_LOOK;
+  graphics.lineStyle(ringStrokePx, 0xffffff, 1);
+  graphics.strokeCircle(ringRadiusPx, ringRadiusPx, ringRadiusPx - ringStrokePx / 2);
 }
 
 /** Number of flame tongues around a flame burst ring. */

@@ -29,6 +29,13 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   /** True while the current flash is a skill's status flash (Provoke's red), false for the hit flash. */
   flashIsStatus = false;
 
+  /**
+   * True while this enemy is flying from a Bowling Bash launch: the enemy-vs-enemy collider skips
+   * every pair with it, so it passes through the others. Set by the launch, cleared by
+   * `EnemySystem.update` when the push ends, and on spawn and release.
+   */
+  passesThrough = false;
+
   /** Status timers of this pool slot; cleared on every spawn. */
   readonly statuses = new EnemyStatuses(STATUS_TUNING);
 
@@ -44,6 +51,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.flashStartMs = -1;
     this.flashDurationMs = FEEL.flashMs;
     this.flashIsStatus = false;
+    this.passesThrough = false;
     this.statuses.clear();
     this.clearTint();
     this.setTexture(ENEMY_TEXTURE_KEYS[def.id]);
@@ -67,6 +75,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
 
   /** Returns this enemy to the pool. disableBody (not just setActive) stops the body colliding. */
   release(): void {
+    this.passesThrough = false;
     this.disableBody(true, true);
   }
 }

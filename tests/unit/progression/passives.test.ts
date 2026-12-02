@@ -24,6 +24,7 @@ const ZERO: PassiveLevels = {
   hpRecovery: 0,
   spearMastery: 0,
   pecoPecoRide: 0,
+  twoHandQuicken: 0,
 };
 const modifiers = (levels: PassiveLevels) =>
   statModifiers(levels, PASSIVE_PER_LEVEL, PASSIVE_MAX_LEVEL, PECO_SPEAR_RANGE_PER_LEVEL);
@@ -39,6 +40,7 @@ describe('passive data', () => {
       'hpRecovery',
       'spearMastery',
       'pecoPecoRide',
+      'twoHandQuicken',
     ]);
   });
   it('AC-1: per level is 8 / 10 / 8 / 30 percent, Sword Mastery 8 percent, HP Recovery 0.5 HP/s, and max level is 5', () => {
@@ -51,6 +53,7 @@ describe('passive data', () => {
       hpRecovery: 0.5,
       spearMastery: 8,
       pecoPecoRide: 5,
+      twoHandQuicken: 5,
     });
     expect(PASSIVE_MAX_LEVEL).toBe(5);
     for (const id of PASSIVE_IDS) {
@@ -129,6 +132,12 @@ describe('passiveSkillModifiers (phase 9)', () => {
       { stat: 'damage', filter: {}, add: 0, bonus: passives.damageBonus },
       { stat: 'cooldownMs', filter: {}, add: 0, bonus: -passives.cooldownReduction },
       { stat: 'damage', filter: { family: 'melee' }, add: 0, bonus: passives.meleeDamageBonus },
+      {
+        stat: 'cooldownMs',
+        filter: { family: 'melee' },
+        add: 0,
+        bonus: -passives.meleeCooldownReduction,
+      },
       { stat: 'damage', filter: { family: 'spear' }, add: 0, bonus: passives.spearDamageBonus },
       { stat: 'range', filter: { family: 'spear' }, add: 0, bonus: passives.spearRangeBonus },
     ]);

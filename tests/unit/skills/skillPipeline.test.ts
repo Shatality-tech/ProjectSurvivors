@@ -199,6 +199,7 @@ describe('skillStats: passives give the same numbers as before the pipeline', ()
           hpRecovery: 0,
           spearMastery: 0,
           pecoPecoRide: 0,
+          twoHandQuicken: 0,
         };
         const passives = statModifiers(
           levels,

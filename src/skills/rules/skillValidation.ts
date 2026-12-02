@@ -2,6 +2,8 @@ import type { SkillStats, SkillUpgrade } from './skillStats';
 import type {
   HitsBySize,
   SkillKind,
+  SkillLaunch,
+  SkillProc,
   SkillSelfBuff,
   SkillStatusOnHit,
   SkillTags,
@@ -16,10 +18,11 @@ export interface SkillShape {
   readonly requires: readonly string[];
   /** The checks that need these are skipped when they are absent. */
   readonly kind?: SkillKind;
-  readonly base?: Pick<SkillStats, 'area' | 'damage' | 'range'>;
+  readonly base?: Pick<SkillStats, 'area' | 'damage' | 'range'> &
+    Partial<Pick<SkillStats, 'cooldownMs' | 'count' | 'speed'>>;
   readonly upgrades?: readonly Pick<
     SkillUpgrade,
-    'damageAdd' | 'effectDurationAdd' | 'effectStrengthAdd'
+    'damageAdd' | 'effectDurationAdd' | 'effectStrengthAdd' | 'launchAdd'
   >[];
   readonly statusOnHit?:
     (Omit<SkillStatusOnHit, 'strength'> & { readonly strength?: number }) | null;
@@ -28,12 +31,16 @@ export interface SkillShape {
   readonly timedBonus?: SkillTimedBonus | null;
   /** Hits per enemy size; strikes only. */
   readonly hitsBySize?: HitsBySize | null;
+  /** Launch data; strikes only. */
+  readonly launch?: SkillLaunch | null;
+  /** What a proc skill answers; exactly the `proc` kind has it. */
+  readonly proc?: SkillProc | null;
 }
 
 /**
  * Checks the links between skills and the shape of their effects: tags, prerequisites
- * (`requires`), damage type against damage, strike area, on-hit status, self buff,
- * knockback and timed bonus. Returns one message per problem, prefixed with the skill id, or an
+ * (`requires`), damage type against damage, strike area, launch, cone, bounce and proc data,
+ * cooldown, on-hit status, self buff, knockback and timed bonus. Returns one message per problem, prefixed with the skill id, or an
  * empty list when the data is sound. Pure and allocating; meant for unit tests of the skill
  * table, not for runtime.
  */
@@ -62,6 +69,10 @@ function effectProblems(skill: SkillShape): string[] {
   return [
     ...damageTypeProblems(skill),
     ...strikeAreaProblems(skill),
+    ...launchProblems(skill),
+    ...coneAndBounceProblems(skill),
+    ...procProblems(skill),
+    ...cooldownProblems(skill),
     ...statusProblems(skill),
     ...selfBuffProblems(skill),
     ...effectUpgradeProblems(skill),
@@ -84,7 +95,7 @@ function damageTypeProblems(skill: SkillShape): string[] {
 }
 
 /**
- * A strike needs splash area > 0 unless it hits by enemy size; a line needs a length and a width;
+ * A strike needs splash area > 0 unless it hits by enemy size or launches; a line needs a length and a width;
  * hits by size belong to strikes only, each count an integer >= 1.
  */
 function strikeAreaProblems(skill: SkillShape): string[] {
@@ -93,9 +104,10 @@ function strikeAreaProblems(skill: SkillShape): string[] {
   if (
     skill.kind === 'strike' &&
     hitsBySize === null &&
+    skill.launch == null &&
     !(skill.base !== undefined && skill.base.area > 0)
   ) {
-    problems.push(`${skill.id}: strike skill needs base area > 0 or hitsBySize`);
+    problems.push(`${skill.id}: strike skill needs base area > 0, hitsBySize or launch`);
   }
   if (skill.kind === 'line' && skill.base !== undefined) {
     if (!(skill.base.range > 0))
@@ -115,6 +127,91 @@ function strikeAreaProblems(skill: SkillShape): string[] {
     }
   }
   return problems;
+}
+
+/**
+ * Launch data belongs to strikes, `launchAdd` needs it, its numbers must be sane, and a launch
+ * strike has no splash, hits by size or on-hit status.
+ */
+function launchProblems(skill: SkillShape): string[] {
+  const launch = skill.launch ?? null;
+  const problems: string[] = [];
+  const addsLaunch = (skill.upgrades ?? []).some((upgrade) => upgrade.launchAdd !== undefined);
+  if (launch === null) {
+    if (addsLaunch) problems.push(`${skill.id}: launchAdd needs a launch`);
+    return problems;
+  }
+  if (skill.kind !== undefined && skill.kind !== 'strike') {
+    problems.push(`${skill.id}: only a strike skill may have a launch`);
+  }
+  if (!(launch.distancePx > 0)) problems.push(`${skill.id}: launch distance must be > 0`);
+  if (!(launch.pathPushPx >= 0)) problems.push(`${skill.id}: launch pathPushPx must be >= 0`);
+  // A launch replaces the splash, the hits by size and the on-hit status (StrikeLaunch has none).
+  if (skill.base !== undefined && skill.base.area > 0) {
+    problems.push(`${skill.id}: a launch strike must have base area 0`);
+  }
+  if (skill.hitsBySize != null)
+    problems.push(`${skill.id}: a launch strike cannot have hitsBySize`);
+  if (skill.statusOnHit != null)
+    problems.push(`${skill.id}: a launch strike cannot have statusOnHit`);
+  return problems;
+}
+
+/**
+ * A cone keeps its angle in `area`, in degrees: range > 0 and angle in (0, 360]. A bounce needs a
+ * range, a speed and a count above 0.
+ */
+function coneAndBounceProblems(skill: SkillShape): string[] {
+  const base = skill.base;
+  if (base === undefined) return [];
+  const problems: string[] = [];
+  if (skill.kind === 'cone') {
+    if (!(base.range > 0)) problems.push(`${skill.id}: cone skill needs base range > 0`);
+    if (!(base.area > 0 && base.area <= 360)) {
+      problems.push(`${skill.id}: cone skill needs base area (angle) in (0, 360]`);
+    }
+  }
+  if (skill.kind === 'bounce') {
+    if (!(base.range > 0)) problems.push(`${skill.id}: bounce skill needs base range > 0`);
+    if (!((base.speed ?? 0) > 0)) problems.push(`${skill.id}: bounce skill needs base speed > 0`);
+    if (!((base.count ?? 0) > 0)) problems.push(`${skill.id}: bounce skill needs base count > 0`);
+  }
+  return problems;
+}
+
+/**
+ * A proc skill has proc data with a chance in (0, 1] at level 1 and at its last level, and deals
+ * damage; no other kind has proc data.
+ */
+function procProblems(skill: SkillShape): string[] {
+  const proc = skill.proc ?? null;
+  const problems: string[] = [];
+  if (skill.kind === 'proc' && proc === null) problems.push(`${skill.id}: proc skill needs proc`);
+  if (skill.kind !== undefined && skill.kind !== 'proc' && proc !== null) {
+    problems.push(`${skill.id}: only a proc skill may have proc`);
+  }
+  if (proc === null) return problems;
+  if (!(proc.chance > 0 && proc.chance <= 1)) {
+    problems.push(`${skill.id}: proc chance must be in (0, 1]`);
+  }
+  const maxChance = proc.chance + totalStrengthAdd(skill);
+  if (!(maxChance > 0 && maxChance <= 1 + 1e-9)) {
+    problems.push(`${skill.id}: proc chance at max level must be in (0, 1]`);
+  }
+  if (skill.base !== undefined && !(skill.base.damage > 0)) {
+    problems.push(`${skill.id}: proc skill needs base damage > 0`);
+  }
+  return problems;
+}
+
+/** A cooldown is never negative, and is 0 only for a proc skill (it has none). */
+function cooldownProblems(skill: SkillShape): string[] {
+  const cooldownMs = skill.base?.cooldownMs;
+  if (cooldownMs === undefined) return [];
+  if (cooldownMs < 0 || (cooldownMs === 0 && skill.kind !== 'proc')) {
+    return [`${skill.id}: cooldown must be > 0 (0 only for a proc skill)`];
+  }
+  return [];
 }
 
 /** An on-hit status needs a sane chance, duration, strength and level. */
@@ -182,12 +279,12 @@ function totalStrengthAdd(skill: SkillShape): number {
 
 /** Effect upgrades only make sense on a skill that has a status or a buff to change. */
 function effectUpgradeProblems(skill: SkillShape): string[] {
-  const hasEffect = skill.statusOnHit != null || skill.selfBuff != null;
+  const hasEffect = skill.statusOnHit != null || skill.selfBuff != null || skill.proc != null;
   const changesEffect = (skill.upgrades ?? []).some(
     (upgrade) => upgrade.effectDurationAdd !== undefined || upgrade.effectStrengthAdd !== undefined,
   );
   if (changesEffect && !hasEffect) {
-    return [`${skill.id}: effect upgrades need a statusOnHit or a selfBuff`];
+    return [`${skill.id}: effect upgrades need a statusOnHit, a selfBuff or a proc`];
   }
   return [];
 }

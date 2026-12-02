@@ -309,6 +309,35 @@ Values live in `src/data/skills.ts`, `src/data/passives.ts`, `src/data/evolution
 | Line looks | thrust streak grows over 100 ms, gone by 250 ms; Sonic Wave crescent travels 150 ms, gone by 250 ms, height 2 × width |
 | Multi-hit damage numbers | each later number at the same spot in the same frame starts 10 px higher |
 
+## 19. Knight pool: Bowling Bash, Brandish Spear, Spear Boomerang, Counter Attack, Two-Hand Quicken (slice 19c, 2026-12-02)
+
+Values live in `src/data/skills.ts`, `src/data/passives.ts` and `src/data/skillLooks.ts`. First guesses.
+
+| Bowling Bash (`bowlingBash`, kind `strike` with `launch`, physical / neutral / `melee`) | L1 | L2 | L3 | L4 | L5 |
+|---|---|---|---|---|---|
+| | 25 dmg, 1600 ms, reach 80 px, no splash; target launched 160 px away from the player, every enemy on the path (within target radius + its radius of the path) takes the same damage and is pushed 40 px | +8 dmg | +40 px launch (200) | −20 % cooldown | launches the 2 nearest enemies |
+
+| Brandish Spear (`brandishSpear`, kind `cone`, physical / neutral / `spear`) | L1 | L2 | L3 | L4 | L5 |
+|---|---|---|---|---|---|
+| | 18 dmg, 1800 ms, range 110 px, angle 120° (in `area`), along the last move direction (right at run start), push 40 px away from the player | +20 px range | +6 dmg | −20 % cooldown | +6 dmg, +20 px range |
+
+| Spear Boomerang (`spearBoomerang`, kind `bounce`, physical / neutral / `spear`) | L1 | L2 | L3 | L4 | L5 |
+|---|---|---|---|---|---|
+| | 14 dmg, 2000 ms, range 300 px, speed 500 px/s, 1 spear, hit radius 10 px; hits each enemy once out and once back | +5 dmg | +1 spear (fan 20° apart) | +60 px range | +1 spear, +5 dmg |
+
+| Counter Attack (`counterAttack`, kind `proc`, physical / neutral / `melee`) | L1 | L2 | L3 | L4 | L5 |
+|---|---|---|---|---|---|
+| | when a contact hit is about to land: 8 % chance to block it (no damage, no Endure, the hit window still starts) and strike the enemy for 40; no cooldown | 16 % | 24 % | 32 % | 40 % |
+
+| Item | Value |
+|---|---|
+| Two-Hand Quicken (Knight passive) | −5 % cooldown of `melee` skills per level, added to the other cooldown cuts (L5: Bash 1000 → 750 ms, Bowling Bash 1600 → 1200 ms) |
+| Boss launched or pushed by a launch | ¼ as far; Bowling Bash's path for a boss target is ¼ as long |
+| Limits | `MAX_SKILLS_OF_KIND` cone 6, bounce 2, proc 2; 8 pooled spears; 2 launched targets per cast |
+| RNG | new stream `procs` (index 3), one draw per contact hit that reaches a proc skill |
+| Looks | Bowling Bash: Bash's swing and starburst tinted orange at 1.3× size, a brown dust trail 1.2× the target's diameter wide (alpha 0.7, fading over 250 ms) and an orange motion streak (70 px, 0.9× diameter) behind the launched target while it flies; Brandish Spear: silver fan (alpha 0.35, drawn per cone angle, any angle up to 360°) fading by 250 ms and a streak sweeping the cone over 120 ms; Spear Boomerang: spinning 50 px silver-steel streak (0xb8c4d0), 720 °/s; Counter Attack: white ring (radius 40 px, stroke 4, drawn above the flash, 0.7× to 1.2× over 150 ms) and a yellow starburst |
+| Knight pool | 15 entries (10 skills and passives before, plus these 5): with Bash owned a level-up shows Bash about 25 % of the time (20 % unweighted: 3 cards of 15) |
+
 ## Resolved questions
 
 1. Boss is a plain chaser in the MVP (no special attacks); revisit in 5b.

@@ -48,12 +48,17 @@ describe('AC-4: Knight pool and catalog', () => {
       'endure',
       'pierce',
       'spearStab',
+      'bowlingBash',
+      'brandishSpear',
+      'spearBoomerang',
+      'counterAttack',
     ]);
     expect(CHARACTERS.knight.classPassives).toEqual([
       'swordMastery',
       'hpRecovery',
       'spearMastery',
       'pecoPecoRide',
+      'twoHandQuicken',
     ]);
   });
 

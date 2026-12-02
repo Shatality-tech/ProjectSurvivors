@@ -24,6 +24,7 @@ export class PassiveSystem {
     hpRecovery: 0,
     spearMastery: 0,
     pecoPecoRide: 0,
+    twoHandQuicken: 0,
   };
 
   constructor(

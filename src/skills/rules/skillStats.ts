@@ -1,5 +1,12 @@
 import { scaledCooldown, scaledDamage } from './skillMath';
-import type { DamageType, Element, SkillFamily, SkillKind, SkillTags } from './skillTypes';
+import type {
+  DamageType,
+  Element,
+  SkillFamily,
+  SkillKind,
+  SkillLaunch,
+  SkillTags,
+} from './skillTypes';
 
 /**
  * Resolved stats of a skill at one level. damage per hit, cooldownMs in ms, count = projectiles per
@@ -32,6 +39,8 @@ export interface SkillUpgrade {
   readonly effectDurationAdd?: number;
   /** Added to the strength of the skill's on-hit status or the cut of its self buff. */
   readonly effectStrengthAdd?: number;
+  /** px added to a launch strike's launch distance (Bowling Bash). */
+  readonly launchAdd?: number;
 }
 
 /** Nouns used in card text for one skill (the thing `countAdd`, `rangeAdd` and `speedPercent` change). */
@@ -79,6 +88,23 @@ export function levelStats(
     area += upgrade.areaAdd ?? 0;
   }
   return { damage, cooldownMs, count, pierce, speed, range, area };
+}
+
+/**
+ * Launch distance in px of a launch strike at `level`: `launch.distancePx` plus the `launchAdd` of
+ * upgrades[0..level-2]. RangeError unless level is an integer in 1..upgrades.length + 1.
+ */
+export function launchDistanceAtLevel(
+  launch: SkillLaunch,
+  upgrades: readonly SkillUpgrade[],
+  level: number,
+): number {
+  if (!Number.isInteger(level) || level < 1 || level > upgrades.length + 1) {
+    throw new RangeError(`Invalid skill level: ${level}`);
+  }
+  let distance = launch.distancePx;
+  for (let i = 0; i < level - 1; i++) distance += upgrades[i]!.launchAdd ?? 0;
+  return distance;
 }
 
 /** A stat that modifiers can change. */
@@ -141,7 +167,7 @@ export function matchesFilter(
  * - damage = scaledDamage(level damage + adds, bonuses): RangeError on a negative total bonus;
  * - cooldownMs = scaledCooldown(level cooldown + adds, min(-bonuses, maxCooldownReduction)), but
  *   never below level cooldown * (1 - maxCooldownReduction), so flat adds can't pass the cap either
- *   and the result is always > 0. RangeError on a net positive bonus (a slowdown) or a negative
+ *   and the result is > 0 for any skill with a cooldown (a cooldown of 0, a proc skill's, stays 0). RangeError on a net positive bonus (a slowdown) or a negative
  *   cooldown before bonuses;
  * - speed, range = (level value + adds) * (1 + bonuses); count and pierce the same, rounded down
  *   (whole blades, projectiles and hits). RangeError if negative or not finite, or a count below 1.
@@ -229,7 +255,7 @@ function signed(value: number): string {
 }
 
 /**
- * Card text for one level step, parts in the order count, range, area, damage, pierce, cooldown, speed,
+ * Card text for one level step, parts in the order count, range, area, launch, damage, pierce, cooldown, speed,
  * e.g. "+1 bolt", "+5 damage", "-20% cooldown", "+20 px radius, +25% turn speed".
  */
 export function describeSkillUpgrade(
@@ -240,6 +266,7 @@ export function describeSkillUpgrade(
   if (upgrade.countAdd) parts.push(`${signed(upgrade.countAdd)} ${labels.count}`);
   if (upgrade.rangeAdd) parts.push(`${signed(upgrade.rangeAdd)} px ${labels.range}`);
   if (upgrade.areaAdd) parts.push(`${signed(upgrade.areaAdd)} px ${labels.area}`);
+  if (upgrade.launchAdd) parts.push(`${signed(upgrade.launchAdd)} px launch`);
   if (upgrade.damageAdd) parts.push(`${signed(upgrade.damageAdd)} damage`);
   if (upgrade.pierceAdd) parts.push(`${signed(upgrade.pierceAdd)} pierce`);
   if (upgrade.cooldownPercent) parts.push(`${upgrade.cooldownPercent}% cooldown`);

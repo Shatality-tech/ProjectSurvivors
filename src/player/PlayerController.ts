@@ -47,6 +47,7 @@ export class PlayerController {
       override.y,
       this.direction,
     );
+    this.updateAim(direction);
     const speed = this.player.speed;
     this.body.setVelocity(direction.x * speed, direction.y * speed);
     // Sign of x scaled to the dead zone edge: any horizontal input turns, vertical-only keeps facing.
@@ -55,4 +56,15 @@ export class PlayerController {
       faceFlipX(FACING_DEAD_ZONE_PX * Math.sign(direction.x), facesRight, this.player.flipX),
     );
   };
+
+  /**
+   * Keeps the aim as the last non-zero move direction, as a unit vector (the override may be
+   * shorter than 1). No allocation.
+   */
+  private updateAim(direction: Readonly<Vec2>): void {
+    const length = Math.hypot(direction.x, direction.y);
+    if (length === 0) return;
+    this.player.aimX = direction.x / length;
+    this.player.aimY = direction.y / length;
+  }
 }

@@ -218,10 +218,10 @@ describe('ProgressionSystem Knight rolls (owner 2026-12-01)', () => {
     for (const cards of rollMany()) for (const id of SHARED) expect(cards).not.toContain(id);
   });
 
-  it('AC-2: owned Bash shows up clearly more often than a fresh entry (0.30 unweighted) (3 of 10 cards: weights 130 vs nine at 100, P = 1 - (900/1030)(800/930)(700/830) = 0.366)', () => {
+  it('AC-2: owned Bash shows up clearly more often than a fresh entry (0.20 unweighted) (3 of 15 cards: weights 130 vs fourteen at 100, P = 1 - (1400/1530)(1300/1430)(1200/1330) = 0.249; slice 19c pool of 15)', () => {
     const rolls = rollMany();
     const withBash = rolls.filter((cards) => cards.includes('bash')).length / ROLLS;
-    expect(withBash).toBeGreaterThan(0.32);
-    expect(withBash).toBeLessThan(0.41);
+    expect(withBash).toBeGreaterThan(0.204);
+    expect(withBash).toBeLessThan(0.294);
   });
 });

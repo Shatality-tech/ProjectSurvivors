@@ -2,10 +2,34 @@ import type { SkillFilter } from './skillStats';
 
 /**
  * How a skill attacks: flying projectiles, blades circling the player, a burst around the player,
- * a melee strike on the nearest enemy with splash (or hits by enemy size), an instant line toward
- * the nearest enemy, or a buff on the player that deals no damage.
+ * a melee strike on the nearest enemy with splash (or hits by enemy size, or a launch), an instant
+ * line toward the nearest enemy, an instant fan in the movement direction (`cone`), a thrown
+ * weapon that flies out and back (`bounce`), a chance to answer a hit on the player (`proc`), or a
+ * buff on the player that deals no damage.
  */
-export type SkillKind = 'projectile' | 'orbit' | 'nova' | 'strike' | 'line' | 'buff';
+export type SkillKind =
+  'projectile' | 'orbit' | 'nova' | 'strike' | 'line' | 'cone' | 'bounce' | 'proc' | 'buff';
+
+/**
+ * What makes a strike a launch (Bowling Bash): its target flies `distancePx` straight away from
+ * the player and every enemy on that path is hit and pushed `pathPushPx` the same way.
+ */
+export interface SkillLaunch {
+  /** px the target is launched at level 1 (`launchAdd` upgrades lengthen it), > 0. */
+  readonly distancePx: number;
+  /** px every enemy on the path is pushed along it, >= 0. */
+  readonly pathPushPx: number;
+}
+
+/** When a `proc` skill rolls: when an enemy's contact hit is about to land on the player. */
+export type ProcTrigger = 'contactHit';
+
+/** What a `proc` skill answers (Counter Attack): the trigger and its chance at level 1. */
+export interface SkillProc {
+  readonly trigger: ProcTrigger;
+  /** Chance per trigger at level 1, in (0, 1]; `effectStrengthAdd` upgrades raise it. */
+  readonly chance: number;
+}
 
 /** How big an enemy is for skills that hit a different number of times by size (Pierce). */
 export type TargetSize = 'small' | 'medium' | 'large';

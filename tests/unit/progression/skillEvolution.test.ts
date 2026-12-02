@@ -43,6 +43,7 @@ function build(
     hpRecovery: 0,
     spearMastery: 0,
     pecoPecoRide: 0,
+    twoHandQuicken: 0,
   };
   const replaced: [string, string][] = [];
   const loadout = {

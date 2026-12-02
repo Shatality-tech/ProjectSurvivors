@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { STRIKE_LOOK_ART } from '../../../data/art';
+import { BOWLING_STRIKE_LOOK } from '../../../data/skillLooks';
 import { MAX_STRIKE_SKILLS, STRIKE_FLASH_MS, STRIKE_MIN_LOOK_PX } from '../../../data/skills';
 import type { Enemy } from '../../../enemies/Enemy';
 import type { EnemySystem } from '../../../enemies/EnemySystem';
@@ -12,6 +14,8 @@ import { findNearestInRange } from '../../rules/targeting';
 import type { OwnedSkill } from '../../SkillLoadout';
 import { applyOnHitStatus, type OnHitStatusContext } from '../onHitStatus';
 import type { SkillKindBehaviour, SkillModuleHooks } from '../skillKind';
+import { LaunchTrails } from './LaunchTrails';
+import { StrikeLaunch } from './StrikeLaunch';
 import { StrikeLooks, type StrikeAim } from './StrikeLooks';
 
 /**
@@ -20,8 +24,9 @@ import { StrikeLooks, type StrikeAim } from './StrikeLooks';
  * it, all for full damage (a skill with `hitsBySize`, Pierce, hits only its target, once per hit
  * its size and level give), and flashes an impact image at the target (plus the sword and slash
  * looks of `StrikeLooks`). From the skill's `statusOnHit` level on, every enemy hit rolls the
- * `combat` RNG stream once for its status. Flashes are preallocated, one per strike slot (the
- * n-th strike skill taken uses flash n).
+ * `combat` RNG stream once for its status. A skill with `launch` (Bowling Bash) hands its hits to
+ * `StrikeLaunch` instead of splashing. Flashes are preallocated, one per strike slot (the n-th
+ * strike skill taken uses flash n).
  */
 export class StrikeHitter implements SkillKindBehaviour {
   /** Strikes fired this run by all strike skills together (the hitter is rebuilt per run). */
@@ -33,6 +38,8 @@ export class StrikeHitter implements SkillKindBehaviour {
   lastFlashY = 0;
   /** The sword and slash looks, read by the test API. */
   readonly looks: StrikeLooks;
+  /** The dust trails of launch strikes, read by the test API. */
+  readonly trails: LaunchTrails;
 
   private readonly flashes: Phaser.GameObjects.Image[] = [];
   /** Run-clock time until which each flash shows; 0 = hidden. Indexed like `flashes`. */
@@ -49,7 +56,11 @@ export class StrikeHitter implements SkillKindBehaviour {
     splashRadius: 0,
     spear: false,
     color: 0xffffff,
+    flashTint: 0xffffff,
+    slashTint: STRIKE_LOOK_ART.slashTint,
+    sizeScale: 1,
   };
+  private readonly launch: StrikeLaunch;
   private visibleCount = 0;
 
   constructor(
@@ -66,12 +77,19 @@ export class StrikeHitter implements SkillKindBehaviour {
       );
     }
     this.looks = new StrikeLooks(scene, player);
+    this.trails = new LaunchTrails(scene);
+    this.launch = new StrikeLaunch(player, enemies, hooks);
     this.splashBuffer = new Array<number>(enemies.members().length).fill(0);
     registerPool({
       name: 'strikeFlashes',
       active: () => this.visibleCount,
       total: () => MAX_STRIKE_SKILLS,
     });
+  }
+
+  /** Adds the trail pool to the registry; called by the scene after every other pool exists. */
+  registerPools(): void {
+    this.trails.registerPools();
   }
 
   updateBeforePhysics(): void {
@@ -90,6 +108,7 @@ export class StrikeHitter implements SkillKindBehaviour {
     }
     this.refreshVisibleCount(nowMs);
     this.looks.refreshCounts(nowMs);
+    this.trails.update(nowMs);
   }
 
   onSkillAdded(): void {
@@ -108,12 +127,14 @@ export class StrikeHitter implements SkillKindBehaviour {
     }
     this.visibleCount = 0;
     this.looks.hide();
+    this.trails.hide();
   }
 
   /** Called from the scene's SHUTDOWN (plain images do not destroy themselves). */
   destroy(): void {
     for (let slot = 0; slot < MAX_STRIKE_SKILLS; slot++) this.flashes[slot]!.destroy();
     this.looks.destroy();
+    this.trails.destroy();
   }
 
   /** Number of impact flashes currently showing. */
@@ -141,24 +162,18 @@ export class StrikeHitter implements SkillKindBehaviour {
 
   /** Hits the nearest enemy in reach plus its splash. With nothing in reach the cooldown stays ready. */
   private tryStrike(slot: number, skill: OwnedSkill, nowMs: number): void {
+    if (skill.def.launch !== null) {
+      this.tryLaunchStrike(slot, skill, nowMs);
+      return;
+    }
     const stats = skill.stats;
     const targets = this.enemies.members();
     const targetIndex = findNearestInRange(this.player.x, this.player.y, targets, stats.range);
     if (targetIndex < 0) return;
-    skill.cooldown.tryFire(nowMs);
-    this.firedCount++;
-    this.hooks.onCast(skill.def, nowMs);
+    this.fireCooldown(skill, nowMs);
     const target = targets[targetIndex]!;
-    const aim = this.aim;
-    aim.angleDeg = Phaser.Math.RadToDeg(
-      Math.atan2(target.y - this.player.y, target.x - this.player.x),
-    );
-    aim.targetX = target.x;
-    aim.targetY = target.y;
     // A strike without splash (Pierce) still shows a flash and slash at a minimum size.
-    aim.splashRadius = Math.max(stats.area, STRIKE_MIN_LOOK_PX);
-    aim.spear = skill.def.tags.families.includes('spear');
-    aim.color = skill.def.color;
+    this.fillAim(skill, target, Math.max(stats.area, STRIKE_MIN_LOOK_PX));
     // Splash is collected before any damage, from the positions at strike time.
     const splashCount =
       stats.area > 0 ? collectSplash(targetIndex, targets, stats.area, this.splashBuffer) : 0;
@@ -172,12 +187,58 @@ export class StrikeHitter implements SkillKindBehaviour {
     }
     // A boss kill just ended the run: no flash on the frozen end frame.
     if (this.hooks.isRunEnded()) return;
+    this.showImpact(slot, skill, nowMs);
+  }
+
+  /**
+   * A launch strike (Bowling Bash): `StrikeLaunch` plans the targets and paths, the cooldown
+   * starts, then the damage, launches and pushes land and the tinted impact and dust trails show.
+   */
+  private tryLaunchStrike(slot: number, skill: OwnedSkill, nowMs: number): void {
+    if (this.launch.plan(skill) === 0) return;
+    this.fireCooldown(skill, nowMs);
+    // Read before the hits: a kill releases the sprite.
+    this.fillAim(skill, this.launch.targetOf(0), BOWLING_STRIKE_LOOK.baseRadiusPx);
+    this.aim.flashTint = BOWLING_STRIKE_LOOK.tint;
+    this.aim.slashTint = BOWLING_STRIKE_LOOK.tint;
+    this.aim.sizeScale = BOWLING_STRIKE_LOOK.scale;
+    this.launch.execute(skill);
+    if (this.hooks.isRunEnded()) return;
+    this.showImpact(slot, skill, nowMs);
+    this.trails.startAll(slot, nowMs, this.launch);
+  }
+
+  private fireCooldown(skill: OwnedSkill, nowMs: number): void {
+    skill.cooldown.tryFire(nowMs);
+    this.firedCount++;
+    this.hooks.onCast(skill.def, nowMs);
+  }
+
+  /** Fills the shared look aim for a strike on `target`, with the plain (untinted, full size) look. */
+  private fillAim(skill: OwnedSkill, target: Enemy, splashRadius: number): void {
+    const aim = this.aim;
+    aim.angleDeg = Phaser.Math.RadToDeg(
+      Math.atan2(target.y - this.player.y, target.x - this.player.x),
+    );
+    aim.targetX = target.x;
+    aim.targetY = target.y;
+    aim.splashRadius = splashRadius;
+    aim.spear = skill.def.tags.families.includes('spear');
+    aim.color = skill.def.color;
+    aim.flashTint = 0xffffff;
+    aim.slashTint = STRIKE_LOOK_ART.slashTint;
+    aim.sizeScale = 1;
+  }
+
+  /** Shows the impact flash at the aim's target and starts the sword and slash looks. */
+  private showImpact(slot: number, skill: OwnedSkill, nowMs: number): void {
+    const aim = this.aim;
     this.lastFlashX = aim.targetX;
     this.lastFlashY = aim.targetY;
     // Every strike skill's `radius` is the shared flash texture's (drawn once, for Bash).
-    this.flashes[slot]!.setPosition(aim.targetX, aim.targetY).setScale(
-      aim.splashRadius / skill.def.radius,
-    );
+    this.flashes[slot]!.setPosition(aim.targetX, aim.targetY)
+      .setTint(aim.flashTint)
+      .setScale((aim.splashRadius * aim.sizeScale) / skill.def.radius);
     this.visibleUntilMs[slot] = nowMs + STRIKE_FLASH_MS;
     this.looks.start(slot, nowMs, aim);
   }

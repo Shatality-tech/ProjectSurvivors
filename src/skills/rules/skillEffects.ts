@@ -21,6 +21,8 @@ export interface LevelStepShape {
     SkillSelfBuff,
     'invulnerabilityAddMs' | 'invulnerabilityFromLevel'
   > | null;
+  /** Present on a proc skill: its effect step reads as a chance ("+8% chance"). */
+  readonly proc?: object | null;
 }
 
 /**
@@ -86,10 +88,16 @@ export function describeLevelStep(def: LevelStepShape, level: number): string {
   if (upgrade === undefined) throw new RangeError(`Invalid skill level: ${level}`);
   return joinParts([
     describeSkillUpgrade(upgrade, def.labels),
-    describeEffectUpgrade(upgrade, def.statusOnHit?.status ?? null),
+    describeEffectUpgrade(upgrade, effectName(def)),
     describeStatusOnHit(def.statusOnHit, level),
     describeSelfBuffLevel(def.selfBuff, level),
   ]);
+}
+
+/** The noun after the percent in an effect step: the status name, "chance" for a proc, else none. */
+function effectName(def: LevelStepShape): string | null {
+  if (def.statusOnHit !== null) return def.statusOnHit.status;
+  return def.proc != null ? 'chance' : null;
 }
 
 /**

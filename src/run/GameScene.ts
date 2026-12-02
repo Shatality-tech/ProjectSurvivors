@@ -249,7 +249,7 @@ export class GameScene extends Phaser.Scene {
     );
     this.gems = new GemSystem(this, this.player, WORLD.gemPoolSize);
     // After every other pool, so the registry order (and the overlay and state listing) is unchanged.
-    this.skills.castLooks.registerPools();
+    this.skills.registerPools();
     this.combat = new CombatSystem({
       clock: this.clock,
       player: this.player,
@@ -260,6 +260,7 @@ export class GameScene extends Phaser.Scene {
       isRunEnded: () => this.runEnded,
       checkOutcome: () => this.checkOutcome(),
       contactDamageMultiplier: (nowMs) => this.skills.onContactHit(nowMs),
+      tryCounter: (enemy, nowMs) => this.skills.onContactAttempt(enemy, nowMs),
     });
     this.evolutions = new EvolutionTracker(this.player.character.evolutions);
     this.passives = new PassiveSystem(this.player, this.skills.loadout, this.gems, this.evolutions);
@@ -293,7 +294,12 @@ export class GameScene extends Phaser.Scene {
   private createColliders(): void {
     this.physics.add.overlap(this.player, this.enemies.group, this.combat.onEnemyContact);
     if (getLaunchOptions().separation === 'arcade') {
-      this.physics.add.collider(this.enemies.group, this.enemies.group);
+      this.physics.add.collider(
+        this.enemies.group,
+        this.enemies.group,
+        undefined,
+        this.enemies.shouldSeparate,
+      );
     }
     this.physics.add.overlap(
       this.skills.projectiles.group,

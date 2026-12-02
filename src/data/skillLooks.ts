@@ -1,0 +1,74 @@
+/**
+ * The looks of the Knight's newer skill kinds (docs/design-numbers.md section 19). Times are
+ * run-clock ms, sizes px, colours 24-bit RGB.
+ */
+
+/**
+ * Brandish Spear's fan: a translucent wedge fading over `goneMs`, and the thrust streak that
+ * sweeps from one edge of the cone to the other over `sweepMs`. The wedge texture is drawn once per
+ * cone angle at `textureRadiusPx`, then scaled to the skill's range.
+ */
+export const CONE_LOOK = {
+  sweepMs: 120,
+  goneMs: 250,
+  fanAlpha: 0.35,
+  color: 0xdfe6ee,
+  textureRadiusPx: 64,
+} as const;
+
+/**
+ * Spear Boomerang's flight: the spear's drawn length, its spin in degrees per second, the catch
+ * radius around the player, the longest flight and the angle between the spears of a throw.
+ */
+export const BOUNCE_LOOK = {
+  lengthPx: 50,
+  spinDegPerSecond: 720,
+  catchRadiusPx: 20,
+  maxFlightMs: 5000,
+  fanSpreadDeg: 20,
+} as const;
+
+/**
+ * Bowling Bash's dust trail along a launch path (`widthScale` times the target's diameter wide,
+ * `alpha` at the start, gone after `fadeMs`) and the orange motion streak that follows the
+ * launched target while it flies (`streakLengthPx` long, `streakWidthScale` times its diameter).
+ */
+export const LAUNCH_TRAIL = {
+  color: 0x8a6a45,
+  alpha: 0.7,
+  fadeMs: 250,
+  widthScale: 1.2,
+  streakColor: 0xffb060,
+  streakAlpha: 0.85,
+  streakLengthPx: 70,
+  streakWidthScale: 0.9,
+} as const;
+
+/**
+ * Counter Attack's flash: a white ring on the player (texture radius `ringRadiusPx`, stroke
+ * `ringStrokePx`, full alpha at the start) growing from `ringStartScale` to `ringEndScale` over
+ * `ringMs`, drawn above the strike flash, and a tinted starburst on the enemy (`burstScale` times
+ * the strike flash texture) fading over `burstMs`.
+ */
+export const COUNTER_LOOK = {
+  ringMs: 150,
+  ringColor: 0xffffff,
+  ringRadiusPx: 40,
+  ringStrokePx: 4,
+  ringDepth: 1.8,
+  ringStartScale: 0.7,
+  ringEndScale: 1.2,
+  burstMs: 150,
+  burstTint: 0xffe14d,
+  burstScale: 1,
+} as const;
+
+/**
+ * Bowling Bash's strike look: the Bash flash, slash and swing tinted and drawn `scale` times as
+ * big. With no splash the flash is sized from `baseRadiusPx`, Bash's splash radius.
+ */
+export const BOWLING_STRIKE_LOOK = {
+  tint: 0xffa040,
+  scale: 1.3,
+  baseRadiusPx: 30,
+} as const;

@@ -138,12 +138,28 @@ export interface TestState {
     slashAlpha: number;
     /** Tint colour of the slash streaks. */
     slashTint: number;
+    /** Launch dust trails showing (Bowling Bash). */
+    launchTrailsVisible: number;
   } | null;
   /**
    * Line skills this run: casts, enemy hits, status rolls drawn, and line looks showing. Null
    * before a run exists.
    */
   lines: { fired: number; rolls: number; hits: number; looksVisible: number } | null;
+  /** Cone skills this run: casts, enemy hits and cone looks showing. Null before a run exists. */
+  cones: { fired: number; hits: number; looksVisible: number } | null;
+  /**
+   * Bounce skills this run: spears thrown (not casts), enemy hits and spears in the air. Null
+   * before a run exists.
+   */
+  bounces: { thrown: number; hits: number; active: number } | null;
+  /**
+   * Proc skills this run: rolls drawn, contact hits blocked and counter flashes showing. Null
+   * before a run exists.
+   */
+  procs: { rolls: number; blocks: number; flashesVisible: number } | null;
+  /** The player's aim: unit vector of the last movement direction (1, 0 at run start); null before a run exists. */
+  aim: { x: number; y: number } | null;
   /** Active regular enemies in slot order; empty before ready. */
   enemyList: { type: string; x: number; y: number; hp: number }[];
   /** Visible Orbit blades in blade order (empty when not owned or off). */

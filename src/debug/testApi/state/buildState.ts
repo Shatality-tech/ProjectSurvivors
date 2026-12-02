@@ -60,6 +60,10 @@ export function buildState(game: Phaser.Game, ready: boolean, seed: number): Tes
     menu: buildMenuState(game),
     strikes: run ? strikesState(run) : null,
     lines: run ? linesState(run) : null,
+    cones: run ? conesState(run) : null,
+    bounces: run ? bouncesState(run) : null,
+    procs: run ? procsState(run) : null,
+    aim: run ? { x: run.player.aimX, y: run.player.aimY } : null,
     enemyList: (run ? activeEnemyList(run.enemies) : undefined) ?? [],
     orbitBlades: run?.skills.orbit.positions() ?? [],
     passives: run ? buildPassivesState(run) : null,
@@ -190,6 +194,25 @@ function linesState(run: GameScene): TestState['lines'] {
   };
 }
 
+function conesState(run: GameScene): TestState['cones'] {
+  const cone = run.skills.cone;
+  return { fired: cone.firedCount, hits: cone.hitCount, looksVisible: cone.looks.visibleLooks() };
+}
+
+function bouncesState(run: GameScene): TestState['bounces'] {
+  const bounce = run.skills.bounce;
+  return { thrown: bounce.thrownCount, hits: bounce.hitCount, active: bounce.activeCount() };
+}
+
+function procsState(run: GameScene): TestState['procs'] {
+  const proc = run.skills.proc;
+  return {
+    rolls: proc.rollCount,
+    blocks: proc.blockCount,
+    flashesVisible: proc.visibleFlashCount(),
+  };
+}
+
 function strikesState(run: GameScene): TestState['strikes'] {
   const strike = run.skills.strike;
   return {
@@ -206,5 +229,6 @@ function strikesState(run: GameScene): TestState['strikes'] {
     slashAngle: strike.looks.slashAngle,
     slashAlpha: strike.looks.slashAlpha,
     slashTint: strike.looks.slashTint,
+    launchTrailsVisible: strike.trails.visibleTrails(),
   };
 }

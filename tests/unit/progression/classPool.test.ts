@@ -109,10 +109,15 @@ describe('AC-6: the real catalog per class', () => {
       'endure',
       'pierce',
       'spearStab',
+      'bowlingBash',
+      'brandishSpear',
+      'spearBoomerang',
+      'counterAttack',
       'swordMastery',
       'hpRecovery',
       'spearMastery',
       'pecoPecoRide',
+      'twoHandQuicken',
     ]);
   });
 

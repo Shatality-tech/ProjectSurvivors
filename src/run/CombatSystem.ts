@@ -35,6 +35,11 @@ export interface CombatParts {
    * active). Called only for hits that can land, because it may start a buff.
    */
   readonly contactDamageMultiplier: (nowMs: number) => number;
+  /**
+   * Asks the player's proc skills (Counter Attack) whether a contact hit that can land at `nowMs`
+   * by `enemy` is blocked. Rolls dice, so it is called only for hits that can land.
+   */
+  readonly tryCounter: (enemy: Enemy, nowMs: number) => boolean;
 }
 
 /** Where damage comes from: a skill hit (counts toward freeze and sleep) or a poison / burn tick (never does). */
@@ -68,7 +73,8 @@ export class CombatSystem {
     _playerObject,
     enemyObject,
   ): void => {
-    const { player, clock, feel, isRunEnded, checkOutcome, contactDamageMultiplier } = this.parts;
+    const { player, clock, feel, isRunEnded, checkOutcome, contactDamageMultiplier, tryCounter } =
+      this.parts;
     if (isRunEnded()) return;
     const enemy = enemyObject as unknown as Enemy;
     // Frozen, stunned and asleep enemies deal no damage and do not use up the player's hit window.
@@ -79,6 +85,13 @@ export class CombatSystem {
     if (baseDamage <= 0) return;
     // A blocked hit (hit window or the test flag) changes nothing and must not start Endure.
     if (!player.canTakeHit(clock.elapsedMs)) return;
+    // A block takes no damage and starts no Endure, but the hit window still runs, so the same
+    // enemy does not roll again every frame it keeps touching the player.
+    if (tryCounter(enemy, clock.elapsedMs)) {
+      player.blockHit(clock.elapsedMs);
+      checkOutcome();
+      return;
+    }
     const damage = baseDamage * contactDamageMultiplier(clock.elapsedMs);
     if (player.tryDamage(damage, clock.elapsedMs)) {
       feel.hurtShake();

@@ -16,10 +16,15 @@ const KNIGHT_POOL = [
   'endure',
   'pierce',
   'spearStab',
+  'bowlingBash',
+  'brandishSpear',
+  'spearBoomerang',
+  'counterAttack',
   'swordMastery',
   'hpRecovery',
   'spearMastery',
   'pecoPecoRide',
+  'twoHandQuicken',
 ];
 const WIZARD_POOL = ['fireBolt', 'sight', ...PASSIVES];
 const KNIGHT_ONLY = KNIGHT_POOL;
@@ -108,12 +113,19 @@ test('AC-6: the same seed gives the same Wizard cards on two page loads', async 
   expect(second).toEqual(first);
 });
 
-test('AC-6: state().passives lists 4 keys for a Wizard and 8 for a Knight', async ({ page }) => {
+test('AC-6: state().passives lists 4 keys for a Wizard and 9 for a Knight', async ({ page }) => {
   await openClass(page, 'wizard');
   expect(Object.keys((await loadoutState(page)).passives!).sort()).toEqual([...PASSIVES].sort());
   await openClass(page, 'knight');
   expect(Object.keys((await loadoutState(page)).passives!).sort()).toEqual(
-    [...PASSIVES, 'swordMastery', 'hpRecovery', 'spearMastery', 'pecoPecoRide'].sort(),
+    [
+      ...PASSIVES,
+      'swordMastery',
+      'hpRecovery',
+      'spearMastery',
+      'pecoPecoRide',
+      'twoHandQuicken',
+    ].sort(),
   );
 });
 
