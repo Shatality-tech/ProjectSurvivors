@@ -1,4 +1,4 @@
-import type { SkillStatusOnHit } from './skillTypes';
+import type { HitsBySize, SkillStatusOnHit, TargetSize } from './skillTypes';
 
 /** An enemy as the splash rule sees it. `Enemy` satisfies it structurally. */
 export interface SplashCandidate {
@@ -37,6 +37,19 @@ export function collectSplash(
     }
   }
   return count;
+}
+
+/**
+ * Hits a strike lands on its target: 1 without `hitsBySize`, else the size's count plus the
+ * extra hits of the skill's `count` stat (count 1 = none extra).
+ */
+export function strikeHitCount(
+  hitsBySize: HitsBySize | null,
+  size: TargetSize,
+  count: number,
+): number {
+  if (hitsBySize === null) return 1;
+  return hitsBySize[size] + count - 1;
 }
 
 /** True if a roll in [0, 1) succeeds at `chancePercent`. The random draw stays with the caller. */

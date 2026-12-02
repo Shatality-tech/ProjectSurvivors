@@ -22,12 +22,13 @@ export class EvolutionTracker {
     return retiredEntries(this.ownedEvolutions);
   }
 
-  /** The first ready recipe of the class, or null (see `readyEvolution`). */
+  /** The first ready recipe of the class that `canApply` accepts (default: any), or null (see `readyEvolution`). */
   ready(
     levels: Readonly<Record<string, number>>,
     maxLevelOf: (id: string) => number,
+    canApply?: (recipe: ClassEvolutionRecipe) => boolean,
   ): ClassEvolutionRecipe | null {
-    return readyEvolution(this.recipes, levels, maxLevelOf, this.ownedEvolutions);
+    return readyEvolution(this.recipes, levels, maxLevelOf, this.ownedEvolutions, canApply);
   }
 
   /** Records that the player took `recipe`'s evolution; its base (and a union's partner) retire. */

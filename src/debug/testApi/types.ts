@@ -105,7 +105,7 @@ export interface TestState {
         textureKey: string;
         ringVisible: boolean;
         ringScale: number;
-        look: 'plain' | 'filledRing' | 'flameBurst';
+        look: 'plain' | 'filledRing' | 'flameBurst' | 'wave';
       }[]
     | null;
   enemies: { active: number; total: number; recycled: number; maxDistance: number } | null;
@@ -139,6 +139,11 @@ export interface TestState {
     /** Tint colour of the slash streaks. */
     slashTint: number;
   } | null;
+  /**
+   * Line skills this run: casts, enemy hits, status rolls drawn, and line looks showing. Null
+   * before a run exists.
+   */
+  lines: { fired: number; rolls: number; hits: number; looksVisible: number } | null;
   /** Active regular enemies in slot order; empty before ready. */
   enemyList: { type: string; x: number; y: number; hp: number }[];
   /** Visible Orbit blades in blade order (empty when not owned or off). */
@@ -203,6 +208,8 @@ export interface TestState {
      * ms since it appeared (at the last frame), alpha, font scale and tint.
      */
     newest: NewestDamageNumber | null;
+    /** Start y of each visible damage number, in the order shown (multi-hit numbers stack 10 px apart). */
+    damageNumberYs: number[];
     /** Enemies currently in a status flash (Provoke's red). */
     statusFlashing: number;
     /** Camera shake in progress. */
@@ -359,7 +366,7 @@ export interface TestApi {
   grantXp(amount: number): void;
   /**
    * Picks card `index` of the open level-up. Error before ready or when no level-up is open;
-   * RangeError unless an integer in 0..2.
+   * RangeError unless an integer in 0..2, or 3 for the evolution card while one is offered.
    */
   pickUpgrade(index: number): void;
   /**

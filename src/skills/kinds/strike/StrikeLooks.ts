@@ -1,11 +1,12 @@
 import Phaser from 'phaser';
-import { STRIKE_LOOK_ART } from '../../../data/art';
+import { LINE_ART, STRIKE_LOOK_ART } from '../../../data/art';
 import {
   MAX_STRIKE_SKILLS,
   STRIKE_SLASH_MS,
   STRIKE_SWING_MS,
   STRIKE_SWING_OFFSET_PX,
   STRIKE_SWING_SWEEP_DEG,
+  LINE_LOOK,
 } from '../../../data/skills';
 import type { Player } from '../../../player/Player';
 import { registerPool } from '../../../shared/poolRegistry';
@@ -18,19 +19,30 @@ export interface StrikeAim {
   angleDeg: number;
   targetX: number;
   targetY: number;
-  /** Splash radius in px: the slash is drawn at the splash diameter. */
+  /** Splash radius in px: the slash is drawn at the splash diameter (at least `STRIKE_MIN_LOOK_PX`). */
   splashRadius: number;
+  /** True for a spear strike (Pierce): a short thrust jab replaces the sword swing. */
+  spear: boolean;
+  /** Skill colour, tints the jab. */
+  color: number;
 }
 
 /**
  * The looks of Bash's strikes, one pair of images per strike slot: a sword swinging at the player
- * across the strike direction, and slash streaks at the target that fade out. Looks only: no
+ * across the strike direction (a spear strike shows a short thrust jab from the player to the
+ * target instead), and slash streaks at the target that fade out. Looks only: no
  * physics bodies, no RNG; everything runs on the run clock, so a pause freezes it. Images are
  * preallocated; the pools `strikeSwings` and `strikeSlashes` count the visible ones.
  */
 export class StrikeLooks {
   private readonly swords: Phaser.GameObjects.Image[] = [];
   private readonly slashes: Phaser.GameObjects.Image[] = [];
+  /** Spear jab per slot: the `lineThrust` streak from the player to the target. */
+  private readonly jabs: Phaser.GameObjects.Image[] = [];
+  private readonly jabUntilMs = new Float64Array(MAX_STRIKE_SKILLS);
+  private visibleJabCount = 0;
+  /** Scale of each jab at full length (target distance / texture width). */
+  private readonly jabFullScaleX = new Float64Array(MAX_STRIKE_SKILLS);
   /** Run-clock time each slot's last strike happened. */
   private readonly strikeStartMs = new Float64Array(MAX_STRIKE_SKILLS);
   /** Direction from the player to the target of each slot's last strike, degrees. */
@@ -54,6 +66,13 @@ export class StrikeLooks {
       this.swords.push(
         scene.add.image(0, 0, TEXTURE_KEYS.strikeSword).setDepth(1.6).setVisible(false),
       );
+      this.jabs.push(
+        scene.add
+          .image(0, 0, TEXTURE_KEYS.lineThrust)
+          .setOrigin(0, 0.5)
+          .setDepth(1.6)
+          .setVisible(false),
+      );
       this.slashes.push(
         scene.add
           .image(0, 0, TEXTURE_KEYS.strikeSlash)
@@ -72,6 +91,12 @@ export class StrikeLooks {
       active: () => this.visibleSlashCount,
       total: () => MAX_STRIKE_SKILLS,
     });
+    // Registered after the existing strike pools, so pool order is unchanged for them.
+    registerPool({
+      name: 'strikeJabs',
+      active: () => this.visibleJabCount,
+      total: () => MAX_STRIKE_SKILLS,
+    });
   }
 
   /** Starts the swing and the slash of a strike in `slot` at run-clock time `nowMs`. */
@@ -79,8 +104,18 @@ export class StrikeLooks {
     this.latestSlot = slot;
     this.strikeStartMs[slot] = nowMs;
     this.strikeAngleDeg[slot] = aim.angleDeg;
-    this.swingUntilMs[slot] = nowMs + STRIKE_SWING_MS;
+    // A spear strike jabs instead of swinging the sword.
+    this.swingUntilMs[slot] = aim.spear ? 0 : nowMs + STRIKE_SWING_MS;
     this.slashUntilMs[slot] = nowMs + STRIKE_SLASH_MS;
+    this.jabUntilMs[slot] = aim.spear ? nowMs + LINE_LOOK.thrustGoneMs : 0;
+    if (aim.spear) {
+      const distance = Math.hypot(aim.targetX - this.player.x, aim.targetY - this.player.y);
+      this.jabFullScaleX[slot] = distance / LINE_ART.thrustWidth;
+      this.jabs[slot]!.setPosition(this.player.x, this.player.y)
+        .setAngle(aim.angleDeg)
+        .setTint(aim.color)
+        .setScale(0, LINE_ART.thrustThicknessScale);
+    }
     this.slashes[slot]!.setPosition(aim.targetX, aim.targetY)
       .setAngle(aim.angleDeg + 90)
       .setScale((2 * aim.splashRadius) / STRIKE_LOOK_ART.slashSize);
@@ -89,6 +124,7 @@ export class StrikeLooks {
   /** Moves the sword, fades the slash and hides what is over; call once per frame per slot. */
   update(slot: number, nowMs: number): void {
     this.updateSword(slot, nowMs);
+    this.updateJab(slot, nowMs);
     this.updateSlash(slot, nowMs);
   }
 
@@ -96,12 +132,15 @@ export class StrikeLooks {
   refreshCounts(nowMs: number): void {
     let swingCount = 0;
     let slashCount = 0;
+    let jabCount = 0;
     for (let slot = 0; slot < MAX_STRIKE_SKILLS; slot++) {
+      if (nowMs < this.jabUntilMs[slot]!) jabCount++;
       if (nowMs < this.swingUntilMs[slot]!) swingCount++;
       if (nowMs < this.slashUntilMs[slot]!) slashCount++;
     }
     this.visibleSwingCount = swingCount;
     this.visibleSlashCount = slashCount;
+    this.visibleJabCount = jabCount;
   }
 
   /** Hides everything and cancels the animations (the run ended). */
@@ -109,17 +148,21 @@ export class StrikeLooks {
     for (let slot = 0; slot < MAX_STRIKE_SKILLS; slot++) {
       this.swingUntilMs[slot] = 0;
       this.slashUntilMs[slot] = 0;
+      this.jabUntilMs[slot] = 0;
+      this.jabs[slot]!.setVisible(false);
       this.swords[slot]!.setVisible(false);
       this.slashes[slot]!.setVisible(false);
     }
     this.visibleSwingCount = 0;
     this.visibleSlashCount = 0;
+    this.visibleJabCount = 0;
   }
 
   /** Called from the scene's SHUTDOWN (plain images do not destroy themselves). */
   destroy(): void {
     for (let slot = 0; slot < MAX_STRIKE_SKILLS; slot++) {
       this.swords[slot]!.destroy();
+      this.jabs[slot]!.destroy();
       this.slashes[slot]!.destroy();
     }
   }
@@ -185,6 +228,23 @@ export class StrikeLooks {
       )
       // The tile's blade points up, so a quarter turn makes it point along the angle.
       .setAngle(angleDeg + 90)
+      .setVisible(true);
+  }
+
+  /** Grows the spear jab to the target over `thrustGrowMs`, fades it by `thrustGoneMs`; hides it when over. */
+  private updateJab(slot: number, nowMs: number): void {
+    const jab = this.jabs[slot]!;
+    if (nowMs >= this.jabUntilMs[slot]!) {
+      jab.setVisible(false);
+      return;
+    }
+    const elapsedMs = nowMs - this.strikeStartMs[slot]!;
+    const grow = Math.min(elapsedMs / LINE_LOOK.thrustGrowMs, 1);
+    // The base follows the player; the angle and length were fixed at the strike.
+    jab
+      .setPosition(this.player.x, this.player.y)
+      .setScale(this.jabFullScaleX[slot]! * grow, LINE_ART.thrustThicknessScale)
+      .setAlpha(fadeAlpha(elapsedMs, LINE_LOOK.thrustGoneMs))
       .setVisible(true);
   }
 

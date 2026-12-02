@@ -1,6 +1,7 @@
 import { EVOLUTIONS } from '../data/evolutions';
 import { HEAL, OFFER_WEIGHTS, UPGRADES, findUpgrade } from '../data/upgrades';
 import { PASSIVE_IDS } from './rules/passives';
+import { SKILLS, type SkillId } from '../data/skills';
 import type { Player } from '../player/Player';
 import { classCatalog } from './rules/classPool';
 import { createProgression } from './rules/progression';
@@ -11,6 +12,9 @@ import type { EvolutionTracker } from './EvolutionTracker';
 import type { PassiveSystem } from './PassiveSystem';
 import { getUpgradePool } from '../run/runOverrides';
 import type { SkillLoadout } from '../skills/SkillLoadout';
+
+/** Every skill id, to narrow a recipe's base string to a `SkillId`. */
+const SKILL_IDS = Object.keys(SKILLS) as SkillId[];
 
 const CHOICES_PER_LEVEL_UP = 3;
 /** Card index of the highlighted evolution card (after the normal cards). */
@@ -79,11 +83,37 @@ export class ProgressionSystem {
     return false;
   }
 
-  /** Takes the evolution: records it, then applies it to its kind (passive: the base is replaced). */
+  /**
+   * True for a passive evolution, or a skill evolution whose kind has room once the base is gone
+   * (otherwise it could only throw). No RNG. Allocates: level-up time only.
+   */
+  private canApplyEvolution(recipe: ClassEvolutionRecipe): boolean {
+    const evolution = EVOLUTIONS[recipe.evolvesInto];
+    if (evolution.kind !== 'skill') return true;
+    const baseSkill = SKILL_IDS.find((id) => id === recipe.base);
+    return baseSkill !== undefined && this.loadout.canReplace(baseSkill, evolution.skill);
+  }
+
+  /**
+   * Takes the evolution and applies it to its kind: a skill evolution takes its base's loadout
+   * slot, a passive evolution zeroes its base. The skill branch records the evolution only after
+   * the base was replaced, so a failure records (and retires) nothing; the passive branch records
+   * first because `passives.evolve` reads the tracker. A union skill evolution (slice 19e) throws
+   * before anything changes.
+   */
   private applyEvolution(recipe: ClassEvolutionRecipe): void {
-    // Check the kind first: an unsupported evolution must not retire its base or be recorded.
-    if (EVOLUTIONS[recipe.evolvesInto].kind !== 'passive') {
-      throw new Error(`Skill evolutions are not supported yet: ${recipe.evolvesInto}`);
+    const evolution = EVOLUTIONS[recipe.evolvesInto];
+    if (evolution.kind === 'skill') {
+      if (recipe.union) {
+        throw new Error(`Union evolutions arrive in slice 19e: ${recipe.evolvesInto}`);
+      }
+      const baseSkill = SKILL_IDS.find((id) => id === recipe.base);
+      if (baseSkill === undefined || this.loadout.find(baseSkill) === null) {
+        throw new Error(`Evolution base is not an owned skill: ${recipe.base}`);
+      }
+      this.loadout.replaceSkill(baseSkill, evolution.skill);
+      this.evolutions.take(recipe);
+      return;
     }
     const base = PASSIVE_IDS.find((id) => id === recipe.base);
     if (base === undefined) throw new Error(`Evolution base is not a passive: ${recipe.base}`);
@@ -130,7 +160,9 @@ export class ProgressionSystem {
       CHOICES_PER_LEVEL_UP,
       OFFER_WEIGHTS,
     );
-    this.evolutionChoice = this.evolutions.ready(levels, maxLevelOf);
+    this.evolutionChoice = this.evolutions.ready(levels, maxLevelOf, (recipe) =>
+      this.canApplyEvolution(recipe),
+    );
   }
 }
 

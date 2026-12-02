@@ -81,12 +81,24 @@ describe('slice 16: Knight and the class list', () => {
 
   it('AC-1: the pools are the wizard (Fire Bolt, Sight) and the knight (Bash, Magnum Break, Provoke, Endure)', () => {
     expect(CHARACTERS.wizard.skillPool).toEqual(['fireBolt', 'sight']);
-    expect(CHARACTERS.knight.skillPool).toEqual(['bash', 'magnumBreak', 'provoke', 'endure']);
+    expect(CHARACTERS.knight.skillPool).toEqual([
+      'bash',
+      'magnumBreak',
+      'provoke',
+      'endure',
+      'pierce',
+      'spearStab',
+    ]);
   });
 
   it('AC-1: class passives: the wizard has none, the knight has Sword Mastery and Increase HP Recovery', () => {
     expect(CHARACTERS.wizard.classPassives).toEqual([]);
-    expect(CHARACTERS.knight.classPassives).toEqual(['swordMastery', 'hpRecovery']);
+    expect(CHARACTERS.knight.classPassives).toEqual([
+      'swordMastery',
+      'hpRecovery',
+      'spearMastery',
+      'pecoPecoRide',
+    ]);
   });
 
   it('AC-1: every class passive is flagged classOnly in the passive data, and the shared ones are not', () => {

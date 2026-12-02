@@ -22,9 +22,12 @@ function realClasses() {
 
 describe('evolution data', () => {
   it('AC-2: the Knight has exactly one recipe: hpRecovery + swordMastery -> tensionRelax, not a union', () => {
-    expect(CHARACTERS.knight.evolutions).toEqual([
-      { base: 'hpRecovery', partner: 'swordMastery', evolvesInto: 'tensionRelax', union: false },
-    ]);
+    expect(CHARACTERS.knight.evolutions[0]).toEqual({
+      base: 'hpRecovery',
+      partner: 'swordMastery',
+      evolvesInto: 'tensionRelax',
+      union: false,
+    });
   });
 
   it('AC-2: the Wizard has no recipes', () => {

@@ -44,7 +44,10 @@ One row per skill in the class files that has a strong RO identity. "Kind" is ou
 | Endure | Self buff: no flinching, extra MDEF; a short aura on use *(verify)*. | `buff`: knockback immunity / damage cut, a brief aura. |
 | Bowling Bash ★ | Hits a target and **sends it flying into others like a bowling ball**, hitting them too (knockback up to 5 cells). | `strike` + long knockback; the pushed enemy damages enemies it passes through. Keep the "bowling" read. |
 | Brandish Spear | A wide spear sweep in front of the Knight, damage strongest near the front. | `cone` in the movement direction. |
-| Spear Stab / Spear Boomerang | A thrust that pushes a line of enemies back; a spear thrown that flies out and returns *(verify)*. | `line` with knockback; `bounce` (out and back). |
+| Spear Stab | A forward spear thrust that hits every enemy on a short line and pushes them back (iRO: 4-cell line, knockback 6 cells). | `line` (slice 19b): instant 200 px thrust at the nearest enemy, hits the whole line, pushes 30 px along it; a silver thrust streak shoots out over 100 ms. |
+| Pierce | A quick spear jab on one target; 1 / 2 / 3 hits on small / medium / large monsters. | `strike` (slice 19b), no splash, hits by enemy size (boss 3); a short jab streak and one flash per cast; each hit its own number, stacked 10 px apart. |
+| Sonic Wave (Rune Knight) | A blade wave flies from the weapon toward the target. | Evolution of Bash (slice 19b), `line`: 260 × 40 px, damage lands at once; a pale-blue crescent travels the line over 150 ms. Keeps Fatal Blow. |
+| Spear Boomerang | A spear thrown that flies out and returns *(verify)*. | `bounce` (out and back). |
 | Grand Cross ★ | A **holy cross of light** around the caster; costs the caster HP. | `nova` (cross shape), white-gold; HP cost could stay as a small self-damage (owner call). |
 | Shield Boomerang | Shield thrown at a target and back *(verify)*. | `bounce`. |
 

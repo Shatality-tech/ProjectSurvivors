@@ -102,7 +102,18 @@ describe('AC-6: the real catalog per class', () => {
       idsOf(
         classCatalog(UPGRADES, classEntriesOf('knight'), null, CHARACTERS.knight.sharedPassives),
       ),
-    ).toEqual(['bash', 'magnumBreak', 'provoke', 'endure', 'swordMastery', 'hpRecovery']);
+    ).toEqual([
+      'bash',
+      'magnumBreak',
+      'provoke',
+      'endure',
+      'pierce',
+      'spearStab',
+      'swordMastery',
+      'hpRecovery',
+      'spearMastery',
+      'pecoPecoRide',
+    ]);
   });
 
   it('AC-1: the Wizard keeps the shared passives until its class slice, the Knight does not', () => {

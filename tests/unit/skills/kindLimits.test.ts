@@ -30,6 +30,6 @@ describe('hasRoomForKind', () => {
 
 describe('MAX_SKILLS_OF_KIND data', () => {
   it('one orbit skill (one blade pool), six nova skills (one ring each), six buff skills, projectiles unlimited', () => {
-    expect(MAX_SKILLS_OF_KIND).toEqual({ orbit: 1, nova: 6, strike: 6, buff: 6 });
+    expect(MAX_SKILLS_OF_KIND).toEqual({ orbit: 1, nova: 6, strike: 6, buff: 6, line: 6 });
   });
 });

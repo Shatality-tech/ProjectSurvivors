@@ -9,6 +9,8 @@ export const FEEL = {
   damageNumberFadeStartMs: 300,
   /** Peak height of the RO-style hop arc and sideways drift over the lifetime. */
   damageNumberHopPx: 28,
+  /** Each further number shown for the same enemy in the same frame (multi-hit) starts this many px higher. */
+  damageNumberStackOffsetPx: 10,
   damageNumberDriftPx: 14,
   damageNumberColor: 0xffffff,
   damageNumberBossColor: 0xffd84a,

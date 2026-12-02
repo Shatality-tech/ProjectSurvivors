@@ -59,6 +59,7 @@ export function buildState(game: Phaser.Game, ready: boolean, seed: number): Tes
     character: run?.player.character.id ?? null,
     menu: buildMenuState(game),
     strikes: run ? strikesState(run) : null,
+    lines: run ? linesState(run) : null,
     enemyList: (run ? activeEnemyList(run.enemies) : undefined) ?? [],
     orbitBlades: run?.skills.orbit.positions() ?? [],
     passives: run ? buildPassivesState(run) : null,
@@ -173,8 +174,19 @@ function feelState(run: GameScene): TestState['feel'] {
     damageNumbers: run.damageNumbers.activeCount(),
     lastDamageText: run.damageNumbers.lastText,
     newest: run.damageNumbers.newest(),
+    damageNumberYs: run.damageNumbers.startYs(),
     statusFlashing: run.feel.statusFlashingCount(),
     shaking: run.feel.shaking,
+  };
+}
+
+function linesState(run: GameScene): TestState['lines'] {
+  const line = run.skills.line;
+  return {
+    fired: line.firedCount,
+    rolls: line.rolls,
+    hits: line.hitCount,
+    looksVisible: line.looks.visibleLooks(),
   };
 }
 

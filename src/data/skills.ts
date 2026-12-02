@@ -1,6 +1,7 @@
 import type { UpgradeLabels, SkillStats, SkillUpgrade } from '../skills/rules/skillStats';
 import type { KindLimits } from '../skills/rules/kindLimits';
 import type {
+  HitsBySize,
   SkillKind,
   SkillSelfBuff,
   SkillStatusOnHit,
@@ -11,7 +12,16 @@ import type { StatusId } from '../enemies/rules/statusTypes';
 import { ELEMENT_PALETTE } from './elements';
 
 /** Identifier of a skill; also the key in `SKILLS`. */
-export type SkillId = 'bash' | 'fireBolt' | 'sight' | 'magnumBreak' | 'provoke' | 'endure';
+export type SkillId =
+  | 'bash'
+  | 'fireBolt'
+  | 'sight'
+  | 'magnumBreak'
+  | 'provoke'
+  | 'endure'
+  | 'pierce'
+  | 'spearStab'
+  | 'sonicWave';
 
 /**
  * A skill type (docs/design-numbers.md section 7). Stat meaning per kind: range = projectile travel /
@@ -19,6 +29,8 @@ export type SkillId = 'bash' | 'fireBolt' | 'sight' | 'magnumBreak' | 'provoke' 
  * interval (orbit); speed = px/s (projectile) / degrees per second (orbit) / unused (nova, strike);
  * count = projectiles per shot / blades / unused; pierce is unused outside projectiles; range for a
  * strike = reach to its target (centre to centre); area = strike splash radius, 0 for other kinds.
+ * A line skill (spear thrust, blade wave) uses range = length px, area = full width px, count = thrusts
+ * per cast and knockbackPx = the push along the line. A strike with `hitsBySize` may have area 0.
  * A buff skill uses only cooldownMs (the cooldown from its activation); its other stats are unused.
  */
 export interface SkillDef {
@@ -28,7 +40,7 @@ export interface SkillDef {
   /** Card text when offered as a new skill. */
   readonly description: string;
   readonly color: number;
-  /** projectile: body radius px; orbit: blade radius px; nova: ring texture radius px (scaled to the nova radius); strike: flash texture radius px (scaled to the splash area). */
+  /** projectile: body radius px; orbit: blade radius px; nova: ring texture radius px (scaled to the nova radius); strike: flash texture radius px (scaled to the splash area; every strike skill uses Bash's); line: unused (kept positive). */
   readonly radius: number;
   /** Nouns for upgrade card text. */
   readonly labels: UpgradeLabels;
@@ -47,7 +59,7 @@ export interface SkillDef {
   /** A damage bonus this skill grants other skills after each cast; null for none. */
   readonly timedBonus: SkillTimedBonus | null;
   /** How the skill's effect texture is drawn: `plain` is the shape of its kind, `flameBurst` a ring with flame tongues. */
-  readonly look: 'plain' | 'flameBurst' | 'filledRing';
+  readonly look: 'plain' | 'flameBurst' | 'filledRing' | 'wave';
   /**
    * Skills that must be owned before this one is offered (genre-research P6). Validated by the data
    * tests; nothing reads it until a class needs it.
@@ -55,6 +67,8 @@ export interface SkillDef {
   readonly requires: readonly SkillId[];
   /** Shows the skill name over the player's head when it fires; only for big, slow skills. */
   readonly callOut: boolean;
+  /** Hits a strike lands on a target of each size (Pierce); null for one hit. Strikes only. */
+  readonly hitsBySize: HitsBySize | null;
 }
 
 /**
@@ -90,6 +104,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     look: 'plain',
     requires: [],
     callOut: false,
+    hitsBySize: null,
   },
   fireBolt: {
     id: 'fireBolt',
@@ -114,6 +129,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     look: 'plain',
     requires: [],
     callOut: false,
+    hitsBySize: null,
   },
   sight: {
     id: 'sight',
@@ -138,6 +154,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     look: 'plain',
     requires: [],
     callOut: false,
+    hitsBySize: null,
   },
   magnumBreak: {
     id: 'magnumBreak',
@@ -175,6 +192,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     look: 'flameBurst',
     requires: [],
     callOut: true,
+    hitsBySize: null,
   },
   provoke: {
     id: 'provoke',
@@ -205,6 +223,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     look: 'filledRing',
     requires: [],
     callOut: true,
+    hitsBySize: null,
   },
   endure: {
     id: 'endure',
@@ -234,6 +253,68 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     look: 'plain',
     requires: [],
     callOut: true,
+    hitsBySize: null,
+  },
+  pierce: {
+    id: 'pierce',
+    kind: 'strike',
+    name: 'Pierce',
+    description: 'Jabs the nearest enemy within 90 px for 8; hits 1 / 2 / 3 times by size',
+    color: 0xc8d4e6,
+    radius: 32,
+    labels: { count: 'hit', range: 'reach', speed: 'speed', area: 'splash' },
+    tags: { damageType: 'physical', element: 'neutral', families: ['spear'] },
+    base: { damage: 8, cooldownMs: 1200, count: 1, pierce: 0, speed: 0, range: 90, area: 0 },
+    upgrades: [{ damageAdd: 3 }, { cooldownPercent: -20 }, { damageAdd: 3 }, { countAdd: 1 }],
+    statusOnHit: null,
+    knockbackPx: 0,
+    selfBuff: null,
+    timedBonus: null,
+    look: 'plain',
+    requires: [],
+    callOut: false,
+    hitsBySize: { small: 1, medium: 2, large: 3 },
+  },
+  spearStab: {
+    id: 'spearStab',
+    kind: 'line',
+    name: 'Spear Stab',
+    description:
+      'Thrusts a spear 200 px at the nearest enemy for 15, hits all on the line, pushes back',
+    color: 0xe8eef5,
+    radius: 4,
+    labels: { count: 'thrust', range: 'length', speed: 'speed', area: 'width' },
+    tags: { damageType: 'physical', element: 'neutral', families: ['spear'] },
+    base: { damage: 15, cooldownMs: 1500, count: 1, pierce: 0, speed: 0, range: 200, area: 30 },
+    upgrades: [{ damageAdd: 5 }, { rangeAdd: 40 }, { cooldownPercent: -20 }, { countAdd: 1 }],
+    statusOnHit: null,
+    knockbackPx: 30,
+    selfBuff: null,
+    timedBonus: null,
+    look: 'plain',
+    requires: [],
+    callOut: false,
+    hitsBySize: null,
+  },
+  sonicWave: {
+    id: 'sonicWave',
+    kind: 'line',
+    name: 'Sonic Wave',
+    description: 'A blade wave: 260 px line at the nearest enemy for 40, 25% stun',
+    color: 0x9fd8ff,
+    radius: 24,
+    labels: { count: 'wave', range: 'length', speed: 'speed', area: 'width' },
+    tags: { damageType: 'physical', element: 'neutral', families: ['melee'] },
+    base: { damage: 40, cooldownMs: 800, count: 1, pierce: 0, speed: 0, range: 260, area: 40 },
+    upgrades: [],
+    statusOnHit: { status: 'stun', chancePercent: 25, durationMs: 1000, strength: 0, fromLevel: 1 },
+    knockbackPx: 0,
+    selfBuff: null,
+    timedBonus: null,
+    look: 'wave',
+    requires: [],
+    callOut: false,
+    hitsBySize: null,
   },
 };
 
@@ -254,6 +335,9 @@ export const MAX_NOVA_SKILLS = 6;
 /** Strike skills a player can own at once (one impact flash each). */
 export const MAX_STRIKE_SKILLS = 6;
 
+/** Line skills a player can own at once (two preallocated look images each). */
+export const MAX_LINE_SKILLS = 6;
+
 /** Buff skills a player can own at once (one aura each). */
 export const MAX_BUFF_SKILLS = 6;
 
@@ -262,6 +346,7 @@ export const MAX_SKILLS_OF_KIND: KindLimits = {
   orbit: MAX_ORBIT_SKILLS,
   nova: MAX_NOVA_SKILLS,
   strike: MAX_STRIKE_SKILLS,
+  line: MAX_LINE_SKILLS,
   buff: MAX_BUFF_SKILLS,
 };
 
@@ -325,6 +410,26 @@ export const PROVOKE_RING = { strokePx: 5, fillAlpha: 0.2 } as const;
 
 /** Share of its full size a nova ring starts at; it grows to full over `NOVA_RING_MS`. */
 export const NOVA_RING_START_FRACTION = 0.3;
+
+/**
+ * The line kind's looks, in run-clock ms: a spear thrust streak grows to full length over
+ * `thrustGrowMs` and is gone by `thrustGoneMs`; a blade wave travels over `waveTravelMs` and is gone
+ * by `waveGoneMs`.
+ */
+export const LINE_LOOK = {
+  thrustGrowMs: 100,
+  thrustGoneMs: 250,
+  waveTravelMs: 150,
+  waveGoneMs: 250,
+  /** The blade wave crescent is drawn this many times as tall as the line is wide (80 px at 40 px). */
+  waveHeightPerWidth: 2,
+} as const;
+
+/** Most thrusts one line cast may have (Spear Stab L5 = 2); sizes the preallocated look images. */
+export const MAX_LINE_THRUSTS = 2;
+
+/** Smallest splash diameter basis in px for a strike's flash and slash, so a no-splash strike (Pierce) still shows. */
+export const STRIKE_MIN_LOOK_PX = 16;
 
 /** How long a strike's impact flash fades over, in run-clock ms. */
 export const STRIKE_FLASH_MS = 150;

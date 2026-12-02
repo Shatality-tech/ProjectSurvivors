@@ -2,9 +2,16 @@ import type { SkillFilter } from './skillStats';
 
 /**
  * How a skill attacks: flying projectiles, blades circling the player, a burst around the player,
- * a melee strike on the nearest enemy with splash, or a buff on the player that deals no damage.
+ * a melee strike on the nearest enemy with splash (or hits by enemy size), an instant line toward
+ * the nearest enemy, or a buff on the player that deals no damage.
  */
-export type SkillKind = 'projectile' | 'orbit' | 'nova' | 'strike' | 'buff';
+export type SkillKind = 'projectile' | 'orbit' | 'nova' | 'strike' | 'line' | 'buff';
+
+/** How big an enemy is for skills that hit a different number of times by size (Pierce). */
+export type TargetSize = 'small' | 'medium' | 'large';
+
+/** Hits a strike lands on a target of each size (an integer >= 1 each). */
+export type HitsBySize = Readonly<Record<TargetSize, number>>;
 
 /** A status a skill may put on each enemy it hits, from `fromLevel` on (Bash Lv 5: Fatal Blow). */
 export interface SkillStatusOnHit<Status extends string = string> {

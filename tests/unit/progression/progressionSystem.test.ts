@@ -35,6 +35,7 @@ function build(withRecipes: boolean, passives: Record<string, number> = {}): Fak
   const skillLevels: Record<string, number> = { bash: 1 };
   const loadout = {
     hasRoomFor: () => true,
+    canReplace: () => true,
     ownedLevels: () => ({ ...skillLevels }),
     addSkill: (id: string) => {
       skillLevels[id] = 1;
@@ -178,7 +179,8 @@ describe('ProgressionSystem evolution card', () => {
       const ids = openLevelUp(system);
       expect(ids, `round ${round}`).not.toContain('hpRecovery');
       expect(ids, `round ${round}`).not.toContain('tensionRelax');
-      expect(system.evolutionChoice, `round ${round}`).toBeNull();
+      // A ready Sonic Wave is allowed now (Bash may reach L5); Tension Relax never comes back.
+      expect(system.evolutionChoice?.evolvesInto, `round ${round}`).not.toBe('tensionRelax');
       system.choose(0);
     }
   });
@@ -216,10 +218,10 @@ describe('ProgressionSystem Knight rolls (owner 2026-12-01)', () => {
     for (const cards of rollMany()) for (const id of SHARED) expect(cards).not.toContain(id);
   });
 
-  it('AC-2: owned Bash shows up in clearly more than half of the rolls (3 of 6 cards: 0.5 unweighted, about 0.58 at 1.3x)', () => {
+  it('AC-2: owned Bash shows up clearly more often than a fresh entry (0.30 unweighted) (3 of 10 cards: weights 130 vs nine at 100, P = 1 - (900/1030)(800/930)(700/830) = 0.366)', () => {
     const rolls = rollMany();
     const withBash = rolls.filter((cards) => cards.includes('bash')).length / ROLLS;
-    expect(withBash).toBeGreaterThan(0.54);
-    expect(withBash).toBeLessThan(0.63);
+    expect(withBash).toBeGreaterThan(0.32);
+    expect(withBash).toBeLessThan(0.41);
   });
 });

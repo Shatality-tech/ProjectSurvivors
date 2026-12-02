@@ -22,7 +22,7 @@ import type { SkillHooks, SkillKindBehaviour } from '../skillKind';
  * The nova kind (Magnum Break, Provoke): each owned nova skill, on its own cooldown, affects every
  * enemy within its radius: damage (if it has any), knockback away from the player and its on-hit
  * status. Its ring is an Image that grows over `NOVA_RING_MS`. Rings are preallocated, one per nova
- * slot: the n-th nova skill taken uses ring n (skills are never removed, so a skill keeps its ring).
+ * slot: the n-th nova skill taken uses ring n (only an evolution removes a skill, and it hides the rings).
  */
 export class NovaEmitter implements SkillKindBehaviour {
   private readonly rings: Phaser.GameObjects.Image[] = [];

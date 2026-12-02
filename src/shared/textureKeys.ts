@@ -15,6 +15,9 @@ export const TEXTURE_KEYS = {
   /** Bash's sword tile (swung at the player) and slash streaks tile (at the target). */
   strikeSword: 'strike-sword',
   strikeSlash: 'strike-slash',
+  /** Spear thrust streak (tapered bar, base at the left) and blade wave crescent (convex edge to the right); both white, tinted per skill. */
+  lineThrust: 'line-thrust',
+  lineWave: 'line-wave',
   /** Soft disc under the player while a timed bonus lasts (tinted per bonus). */
   bonusGlow: 'bonus-glow',
   /** Ring under the player when a magic skill fires (tinted per element). */

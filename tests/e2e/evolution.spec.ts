@@ -279,8 +279,11 @@ test('AC-5: Tension Relax and Increase HP Recovery are never offered again (30 l
     const ids = s.levelUp!.choices.map((choice) => choice.id);
     expect(ids, `round ${round}`).not.toContain('hpRecovery');
     expect(ids, `round ${round}`).not.toContain('tensionRelax');
-    expect(s.levelUp!.evolution, `round ${round}`).toBeNull();
-    expect(s.levelUp!.layout!.cardCount, `round ${round}`).toBe(3);
+    // A ready Sonic Wave is allowed (Bash may reach L5); Tension Relax never comes back.
+    expect(s.levelUp!.evolution, `round ${round}`).not.toBe('tensionRelax');
+    expect(s.levelUp!.layout!.cardCount, `round ${round}`).toBe(
+      s.levelUp!.evolution === null ? 3 : 4,
+    );
     await pickUpgrade(page, 0);
     await step(page, FRAME_MS);
   }

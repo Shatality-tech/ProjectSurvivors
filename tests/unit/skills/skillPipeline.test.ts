@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_COOLDOWN_REDUCTION, SKILLS, type SkillDef } from '../../../src/data/skills';
-import { PASSIVE_MAX_LEVEL, PASSIVE_PER_LEVEL } from '../../../src/data/passives';
+import {
+  PASSIVE_MAX_LEVEL,
+  PASSIVE_PER_LEVEL,
+  PECO_SPEAR_RANGE_PER_LEVEL,
+} from '../../../src/data/passives';
 import {
   passiveSkillModifiers,
   statModifiers,
@@ -130,7 +134,10 @@ describe('skillStats: stacking order', () => {
     ];
     const reversed = [...mods].reverse();
     for (const skill of ALL_SKILLS) {
-      expect(skillStats(skill, 3, reversed, LIMITS)).toEqual(skillStats(skill, 3, mods, LIMITS));
+      const level = Math.min(3, skill.upgrades.length + 1); // Sonic Wave has max level 1
+      expect(skillStats(skill, level, reversed, LIMITS)).toEqual(
+        skillStats(skill, level, mods, LIMITS),
+      );
     }
   });
 
@@ -190,8 +197,15 @@ describe('skillStats: passives give the same numbers as before the pipeline', ()
           magnet: 0,
           swordMastery: 0,
           hpRecovery: 0,
+          spearMastery: 0,
+          pecoPecoRide: 0,
         };
-        const passives = statModifiers(levels, PASSIVE_PER_LEVEL, PASSIVE_MAX_LEVEL);
+        const passives = statModifiers(
+          levels,
+          PASSIVE_PER_LEVEL,
+          PASSIVE_MAX_LEVEL,
+          PECO_SPEAR_RANGE_PER_LEVEL,
+        );
         const modifiers = passiveSkillModifiers(passives);
         for (const skill of ALL_SKILLS) {
           for (let level = 1; level <= skill.upgrades.length + 1; level++) {

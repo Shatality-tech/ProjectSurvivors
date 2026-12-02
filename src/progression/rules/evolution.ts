@@ -32,13 +32,16 @@ export function retiredEntries(owned: readonly OwnedEvolution[]): ReadonlySet<st
  * The first recipe, in data order, that is ready, or null. Ready: the evolution is not owned yet,
  * the base is still owned un-evolved at its max level, and the partner is at its max level or
  * stands behind an owned evolution (an evolved entry counts as its original, a union as both).
- * `levels` holds owned entry levels (0 or absent = not owned). Allocates: level-up time only.
+ * `levels` holds owned entry levels (0 or absent = not owned). A recipe for which the optional
+ * `canApply` returns false is skipped, so a blocked recipe does not hide a later ready one.
+ * Allocates: level-up time only.
  */
 export function readyEvolution<Recipe extends EvolutionRecipe>(
   recipes: readonly Recipe[],
   levels: Readonly<Record<string, number>>,
   maxLevelOf: (id: string) => number,
   owned: readonly OwnedEvolution[],
+  canApply?: (recipe: Recipe) => boolean,
 ): Recipe | null {
   const retired = retiredEntries(owned);
   const isOwned = (evolutionId: string): boolean =>
@@ -51,6 +54,7 @@ export function readyEvolution<Recipe extends EvolutionRecipe>(
     if (isOwned(recipe.evolvesInto)) continue;
     if (retired.has(recipe.base) || !isAtMax(recipe.base)) continue;
     if (!isAtMax(recipe.partner) && !retired.has(recipe.partner)) continue;
+    if (canApply !== undefined && !canApply(recipe)) continue;
     return recipe;
   }
   return null;

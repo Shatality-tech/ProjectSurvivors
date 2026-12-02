@@ -206,10 +206,11 @@ describe('skill data: Bash (slice 16)', () => {
     expect(isSkillId('bash')).toBe(true);
   });
 
-  it('AC-4: only strike skills use area; every other skill has base area 0', () => {
+  it('AC-4: only strike and line skills use area (line: the width); every other skill has base area 0', () => {
     for (const def of Object.values(SKILLS)) {
-      if (def.kind === 'strike') expect(def.base.area).toBeGreaterThan(0);
-      else expect(def.base.area).toBe(0);
+      if (def.kind === 'strike' || def.kind === 'line') {
+        if (def.hitsBySize === null) expect(def.base.area).toBeGreaterThan(0);
+      } else expect(def.base.area).toBe(0);
     }
   });
 

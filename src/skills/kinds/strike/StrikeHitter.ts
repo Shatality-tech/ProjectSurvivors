@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { MAX_STRIKE_SKILLS, STRIKE_FLASH_MS } from '../../../data/skills';
+import { MAX_STRIKE_SKILLS, STRIKE_FLASH_MS, STRIKE_MIN_LOOK_PX } from '../../../data/skills';
 import type { Enemy } from '../../../enemies/Enemy';
 import type { EnemySystem } from '../../../enemies/EnemySystem';
 import type { StatusApplication } from '../../../enemies/rules/statusTypes';
@@ -7,7 +7,7 @@ import type { Player } from '../../../player/Player';
 import { isSkillEnabled } from '../../../run/runOverrides';
 import { registerPool } from '../../../shared/poolRegistry';
 import { TEXTURE_KEYS } from '../../../shared/textureKeys';
-import { collectSplash } from '../../rules/strike';
+import { collectSplash, strikeHitCount } from '../../rules/strike';
 import { findNearestInRange } from '../../rules/targeting';
 import type { OwnedSkill } from '../../SkillLoadout';
 import { applyOnHitStatus, type OnHitStatusContext } from '../onHitStatus';
@@ -17,7 +17,8 @@ import { StrikeLooks, type StrikeAim } from './StrikeLooks';
 /**
  * The strike kind (Bash): each owned strike skill, when its cooldown is ready and an enemy is
  * within reach, hits the nearest enemy and every enemy whose edge is within the splash radius of
- * it, all for full damage, and flashes an impact image at the target (plus the sword and slash
+ * it, all for full damage (a skill with `hitsBySize`, Pierce, hits only its target, once per hit
+ * its size and level give), and flashes an impact image at the target (plus the sword and slash
  * looks of `StrikeLooks`). From the skill's `statusOnHit` level on, every enemy hit rolls the
  * `combat` RNG stream once for its status. Flashes are preallocated, one per strike slot (the
  * n-th strike skill taken uses flash n).
@@ -41,7 +42,14 @@ export class StrikeHitter implements SkillKindBehaviour {
   /** Built once: the hooks, the reused status application and the player for `applyOnHitStatus`. */
   private readonly statusContext: OnHitStatusContext;
   /** Refilled for every strike and handed to the looks. */
-  private readonly aim: StrikeAim = { angleDeg: 0, targetX: 0, targetY: 0, splashRadius: 0 };
+  private readonly aim: StrikeAim = {
+    angleDeg: 0,
+    targetX: 0,
+    targetY: 0,
+    splashRadius: 0,
+    spear: false,
+    color: 0xffffff,
+  };
   private visibleCount = 0;
 
   constructor(
@@ -147,10 +155,18 @@ export class StrikeHitter implements SkillKindBehaviour {
     );
     aim.targetX = target.x;
     aim.targetY = target.y;
-    aim.splashRadius = stats.area;
+    // A strike without splash (Pierce) still shows a flash and slash at a minimum size.
+    aim.splashRadius = Math.max(stats.area, STRIKE_MIN_LOOK_PX);
+    aim.spear = skill.def.tags.families.includes('spear');
+    aim.color = skill.def.color;
     // Splash is collected before any damage, from the positions at strike time.
-    const splashCount = collectSplash(targetIndex, targets, stats.area, this.splashBuffer);
-    this.hitAndRoll(target, skill);
+    const splashCount =
+      stats.area > 0 ? collectSplash(targetIndex, targets, stats.area, this.splashBuffer) : 0;
+    // Each hit is its own damage event; an earlier hit that kills the target drops the rest.
+    const hitCount = strikeHitCount(skill.def.hitsBySize, target.def.size, stats.count);
+    for (let hit = 0; hit < hitCount && target.active && !this.hooks.isRunEnded(); hit++) {
+      this.hitAndRoll(target, skill);
+    }
     for (let i = 0; i < splashCount && !this.hooks.isRunEnded(); i++) {
       this.hitAndRoll(targets[this.splashBuffer[i]!]!, skill);
     }
@@ -158,8 +174,9 @@ export class StrikeHitter implements SkillKindBehaviour {
     if (this.hooks.isRunEnded()) return;
     this.lastFlashX = aim.targetX;
     this.lastFlashY = aim.targetY;
+    // Every strike skill's `radius` is the shared flash texture's (drawn once, for Bash).
     this.flashes[slot]!.setPosition(aim.targetX, aim.targetY).setScale(
-      stats.area / skill.def.radius,
+      aim.splashRadius / skill.def.radius,
     );
     this.visibleUntilMs[slot] = nowMs + STRIKE_FLASH_MS;
     this.looks.start(slot, nowMs, aim);

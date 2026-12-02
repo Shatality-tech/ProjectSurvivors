@@ -31,6 +31,11 @@ export class DamageNumberSystem {
   /** Run-clock time of the last `update`; the age `newest()` reports is measured to it. */
   private lastUpdateMs = 0;
   private newestNumber: DamageNumber | null = null;
+  /** The last `show` call (run-clock ms and position) and how many numbers already stack there, for multi-hit staggering. */
+  private lastShowMs = -1;
+  private lastShowX = 0;
+  private lastShowY = 0;
+  private stackCount = 0;
   private readonly textCache: (string | undefined)[] = [];
 
   constructor(scene: Phaser.Scene) {
@@ -49,9 +54,16 @@ export class DamageNumberSystem {
 
   /**
    * Shows a number for `amount` at (x, y): the first free slot, or the oldest when all are busy.
-   * `tint` colours the digits (see `tintFor`). `nowMs` is run-clock time.
+   * `tint` colours the digits (see `tintFor`). `nowMs` is run-clock time. A number shown at the
+   * same position in the same frame as the previous one (several hits on one enemy, Pierce) starts
+   * `damageNumberStackOffsetPx` higher than that one, so the numbers do not pile up.
    */
   show(x: number, y: number, amount: number, tint: number, nowMs: number): void {
+    const sameSpot = nowMs === this.lastShowMs && x === this.lastShowX && y === this.lastShowY;
+    this.stackCount = sameSpot ? this.stackCount + 1 : 0;
+    this.lastShowMs = nowMs;
+    this.lastShowX = x;
+    this.lastShowY = y;
     let slot: DamageNumber | null = null;
     for (let i = 0; i < this.numbers.length; i++) {
       const candidate = this.numbers[i]!;
@@ -66,7 +78,14 @@ export class DamageNumberSystem {
       slot = this.numbers[oldestIndex]!;
     }
     const text = this.textFor(amount);
-    slot.show(x, y, text, tint, nowMs, this.nextSpawnOrder++);
+    slot.show(
+      x,
+      y - this.stackCount * FEEL.damageNumberStackOffsetPx,
+      text,
+      tint,
+      nowMs,
+      this.nextSpawnOrder++,
+    );
     this.newestNumber = slot;
     this.lastText = text;
   }
@@ -136,6 +155,13 @@ export class DamageNumberSystem {
       fontScale: number.fontSize / number.fontData.size,
       tint: number.tintTopLeft,
     };
+  }
+
+  /** Start y of every shown number, oldest first. Allocates: tests only. */
+  startYs(): number[] {
+    const shown = this.numbers.filter((number) => number.active);
+    shown.sort((a, b) => a.spawnOrder - b.spawnOrder);
+    return shown.map((number) => number.startY);
   }
 
   /** Drops the references; the display list destroys the objects with the scene. */

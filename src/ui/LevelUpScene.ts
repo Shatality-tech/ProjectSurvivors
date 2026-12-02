@@ -45,13 +45,12 @@ function describeChoice(choice: UpgradeChoice): { title: string; effect: string 
 }
 
 /**
- * Text of the evolution card for the offered recipe, or null when none is offered or its kind has
- * no card yet (then the 4th slot stays hidden and cannot be picked).
+ * Text of the evolution card for the offered recipe (passive or skill evolution), or null when none
+ * is offered (then the 4th slot stays hidden and cannot be picked).
  */
 function describeOfferedEvolution(recipe: ClassEvolutionRecipe | null): EvolutionCardText | null {
   if (recipe === null) return null;
   const evolution = EVOLUTIONS[recipe.evolvesInto];
-  if (evolution.kind !== 'passive') return null;
   return describeEvolutionCard(
     evolution.name,
     evolution.effect,

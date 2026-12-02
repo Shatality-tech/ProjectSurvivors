@@ -9,9 +9,20 @@ import { loadoutState } from './helpers/loadout';
 
 const PASSIVES = ['swiftness', 'might', 'haste', 'magnet'];
 // Owner 2026-12-01: the Knight has only its Ragnarok entries, no shared passives.
-const KNIGHT_POOL = ['bash', 'magnumBreak', 'provoke', 'endure', 'swordMastery', 'hpRecovery'];
+const KNIGHT_POOL = [
+  'bash',
+  'magnumBreak',
+  'provoke',
+  'endure',
+  'pierce',
+  'spearStab',
+  'swordMastery',
+  'hpRecovery',
+  'spearMastery',
+  'pecoPecoRide',
+];
 const WIZARD_POOL = ['fireBolt', 'sight', ...PASSIVES];
-const KNIGHT_ONLY = ['bash', 'magnumBreak', 'provoke', 'endure', 'swordMastery', 'hpRecovery'];
+const KNIGHT_ONLY = KNIGHT_POOL;
 const HEAL = 'heal';
 const LEVEL_UPS = 40;
 
@@ -54,6 +65,8 @@ test('AC-6: a Knight is only ever offered its pool (Bash, Magnum Break, Provoke,
 test('AC-6: every entry of the Knight pool shows up at least once over seeds 1 to 3 (40 level-ups each)', async ({
   page,
 }) => {
+  // 120 level-ups, each several page round trips; slower under 4 workers than the 30 s default allows.
+  test.setTimeout(90_000);
   const seen = new Set<string>();
   for (const seed of [1, 2, 3]) {
     await openSeeded(page, 'knight', seed);
@@ -95,12 +108,12 @@ test('AC-6: the same seed gives the same Wizard cards on two page loads', async 
   expect(second).toEqual(first);
 });
 
-test('AC-6: state().passives lists 4 keys for a Wizard and 6 for a Knight', async ({ page }) => {
+test('AC-6: state().passives lists 4 keys for a Wizard and 8 for a Knight', async ({ page }) => {
   await openClass(page, 'wizard');
   expect(Object.keys((await loadoutState(page)).passives!).sort()).toEqual([...PASSIVES].sort());
   await openClass(page, 'knight');
   expect(Object.keys((await loadoutState(page)).passives!).sort()).toEqual(
-    [...PASSIVES, 'swordMastery', 'hpRecovery'].sort(),
+    [...PASSIVES, 'swordMastery', 'hpRecovery', 'spearMastery', 'pecoPecoRide'].sort(),
   );
 });
 

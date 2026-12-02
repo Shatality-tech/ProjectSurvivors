@@ -1,5 +1,6 @@
 import {
   MAX_COOLDOWN_REDUCTION,
+  MAX_LINE_THRUSTS,
   MAX_ORBIT_BLADES,
   MAX_PIERCE,
   MAX_SKILLS_OF_KIND,
@@ -35,6 +36,8 @@ export interface OwnedSkill {
   /** Duration and strength of its on-hit status or self buff at this level; 0 when it has none yet. */
   effect: SkillEffectValues;
   readonly cooldown: Cooldown;
+  /** True for a skill that replaced its base through an evolution (Sonic Wave); false from `addSkill`. */
+  readonly evolved: boolean;
 }
 
 /** What `state()` reports about one owned skill. */
@@ -52,6 +55,8 @@ export interface SkillDescription {
   effectDurationMs: number;
   /** Strength of that status or buff (a fraction, or damage per tick); 0 if none. */
   effectStrength: number;
+  /** True for a skill that replaced its base through an evolution. */
+  evolved: boolean;
 }
 
 const NO_EFFECT: SkillEffectValues = { durationMs: 0, strength: 0 };
@@ -70,11 +75,13 @@ export class SkillLoadout {
 
   /**
    * `onSkillAdded` runs after a skill is taken (e.g. to reset the orbit blades);
-   * `onSkillLevelChanged` (optional) runs after `setLevel`.
+   * `onSkillLevelChanged` (optional) runs after `setLevel`; `onSkillReplaced` (optional) runs
+   * after `replaceSkill` swapped a base for its evolution, before `onSkillAdded` reports the new skill.
    */
   constructor(
     private readonly onSkillAdded: (def: SkillDef) => void,
     private readonly onSkillLevelChanged: (skill: OwnedSkill) => void = () => undefined,
+    private readonly onSkillReplaced: (base: SkillDef, evolved: SkillDef) => void = () => undefined,
   ) {}
 
   /** Owned skills in the order taken. Read-only view, no allocation (safe per frame). */
@@ -92,20 +99,44 @@ export class SkillLoadout {
     if (!this.hasRoomFor(id)) {
       throw new RangeError(`${id}: no room for another ${def.kind} skill (MAX_SKILLS_OF_KIND)`);
     }
-    const stats = finalStats(def, 1, this.modifiers);
-    const skill: OwnedSkill = {
-      def,
-      level: 1,
-      stats,
-      plainStats: stats,
-      boostedStats: stats,
-      effect: effectOf(def, 1),
-      cooldown: createCooldown(stats.cooldownMs),
-    };
-    this.owned.push(skill);
+    this.owned.push(this.newOwnedSkill(def, false));
     // The new skill may be the one that grants the timed bonus, which changes every boosted set.
     this.recomputeAll();
     this.onSkillAdded(def);
+  }
+
+  /**
+   * Evolves owned skill `baseId` into `evolvedId`: the evolved skill (level 1, cooldown ready,
+   * flagged `evolved`) takes the base's place in the order taken, and the base is gone. Error if
+   * the base is not owned, RangeError if the evolved skill's kind has no room once the base is
+   * gone; nothing changes then.
+   */
+  replaceSkill(baseId: SkillId, evolvedId: SkillId): void {
+    const index = this.indexOf(baseId);
+    if (index < 0) throw new Error(`Skill not owned: ${baseId}`);
+    if (!this.canReplace(baseId, evolvedId)) {
+      throw new RangeError(`${evolvedId}: no room to replace ${baseId} (MAX_SKILLS_OF_KIND)`);
+    }
+    const baseDef = this.owned[index]!.def;
+    const evolvedDef = SKILLS[evolvedId];
+    // Built before the swap so a stats failure leaves the loadout untouched.
+    const evolved = this.newOwnedSkill(evolvedDef, true);
+    this.owned[index] = evolved;
+    this.recomputeAll();
+    this.onSkillReplaced(baseDef, evolvedDef);
+    this.onSkillAdded(evolvedDef);
+  }
+
+  /**
+   * True if `baseId` is owned and the evolved skill's kind has room once the base is gone.
+   * Allocates: level-up time only.
+   */
+  canReplace(baseId: SkillId, evolvedId: SkillId): boolean {
+    if (this.indexOf(baseId) < 0) return false;
+    const ownedKinds = this.owned
+      .filter((skill) => skill.def.id !== baseId)
+      .map((skill) => skill.def.kind);
+    return hasRoomForKind(ownedKinds, SKILLS[evolvedId].kind, MAX_SKILLS_OF_KIND);
   }
 
   /**
@@ -203,7 +234,31 @@ export class SkillLoadout {
       area: skill.stats.area,
       effectDurationMs: skill.effect.durationMs,
       effectStrength: skill.effect.strength,
+      evolved: skill.evolved,
     }));
+  }
+
+  /** Index in the order taken of owned skill `id`; -1 if not owned. */
+  private indexOf(id: SkillId): number {
+    for (let i = 0; i < this.owned.length; i++) {
+      if (this.owned[i]!.def.id === id) return i;
+    }
+    return -1;
+  }
+
+  /** A level 1 skill with the current modifiers and a ready cooldown. */
+  private newOwnedSkill(def: SkillDef, evolved: boolean): OwnedSkill {
+    const stats = finalStats(def, 1, this.modifiers);
+    return {
+      def,
+      level: 1,
+      stats,
+      plainStats: stats,
+      boostedStats: stats,
+      effect: effectOf(def, 1),
+      cooldown: createCooldown(stats.cooldownMs),
+      evolved,
+    };
   }
 
   /** Recomputes the plain and boosted stats of every owned skill, keeping the on/off state. */
@@ -281,7 +336,7 @@ function finalStats(def: SkillDef, level: number, modifiers: readonly StatModifi
 
 /**
  * Fails at pick time, not mid-frame, if a level needs more orbit blades, more projectiles per shot
- * or more pierce than the preallocated arrays hold (the hit list holds MAX_PIERCE ids), or a
+ * or more line thrusts than the look images hold, or more pierce than the preallocated arrays hold (the hit list holds MAX_PIERCE ids), or a
  * projectile pierce below 1 (0 would still hit once and report a wrong stat).
  */
 function checkPoolLimits(def: SkillDef, stats: SkillStats): void {
@@ -291,6 +346,11 @@ function checkPoolLimits(def: SkillDef, stats: SkillStats): void {
   if (def.kind === 'projectile' && stats.count > MAX_PROJECTILE_COUNT) {
     throw new RangeError(
       `${def.id} fires ${stats.count} projectiles, the limit is ${MAX_PROJECTILE_COUNT}`,
+    );
+  }
+  if (def.kind === 'line' && stats.count > MAX_LINE_THRUSTS) {
+    throw new RangeError(
+      `${def.id} makes ${stats.count} thrusts, the limit is ${MAX_LINE_THRUSTS}`,
     );
   }
   if (def.kind === 'projectile' && (stats.pierce < 1 || stats.pierce > MAX_PIERCE)) {

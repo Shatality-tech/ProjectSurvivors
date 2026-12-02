@@ -5,7 +5,12 @@ import {
   statModifiers,
   type PassiveLevels,
 } from '../../../src/progression/rules/passives';
-import { PASSIVES, PASSIVE_MAX_LEVEL, PASSIVE_PER_LEVEL } from '../../../src/data/passives';
+import {
+  PASSIVES,
+  PASSIVE_MAX_LEVEL,
+  PASSIVE_PER_LEVEL,
+  PECO_SPEAR_RANGE_PER_LEVEL,
+} from '../../../src/data/passives';
 import { PLAYER } from '../../../src/data/player';
 import { MAX_COOLDOWN_REDUCTION, SKILLS } from '../../../src/data/skills';
 import { matchesFilter, skillStats } from '../../../src/skills/rules/skillStats';
@@ -17,9 +22,11 @@ const ZERO: PassiveLevels = {
   magnet: 0,
   swordMastery: 0,
   hpRecovery: 0,
+  spearMastery: 0,
+  pecoPecoRide: 0,
 };
 const modifiers = (levels: PassiveLevels) =>
-  statModifiers(levels, PASSIVE_PER_LEVEL, PASSIVE_MAX_LEVEL);
+  statModifiers(levels, PASSIVE_PER_LEVEL, PASSIVE_MAX_LEVEL, PECO_SPEAR_RANGE_PER_LEVEL);
 
 describe('passive data', () => {
   it('AC-1: PASSIVE_IDS is in catalog order: the 4 shared passives, then the class passives', () => {
@@ -30,6 +37,8 @@ describe('passive data', () => {
       'magnet',
       'swordMastery',
       'hpRecovery',
+      'spearMastery',
+      'pecoPecoRide',
     ]);
   });
   it('AC-1: per level is 8 / 10 / 8 / 30 percent, Sword Mastery 8 percent, HP Recovery 0.5 HP/s, and max level is 5', () => {
@@ -40,6 +49,8 @@ describe('passive data', () => {
       magnet: 30,
       swordMastery: 8,
       hpRecovery: 0.5,
+      spearMastery: 8,
+      pecoPecoRide: 5,
     });
     expect(PASSIVE_MAX_LEVEL).toBe(5);
     for (const id of PASSIVE_IDS) {
@@ -118,6 +129,8 @@ describe('passiveSkillModifiers (phase 9)', () => {
       { stat: 'damage', filter: {}, add: 0, bonus: passives.damageBonus },
       { stat: 'cooldownMs', filter: {}, add: 0, bonus: -passives.cooldownReduction },
       { stat: 'damage', filter: { family: 'melee' }, add: 0, bonus: passives.meleeDamageBonus },
+      { stat: 'damage', filter: { family: 'spear' }, add: 0, bonus: passives.spearDamageBonus },
+      { stat: 'range', filter: { family: 'spear' }, add: 0, bonus: passives.spearRangeBonus },
     ]);
   });
 });

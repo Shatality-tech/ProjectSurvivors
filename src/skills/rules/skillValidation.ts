@@ -1,5 +1,6 @@
 import type { SkillStats, SkillUpgrade } from './skillStats';
 import type {
+  HitsBySize,
   SkillKind,
   SkillSelfBuff,
   SkillStatusOnHit,
@@ -15,7 +16,7 @@ export interface SkillShape {
   readonly requires: readonly string[];
   /** The checks that need these are skipped when they are absent. */
   readonly kind?: SkillKind;
-  readonly base?: Pick<SkillStats, 'area' | 'damage'>;
+  readonly base?: Pick<SkillStats, 'area' | 'damage' | 'range'>;
   readonly upgrades?: readonly Pick<
     SkillUpgrade,
     'damageAdd' | 'effectDurationAdd' | 'effectStrengthAdd'
@@ -25,6 +26,8 @@ export interface SkillShape {
   readonly selfBuff?: SkillSelfBuff | null;
   readonly knockbackPx?: number;
   readonly timedBonus?: SkillTimedBonus | null;
+  /** Hits per enemy size; strikes only. */
+  readonly hitsBySize?: HitsBySize | null;
 }
 
 /**
@@ -80,11 +83,38 @@ function damageTypeProblems(skill: SkillShape): string[] {
   return [];
 }
 
+/**
+ * A strike needs splash area > 0 unless it hits by enemy size; a line needs a length and a width;
+ * hits by size belong to strikes only, each count an integer >= 1.
+ */
 function strikeAreaProblems(skill: SkillShape): string[] {
-  if (skill.kind === 'strike' && !(skill.base !== undefined && skill.base.area > 0)) {
-    return [`${skill.id}: strike skill needs base area > 0`];
+  const problems: string[] = [];
+  const hitsBySize = skill.hitsBySize ?? null;
+  if (
+    skill.kind === 'strike' &&
+    hitsBySize === null &&
+    !(skill.base !== undefined && skill.base.area > 0)
+  ) {
+    problems.push(`${skill.id}: strike skill needs base area > 0 or hitsBySize`);
   }
-  return [];
+  if (skill.kind === 'line' && skill.base !== undefined) {
+    if (!(skill.base.range > 0))
+      problems.push(`${skill.id}: line skill needs base range (length) > 0`);
+    if (!(skill.base.area > 0))
+      problems.push(`${skill.id}: line skill needs base area (width) > 0`);
+  }
+  if (hitsBySize !== null) {
+    if (skill.kind !== undefined && skill.kind !== 'strike') {
+      problems.push(`${skill.id}: only a strike skill may have hitsBySize`);
+    }
+    for (const count of Object.values(hitsBySize)) {
+      if (!(Number.isInteger(count) && count >= 1)) {
+        problems.push(`${skill.id}: hitsBySize counts must be integers >= 1`);
+        break;
+      }
+    }
+  }
+  return problems;
 }
 
 /** An on-hit status needs a sane chance, duration, strength and level. */

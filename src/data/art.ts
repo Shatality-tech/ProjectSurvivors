@@ -49,6 +49,19 @@ export const STRIKE_LOOK_ART = {
   slashTint: 0xffe600,
 } as const;
 
+/**
+ * The line kind's two white boot textures, in px: the thrust streak (wide base at the left, tip at
+ * the right; its width is scaled to the thrust length) and the blade wave crescent. The streak is
+ * drawn `thrustThicknessScale` times thicker than its texture so it reads at full size.
+ */
+export const LINE_ART = {
+  thrustWidth: 64,
+  thrustHeight: 8,
+  thrustThicknessScale: 1.5,
+  waveWidth: 26,
+  waveHeight: 48,
+} as const;
+
 /** Icon over the player's head while a buff skill is active, per buff skill (sheet frame, px). */
 export const BUFF_ICON_ART: Readonly<Record<'endure', { frame: number; size: number }>> = {
   endure: { frame: 102, size: 24 },

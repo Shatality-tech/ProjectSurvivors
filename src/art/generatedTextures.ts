@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { FIRE_BOLT_ART, GEM_ART } from '../data/art';
+import { FIRE_BOLT_ART, GEM_ART, LINE_ART } from '../data/art';
 import { GEM } from '../data/gems';
 import { ELEMENT_PALETTE } from '../data/elements';
 import { BUFF_AURA, PROVOKE_RING, SKILLS, TIMED_BONUS_LOOK, type SkillDef } from '../data/skills';
@@ -36,12 +36,14 @@ export function createSkillTextures(scene: Phaser.Scene): void {
       graphics.lineStyle(BUFF_AURA.strokePx, def.color, 1);
       graphics.strokeCircle(def.radius, def.radius, def.radius - BUFF_AURA.strokePx / 2);
       graphics.generateTexture(BUFF_AURA_TEXTURE_KEYS[def.id], size, size);
-    } else if (def.kind === 'strike') {
+    } else if (def.kind === 'strike' && !scene.textures.exists(TEXTURE_KEYS.strikeFlash)) {
+      // One shared flash texture: the first strike skill (Bash) draws it, later ones reuse it.
       drawStarburst(graphics, def.radius, def.color);
       graphics.generateTexture(TEXTURE_KEYS.strikeFlash, size, size);
     }
     graphics.clear();
   }
+  drawLineTextures(graphics);
   drawBonusGlow(graphics);
   graphics.generateTexture(
     TEXTURE_KEYS.bonusGlow,
@@ -52,6 +54,30 @@ export function createSkillTextures(scene: Phaser.Scene): void {
   drawCastCircle(graphics);
   graphics.generateTexture(TEXTURE_KEYS.castCircle, 2 * CAST_CIRCLE_RADIUS, 2 * CAST_CIRCLE_RADIUS);
   graphics.destroy();
+}
+
+/** Half the angle the crescent spans, radians (70 degrees). */
+const WAVE_ARC_HALF_RAD = (70 * Math.PI) / 180;
+
+/**
+ * The line kind's two white textures (tinted per skill at runtime): a thrust streak tapering from
+ * a wide base at the left edge to a point at the right, and a crescent whose convex edge faces right.
+ */
+function drawLineTextures(graphics: Phaser.GameObjects.Graphics): void {
+  const width = LINE_ART.thrustWidth;
+  const height = LINE_ART.thrustHeight;
+  graphics.fillStyle(0xffffff, 1);
+  graphics.fillTriangle(0, 0, 0, height, width, height / 2);
+  graphics.generateTexture(TEXTURE_KEYS.lineThrust, width, height);
+  graphics.clear();
+
+  const radius = 20;
+  graphics.lineStyle(6, 0xffffff, 1);
+  graphics.beginPath();
+  graphics.arc(2, LINE_ART.waveHeight / 2, radius, -WAVE_ARC_HALF_RAD, WAVE_ARC_HALF_RAD);
+  graphics.strokePath();
+  graphics.generateTexture(TEXTURE_KEYS.lineWave, LINE_ART.waveWidth, LINE_ART.waveHeight);
+  graphics.clear();
 }
 
 /** Radius, stroke width (px) and inner fill alpha of the casting circle texture. */

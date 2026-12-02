@@ -72,11 +72,12 @@ export const CHARACTERS: Readonly<Record<CharacterId, CharacterDef>> = {
     stats: KNIGHT,
     art: KNIGHT_ART,
     startingSkill: 'bash',
-    skillPool: ['bash', 'magnumBreak', 'provoke', 'endure'],
+    skillPool: ['bash', 'magnumBreak', 'provoke', 'endure', 'pierce', 'spearStab'],
     sharedPassives: false,
-    classPassives: ['swordMastery', 'hpRecovery'],
+    classPassives: ['swordMastery', 'hpRecovery', 'spearMastery', 'pecoPecoRide'],
     evolutions: [
       { base: 'hpRecovery', partner: 'swordMastery', evolvesInto: 'tensionRelax', union: false },
+      { base: 'bash', partner: 'swordMastery', evolvesInto: 'sonicWave', union: false },
     ],
   },
 };

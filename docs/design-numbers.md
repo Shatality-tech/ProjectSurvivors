@@ -286,7 +286,28 @@ Values live in `src/data/upgrades.ts` (`OFFER_WEIGHTS`) and `src/data/characters
 | Offer weight of an entry not owned yet | 100 (so owned entries come up 30% more often) |
 | Shared passives (Swiftness, Might, Haste, Magnet) | offered only to classes with `sharedPassives`: the Wizard until its class slice; the Knight has only its Ragnarok entries |
 
-With Bash owned and nothing else, a Knight level-up shows Bash about 58% of the time (50% unweighted: 3 cards of 6).
+With Bash owned and nothing else, a Knight level-up shows Bash about 37% of the time (30% unweighted: 3 cards of 10; was 58% with the 6-entry pool before slice 19b).
+
+## 18. Spear skills and Sonic Wave (slice 19b, 2026-12-01)
+
+Values live in `src/data/skills.ts`, `src/data/passives.ts`, `src/data/evolutions.ts`, `src/data/enemies.ts` and `src/data/feel.ts`. First guesses.
+
+| Spear Stab (`spearStab`, kind `line`, physical / neutral / `spear`) | L1 | L2 | L3 | L4 | L5 |
+|---|---|---|---|---|---|
+| | 15 dmg, 1500 ms, length 200 px, width 30 px, push 30 px along the line | +5 dmg | +40 px length | −20 % cooldown | +1 thrust (second-nearest enemy) |
+
+| Pierce (`pierce`, kind `strike`, physical / neutral / `spear`) | L1 | L2 | L3 | L4 | L5 |
+|---|---|---|---|---|---|
+| | 8 dmg per hit, 1200 ms, reach 90 px, no splash; hits by size small 1 / medium 2 / large 3 | +3 dmg | −20 % cooldown | +3 dmg | +1 hit on every size |
+
+| Item | Value |
+|---|---|
+| Enemy sizes | walker, swarmer small; brute medium; boss large |
+| Spear Mastery (Knight passive) | +8 % damage to `spear` skills per level |
+| Peco Peco Ride (Knight passive) | +5 % move speed and +6 % range of `spear` skills per level (L5: 187.5 px/s, Spear Stab 260 px, Pierce 117 px) |
+| Sonic Wave (Bash L5 + Sword Mastery L5, skill evolution, kind `line`, `melee`) | 40 dmg, 800 ms, 260 × 40 px line, Fatal Blow 25 % stun 1000 ms, no levels; takes Bash's slot |
+| Line looks | thrust streak grows over 100 ms, gone by 250 ms; Sonic Wave crescent travels 150 ms, gone by 250 ms, height 2 × width |
+| Multi-hit damage numbers | each later number at the same spot in the same frame starts 10 px higher |
 
 ## Resolved questions
 

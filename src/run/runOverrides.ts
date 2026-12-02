@@ -17,6 +17,9 @@ const skillEnabledById: Record<SkillId, boolean> = {
   bash: true,
   provoke: true,
   endure: true,
+  pierce: true,
+  spearStab: true,
+  sonicWave: true,
 };
 let pickupEnabled = true;
 let upgradePool: ReadonlySet<string> | null = null;

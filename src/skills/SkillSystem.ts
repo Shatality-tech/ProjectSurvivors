@@ -4,6 +4,7 @@ import type { EnemySystem } from '../enemies/EnemySystem';
 import type { Player } from '../player/Player';
 import { CastLooks } from './CastLooks';
 import { SelfBuffs } from './kinds/buff/SelfBuffs';
+import { LineThruster } from './kinds/line/LineThruster';
 import { StrikeHitter } from './kinds/strike/StrikeHitter';
 import { NovaEmitter } from './kinds/nova/NovaEmitter';
 import { OrbitBlades } from './kinds/orbit/OrbitBlades';
@@ -17,9 +18,10 @@ import { TimedBonuses } from './TimedBonuses';
 /**
  * The order the kind modules run in each frame. Orbit before nova before strike: a kill of the boss ends
  * the run before any later kind acts that frame, and a nova's Provoke or fire bonus is in place before
- * a strike lands. Every kind must be listed (checked at construction).
+ * a strike lands. Line comes last so the modules that existed before it keep their order (seeded
+ * Wizard runs unchanged). Every kind must be listed (checked at construction).
  */
-const KIND_ORDER: readonly SkillKind[] = ['projectile', 'orbit', 'nova', 'strike', 'buff'];
+const KIND_ORDER: readonly SkillKind[] = ['projectile', 'orbit', 'nova', 'strike', 'buff', 'line'];
 
 /**
  * All of the player's skills for one run: the loadout (what is owned, at which level and with
@@ -33,6 +35,7 @@ export class SkillSystem {
   readonly nova: NovaEmitter;
   readonly strike: StrikeHitter;
   readonly buff: SelfBuffs;
+  readonly line: LineThruster;
   /** Damage bonuses granted by a skill's casts (Magnum Break's fire bonus) and their glow. */
   readonly timedBonuses: TimedBonuses;
   /** The casting circle and skill call-out looks every cast reports to. */
@@ -63,6 +66,7 @@ export class SkillSystem {
     });
     this.strike = new StrikeHitter(scene, player, enemies, { ...hooks, onCast });
     this.buff = new SelfBuffs(scene, player, onCast);
+    this.line = new LineThruster(scene, player, enemies, { ...hooks, onCast });
     this.castLooks = new CastLooks(scene, player, () => this.buff.visibleIconTopY());
     this.behaviours = {
       projectile: this.projectiles,
@@ -70,6 +74,7 @@ export class SkillSystem {
       nova: this.nova,
       strike: this.strike,
       buff: this.buff,
+      line: this.line,
     };
     const listed = new Set(KIND_ORDER);
     const kinds = Object.keys(this.behaviours) as SkillKind[];
@@ -83,6 +88,12 @@ export class SkillSystem {
         this.castLooks.onSkillAdded(def);
       },
       (skill) => this.behaviours[skill.def.kind].onSkillLevelChanged(skill),
+      (base, evolved) => {
+        // An evolution shifts the kind modules' slots (n-th skill of the kind): hide the looks of
+        // both kinds, the level-up pause hides the cut.
+        this.behaviours[base.kind].hideEffects();
+        this.behaviours[evolved.kind].hideEffects();
+      },
     );
     this.loadout.addSkill(player.character.startingSkill);
   }

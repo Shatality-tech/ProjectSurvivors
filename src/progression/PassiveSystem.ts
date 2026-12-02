@@ -1,4 +1,4 @@
-import { PASSIVE_MAX_LEVEL, PASSIVE_PER_LEVEL } from '../data/passives';
+import { PASSIVE_MAX_LEVEL, PASSIVE_PER_LEVEL, PECO_SPEAR_RANGE_PER_LEVEL } from '../data/passives';
 import type { Player } from '../player/Player';
 import {
   passiveSkillModifiers,
@@ -22,6 +22,8 @@ export class PassiveSystem {
     magnet: 0,
     swordMastery: 0,
     hpRecovery: 0,
+    spearMastery: 0,
+    pecoPecoRide: 0,
   };
 
   constructor(
@@ -59,7 +61,12 @@ export class PassiveSystem {
 
   private apply(): void {
     const levels: PassiveLevels = this.current;
-    const modifiers = statModifiers(levels, PASSIVE_PER_LEVEL, PASSIVE_MAX_LEVEL);
+    const modifiers = statModifiers(
+      levels,
+      PASSIVE_PER_LEVEL,
+      PASSIVE_MAX_LEVEL,
+      PECO_SPEAR_RANGE_PER_LEVEL,
+    );
     const stats = this.player.character.stats;
     this.player.setMoveSpeed(stats.speed * modifiers.moveSpeedMultiplier);
     this.loadout.setModifiers(passiveSkillModifiers(modifiers));

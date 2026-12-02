@@ -37,7 +37,8 @@ function passiveEntry(id: PassiveId): UpgradeDef {
 
 /**
  * The upgrade pool in catalog order (part of seeded determinism): bash, fireBolt, sight,
- * magnumBreak, provoke, endure, swiftness, might, haste, magnet, swordMastery, hpRecovery.
+ * magnumBreak, provoke, endure, pierce, spearStab, swiftness, might, haste, magnet, swordMastery,
+ * hpRecovery, spearMastery, pecoPecoRide.
  */
 export const UPGRADES: readonly UpgradeDef[] = [
   skillEntry('bash'),
@@ -46,12 +47,16 @@ export const UPGRADES: readonly UpgradeDef[] = [
   skillEntry('magnumBreak'),
   skillEntry('provoke'),
   skillEntry('endure'),
+  skillEntry('pierce'),
+  skillEntry('spearStab'),
   passiveEntry('swiftness'),
   passiveEntry('might'),
   passiveEntry('haste'),
   passiveEntry('magnet'),
   passiveEntry('swordMastery'),
   passiveEntry('hpRecovery'),
+  passiveEntry('spearMastery'),
+  passiveEntry('pecoPecoRide'),
 ];
 
 /** The upgrade with this id, or undefined (own ids only). */
