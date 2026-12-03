@@ -110,6 +110,23 @@ export class SkillLoadout {
     return this.owned;
   }
 
+  /** Number of owned skills. */
+  get ownedCount(): number {
+    return this.owned.length;
+  }
+
+  /**
+   * Name, level and evolved flag of every owned skill, in the order taken (an evolution sits in
+   * its base's place). Allocates: run start and pick time only.
+   */
+  ownedEntries(): { name: string; level: number; evolved: boolean }[] {
+    return this.owned.map((skill) => ({
+      name: skill.def.name,
+      level: skill.level,
+      evolved: skill.evolved,
+    }));
+  }
+
   /**
    * Gives the player skill `id` at level 1 with the current modifiers. Error if already owned;
    * RangeError if the player already owns as many skills of its kind as the kind modules hold.

@@ -10,8 +10,10 @@ interface HudState {
   hpFraction: number;
   level: string;
   kills: string;
-  skills: string;
-  passives: string;
+  skills: string[];
+  passives: string[];
+  activeSlots: { used: number; cap: number };
+  passiveSlots: { used: number; cap: number };
 }
 
 const hudOf = (page: Page): Promise<HudState | null> =>
@@ -23,8 +25,10 @@ const FRESH_HUD: HudState = {
   hpFraction: 1,
   level: 'Lv 1',
   kills: 'Kills 0',
-  skills: 'Fire Bolt 1',
-  passives: '',
+  skills: ['Fire Bolt 1'],
+  passives: [],
+  activeSlots: { used: 0, cap: 4 },
+  passiveSlots: { used: 0, cap: 4 },
 };
 
 test('AC-2: a fresh run shows the full HUD before any step', async ({ page }) => {
@@ -69,8 +73,8 @@ test('AC-2: taking Orbit then Might shows both in the loadout lines', async ({ p
   await takeUpgrade(page, 'might');
   await step(page, 100);
   const hud = (await hudOf(page))!;
-  expect(hud.skills).toBe('Fire Bolt 1  Sight 1');
-  expect(hud.passives).toBe('Might 1');
+  expect(hud.skills).toEqual(['Fire Bolt 1', 'Sight 1']);
+  expect(hud.passives).toEqual(['Might 1']);
   expect((await loadoutState(page)).passives!.might).toBe(1);
 });
 

@@ -120,7 +120,7 @@ Order changed by the owner on 2026-12-01: classes first, then the world (it was 
 
 1. **Time limit per stage:** no hard loss. A stage boss still alive at stage time 5:00 enrages (§4). Death is the only loss.
 2. **Run length:** ~20 min, 4 stages of ~5 min.
-3. **Slot caps:** 6 picked active skills + 6 passives; the starting skill doesn't count (classes/README.md §2).
+3. **Slot caps:** 4 picked active skills + 4 passives (owner 2026-12-03, was 6 + 6); the starting skill doesn't count (classes/README.md §2).
 4. **Elements vs enemies:** visual and status only; no weakness table for now.
 5. **MVP Wizard:** becomes the Mage (same Fire Bolt start) once character select exists (phase 10).
 6. **Level 45 / further tiers:** not needed. (The job gates at levels 10 and 25 were dropped with job changes on 2026-12-01.)

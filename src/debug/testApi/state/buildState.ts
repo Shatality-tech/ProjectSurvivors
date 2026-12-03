@@ -112,7 +112,15 @@ export function buildState(game: Phaser.Game, ready: boolean, seed: number): Tes
     skills: run?.skills.loadout.describe() ?? [],
     gameOver: run?.runSummary ?? null,
     camera: run ? cameraState(run) : null,
-    hud: run ? { ...run.hud.shown } : null,
+    hud: run
+      ? {
+          ...run.hud.shown,
+          skills: [...run.hud.shown.skills],
+          passives: [...run.hud.shown.passives],
+          activeSlots: { ...run.hud.shown.activeSlots },
+          passiveSlots: { ...run.hud.shown.passiveSlots },
+        }
+      : null,
     feel: run ? feelState(run) : null,
     statuses: run ? buildStatusState(run) : emptyStatusState(),
     art: run ? buildArtState(game, run) : null,

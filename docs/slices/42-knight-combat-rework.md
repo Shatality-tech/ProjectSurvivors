@@ -8,7 +8,7 @@ Phase 42 ([roadmap](../roadmap.md), [knight.md](../classes/knight.md) "Rework (p
 |---|---|
 | **42** (this) | Knight DEF (−25 % contact damage), Bash reach 70 → 110 px, Provoke pulses pull (taunt), Brandish Spear aims at the densest group. Balance bot measured (no target yet). |
 | 42b | Pierce becomes a `line` of 3 fast piercing thrusts; Spear Stab removed; Phantom Thrust re-based on Pierce + Peco Peco Ride (pool and recipes 15 → 14). |
-| 42c | Slot caps (6 active + 6 passive, starting skill free) and the HUD list of owned skills with levels. |
+| 42c | Slot caps (4 active + 4 passive, owner 2026-12-03; starting skill free) and the HUD list of owned skills with levels. |
 | 42d | A visible look per passive evolution, the run-end damage-per-skill table, balance bot targets (roaming Knight > 32 kills by 5:00, circling Knight survives past 2:33), `bench`, soak, phase close. |
 
 ## Goal

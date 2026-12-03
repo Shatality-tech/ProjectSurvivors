@@ -33,7 +33,7 @@ You play one class for the whole run. There is no job change. A class's 1st-clas
 1. **Start:** the player picks a class on the start menu (character select). The run starts with that class's **starting skill** (★) at level 1.
 2. **Level-up pool** = the class's 1st-class and 2nd-class skills and passives + the *Heal* filler card. Skills of other classes never show up. Stats are not cards: each level-up also gives a stat point (§6).
 3. **Levels:** every skill and passive has levels 1–5, as weapons do today. Level 5 is max.
-4. **Slot caps** (phase 42): 6 active skills + 6 class passives. The starting skill doesn't count toward the cap. When a cap is full, only upgrades of owned entries are offered. An evolution stays in the slot of the entry it replaces, so it never needs a free slot.
+4. **Slot caps** (built in slice 42c): 4 active skills + 4 passives (owner, 2026-12-03; was 6 + 6). The starting skill doesn't count toward the cap. When a cap is full, only upgrades of owned entries are offered. An evolution stays in the slot of the entry it replaces, so it never needs a free slot.
 5. **Evolutions:** two owned entries at max level that form a recipe evolve into a transcendent or 3rd-class skill (§10). This is the only way to get those skills.
 6. **Reroll and banish:** each run starts with 3 rerolls (*Magnifier*: redraw the 3 cards) and 2 banishes (*Holy Water*: remove one card from the run's pool). First guesses.
 7. **Chests and cards:** §10.

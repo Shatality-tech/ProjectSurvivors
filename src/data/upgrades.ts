@@ -2,6 +2,12 @@ import { PASSIVES, PASSIVE_MAX_LEVEL } from './passives';
 import type { PassiveId } from '../progression/rules/passives';
 import { SKILLS, type SkillId } from './skills';
 
+/**
+ * How many skills and passives a run may own besides the free ones: the starting skill's slot is
+ * free (so is the evolution that takes it), evolutions stay in their base's slot. Same for every class.
+ */
+export const SLOT_CAPS = { active: 4, passive: 4 } as const;
+
 /** An upgrade offered on level-up: a skill (level 1 = acquiring it) or a passive. */
 export type UpgradeDef =
   | {

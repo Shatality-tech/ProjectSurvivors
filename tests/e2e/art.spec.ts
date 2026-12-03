@@ -402,9 +402,9 @@ test.describe('AC-8: Fireball', () => {
   test('AC-8: the HUD skill line reads Fireball 1 at run start', async ({ page }) => {
     await setup(page);
     const hud = await page.evaluate(
-      () => (window.__test!.state() as unknown as { hud: { skills: string } | null }).hud,
+      () => (window.__test!.state() as unknown as { hud: { skills: string[] } | null }).hud,
     );
-    expect(hud!.skills).toBe('Fire Bolt 1');
+    expect(hud!.skills).toEqual(['Fire Bolt 1']);
   });
 
   test('AC-8: first shot at a walker on the right: texture, size, body and rotation', async ({

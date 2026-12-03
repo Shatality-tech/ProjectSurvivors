@@ -1,11 +1,10 @@
 import Phaser from 'phaser';
 import { UI_COLORS } from '../data/ui';
-import { UPGRADES } from '../data/upgrades';
 import {
   formatHp,
   formatKills,
-  formatEvolutionLine,
-  formatLoadout,
+  formatLoadoutRows,
+  formatSlotHeader,
   hpFraction,
   type LoadoutEntry,
 } from './rules/hudText';
@@ -16,6 +15,30 @@ const BAR_HEIGHT = 12;
 const BAR_TOP = 10;
 const HP_BAR_WIDTH = 160;
 const EDGE = 16;
+/** Slots used out of the cap. */
+export interface SlotCount {
+  readonly used: number;
+  readonly cap: number;
+}
+
+/** What the loadout list shows: owned entries per column and the slots used. */
+export interface LoadoutView {
+  readonly skills: readonly LoadoutEntry[];
+  readonly passives: readonly LoadoutEntry[];
+  readonly activeSlots: SlotCount;
+  readonly passiveSlots: SlotCount;
+}
+
+/** Bottom-left loadout list: two columns of 14 px text, 16 px per row. */
+const HUD_LIST = {
+  fontSizePx: 14,
+  rowHeightPx: 16,
+  passivesColumnOffsetPx: 200,
+  bottomMarginPx: 8,
+};
+/** Label of each column header. */
+const SKILLS_LABEL = 'Skills';
+const PASSIVES_LABEL = 'Passives';
 
 /** The numbers the HUD is drawn from; GameScene fills one reusable object per frame. */
 export interface HudValues {
@@ -35,13 +58,17 @@ export interface HudSnapshot {
   hpFraction: number;
   level: string;
   kills: string;
-  skills: string;
-  passives: string;
+  /** Skill rows, in slot order (no header). */
+  skills: string[];
+  /** Passive rows, in catalog order (no header). */
+  passives: string[];
+  activeSlots: SlotCount;
+  passiveSlots: SlotCount;
 }
 
 /**
  * HUD: HP bar and text (top-left), XP bar and "Lv N" (top-centre), timer and kills (top-right),
- * skills and passives (bottom-left). A plain class owned by GameScene (not a scene); its objects
+ * the skills and passives list (bottom-left). A plain class owned by GameScene (not a scene); its objects
  * live in the Game scene and are rebuilt on every restart. Texts are rewritten only when their
  * input changed, so most frames build no strings.
  */
@@ -53,8 +80,10 @@ export class Hud {
     hpFraction: -1,
     level: '',
     kills: '',
-    skills: '',
-    passives: '',
+    skills: [],
+    passives: [],
+    activeSlots: { used: 0, cap: 0 },
+    passiveSlots: { used: 0, cap: 0 },
   };
 
   private readonly hpFill: Phaser.GameObjects.Rectangle;
@@ -101,6 +130,17 @@ export class Hud {
         .setScrollFactor(0)
         .setDepth(101);
 
+    // The natural line height (font metrics plus stroke) depends on the font, so the spacing that
+    // makes rows exactly `rowHeightPx` apart is measured once from a one-line text.
+    const listColumn = (x: number): Phaser.GameObjects.Text => {
+      const column = text(x, scene.scale.height - HUD_LIST.bottomMarginPx, 0)
+        .setOrigin(0, 1)
+        .setFontSize(HUD_LIST.fontSizePx)
+        .setText('Ag');
+      column.setLineSpacing(HUD_LIST.rowHeightPx - column.height);
+      return column.setText('');
+    };
+
     bar(EDGE, HP_BAR_WIDTH, UI_COLORS.barBack, 0.5, 100);
     this.hpFill = bar(EDGE, HP_BAR_WIDTH, UI_COLORS.hpFill, 1, 101);
     this.hpText = text(EDGE, 26, 0);
@@ -109,8 +149,8 @@ export class Hud {
     this.levelText = text(xpLeft - 10, BAR_TOP - 2, 1);
     this.timeText = text(scene.scale.width - EDGE, 8, 1);
     this.killsText = text(scene.scale.width - EDGE, 28, 1);
-    this.skillsText = text(EDGE, scene.scale.height - 44, 0);
-    this.passivesText = text(EDGE, scene.scale.height - 24, 0);
+    this.skillsText = listColumn(EDGE);
+    this.passivesText = listColumn(EDGE + HUD_LIST.passivesColumnOffsetPx);
   }
 
   /** Per frame. Touches a game object only when its input changed (whole second, ceil(hp), level, kills). */
@@ -152,29 +192,25 @@ export class Hud {
   }
 
   /**
-   * Rewrites the skills and passives lines from the owned levels (by upgrade id), in catalog
-   * order, then the owned evolutions by name after the passives; an empty passives line is hidden. Allocates (strings, entry lists): call at run start and
-   * after picks, not per frame.
+   * Rewrites the two list columns: a header with the slots used, then one row per owned entry.
+   * Allocates (strings, row lists): call at run start and after picks, not per frame.
    */
-  showLoadout(
-    skillLevels: Readonly<Record<string, number>>,
-    passiveLevels: Readonly<Record<string, number>>,
-    evolutionNames: readonly string[],
-  ): void {
-    const skillEntries: LoadoutEntry[] = [];
-    const passiveEntries: LoadoutEntry[] = [];
-    for (const upgrade of UPGRADES) {
-      if (upgrade.kind === 'skill') {
-        skillEntries.push({ name: upgrade.name, level: skillLevels[upgrade.id] ?? 0 });
-      } else {
-        passiveEntries.push({ name: upgrade.name, level: passiveLevels[upgrade.id] ?? 0 });
-      }
-    }
-    this.shown.skills = formatLoadout(skillEntries);
-    // Owned evolutions follow the passives by name, with no level.
-    const passiveLine = formatLoadout(passiveEntries);
-    this.shown.passives = formatEvolutionLine(passiveLine, evolutionNames);
-    this.skillsText.setText(this.shown.skills);
-    this.passivesText.setText(this.shown.passives);
+  showLoadout(view: LoadoutView): void {
+    this.shown.skills = formatLoadoutRows(view.skills);
+    this.shown.passives = formatLoadoutRows(view.passives);
+    this.shown.activeSlots = { used: view.activeSlots.used, cap: view.activeSlots.cap };
+    this.shown.passiveSlots = { used: view.passiveSlots.used, cap: view.passiveSlots.cap };
+    this.skillsText.setText(
+      [
+        formatSlotHeader(SKILLS_LABEL, view.activeSlots.used, view.activeSlots.cap),
+        ...this.shown.skills,
+      ].join('\n'),
+    );
+    this.passivesText.setText(
+      [
+        formatSlotHeader(PASSIVES_LABEL, view.passiveSlots.used, view.passiveSlots.cap),
+        ...this.shown.passives,
+      ].join('\n'),
+    );
   }
 }

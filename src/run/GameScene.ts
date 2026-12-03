@@ -22,6 +22,8 @@ import { chosenCharacter } from '../shared/characterChoice';
 import { getLaunchOptions } from '../shared/launchOptions';
 import { getStartLevel } from '../shared/startLevel';
 import { EVOLUTIONS } from '../data/evolutions';
+import { SLOT_CAPS, UPGRADES } from '../data/upgrades';
+import { passiveEntries } from '../ui/rules/hudText';
 import { totalXpToReach } from '../progression/rules/xpCurve';
 import { SCENE_KEYS } from '../shared/sceneKeys';
 import { Hud, type HudValues } from '../ui/Hud';
@@ -215,13 +217,28 @@ export class GameScene extends Phaser.Scene {
     return true;
   }
 
-  /** Rewrites the HUD's skills and passives lines. Allocates: run start and after picks only. */
+  /** Rewrites the HUD's skills and passives list. Allocates: run start and after picks only. */
   refreshLoadout(): void {
-    this.hud.showLoadout(
-      this.skills.loadout.ownedLevels(),
-      this.passives.levels(),
-      this.evolutions.owned().map((evolution) => EVOLUTIONS[evolution.id].name),
-    );
+    const usage = this.progression.slotUsage();
+    const evolvedPassiveNames: Record<string, string> = {};
+    for (const owned of this.evolutions.owned()) {
+      const evolution = EVOLUTIONS[owned.id];
+      if (evolution.kind === 'passive') {
+        const base = owned.originals[0];
+        if (base === undefined) throw new Error(`Passive evolution has no base: ${owned.id}`);
+        evolvedPassiveNames[base] = evolution.name;
+      }
+    }
+    this.hud.showLoadout({
+      skills: this.skills.loadout.ownedEntries(),
+      passives: passiveEntries(
+        UPGRADES.filter((upgrade) => upgrade.kind === 'passive'),
+        this.passives.levels(),
+        evolvedPassiveNames,
+      ),
+      activeSlots: { used: usage.active, cap: SLOT_CAPS.active },
+      passiveSlots: { used: usage.passive, cap: SLOT_CAPS.passive },
+    });
   }
 
   /**

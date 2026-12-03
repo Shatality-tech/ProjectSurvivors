@@ -1,9 +1,11 @@
 /** Pure text and fraction helpers for the HUD (no Phaser). The timer reuses `formatRunTime`. */
 
-/** One owned skill or passive for the bottom-left loadout line. */
+/** One owned skill or passive for the bottom-left loadout list. */
 export interface LoadoutEntry {
   readonly name: string;
   readonly level: number;
+  /** True for an evolution: its row shows a star instead of a level. */
+  readonly evolved: boolean;
 }
 
 /** 'HP 73/100': hp rounded up (a sliver of health never reads 0) and clamped at 0; maxHp as is. */
@@ -22,15 +24,35 @@ export function formatKills(kills: number): string {
   return `Kills ${kills}`;
 }
 
-/** `line` followed by the evolution names, two spaces apart (no levels); `line` itself when there are none. */
-export function formatEvolutionLine(line: string, evolutionNames: readonly string[]): string {
-  return [...(line === '' ? [] : [line]), ...evolutionNames].join('  ');
+/** 'Bash 3', or 'Sonic Wave ★' for an evolution (no level). */
+export function formatLoadoutRow(entry: LoadoutEntry): string {
+  return entry.evolved ? `${entry.name} ★` : `${entry.name} ${entry.level}`;
 }
 
-/** Entries with level >= 1, in the given order, as 'Name L' joined by two spaces; '' if none. */
-export function formatLoadout(entries: readonly LoadoutEntry[]): string {
+/** Rows for the entries with level >= 1 or evolved, in the given order; [] if none. */
+export function formatLoadoutRows(entries: readonly LoadoutEntry[]): string[] {
   return entries
-    .filter((entry) => entry.level >= 1)
-    .map((entry) => `${entry.name} ${entry.level}`)
-    .join('  ');
+    .filter((entry) => entry.evolved || entry.level >= 1)
+    .map((entry) => formatLoadoutRow(entry));
+}
+
+/** Column header with the slots used: 'Skills 1/4'. */
+export function formatSlotHeader(label: string, used: number, cap: number): string {
+  return `${label} ${used}/${cap}`;
+}
+
+/**
+ * Passive entries in catalog order. A passive whose evolution is owned (`evolvedNameByBase`, keyed
+ * by the base passive id) becomes the evolution's name, evolved, in the base's row.
+ */
+export function passiveEntries(
+  passives: readonly { id: string; name: string }[],
+  levels: Readonly<Record<string, number>>,
+  evolvedNameByBase: Readonly<Record<string, string>>,
+): LoadoutEntry[] {
+  return passives.map((passive) => {
+    const evolutionName = evolvedNameByBase[passive.id];
+    if (evolutionName !== undefined) return { name: evolutionName, level: 0, evolved: true };
+    return { name: passive.name, level: levels[passive.id] ?? 0, evolved: false };
+  });
 }

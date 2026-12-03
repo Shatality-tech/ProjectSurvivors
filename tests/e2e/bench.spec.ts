@@ -89,7 +89,7 @@ test('AC-5: after the bench the HUD loadout lists Orbit and Pulse at level 5', a
   await open(page, '?test=1&bench=1&seed=1');
   await page.evaluate(() => (window.__test as unknown as BenchApi).bench({ frames: 10 }));
   const hud = await page.evaluate(
-    () => (window.__test!.state() as unknown as { hud: { skills: string } }).hud,
+    () => (window.__test!.state() as unknown as { hud: { skills: string[] } }).hud,
   );
   expect(hud.skills).toContain('Sight 5');
   expect(hud.skills).toContain('Magnum Break 5');

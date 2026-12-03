@@ -69,7 +69,7 @@ Sources: [itch.io page](https://nearq.itch.io/midgard-survivors), [official site
 | Prerequisites gate the offer | RO skill trees | **High and cheap**; see P6. |
 | Character trade-offs | Brotato | Already in class base stats (README §7). Keep the trade-offs sharp. |
 
-**Pick budget check.** With levels ~40 at the final boss (ro-migration.md §3), a run has ~39 picks. Six actives + six passives at Lv 5 is 60 levels, plus three signatures with 4 upgrades each. So **no build maxes out**: choices matter, and an evolution that needs a Lv 5 skill is a real commitment. Expect 2–3 evolutions per run at most. That is the right amount, but evolution partners must be cheap (any level) to stay reachable.
+**Pick budget check** (written for 6 + 6; the owner set the caps to 4 + 4 on 2026-12-03, so the starting skill's upgrades + 8 entries = 44 levels against ~39 picks). With levels ~40 at the final boss (ro-migration.md §3), a run has ~39 picks. Six actives + six passives at Lv 5 is 60 levels, plus three signatures with 4 upgrades each. So **no build maxes out**: choices matter, and an evolution that needs a Lv 5 skill is a real commitment. Expect 2–3 evolutions per run at most. That is the right amount, but evolution partners must be cheap (any level) to stay reachable.
 
 ## 4. Run, enemy and boss ideas
 

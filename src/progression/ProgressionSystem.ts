@@ -1,5 +1,12 @@
 import { EVOLUTIONS } from '../data/evolutions';
-import { HEAL, LEVEL_UP_CONTROLS, OFFER_WEIGHTS, UPGRADES, findUpgrade } from '../data/upgrades';
+import {
+  HEAL,
+  LEVEL_UP_CONTROLS,
+  OFFER_WEIGHTS,
+  SLOT_CAPS,
+  UPGRADES,
+  findUpgrade,
+} from '../data/upgrades';
 import { PASSIVE_IDS } from './rules/passives';
 import { SKILLS, type SkillId } from '../data/skills';
 import type { Player } from '../player/Player';
@@ -14,6 +21,12 @@ import {
   type UpgradeChoice,
   type UpgradeOption,
 } from './rules/upgradePicks';
+import {
+  activeSlotsUsed,
+  passiveSlotsUsed,
+  withinSlotCaps,
+  type SlotUsage,
+} from './rules/slotCaps';
 import { LevelUpControls } from './rules/levelUpControls';
 import { gameRng } from '../shared/rng';
 import type { ClassEvolutionRecipe } from '../data/characters';
@@ -158,8 +171,9 @@ export class ProgressionSystem {
   /**
    * Rolls 3 cards over the class's catalog (its skills, its class passives and, if the class has
    * them, the shared passives), narrowed by the test pool if one is set, without banished entries, without new skills of a kind that is full
-   * (MAX_SKILLS_OF_KIND; never the case with today's skills) and without entries an evolution
-   * replaced. Filtering does not touch the RNG. Owned entries weigh more (OFFER_WEIGHTS). Then looks for a ready evolution recipe for the
+   * (MAX_SKILLS_OF_KIND; never the case with today's skills), without entries an evolution
+   * replaced and without new skills or passives once their slots are full (SLOT_CAPS; the
+   * evolution card is never blocked). Filtering does not touch the RNG. Owned entries weigh more (OFFER_WEIGHTS). Then looks for a ready evolution recipe for the
    * extra card (no RNG either).
    */
   private roll(): void {
@@ -221,20 +235,34 @@ export class ProgressionSystem {
     return true;
   }
 
+  /** Slots in use: active (owned skills minus the free one) and passive (incl. passive evolutions). Allocates: level-up and pick time only. */
+  slotUsage(): SlotUsage {
+    return {
+      active: activeSlotsUsed(this.loadout.ownedCount),
+      passive: passiveSlotsUsed(this.passives.levels(), this.evolutions.ownedPassiveCount()),
+    };
+  }
+
   /** Current level of every owned skill and passive. Allocates: level-up time only. */
   private offerLevels(): Record<string, number> {
     return { ...this.loadout.ownedLevels(), ...this.passives.levels() };
   }
 
-  /** Entries the offers draw from, after the class, retired, banished and full-kind filters. */
+  /** Entries the offers draw from, after the class, retired, banished, full-kind and slot-cap filters. */
   private offerCatalog(): UpgradeOption[] {
     const retired = this.evolutions.retired();
-    return classCatalog(UPGRADES, this.classEntries, getUpgradePool(), this.sharedPassives).filter(
+    const available = classCatalog(
+      UPGRADES,
+      this.classEntries,
+      getUpgradePool(),
+      this.sharedPassives,
+    ).filter(
       (upgrade) =>
         !retired.has(upgrade.id) &&
         !this.controls.banished.has(upgrade.id) &&
         (upgrade.kind !== 'skill' || this.loadout.hasRoomFor(upgrade.id)),
     );
+    return withinSlotCaps(available, this.offerLevels(), this.slotUsage(), SLOT_CAPS);
   }
 }
 

@@ -32,6 +32,15 @@ export class EvolutionTracker {
     return this.ownedEvolutions;
   }
 
+  /** Number of owned evolutions that are passives; each holds its base passive's slot. */
+  ownedPassiveCount(): number {
+    let count = 0;
+    for (const owned of this.ownedEvolutions) {
+      if (EVOLUTIONS[owned.id].kind === 'passive') count++;
+    }
+    return count;
+  }
+
   /** Entry ids replaced by owned evolutions. Allocates: level-up time only. */
   retired(): ReadonlySet<string> {
     return retiredEntries(this.ownedEvolutions);
