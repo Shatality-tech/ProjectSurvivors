@@ -8,7 +8,7 @@ Rules, kinds, tags, statuses and how evolutions work: [README.md](README.md). �
 
 ## Rework (phase 42, owner 2026-12-03)
 
-Approved changes from the game-design review of 2026-12-03. The tables below still describe the game as built until phase 42 lands; numbers go to design-numbers in its spec.
+Approved changes from the game-design review of 2026-12-03. Slice 42 built DEF, Bash reach, the Provoke taunt and Brandish's densest aim ([design-numbers.md](../design-numbers.md) §24); the rest lands in 42b–42d, and until then the tables describe Pierce, Spear Stab and Phantom Thrust as built.
 
 - **Why:** in bot runs (seeds 1–2, 5:00) a Knight who dodges kills 15–32 enemies and reaches level 3–4; one who stays close reaches level 8 by 2:30 and dies at 2:33. Survivors play is about moving, and 70–90 px reach means moving = not hitting.
 - **Knight DEF:** a base −25 % contact damage taken (RO DEF), so wading in is the class fantasy. VIT's Knight bonus adds to it (README §6).
@@ -26,9 +26,9 @@ From Swordman (built in phase 11, kept as they are):
 
 | Skill | Kind | Tags | In the game | Upgrades / Lv 5 |
 |---|---|---|---|---|
-| **Bash** ★ | strike | physical, melee | Heavy blow to the nearest enemy within 70 px, 30 px splash. | damage, cooldown, splash. Lv 5 *Fatal Blow*: 25 % stun for 1 s |
+| **Bash** ★ | strike | physical, melee | Heavy blow to the nearest enemy within 110 px, 30 px splash. | damage, cooldown, splash. Lv 5 *Fatal Blow*: 25 % stun for 1 s |
 | Magnum Break | nova | physical, melee, fire | Fire burst around you (90 px), pushes enemies back, short fire bonus after. | radius, damage, cooldown. Lv 5: burn |
-| Provoke | nova | debuff | Every 6 s, enemies within 150 px become *vulnerable* (+15 % damage taken) for 3 s. | radius, %, duration |
+| Provoke | nova | debuff | Every 6 s, enemies within 150 px become *vulnerable* (+15 % damage taken) for 3 s and are pulled 60 px toward you (never closer than 40 px). | radius, %, duration |
 | Endure | buff | — | Every 12 s: 2 s of −50 % contact damage. | duration, cooldown. Lv 5: +200 ms invulnerability after hits |
 | Sword Mastery | passive | melee | +8 % melee damage per level. | |
 | Increase HP Recovery | passive | — | +0.5 HP/s per level. | |
@@ -40,7 +40,7 @@ From Knight:
 | Bowling Bash | strike + knockback | physical, melee | Smashes the nearest enemy (≤ 80 px) and launches it 160 px. Enemies it flies through take the same damage and are pushed too: the gutter ball. RO: up to 4 hits in a 5×5 area with knockback. | damage, launch distance, cooldown. Lv 5: launches 2 enemies |
 | Pierce | strike (multi-hit) | physical, spear | Spear jab on the nearest enemy within 90 px: 1 hit on small enemies, 2 on brutes, 3 on elites and bosses (RO: hit count by target size). | damage, cooldown. Lv 5: +1 hit on everything |
 | Spear Stab | line | physical, spear | Thrust 200 px toward the nearest enemy. Hits everything on the line and pushes it back. | length, damage. Lv 5: +1 thrust |
-| Brandish Spear | cone | physical, spear | 120° sweep, 110 px, in your movement direction, with knockback. | range, damage, cooldown |
+| Brandish Spear | cone | physical, spear | 120° sweep, 110 px, at the densest group in range, with knockback. | range, damage, cooldown |
 | Spear Boomerang | bounce | physical, spear | Spear thrown out to 300 px that comes back, hitting on both ways. | count, damage, range |
 | Spear Mastery | passive | spear | +8 % spear damage per level (RO: +4 ATK per level with spears). | |
 | Two-Hand Quicken | passive | melee | −5 % melee cooldowns per level (RO: attack speed buff for two-handed swords; a timed buff adds little here). | |

@@ -31,8 +31,8 @@ export interface CombatParts {
   /** Asks the run to end if the player died or the boss was killed. */
   readonly checkOutcome: () => void;
   /**
-   * Factor the player's skills put on a contact hit about to land at `nowMs` (Endure: 0.5 while
-   * active). Called only for hits that can land, because it may start a buff.
+   * Factor on a contact hit about to land at `nowMs`: the class's DEF cut times the skills' cuts
+   * (Endure: 0.5 while active). Called only for hits that can land, because it may start a buff.
    */
   readonly contactDamageMultiplier: (nowMs: number) => number;
   /**

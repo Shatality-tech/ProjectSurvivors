@@ -69,11 +69,11 @@ test.describe('AC-4: Bash strikes', () => {
     expect(s.enemyList.find((e) => e.type === 'walker')!.hp).toBeCloseTo(1000, 6);
   });
 
-  test('AC-4: a walker alone at (75, 0) is never hit (reach 70 is centre to centre)', async ({
+  test('AC-4: a walker alone at (125, 0) is never hit (reach 110 is centre to centre)', async ({
     page,
   }) => {
     await openClass(page);
-    await spawnWithHp(page, 'walker', 1, { x: 75, y: 0 }, 1000);
+    await spawnWithHp(page, 'walker', 1, { x: 125, y: 0 }, 1000);
     await rootAll(page);
     await step(page, 3000);
     const s = await read(page);
@@ -207,7 +207,7 @@ test.describe('AC-4: Bash strikes', () => {
     expect(s.pools.find((entry) => entry.name === 'strikeFlashes')!.total).toBe(6);
   });
 
-  test('AC-4: state().skills shows Bash with reach 70 and splash 30 at level 1', async ({
+  test('AC-4: state().skills shows Bash with reach 110 and splash 30 at level 1', async ({
     page,
   }) => {
     await openClass(page);
@@ -217,7 +217,7 @@ test.describe('AC-4: Bash strikes', () => {
     expect(bash.level).toBe(1);
     expect(bash.damage).toBe(20);
     expect(bash.cooldownMs).toBeCloseTo(1000, 6);
-    expect(bash.range).toBe(70);
+    expect(bash.range).toBe(110);
     expect(bash.area).toBe(30);
   });
 
@@ -284,7 +284,7 @@ async function runFatalBlowScenario(page: Page): Promise<FatalBlowRun> {
 }
 
 test.describe('AC-5: Bash levels and Fatal Blow', () => {
-  test('AC-5: Bash L5 shows damage 34, cooldown 800, reach 70, splash 45 in state().skills', async ({
+  test('AC-5: Bash L5 shows damage 34, cooldown 800, reach 110, splash 45 in state().skills', async ({
     page,
   }) => {
     await openClass(page);
@@ -293,7 +293,7 @@ test.describe('AC-5: Bash levels and Fatal Blow', () => {
     expect(bash.level).toBe(5);
     expect(bash.damage).toBe(34);
     expect(bash.cooldownMs).toBeCloseTo(800, 6);
-    expect(bash.range).toBe(70);
+    expect(bash.range).toBe(110);
     expect(bash.area).toBe(45);
   });
 

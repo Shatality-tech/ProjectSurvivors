@@ -20,7 +20,10 @@ import {
 // Times that start inside the contact callback are read from state() (untilMs), not from elapsedMs:
 // overlap callbacks see the clock before the frame's advance (decisions 2026-11-30).
 
-const WALKER_CONTACT = 8;
+// Knight DEF (slice 42): contact hits are multiplied by 0.75 before Endure's 0.5, so a walker hit
+// is 6 and an Endure hit 3.
+const KNIGHT_DEF = 0.75;
+const WALKER_CONTACT = 8 * KNIGHT_DEF;
 const KNIGHT_HP = 140;
 
 /** A mortal Knight with Endure L`level` taken; the walker is spawned by the case. */
@@ -36,7 +39,7 @@ const hpOf = (state: KitState): number => state.player!.hp;
 const untilHit = (page: Page, hpBefore: number): Promise<KitState> =>
   stepUntilKit(page, (state) => hpOf(state) < hpBefore - 0.0001, 200);
 
-test('AC-4: the first contact hit takes 4 HP and starts Endure (active, untilMs = activation + 2000, aura visible)', async ({
+test('AC-4: the first contact hit takes 3 HP and starts Endure (active, untilMs = activation + 2000, aura visible)', async ({
   page,
 }) => {
   await openWithEndure(page);
@@ -59,7 +62,7 @@ test('AC-4: the first contact hit takes 4 HP and starts Endure (active, untilMs 
   expect(buff.readyAtMs - buff.untilMs).toBeCloseTo(10000, 3);
 });
 
-test('AC-4: every hit before untilMs takes 4, the first hit after it takes 8 and does not restart Endure', async ({
+test('AC-4: every hit before untilMs takes 3, the first hit after it takes 6 and does not restart Endure', async ({
   page,
 }) => {
   await openWithEndure(page);
@@ -68,7 +71,9 @@ test('AC-4: every hit before untilMs takes 4, the first hit after it takes 8 and
   const until = first.buffs![0]!.untilMs;
   const readyAt = first.buffs![0]!.readyAtMs;
 
-  const hits: { at: number; damage: number }[] = [{ at: first.elapsedMs, damage: 4 }];
+  const hits: { at: number; damage: number }[] = [
+    { at: first.elapsedMs, damage: WALKER_CONTACT / 2 },
+  ];
   let hp = hpOf(first);
   while (hits.length < 6) {
     const next = await untilHit(page, hp);
@@ -79,14 +84,16 @@ test('AC-4: every hit before untilMs takes 4, the first hit after it takes 8 and
   // The second hit comes after the 500 ms window and still inside the 2000 ms of Endure.
   expect(hits[1]!.at - hits[0]!.at).toBeGreaterThanOrEqual(480);
   expect(hits[1]!.at).toBeLessThan(until);
-  expect(hits[1]!.damage).toBeCloseTo(4, 6);
+  expect(hits[1]!.damage).toBeCloseTo(WALKER_CONTACT / 2, 6);
 
   // Hits clearly before untilMs take 4, hits clearly after it take 8 (a hit within one frame of the
   // end may fall either way).
   const margin = 2 * FRAME_MS;
   for (const hit of hits) {
-    if (hit.at < until - margin) expect(hit.damage, `hit at ${hit.at}`).toBeCloseTo(4, 6);
-    if (hit.at > until + margin) expect(hit.damage, `hit at ${hit.at}`).toBeCloseTo(8, 6);
+    if (hit.at < until - margin)
+      expect(hit.damage, `hit at ${hit.at}`).toBeCloseTo(WALKER_CONTACT / 2, 6);
+    if (hit.at > until + margin)
+      expect(hit.damage, `hit at ${hit.at}`).toBeCloseTo(WALKER_CONTACT, 6);
   }
   expect(hits.some((hit) => hit.at > until + margin)).toBe(true);
 
@@ -98,7 +105,7 @@ test('AC-4: every hit before untilMs takes 4, the first hit after it takes 8 and
   expect(later.readyAtMs).toBe(readyAt);
 });
 
-test('AC-4: after the cooldown, invincibility blocks Endure; with it off the next hit takes 4 and restarts Endure', async ({
+test('AC-4: after the cooldown, invincibility blocks Endure; with it off the next hit takes 3 and restarts Endure', async ({
   page,
 }) => {
   await openWithEndure(page);
@@ -121,7 +128,7 @@ test('AC-4: after the cooldown, invincibility blocks Endure; with it off the nex
   await setInvincible(page, false);
   const hpBefore = hpOf(await kit(page));
   const hit = await untilHit(page, hpBefore);
-  expect(hpBefore - hpOf(hit)).toBeCloseTo(4, 6);
+  expect(hpBefore - hpOf(hit)).toBeCloseTo(WALKER_CONTACT / 2, 6);
   const restarted = hit.buffs![0]!;
   expect(restarted.active).toBe(true);
   expect(restarted.untilMs).toBeGreaterThan(first.buffs![0]!.untilMs);
@@ -172,9 +179,9 @@ test('AC-4: a hit blocked by the invulnerability window never starts Endure (End
   expect((await buffOf(page, 'endure')).active).toBe(false);
   expect((await buffOf(page, 'endure')).readyAtMs).toBe(0);
 
-  // The next hit that lands starts it and takes 4.
+  // The next hit that lands starts it and takes 3.
   const next = await untilHit(page, hpOf(blocked));
-  expect(hpOf(blocked) - hpOf(next)).toBeCloseTo(4, 6);
+  expect(hpOf(blocked) - hpOf(next)).toBeCloseTo(WALKER_CONTACT / 2, 6);
   expect(next.buffs![0]!.active).toBe(true);
 });
 
@@ -241,7 +248,7 @@ test('AC-4: without Endure the window is 500 ms, and a Wizard stays at 500', asy
   expect((await kit(page)).invulnerabilityMs).toBe(500);
 });
 
-test('Regression (slice 17 review): turning Endure off while it is active keeps the cut and the aura until untilMs; afterwards a hit takes 8 and Endure does not start (disabled)', async ({
+test('Regression (slice 17 review): turning Endure off while it is active keeps the cut and the aura until untilMs; afterwards a hit takes 6 and Endure does not start (disabled)', async ({
   page,
 }) => {
   await openWithEndure(page);
@@ -253,7 +260,7 @@ test('Regression (slice 17 review): turning Endure off while it is active keeps 
   // After the 500 ms window, still before untilMs: still cut, still active, aura still shown.
   const second = await untilHit(page, hpOf(first));
   expect(second.elapsedMs).toBeLessThan(started.untilMs);
-  expect(hpOf(first) - hpOf(second)).toBeCloseTo(4, 6);
+  expect(hpOf(first) - hpOf(second)).toBeCloseTo(WALKER_CONTACT / 2, 6);
   expect(second.buffs![0]!.active).toBe(true);
   expect(second.buffs![0]!.auraVisible).toBe(true);
 
@@ -265,18 +272,18 @@ test('Regression (slice 17 review): turning Endure off while it is active keeps 
     hp = hpOf(late);
   }
   const afterEnd = await untilHit(page, hp);
-  expect(hp - hpOf(afterEnd)).toBeCloseTo(8, 6);
+  expect(hp - hpOf(afterEnd)).toBeCloseTo(WALKER_CONTACT, 6);
   expect(afterEnd.buffs![0]!.active).toBe(false);
   expect(afterEnd.buffs![0]!.auraVisible).toBe(false);
   expect(afterEnd.buffs![0]!.untilMs).toBe(started.untilMs);
 
-  // Past the cooldown it would be ready again, but it is disabled: the next hit still takes 8.
+  // Past the cooldown it would be ready again, but it is disabled: the next hit still takes 6.
   await setInvincible(page, true);
   while ((await kit(page)).elapsedMs < started.readyAtMs + 500) await step(page, 1000);
   await setInvincible(page, false);
   const hpBefore = hpOf(await kit(page));
   const next = await untilHit(page, hpBefore);
-  expect(hpBefore - hpOf(next)).toBeCloseTo(8, 6);
+  expect(hpBefore - hpOf(next)).toBeCloseTo(WALKER_CONTACT, 6);
   expect(next.buffs![0]!.active).toBe(false);
   expect(next.buffs![0]!.untilMs).toBe(started.untilMs);
 });

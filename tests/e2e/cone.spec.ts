@@ -5,7 +5,9 @@ import { FRAME_MS, HUGE_HP, moveFor, poolState, skillOf } from './helpers/knight
 
 // Slice 19c AC-2 (Brandish Spear, kind `cone`) and the AC-6 cone-look counter. Common setup:
 // ?test=1&seed=1&class=knight, Bash off, spawning off, pickup off, invincible. Enemies are rooted
-// and spawned relative to where the player stopped (the cone aims along the last movement).
+// and spawned relative to where the player stopped. Since slice 42 the cone aims at the densest
+// group (`coneAim: 'densest'`), not along the last movement; the move direction is only kept in
+// state().aim.
 
 const PUSH_DONE_MS = 250;
 const TOLERANCE = 3; // px; a push is exact, neighbours may separate a pixel or two
@@ -36,7 +38,7 @@ test.describe('AC-2: Brandish Spear', () => {
     expect(aim.y).toBeCloseTo(0, 6);
   });
 
-  test('AC-2: after moving right and stopping: walkers at 80 px right and at 80 px at 50 degrees take 18 and are pushed 40 px outward; 70 degrees, 80 px left and 160 px right take nothing', async ({
+  test('AC-2: after moving right and stopping, the cone aims at the densest group (slice 42): walkers at 80 px at 0, 50 and 70 degrees take 18 and are pushed 40 px outward; 80 px left and 160 px right take nothing', async ({
     page,
   }) => {
     await openSpearRun(page, [['brandishSpear', 1]]);
@@ -62,17 +64,22 @@ test.describe('AC-2: Brandish Spear', () => {
     await step(page, PUSH_DONE_MS);
     const s = await poolState(page);
     expect(s.cones!.fired).toBe(1);
-    expect(s.cones!.hits).toBe(2);
-    expect(s.enemyList.map((enemy) => enemy.hp)).toEqual([82, 82, 100, 100, 100]);
+    // The 120 degree cone aimed at the 50 degree walker holds the 0, 50 and 70 degree ones (3), the
+    // one aimed at 0 degrees would hold only 2.
+    expect(s.cones!.hits).toBe(3);
+    expect(s.enemyList.map((enemy) => enemy.hp)).toEqual([82, 82, 82, 100, 100]);
     // Pushed 40 px along the line from the player through the enemy.
-    const first = s.enemyList[0]!;
-    expect(first.x - player.x).toBeCloseTo(120, 0);
-    expect(Math.abs(first.y - player.y)).toBeLessThan(TOLERANCE);
-    const second = s.enemyList[1]!;
-    const wanted = polar(120, 50);
-    expect(Math.abs(second.x - player.x - wanted.x)).toBeLessThan(TOLERANCE);
-    expect(Math.abs(second.y - player.y - wanted.y)).toBeLessThan(TOLERANCE);
-    for (const index of [2, 3, 4]) {
+    for (const [index, degrees] of [
+      [0, 0],
+      [1, 50],
+      [2, 70],
+    ] as const) {
+      const hit = s.enemyList[index]!;
+      const wanted = polar(120, degrees);
+      expect(Math.abs(hit.x - player.x - wanted.x), `hit ${index} x`).toBeLessThan(TOLERANCE);
+      expect(Math.abs(hit.y - player.y - wanted.y), `hit ${index} y`).toBeLessThan(TOLERANCE);
+    }
+    for (const index of [3, 4]) {
       const untouched = s.enemyList[index]!;
       const start = offsets[index]!;
       expect(Math.abs(untouched.x - player.x - start.x)).toBeLessThan(TOLERANCE);
@@ -80,7 +87,7 @@ test.describe('AC-2: Brandish Spear', () => {
     }
   });
 
-  test('AC-2: after moving up: a walker 80 px above is hit and one 80 px right is not', async ({
+  test('AC-2: after moving up the cone still goes to the denser group (slice 42): two walkers 80 px right are hit, the one 80 px above is not', async ({
     page,
   }) => {
     await openSpearRun(page, [['brandishSpear', 1]]);
@@ -91,11 +98,12 @@ test.describe('AC-2: Brandish Spear', () => {
     expect(aim.y).toBeCloseTo(-1, 6);
     await spawnRooted(page, [
       { type: 'walker', x: player.x, y: player.y - 80, hp: 100 },
-      { type: 'walker', x: player.x + 80, y: player.y, hp: 100 },
+      { type: 'walker', x: player.x + 80, y: player.y - 15, hp: 100 },
+      { type: 'walker', x: player.x + 80, y: player.y + 15, hp: 100 },
     ]);
     await step(page, FRAME_MS);
     const s = await poolState(page);
-    expect(s.enemyList.map((enemy) => enemy.hp)).toEqual([82, 100]);
+    expect(s.enemyList.map((enemy) => enemy.hp)).toEqual([100, 82, 82]);
   });
 
   test('AC-2: the aim keeps the last movement direction while standing still and follows a new one (left)', async ({
@@ -120,7 +128,7 @@ test.describe('AC-2: Brandish Spear', () => {
     expect(Math.hypot(aim.x, aim.y)).toBeCloseTo(1, 3);
   });
 
-  test('AC-2: after a diagonal move the cone follows the diagonal (a walker 80 px down-right is hit, one 80 px up-left is not)', async ({
+  test('AC-2: after a diagonal move (down-right) the cone goes to the denser group, up-left (slice 42): two walkers 80 px up-left are hit, the one 80 px down-right is not', async ({
     page,
   }) => {
     await openSpearRun(page, [['brandishSpear', 1]]);
@@ -129,10 +137,11 @@ test.describe('AC-2: Brandish Spear', () => {
     const d = 80 * Math.SQRT1_2;
     await spawnRooted(page, [
       { type: 'walker', x: player.x + d, y: player.y + d, hp: 100 },
-      { type: 'walker', x: player.x - d, y: player.y - d, hp: 100 },
+      { type: 'walker', x: player.x - d - 10, y: player.y - d, hp: 100 },
+      { type: 'walker', x: player.x - d, y: player.y - d - 10, hp: 100 },
     ]);
     await step(page, FRAME_MS);
-    expect((await poolState(page)).enemyList.map((enemy) => enemy.hp)).toEqual([82, 100]);
+    expect((await poolState(page)).enemyList.map((enemy) => enemy.hp)).toEqual([100, 82, 82]);
   });
 
   test('AC-2: an enemy centred on the player counts', async ({ page }) => {
@@ -165,19 +174,21 @@ test.describe('AC-2: Brandish Spear', () => {
     expect(s.enemyList[0]!.hp).toBe(82);
   });
 
-  test('AC-2: no enemy in the cone: no cast and the cooldown stays ready (it fires on the first frame one steps in)', async ({
+  test('AC-2: no enemy within range: no cast and the cooldown stays ready (it fires on the first frame one steps in, even behind the player)', async ({
     page,
   }) => {
     await openSpearRun(page, [['brandishSpear', 1]]);
-    await spawnRooted(page, [{ type: 'walker', x: -60, y: 0, hp: HUGE_HP }]); // behind: aim is right
+    await spawnRooted(page, [{ type: 'walker', x: 200, y: 0, hp: HUGE_HP }]); // beyond 110 + 14
     await step(page, 3000);
     let s = await poolState(page);
     expect(s.cones!.fired).toBe(0);
     expect(s.enemyList[0]!.hp).toBe(HUGE_HP);
-    await spawnRooted(page, [{ type: 'walker', x: 60, y: 0, hp: HUGE_HP }]);
+    // Behind the player is fine now: the aim is the densest group, not the move direction.
+    await spawnRooted(page, [{ type: 'walker', x: -60, y: 0, hp: HUGE_HP }]);
     await step(page, FRAME_MS);
     s = await poolState(page);
     expect(s.cones!.fired).toBe(1);
+    expect(s.enemyList[1]!.hp).toBe(HUGE_HP - 18);
   });
 
   test('AC-2: the cooldown is 1800 ms from the cast', async ({ page }) => {

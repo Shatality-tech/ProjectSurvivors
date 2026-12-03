@@ -159,8 +159,8 @@ describe('AC-3/4/5: data of the three evolutions (Numbers table)', () => {
     expect(def.callOut).toBe(true);
   });
 
-  it('AC-3: Brandish Spear keeps the move-direction aim; only cones have a cone aim', () => {
-    expect((SKILLS.brandishSpear as unknown as { coneAim: string }).coneAim).toBe('move');
+  it('AC-3: Brandish Spear aims at the densest group (slice 42); only cones have a cone aim', () => {
+    expect((SKILLS.brandishSpear as unknown as { coneAim: string }).coneAim).toBe('densest');
     for (const def of Object.values(SKILLS)) {
       const aim = (def as unknown as { coneAim: string | null }).coneAim;
       if (def.kind === 'cone') expect(aim, def.id).not.toBeNull();

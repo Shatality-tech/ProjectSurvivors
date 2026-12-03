@@ -37,7 +37,9 @@ describe('Provoke data', () => {
 
   it('AC-1: has the Provoke mark red 0xe02a2a and the card description', () => {
     expect(SKILLS.provoke.color).toBe(0xe02a2a);
-    expect(SKILLS.provoke.description).toBe('Every 6 s, enemies within 150 px take +15% damage');
+    expect(SKILLS.provoke.description).toBe(
+      'Every 6 s, marks and pulls enemies within 150 px: +15% damage taken',
+    );
   });
 
   it('AC-1: skillStats gives range 150 / 180 / 180 / 180 / 210 and cooldown 6000 at every level', () => {

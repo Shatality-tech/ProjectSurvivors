@@ -1,7 +1,8 @@
 /**
  * The Wizard's base stats (docs/design-numbers.md section 1), used by `CHARACTERS.wizard` in
  * `characters.ts`. Speed px/s, radius px, invulnerabilityMs = window after a hit during which no
- * further damage lands, gemPickupRadius = px within which XP gems start flying to the player.
+ * further damage lands, gemPickupRadius = px within which XP gems start flying to the player, contactDamageTaken =
+ * multiplier on every contact hit (1 = no cut).
  */
 export const PLAYER = {
   speed: 160,
@@ -9,6 +10,7 @@ export const PLAYER = {
   radius: 14,
   invulnerabilityMs: 500,
   gemPickupRadius: 100,
+  contactDamageTaken: 1,
 } as const;
 
 /** The Knight's base stats (docs/design-numbers.md section 14), same fields as `PLAYER`. */
@@ -18,6 +20,7 @@ export const KNIGHT = {
   radius: 14,
   invulnerabilityMs: 500,
   gemPickupRadius: 100,
+  contactDamageTaken: 0.75,
 } as const;
 
 /** Placeholder fill colour of the player; skills and enemies must differ from it. */

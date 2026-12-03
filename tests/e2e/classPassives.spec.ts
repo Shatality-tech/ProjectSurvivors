@@ -19,6 +19,8 @@ import {
 
 const KNIGHT_HP = 140;
 const WALKER_CONTACT = 8;
+// Knight DEF (slice 42): every contact hit on the Knight is multiplied by 0.75, on top of buff cuts.
+const KNIGHT_DEF = 0.75;
 
 test('AC-5: Sword Mastery L3 gives Bash 24.8 damage and Magnum Break about 14.88 (+24%)', async ({
   page,
@@ -59,7 +61,7 @@ test('AC-5: with Sword Mastery L3 and the fire bonus on top, Bash is about 28.8 
   expect(s.skills.find((skill) => skill.id === 'bash')!.damage).toBeCloseTo(28.8, 6);
 });
 
-test('AC-5: Increase HP Recovery L2: one walker hit takes HP to 132 / 140, then 5000 ms of regeneration heals to 137 (+-0.1), even with invincibility on', async ({
+test('AC-5: Increase HP Recovery L2: one walker hit takes HP to 134 / 140, then 5000 ms of regeneration heals to 139 (+-0.1), even with invincibility on', async ({
   page,
 }) => {
   await openKit(page, { mortal: true });
@@ -69,14 +71,14 @@ test('AC-5: Increase HP Recovery L2: one walker hit takes HP to 132 / 140, then 
 
   await spawnTough(page, 'walker', { x: 0, y: 0 });
   const hit = await stepUntilKit(page, (s) => s.player!.hp < KNIGHT_HP - 1, 200);
-  expect(hit.player!.hp).toBeCloseTo(KNIGHT_HP - WALKER_CONTACT, 1);
+  expect(hit.player!.hp).toBeCloseTo(KNIGHT_HP - WALKER_CONTACT * KNIGHT_DEF, 1);
   await setInvincible(page, true);
 
   const before = (await kit(page)).player!.hp;
   await step(page, 5000);
   const healed = (await kit(page)).player!.hp;
   expect(Math.abs(healed - (before + 5))).toBeLessThanOrEqual(0.1);
-  expect(Math.abs(healed - 137)).toBeLessThanOrEqual(0.2);
+  expect(Math.abs(healed - 139)).toBeLessThanOrEqual(0.2);
 });
 
 test('AC-5: regeneration never goes above max HP', async ({ page }) => {

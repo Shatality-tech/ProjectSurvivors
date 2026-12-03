@@ -20,6 +20,8 @@ export interface CharacterStats {
   readonly invulnerabilityMs: number;
   /** px within which XP gems start flying to the player. */
   readonly gemPickupRadius: number;
+  /** Multiplier on every contact hit, in (0, 1]; 1 = no cut. Stacks with Endure, Frenzy and Death Bound. */
+  readonly contactDamageTaken: number;
 }
 
 /**

@@ -18,6 +18,7 @@ import { novaRingScale } from '../../rules/novaLook';
 import { removeSlot } from '../../rules/slotArrays';
 import type { OwnedSkill } from '../../SkillLoadout';
 import { applyOnHitStatus, type OnHitStatusContext } from '../onHitStatus';
+import { TauntPuller } from '../tauntPull';
 import type { SkillHooks, SkillKindBehaviour } from '../skillKind';
 
 /**
@@ -50,6 +51,7 @@ export class NovaEmitter implements SkillKindBehaviour {
   hitCount = 0;
 
   private readonly statusContext: OnHitStatusContext;
+  private readonly taunt: TauntPuller;
 
   constructor(
     scene: Phaser.Scene,
@@ -60,6 +62,7 @@ export class NovaEmitter implements SkillKindBehaviour {
   ) {
     const application: StatusApplication = { durationMs: 0, strength: 0, sourceX: 0, sourceY: 0 };
     this.statusContext = { hooks, application, player, result: { rolled: false, outcome: null } };
+    this.taunt = new TauntPuller(hooks, player);
     for (let slot = 0; slot < MAX_NOVA_SKILLS; slot++) {
       // Any generated nova texture will do: `onSkillAdded` sets the slot's own.
       this.rings.push(
@@ -258,7 +261,8 @@ export class NovaEmitter implements SkillKindBehaviour {
       const dx = enemy.x - this.player.x;
       const dy = enemy.y - this.player.y;
       const distanceSquared = dx * dx + dy * dy;
-      if (distanceSquared <= rangeSquared) this.affect(enemy, skill, Math.sqrt(distanceSquared));
+      if (distanceSquared <= rangeSquared)
+        this.affect(enemy, skill, Math.sqrt(distanceSquared), nowMs);
     }
     if (this.hooks.isRunEnded()) return false;
     this.ringStartMs[slot] = nowMs;
@@ -271,7 +275,7 @@ export class NovaEmitter implements SkillKindBehaviour {
    * Damage (more inside the inner burst), then knockback, then the on-hit status of one enemy in
    * range, `distancePx` from the player (centre to centre).
    */
-  private affect(enemy: Enemy, skill: OwnedSkill, distancePx: number): void {
+  private affect(enemy: Enemy, skill: OwnedSkill, distancePx: number, nowMs: number): void {
     if (skill.stats.damage > 0) {
       const damage = innerBurstDamage(skill.stats.damage, distancePx, skill.def.innerBurst);
       // Each hit is separate (own number); an enemy the first one kills takes no second.
@@ -288,6 +292,8 @@ export class NovaEmitter implements SkillKindBehaviour {
     if (skill.stats.damage <= 0 && result.outcome === 'applied') {
       this.hooks.statusFlash(enemy, skill.def.color);
     }
+    if (skill.def.taunt !== null)
+      this.taunt.pull(enemy, this.player.x, this.player.y, skill.def.taunt, nowMs);
   }
 
   /** Pushes `enemy` `distancePx` away from the player through the shared status path. */

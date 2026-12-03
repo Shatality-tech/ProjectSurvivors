@@ -13,6 +13,7 @@ import type {
   SkillReflectWindow,
   SkillSelfBuff,
   SkillStatusOnHit,
+  SkillTaunt,
   SkillTags,
   SkillTimedBonus,
   TargetRule,
@@ -127,6 +128,8 @@ export interface SkillDef {
   readonly coneAim: ConeAim | null;
   /** Times a nova hits each enemy inside it per cast (Wind Cutter 2); 1 for every other skill. */
   readonly hitsPerCast: number;
+  /** Each cast pulls every enemy in range toward the player (Provoke); null for none. Novas only. */
+  readonly taunt: SkillTaunt | null;
 }
 
 /**
@@ -142,18 +145,21 @@ export const BUFF_AURA = {
   iconGapPx: 6,
 } as const;
 
+/** The pull of Provoke and of Frenzy's pulses: 60 px toward the player, stopping 40 px from it. */
+const PROVOKE_TAUNT: SkillTaunt = { pullPx: 60, stopAtPx: 40 };
+
 /** All skills. */
 export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
   bash: {
     id: 'bash',
     kind: 'strike',
     name: 'Bash',
-    description: 'Hits the nearest enemy within 70 px for 20, 30 px splash',
+    description: 'Hits the nearest enemy within 110 px for 20, 30 px splash',
     color: 0xffd9a0,
     radius: 32,
     labels: { count: 'hit', range: 'reach', speed: 'speed', area: 'splash' },
     tags: { damageType: 'physical', element: 'neutral', families: ['melee'] },
-    base: { damage: 20, cooldownMs: 1000, count: 1, pierce: 0, speed: 0, range: 70, area: 30 },
+    base: { damage: 20, cooldownMs: 1000, count: 1, pierce: 0, speed: 0, range: 110, area: 30 },
     upgrades: [{ damageAdd: 6 }, { cooldownPercent: -20 }, { areaAdd: 15 }, { damageAdd: 8 }],
     statusOnHit: { status: 'stun', chancePercent: 25, durationMs: 1000, strength: 0, fromLevel: 5 },
     knockbackPx: 0,
@@ -174,6 +180,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     reflectWindow: null,
     coneAim: null,
     hitsPerCast: 1,
+    taunt: null,
   },
   fireBolt: {
     id: 'fireBolt',
@@ -210,6 +217,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     reflectWindow: null,
     coneAim: null,
     hitsPerCast: 1,
+    taunt: null,
   },
   sight: {
     id: 'sight',
@@ -246,6 +254,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     reflectWindow: null,
     coneAim: null,
     hitsPerCast: 1,
+    taunt: null,
   },
   magnumBreak: {
     id: 'magnumBreak',
@@ -295,12 +304,13 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     reflectWindow: null,
     coneAim: null,
     hitsPerCast: 1,
+    taunt: null,
   },
   provoke: {
     id: 'provoke',
     kind: 'nova',
     name: 'Provoke',
-    description: 'Every 6 s, enemies within 150 px take +15% damage',
+    description: 'Every 6 s, marks and pulls enemies within 150 px: +15% damage taken',
     color: 0xe02a2a,
     radius: 64,
     labels: { count: 'burst', range: 'radius', speed: 'speed', area: 'area' },
@@ -337,6 +347,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     reflectWindow: null,
     coneAim: null,
     hitsPerCast: 1,
+    taunt: PROVOKE_TAUNT,
   },
   endure: {
     id: 'endure',
@@ -381,6 +392,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     reflectWindow: null,
     coneAim: null,
     hitsPerCast: 1,
+    taunt: null,
   },
   pierce: {
     id: 'pierce',
@@ -412,6 +424,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     reflectWindow: null,
     coneAim: null,
     hitsPerCast: 1,
+    taunt: null,
   },
   spearStab: {
     id: 'spearStab',
@@ -444,6 +457,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     reflectWindow: null,
     coneAim: null,
     hitsPerCast: 1,
+    taunt: null,
   },
   sonicWave: {
     id: 'sonicWave',
@@ -475,6 +489,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     reflectWindow: null,
     coneAim: null,
     hitsPerCast: 1,
+    taunt: null,
   },
   bowlingBash: {
     id: 'bowlingBash',
@@ -506,12 +521,13 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     reflectWindow: null,
     coneAim: null,
     hitsPerCast: 1,
+    taunt: null,
   },
   brandishSpear: {
     id: 'brandishSpear',
     kind: 'cone',
     name: 'Brandish Spear',
-    description: 'Sweeps a spear 110 px in a 120° cone ahead for 18, pushes back',
+    description: 'Sweeps a spear 110 px in a 120° cone at the densest group for 18, pushes back',
     color: 0xdfe6ee,
     radius: 4,
     labels: { count: 'sweep', range: 'range', speed: 'speed', area: 'angle' },
@@ -540,8 +556,9 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     innerBurst: null,
     blockBurst: null,
     reflectWindow: null,
-    coneAim: 'move',
+    coneAim: 'densest',
     hitsPerCast: 1,
+    taunt: null,
   },
   spearBoomerang: {
     id: 'spearBoomerang',
@@ -574,6 +591,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     reflectWindow: null,
     coneAim: null,
     hitsPerCast: 1,
+    taunt: null,
   },
   counterAttack: {
     id: 'counterAttack',
@@ -610,6 +628,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     reflectWindow: null,
     coneAim: null,
     hitsPerCast: 1,
+    taunt: null,
   },
   clashingSpiral: {
     id: 'clashingSpiral',
@@ -641,6 +660,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     reflectWindow: null,
     coneAim: null,
     hitsPerCast: 1,
+    taunt: null,
   },
   hundredSpears: {
     id: 'hundredSpears',
@@ -672,6 +692,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     reflectWindow: null,
     coneAim: null,
     hitsPerCast: 1,
+    taunt: null,
   },
   phantomThrust: {
     id: 'phantomThrust',
@@ -703,6 +724,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     reflectWindow: null,
     coneAim: null,
     hitsPerCast: 1,
+    taunt: null,
   },
   ignitionBreak: {
     id: 'ignitionBreak',
@@ -747,13 +769,14 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     reflectWindow: null,
     coneAim: null,
     hitsPerCast: 1,
+    taunt: null,
   },
   frenzy: {
     id: 'frenzy',
     kind: 'buff',
     name: 'Frenzy',
     description:
-      'Every 15 s, for 6 s: +40% damage, -30% cooldowns, -50% contact damage, enemies near you are provoked',
+      'Every 15 s, for 6 s: +40% damage, -30% cooldowns, -50% contact damage, enemies near you are marked and pulled',
     color: 0xff3b3b,
     radius: BUFF_AURA.radius,
     labels: { count: 'bolt', range: 'range', speed: 'speed', area: 'area' },
@@ -775,6 +798,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
         durationMs: 3000,
         rangePx: 150,
         everyMs: 2000,
+        taunt: PROVOKE_TAUNT,
       },
     },
     timedBonus: null,
@@ -793,6 +817,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     reflectWindow: null,
     coneAim: null,
     hitsPerCast: 1,
+    taunt: null,
   },
   deathBound: {
     id: 'deathBound',
@@ -831,6 +856,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     },
     coneAim: null,
     hitsPerCast: 1,
+    taunt: null,
   },
   dragonBreath: {
     id: 'dragonBreath',
@@ -868,6 +894,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     reflectWindow: null,
     coneAim: 'densest',
     hitsPerCast: 1,
+    taunt: null,
   },
   windCutter: {
     id: 'windCutter',
@@ -899,6 +926,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     reflectWindow: null,
     coneAim: null,
     hitsPerCast: 2,
+    taunt: null,
   },
   stormBlast: {
     id: 'stormBlast',
@@ -934,6 +962,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     reflectWindow: null,
     coneAim: null,
     hitsPerCast: 1,
+    taunt: null,
   },
 };
 

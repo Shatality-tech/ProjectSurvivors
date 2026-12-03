@@ -15,6 +15,7 @@ import { novaRingScale } from '../../rules/novaLook';
 import { removeSlot } from '../../rules/slotArrays';
 import type { SkillBuffPulse } from '../../rules/skillTypes';
 import type { SkillHooks } from '../skillKind';
+import { TauntPuller } from '../tauntPull';
 
 /**
  * The pulses of timer buffs (Frenzy): at its start and every `everyMs` while it is active, a buff
@@ -43,12 +44,15 @@ export class BuffPulses {
     sourceY: 0,
   };
 
+  private readonly taunt: TauntPuller;
+
   constructor(
     scene: Phaser.Scene,
     private readonly player: Player,
     private readonly enemies: EnemySystem,
     private readonly hooks: SkillHooks,
   ) {
+    this.taunt = new TauntPuller(hooks, player);
     for (let slot = 0; slot < MAX_BUFF_SKILLS; slot++) {
       // Provoke's filled ring, tinted per skill in `setSlotLook`.
       this.rings.push(
@@ -106,7 +110,7 @@ export class BuffPulses {
       if (nowMs < dueMs) return;
       this.nextPulseIndex[slot] = this.nextPulseIndex[slot]! + 1;
       this.pulseCounts[slot] = this.pulseCounts[slot]! + 1;
-      this.mark(def, pulse);
+      this.mark(def, pulse, nowMs);
       this.showRing(slot, pulse.rangePx, nowMs);
     }
   }
@@ -169,8 +173,11 @@ export class BuffPulses {
     for (let slot = 0; slot < MAX_BUFF_SKILLS; slot++) this.rings[slot]!.destroy();
   }
 
-  /** Puts the status on every active enemy within `rangePx` of the player and flashes it. */
-  private mark(def: SkillDef, pulse: SkillBuffPulse<StatusId>): void {
+  /**
+   * Puts the status on every active enemy within `rangePx` of the player and flashes it; a pulse
+   * with a taunt also pulls each of them toward the player.
+   */
+  private mark(def: SkillDef, pulse: SkillBuffPulse<StatusId>, nowMs: number): void {
     const { rangePx, status } = pulse;
     const application = this.application;
     application.durationMs = pulse.durationMs;
@@ -189,6 +196,8 @@ export class BuffPulses {
       if (this.hooks.applyStatus(enemy, status, application) === 'applied') {
         this.hooks.statusFlash(enemy, def.color);
       }
+      if (pulse.taunt !== null)
+        this.taunt.pull(enemy, this.player.x, this.player.y, pulse.taunt, nowMs);
     }
   }
 

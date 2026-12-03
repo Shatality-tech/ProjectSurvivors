@@ -52,6 +52,7 @@ describe('AC-2: Frenzy data', () => {
       durationMs: 3000,
       rangePx: 150,
       everyMs: 2000,
+      taunt: { pullPx: 60, stopAtPx: 40 },
     });
   });
 

@@ -121,7 +121,7 @@ describe('AC-3: effect on skills (spear tag filter)', () => {
     const levels = { ...ZERO, pecoPecoRide: 5 };
     expect(statsWith('spearStab', levels).range).toBeCloseTo(260, 9);
     expect(statsWith('pierce', levels).range).toBeCloseTo(117, 9);
-    expect(statsWith('bash', levels).range).toBe(70);
+    expect(statsWith('bash', levels).range).toBe(110);
   });
 
   it('AC-3: Peco Peco Ride does not change spear damage, cooldown or width', () => {

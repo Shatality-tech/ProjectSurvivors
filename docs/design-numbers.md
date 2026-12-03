@@ -390,6 +390,17 @@ Values live in `src/data/skills.ts`, `src/data/evolutions.ts`, `src/data/charact
 | Banishes per run (`LEVEL_UP_CONTROLS.banishes`) | 2 (one card's entry leaves the run; only that card is redrawn) |
 | Refills | none yet (chests, phase 39) |
 
+## 24. Knight rework: DEF, Bash reach, Provoke taunt, Brandish aim (slice 42, 2026-12-03)
+
+Values live in `src/data/player.ts` (`contactDamageTaken`) and `src/data/skills.ts` (`PROVOKE_TAUNT`, Bash, Brandish Spear).
+
+| Item | Value |
+|---|---|
+| Knight DEF (`KNIGHT.contactDamageTaken`) | 0.75: every contact hit ×0.75, multiplied with Endure, Frenzy and Death Bound cuts (walker 8 → 6, with Endure 3); Wizard 1. Death Bound reflects the raw hit |
+| Bash reach | 110 px (was 70); splash and levels unchanged |
+| Provoke and Frenzy taunt (`PROVOKE_TAUNT`) | each pulse pulls every enemy in its radius 60 px toward the player, never closer than max(40, player radius + enemy radius) centre to centre (pull = max(0, min(60, distance − stop)); walker and brute stop at 40, the boss at 54); boss ¼ (knockback status); runs after the mark; an enemy already being pushed (Magnum Break, Brandish Spear…) is not pulled |
+| Brandish Spear | aims at the densest group within range + enemy radius (`coneAim: 'densest'`); with no enemy in reach it stays ready |
+
 ## Resolved questions
 
 1. Boss is a plain chaser in the MVP (no special attacks); revisit in 5b.

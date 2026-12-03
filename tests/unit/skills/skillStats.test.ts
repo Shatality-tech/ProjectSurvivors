@@ -95,8 +95,8 @@ describe('Bash stats per level (slice 16, AC-5)', () => {
     }
   });
 
-  it('AC-5: reach (range) stays 70 at every level', () => {
-    for (let level = 1; level <= 5; level++) expect(bash(level).range).toBe(70);
+  it('AC-5: reach (range) stays 110 at every level', () => {
+    for (let level = 1; level <= 5; level++) expect(bash(level).range).toBe(110);
   });
 
   it('AC-5: area (splash) is 30/30/30/45/45', () => {
@@ -129,7 +129,7 @@ describe('Bash stats per level (slice 16, AC-5)', () => {
     ];
     const stats = skillStats(SKILLS.bash, 4, mods, LIMITS);
     expect(stats.area).toBeCloseTo(49.5, 6);
-    expect(stats.range).toBe(70);
+    expect(stats.range).toBe(110);
     expect(stats.damage).toBe(26);
   });
 

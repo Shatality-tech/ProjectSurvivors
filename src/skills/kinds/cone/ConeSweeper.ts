@@ -14,12 +14,12 @@ import { ConeLooks } from './ConeLooks';
 
 /**
  * The cone kind (Brandish Spear): each owned cone skill, when its cooldown is ready and an enemy
- * is inside its cone, sweeps once. The cone points along the player's aim (the last movement
- * direction), reaches the skill's range and spans its angle; every enemy inside is hit once for
- * full damage and pushed `knockbackPx` away from the player. Enemies are collected before any
- * damage. With nothing inside the cooldown stays ready. A cone with `coneAim: 'densest'` (Dragon
- * Breath) points at the densest group within its range instead, and puts its on-hit status on every
- * enemy it hits. The looks are in `ConeLooks`.
+ * is inside its cone, sweeps once. The cone reaches the skill's range and spans its angle; every
+ * enemy inside is hit once for full damage and pushed `knockbackPx` away from the player. Enemies
+ * are collected before any damage. With nothing inside the cooldown stays ready. A cone with
+ * `coneAim: 'densest'` (Brandish Spear, Dragon Breath) points at the densest group within its range
+ * and puts its on-hit status on every enemy it hits; one with `coneAim: 'move'` points along the
+ * player's aim (the last movement direction). The looks are in `ConeLooks`.
  */
 export class ConeSweeper implements SkillKindBehaviour {
   /** Casts this run by all cone skills together (the module is rebuilt per run). */

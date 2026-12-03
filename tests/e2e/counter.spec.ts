@@ -11,6 +11,8 @@ import { FRAME_MS, HUGE_HP, poolState, stepUntil, skillOf } from './helpers/knig
 // attempt per hit window (the player's window is 500 ms). A walker's contact hit is 8 damage.
 
 const WALKER_CONTACT_DAMAGE = 8;
+// Knight DEF (slice 42): contact hits on the Knight are multiplied by 0.75.
+const KNIGHT_CONTACT_DAMAGE = WALKER_CONTACT_DAMAGE * 0.75;
 const COUNTER_DAMAGE = 40;
 
 /** Opens the Knight with Counter Attack at `level`, vulnerable (not invincible), one rooted walker on the player. */
@@ -49,9 +51,9 @@ test.describe('AC-4: Counter Attack', () => {
     expect(rolls).toBeGreaterThanOrEqual(10);
     expect(blocks).toBeGreaterThan(0);
     expect(blocks).toBeLessThanOrEqual(rolls);
-    // Only unblocked rolls hurt: 8 each. Blocked ones cost 0.
+    // Only unblocked rolls hurt: 6 each (8 x Knight DEF 0.75). Blocked ones cost 0.
     const player = end.player!;
-    expect(player.maxHp - player.hp).toBe(WALKER_CONTACT_DAMAGE * (rolls - blocks));
+    expect(player.maxHp - player.hp).toBe(KNIGHT_CONTACT_DAMAGE * (rolls - blocks));
     // Only blocks hurt the walker: 40 each (Sword Mastery is not owned, Bash is off).
     expect(end.enemyList[0]!.hp).toBe(HUGE_HP - COUNTER_DAMAGE * blocks);
   });
@@ -97,14 +99,14 @@ test.describe('AC-4: Counter Attack', () => {
     expect(later.procs!.flashesVisible).toBe(0);
   });
 
-  test('AC-4: an unblocked hit hurts as before: HP drops by 8 and the hurt sound plays (every roll is a block or a hit)', async ({
+  test('AC-4: an unblocked hit hurts as before: HP drops by 6 (8 x Knight DEF 0.75) and the hurt sound plays (every roll is a block or a hit)', async ({
     page,
   }) => {
     test.setTimeout(60_000);
     await openCounterRun(page, 1); // 8 %: almost every contact lands
     const end = await stepUntil(page, (s) => (s.procs?.rolls ?? 0) >= 4, 600);
     const { rolls, blocks } = end.procs!;
-    expect(end.player!.maxHp - end.player!.hp).toBe(WALKER_CONTACT_DAMAGE * (rolls - blocks));
+    expect(end.player!.maxHp - end.player!.hp).toBe(KNIGHT_CONTACT_DAMAGE * (rolls - blocks));
     expect(end.audio!.played.hurt ?? 0).toBe(rolls - blocks);
   });
 

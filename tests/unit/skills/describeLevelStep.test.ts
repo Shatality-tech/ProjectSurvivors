@@ -12,9 +12,9 @@ const textsOf = (id: keyof typeof SKILLS): string[] => {
 };
 
 describe('describeLevelStep: Provoke', () => {
-  it('AC-1: the new card reads "Every 6 s, enemies within 150 px take +15% damage, vulnerable 3 s"', () => {
+  it('AC-1: the new card reads "Every 6 s, marks and pulls enemies within 150 px: +15% damage taken, vulnerable 3 s"', () => {
     expect(describeLevelStep(SKILLS.provoke, 1)).toBe(
-      'Every 6 s, enemies within 150 px take +15% damage, vulnerable 3 s',
+      'Every 6 s, marks and pulls enemies within 150 px: +15% damage taken, vulnerable 3 s',
     );
   });
 

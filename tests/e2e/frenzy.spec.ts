@@ -20,6 +20,8 @@ const FRENZY_MS = 6000;
 const COOLDOWN_MS = 15000;
 const BASH_DAMAGE = 20;
 const WALKER_CONTACT = 8;
+// Knight DEF (slice 42): every contact hit on the Knight is multiplied by 0.75, on top of buff cuts.
+const KNIGHT_DEF = 0.75;
 
 /** The Knight with Frenzy taken. `before` runs just before the pick (enemies for the start pulse). */
 const openFrenzy = (page: Page, options: { mortal?: boolean; before?: () => Promise<void> } = {}) =>
@@ -178,14 +180,14 @@ test.describe('AC-2: effects while active', () => {
     }
   });
 
-  test('AC-2: a mortal player touched by a walker takes half the contact damage (4 of 8) during Frenzy', async ({
+  test('AC-2: a mortal player touched by a walker takes half the contact damage (3 of 8: DEF 0.75 x Frenzy 0.5) during Frenzy', async ({
     page,
   }) => {
     await openFrenzy(page, { mortal: true });
     await spawnRootedAt(page, [{ type: 'walker', x: 0, y: 0 }]);
     const hpBefore = (await unionState(page)).player!.hp;
     const hit = await stepUntilState(page, (state) => state.player!.hp < hpBefore - 1e-6, 120);
-    expect(hpBefore - hit.player!.hp).toBeCloseTo(WALKER_CONTACT / 2, 6);
+    expect(hpBefore - hit.player!.hp).toBeCloseTo((WALKER_CONTACT * KNIGHT_DEF) / 2, 6);
   });
 
   test('AC-2: Endure is gone, so a hit during Frenzy does not stretch the hit window (still 700 ms from Endure L5 kept)', async ({
@@ -274,7 +276,7 @@ test.describe('AC-2: after 6000 ms every effect is gone', () => {
     await spawnRootedAt(page, [{ type: 'walker', x: 0, y: 0 }]);
     const hpBefore = over.player!.hp;
     const hit = await stepUntilState(page, (state) => state.player!.hp < hpBefore - 1e-6, 120);
-    expect(hpBefore - hit.player!.hp).toBeCloseTo(WALKER_CONTACT, 6);
+    expect(hpBefore - hit.player!.hp).toBeCloseTo(WALKER_CONTACT * KNIGHT_DEF, 6);
     expect((await frenzyBuff(page)).pulses).toBe(pulses);
   });
 });

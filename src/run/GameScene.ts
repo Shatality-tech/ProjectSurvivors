@@ -13,6 +13,7 @@ import { FeelSystem } from '../feel/FeelSystem';
 import { StatusLookSystem } from '../feel/StatusLookSystem';
 import { Player } from '../player/Player';
 import { PlayerController } from '../player/PlayerController';
+import { contactDamageFactor } from '../player/rules/defense';
 import { GemSystem } from '../progression/GemSystem';
 import { EvolutionTracker } from '../progression/EvolutionTracker';
 import { PassiveSystem } from '../progression/PassiveSystem';
@@ -285,7 +286,11 @@ export class GameScene extends Phaser.Scene {
       damageNumbers: this.damageNumbers,
       isRunEnded: () => this.runEnded,
       checkOutcome: () => this.checkOutcome(),
-      contactDamageMultiplier: (nowMs) => this.skills.onContactHit(nowMs),
+      contactDamageMultiplier: (nowMs) =>
+        contactDamageFactor(
+          this.player.character.stats.contactDamageTaken,
+          this.skills.onContactHit(nowMs),
+        ),
       tryCounter: (enemy, nowMs) => this.skills.onContactAttempt(enemy, nowMs),
       onContactLanded: (rawDamage, nowMs) => this.skills.onContactLanded(rawDamage, nowMs),
     });

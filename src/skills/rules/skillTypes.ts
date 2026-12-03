@@ -167,6 +167,20 @@ export interface SkillBuffPulse<Status extends string = string> {
   readonly rangePx: number;
   /** Ms between pulses while the buff is active, > 0. */
   readonly everyMs: number;
+  /** Each pulse also pulls every enemy in range toward the player; null for no pull. */
+  readonly taunt: SkillTaunt | null;
+}
+
+/**
+ * A pull toward the player that a nova or buff pulse applies to every enemy in range: the enemy
+ * moves `pullPx` closer, but never closer than `stopAtPx` centre to centre (an enemy already that
+ * close is not moved).
+ */
+export interface SkillTaunt {
+  /** Distance an enemy is pulled per pulse, > 0 (a boss moves a quarter of it). */
+  readonly pullPx: number;
+  /** Closest an enemy may be pulled to the player's centre, >= 0. */
+  readonly stopAtPx: number;
 }
 
 /**

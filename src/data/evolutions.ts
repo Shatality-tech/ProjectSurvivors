@@ -157,7 +157,7 @@ export const EVOLUTIONS: Readonly<Record<EvolutionId, EvolutionDef>> = {
     name: 'Frenzy',
     kind: 'skill',
     skill: 'frenzy',
-    effect: 'Every 15 s, 6 s: +40% damage, -30% cooldowns, half contact damage',
+    effect: 'Every 15 s, 6 s: +40% damage, -30% cooldowns, half contact damage, pulls',
   },
   deathBound: {
     id: 'deathBound',

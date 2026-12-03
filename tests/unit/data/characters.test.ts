@@ -42,6 +42,7 @@ describe('character data', () => {
       radius: 14,
       invulnerabilityMs: 500,
       gemPickupRadius: 100,
+      contactDamageTaken: 1,
     });
     expect(CHARACTERS.wizard.startingSkill).toBe('fireBolt');
   });
@@ -55,6 +56,7 @@ describe('slice 16: Knight and the class list', () => {
       radius: 14,
       invulnerabilityMs: 500,
       gemPickupRadius: 100,
+      contactDamageTaken: 0.75,
     });
     expect(CHARACTERS.knight.startingSkill).toBe('bash');
     expect(CHARACTERS.knight.name).toBe('Knight');
@@ -67,6 +69,7 @@ describe('slice 16: Knight and the class list', () => {
       radius: 14,
       invulnerabilityMs: 500,
       gemPickupRadius: 100,
+      contactDamageTaken: 1,
     });
     expect(CHARACTERS.wizard.startingSkill).toBe('fireBolt');
     expect(DEFAULT_CHARACTER).toBe('wizard');

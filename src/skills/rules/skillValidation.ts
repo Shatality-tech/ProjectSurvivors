@@ -13,6 +13,7 @@ import type {
   SkillSelfBuff,
   SkillStatusOnHit,
   SkillTags,
+  SkillTaunt,
   SkillTimedBonus,
   TargetRule,
 } from './skillTypes';
@@ -60,6 +61,8 @@ export interface SkillShape {
   readonly coneAim?: ConeAim | null;
   /** Nova hits per enemy per cast, an integer >= 1; above 1 only on novas. */
   readonly hitsPerCast?: number;
+  /** Pull toward the player; novas only (buff pulses carry their own inside `selfBuff`). */
+  readonly taunt?: SkillTaunt | null;
 }
 
 /**
@@ -132,6 +135,7 @@ function effectProblems(skill: SkillShape): string[] {
     ...reflectWindowProblems(skill),
     ...coneAimProblems(skill),
     ...hitsPerCastProblems(skill),
+    ...tauntProblems(skill),
     ...cooldownProblems(skill),
     ...statusProblems(skill),
     ...selfBuffProblems(skill),
@@ -304,6 +308,34 @@ function coneAimProblems(skill: SkillShape): string[] {
     return [`${skill.id}: only a cone skill may have a coneAim`];
   }
   return [];
+}
+
+/**
+ * A taunt belongs to a nova (with no knockback of its own, since the pull is its push) or to a
+ * buff pulse; its pull is above 0 and its stop distance is not negative.
+ */
+function tauntProblems(skill: SkillShape): string[] {
+  const problems: string[] = [];
+  const taunt = skill.taunt ?? null;
+  if (taunt !== null) {
+    if (skill.kind !== undefined && skill.kind !== 'nova') {
+      problems.push(`${skill.id}: only a nova skill may have a taunt`);
+    }
+    problems.push(...tauntValueProblems(skill.id, taunt));
+    if (skill.kind === 'nova' && (skill.knockbackPx ?? 0) !== 0) {
+      problems.push(`${skill.id}: a nova with a taunt must have knockbackPx 0`);
+    }
+  }
+  const pulseTaunt = skill.selfBuff?.pulse?.taunt ?? null;
+  if (pulseTaunt !== null) problems.push(...tauntValueProblems(skill.id, pulseTaunt));
+  return problems;
+}
+
+function tauntValueProblems(skillId: string, taunt: SkillTaunt): string[] {
+  const problems: string[] = [];
+  if (!(taunt.pullPx > 0)) problems.push(`${skillId}: taunt pullPx must be > 0`);
+  if (!(taunt.stopAtPx >= 0)) problems.push(`${skillId}: taunt stopAtPx must be >= 0`);
+  return problems;
 }
 
 /** A nova may hit more than once per cast; everything else hits once. */

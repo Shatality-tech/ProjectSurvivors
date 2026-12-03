@@ -409,6 +409,8 @@ test.describe('AC-3: Hundred Spears', () => {
   test('AC-3: it is deterministic: two seeded runs give the same free throw count', async ({
     page,
   }) => {
+    // Two full seeded setups (page load plus levelling) in one test: slow under suite load.
+    test.slow();
     const count = async (): Promise<number> => {
       await evolved(page, 'hundredSpears', 'spearBoomerang', 'spearMastery');
       await spawnRooted(page, [{ type: 'walker', x: 150, y: 0, hp: HUGE_HP }]);

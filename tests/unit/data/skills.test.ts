@@ -164,14 +164,14 @@ describe('skill data: Bash (slice 16)', () => {
     expect(SKILLS.bash.requires).toEqual([]);
   });
 
-  it('AC-1: bash base numbers match design-numbers section 14 (L1: 20 dmg, 1000 ms, reach 70, splash 30)', () => {
+  it('AC-1: bash base numbers match design-numbers section 14 (L1: 20 dmg, 1000 ms, reach 110, splash 30)', () => {
     expect(SKILLS.bash.base).toEqual({
       damage: 20,
       cooldownMs: 1000,
       count: 1,
       pierce: 0,
       speed: 0,
-      range: 70,
+      range: 110,
       area: 30,
     });
   });
