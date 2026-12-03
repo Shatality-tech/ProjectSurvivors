@@ -94,10 +94,10 @@ test('AC-6: the run clock does not advance while the start-level overlay is open
   expect((await read(page)).elapsedMs).toBe(0);
 });
 
-test('AC-6: values outside 2..30 or not integers are ignored (level 1, no overlay)', async ({
+test('AC-6: values outside 2..100 or not integers are ignored (level 1, no overlay)', async ({
   page,
 }) => {
-  for (const bad of ['1', '0', '31', '100', '-5', '3.5', 'abc', '', '1e1']) {
+  for (const bad of ['1', '0', '101', '1000', '-5', '3.5', 'abc', '', '1e1']) {
     await openAtLevel(page, bad);
     const s = await read(page);
     expect(s.level, `level=${bad}`).toBe(1);

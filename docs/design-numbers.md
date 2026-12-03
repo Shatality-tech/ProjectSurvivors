@@ -274,7 +274,7 @@ Values live in `src/data/evolutions.ts`, `src/data/ui.ts` (`LEVEL_UP_CARDS`) and
 | Tension Relax (Increase HP Recovery L5 + Sword Mastery L5) | +3 HP/s on top of the regen; the whole rate x3 once 2000 ms of run clock passed since the last damage that landed (a player never hit counts from 0 ms) |
 | Increase HP Recovery after evolving | replaced: level 0, never offered again; Sword Mastery stays at L5 |
 | Level-up cards with an evolution ready | 3 normal cards + a gold 4th: 4 x 200 px wide, 16 px gap (848 px of 960), gold stroke 3 px, same height (180) and vertical centre as the 3-card layout (240 px wide, 30 px gap) |
-| Dev start level (`?test=1&level=N`, or the dev server) | integer 2..30; N-1 level-ups queued, XP toward the next level 0 |
+| Dev start level (`?test=1&level=N`, or the dev server) | integer 2..100; N-1 level-ups queued, XP toward the next level 0 |
 
 ## 17. Level-up offers (owner, 2026-12-01)
 

@@ -56,10 +56,10 @@ export function wantsClickToBegin(search: string): boolean {
 }
 
 /** Lowest and highest level `level=N` may start a run at. */
-const START_LEVEL_RANGE = { min: 2, max: 30 } as const;
+const START_LEVEL_RANGE = { min: 2, max: 100 } as const;
 
 /**
- * The level a run starts at: N for `level=N` (a plain integer in 2..30) in test mode or on a dev
+ * The level a run starts at: N for `level=N` (a plain integer in 2..100) in test mode or on a dev
  * build, else 1. Anything else (empty, decimals, exponents, out of range) is ignored. Separate from
  * `LaunchParams` for the same exact-shape reason.
  */

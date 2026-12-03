@@ -35,7 +35,7 @@ TypeScript (strict, `noUncheckedIndexedAccess`) · Vite · **Phaser 3.90.0, exac
 ## Commands
 
 ```
-npm run dev           # dev server on :5173; ?test=1&seed=N sleeps the loop at ready for __test.step() (add &menu=1 to start on the menu, &class=knight to play the Knight, &level=N (2..30; also on the dev server without test=1) to start at level N); backtick toggles the debug overlay
+npm run dev           # dev server on :5173; ?test=1&seed=N sleeps the loop at ready for __test.step() (add &menu=1 to start on the menu, &class=knight to play the Knight, &level=N (2..100; also on the dev server without test=1) to start at level N); backtick toggles the debug overlay
 npm run build
 npm run verify:fast   # typecheck + lint + unit tests + asset check (Stop hook, pre-commit)
 npm run verify        # verify:fast + build + e2e. Must be green before a slice is done. Tests run at low CPU priority, 4 e2e workers (PW_WORKERS=N to change)

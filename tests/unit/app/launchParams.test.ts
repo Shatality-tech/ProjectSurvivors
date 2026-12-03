@@ -184,8 +184,8 @@ describe('characterFromUrl (slice 16)', () => {
 });
 
 describe('startLevelFromUrl (slice 19 AC-6)', () => {
-  it('AC-6: level=N with test=1 gives N for 2..30', () => {
-    for (const level of [2, 3, 12, 29, 30]) {
+  it('AC-6: level=N with test=1 gives N for 2..100 (owner 2026-12-03: 100 to test evolutions)', () => {
+    for (const level of [2, 3, 12, 29, 30, 31, 50, 99, 100]) {
       expect(startLevelFromUrl(`?test=1&level=${level}`, false), `level ${level}`).toBe(level);
     }
   });
@@ -208,8 +208,8 @@ describe('startLevelFromUrl (slice 19 AC-6)', () => {
     expect(startLevelFromUrl('?test=1&level=', false)).toBe(1);
   });
 
-  it('AC-6: out of range values are ignored: 0, 1, 31, 100, negative', () => {
-    for (const bad of ['0', '1', '31', '100', '-5', '-2']) {
+  it('AC-6: out of range values are ignored: 0, 1, 101, 1000, negative', () => {
+    for (const bad of ['0', '1', '101', '1000', '-5', '-2']) {
       expect(startLevelFromUrl(`?test=1&level=${bad}`, false), bad).toBe(1);
     }
   });
