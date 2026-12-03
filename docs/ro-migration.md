@@ -61,7 +61,7 @@ Full design in [bosses.md](bosses.md): one state machine per boss, two HP phases
 
 Each one is a pure `rules/` module with unit tests plus a thin Phaser layer, in feature folders (`docs/code-rules.md` §2–3).
 
-1. **Skills engine** (`skills/`, replacing `weapons/`). `SkillDef` = kind + tags + base stats + upgrades + statuses. One behaviour module per kind (`skills/kinds/strike.ts` and so on). Stats go through one pipeline: `skillStats(base, level, modifiers)`, where modifiers (stat passives, class passives, masteries) match by **tag**. That pipeline is how "Sage buffs Mage bolts" works without special cases.
+1. **Skills engine** (`skills/`, replacing `weapons/`). `SkillDef` = kind + tags + base stats + upgrades + statuses. One behaviour module per kind (`skills/kinds/strike.ts` and so on). Stats go through one pipeline: `skillStats(base, level, modifiers)`, where modifiers (stats, class passives, masteries) match by **tag**. That pipeline is how "Sage buffs Mage bolts" works without special cases.
 2. **Class pools** (`data/characters.ts`): each class lists its pool (1st- and 2nd-class skills and passives) and starting skill. `classPool` (built in phase 11) already filters the level-up catalog by class.
 3. **Evolution engine** (`progression/rules/evolutions.ts`): recipes (base + partner, both Lv 5; union), readiness, the highlighted 4th level-up card, slot replacement. Uses `SkillDef.evolution` (built in phase 9) and the same for passives.
 4. **Character select** (`ui/` + `data/characters.ts`): the five classes become `CharacterDef`s (stats, art, starting skill, pool). The structure from refactor 6b is already ready for this.
@@ -95,10 +95,12 @@ The phases are in roadmap.md. **Every class and every boss is its own phase** (o
 2. **Design approval** (phase 8) before code.
 3. **Skills foundation with behaviour unchanged** (phase 9): the riskiest refactor, done while tests still describe today's game.
 4. **Enemy statuses** (phase 10) before any class, so skills like Frost Diver and Envenom are built complete, not switched on later.
-5. **Classes, one phase each** (11, then 19, 20, 21, 25, 23): Swordman kit first (phase 11), then Knight with the evolution engine (the vertical slice; it also adds a dev-only start-level option, because a 5-minute run reaches only ~level 12), then Crusader, Wizard, Assassin, Hunter. Each class phase ships its evolutions. Class model changed by the owner on 2026-12-01 (no job changes).
+5. **Classes, one phase each** (11, then 19, 20, 21, 25, 23) (2026-12-01 order; see below): Swordman kit first (phase 11), then Knight with the evolution engine (the vertical slice; it also adds a dev-only start-level option, because a 5-minute run reaches only ~level 12), then Crusader, Wizard, Assassin, Hunter. Each class phase ships its evolutions. Class model changed by the owner on 2026-12-01 (no job changes).
 8. **World I** (15–18): stage engine + Prontera Culvert, Golden Thief Bug (builds the boss engine), Payon Forest, Eddga.
 9. **World II** (27–30): Sograt Desert, Phreeoni, Glast Heim, Dark Lord (win, full 20-minute run).
 10. **Finish** (39–41): stats and slot caps with the balance pass, art and audio, ship.
+
+**Order changed again by the owner on 2026-12-03:** every essential system with the Knight first, then the other classes. New order: Knight rework + slot caps + run feedback (42), stats (43), World I (15, 44 enemy behaviours and wave events, 16–18), World II (27–30), Knight balance (45) and Knight + world art (40), then the classes (20, 21, 25, 23), then the all-class balance (39) and ship (41). Why: a Knight bot review (2026-12-03) showed the core loop (melee while moving, pick spread, level pace, enemy variety) needs fixing before more classes are built on it. Items 5 and 8–10 above and the paragraph below describe the 2026-12-01 order.
 
 Order changed by the owner on 2026-12-01: classes first, then the world (it was 1st classes, World I, 2nd classes, World II, 3rd classes). Phase numbers stayed as IDs. Consequence: evolutions need ~level 25+ to come up in real play, which only the world's longer run gives (phase 15 redoes the XP curve); until then the dev start-level option and test hooks reach them. Evolutions are offered on the level-up screen, so they don't wait for chests.
 

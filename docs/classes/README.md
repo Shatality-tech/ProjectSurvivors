@@ -31,9 +31,9 @@ You play one class for the whole run. There is no job change. A class's 1st-clas
 ## 2. Run rules
 
 1. **Start:** the player picks a class on the start menu (character select). The run starts with that class's **starting skill** (★) at level 1.
-2. **Level-up pool** = the class's 1st-class and 2nd-class skills and passives + the shared stat passives (§6) + the *Heal* filler card. Skills of other classes never show up.
+2. **Level-up pool** = the class's 1st-class and 2nd-class skills and passives + the *Heal* filler card. Skills of other classes never show up. Stats are not cards: each level-up also gives a stat point (§6).
 3. **Levels:** every skill and passive has levels 1–5, as weapons do today. Level 5 is max.
-4. **Slot caps:** 6 active skills + 6 passives (class passives and stats). The starting skill doesn't count toward the cap. When a cap is full, only upgrades of owned entries are offered. An evolution stays in the slot of the entry it replaces, so it never needs a free slot.
+4. **Slot caps** (phase 42): 6 active skills + 6 class passives. The starting skill doesn't count toward the cap. When a cap is full, only upgrades of owned entries are offered. An evolution stays in the slot of the entry it replaces, so it never needs a free slot.
 5. **Evolutions:** two owned entries at max level that form a recipe evolve into a transcendent or 3rd-class skill (§10). This is the only way to get those skills.
 6. **Reroll and banish:** each run starts with 3 rerolls (*Magnifier*: redraw the 3 cards) and 2 banishes (*Holy Water*: remove one card from the run's pool). First guesses.
 7. **Chests and cards:** §10.
@@ -43,7 +43,7 @@ You play one class for the whole run. There is no job change. A class's 1st-clas
 A skill is a data entry in `data/skills.ts` (`SkillDef`, built in phase 9) with:
 
 - **kind:** the behaviour that runs it (§4). Adding a skill of an existing kind is data only.
-- **tags:** damage type (`physical` | `magic`), element (§5), family tags (`bolt`, `arrow`, `melee`, `spear`, `shield`, `trap`, `poison`, `beast`). Passives and stat passives choose their targets by tag, never by skill id.
+- **tags:** damage type (`physical` | `magic`), element (§5), family tags (`bolt`, `arrow`, `melee`, `spear`, `shield`, `trap`, `poison`, `beast`). Passives and stats choose their targets by tag, never by skill id.
 - **base stats + upgrades** for levels 2–5.
 - **statuses** it can apply (§5).
 - **requires** (optional): skill ids that must be owned before this skill is offered, like an RO skill tree. Only for skills that do nothing alone.
@@ -99,20 +99,26 @@ All new spawned objects (zones, traps, companions, impacts) are pooled, followin
 
 **Break bar (bosses).** Every status applied to a boss fills its break bar by that status's `breakPower`, including the statuses it is immune to (they fill the bar and do nothing else). A full bar **breaks** the boss for 3 s: stunned, its current telegraph cancelled, +30 % damage taken. Skills that apply no status get **Punish**: ×2 damage to a broken boss. The bar drains slowly and each break makes the next one need more. So control skills open windows and burst skills cash them in. First guesses; numbers go to design-numbers in phase 16. Boss side: [../bosses.md](../bosses.md) §2.
 
-## 6. Shared stat passives (RO stats)
+## 6. Stats (RO stats, phase 43)
 
-These replace today's Swiftness, Might, Haste and Magnet and are offered to every class:
+**Model (owner, 2026-12-03; replaces the 2026-12-01 stat passive cards).** STR, AGI, VIT, INT, DEX and LUK replace Swiftness, Might, Haste and Magnet (the Wizard keeps those until phase 21). Three rules:
 
-| Stat | Effect per level (first guess) | Replaces |
+1. **Every stat has an effect every class wants.** None of them is plain damage for everyone, so no stat is dead for any class.
+2. **The class bonus sits on top:** a class's stats give it extra effects, so they are attractive without being the only choice.
+3. **Dumping costs more:** as in RO, a stat's next point costs more the higher it is (1 point below 10, 2 from 10, 3 from 20).
+
+**Points:** each level-up gives the skill card as before **plus 1 stat point**, spent on a row of the 6 stats on the level-up overlay or banked for later. Each class starts with its own base stats (Knight: high STR and VIT). Every 10 points in a stat may unlock a visible class bonus (as RO's bonuses at every 10). Stat effects are modifiers in the same tag pipeline as passives. Current stats show on the pause screen.
+
+| Stat | Every class (per point, first guess) | Class bonus (first guesses) |
 |---|---|---|
-| STR | +8 % physical damage | Might (split) |
-| INT | +8 % magic damage | Might (split) |
-| AGI | −6 % cooldowns, +3 % move speed | Haste, Swiftness |
-| DEX | +8 % range and area, +10 % projectile speed | (new) |
-| VIT | +15 max HP, +0.3 HP/s regen | (new) |
-| LUK | +3 % crit chance (crit = ×1.5 damage), +20 % pickup radius | Magnet |
+| STR | +1.5 % damage, +2 % knockback | Knight: +3 % physical damage, +2 % `melee` area |
+| AGI | +1.5 % move speed | Assassin: +1 % dodge ("Miss") |
+| VIT | +6 max HP, +0.1 HP/s regen | Knight: −0.3 contact damage taken (DEF); Crusader: block chance |
+| INT | +2 % XP gain, +2 % status and buff duration | Wizard: +4 % magic damage, +2 % area; Knight: scales Enchant Blade |
+| DEX | −1.5 % cooldowns (the existing cooldown cap applies) | Hunter: +1 arrow per 10 DEX, +1 pierce at 15 |
+| LUK | +5 % pickup radius, +0.5 % crit chance (crit ×1.5 with the RO burst) | Assassin: crit damage; Hunter: falcon chance (Blitz Beat is LUK-based in RO) |
 
-Physical and magic tags make STR and INT matter per class. Wizard builds want INT, Knight and Assassin want STR, and the Crusader's mix of physical skills and magic holy skills (Grand Cross, Heal, Genesis Ray) has to choose.
+So a Knight wants STR and VIT, but DEX (cooldowns), AGI (kiting and gems), LUK (magnet) and INT (faster levels, longer Frenzy and burns) all stay real choices, and the rising cost stops an all-STR build. Exact numbers go to design-numbers in phase 43; each class phase adds its own bonuses.
 
 
 ## 7. Class base stats (relative)
@@ -148,7 +154,7 @@ Evolutions replace the job tiers (owner, 2026-12-01). The owner's examples were 
 - **Skill or passive (owner, 2026-12-01):** the pair decides it. Skill + skill → a skill. Skill + passive → a skill, and the skill is always the base, so an attack skill plus a passive gives a stronger attack skill, never a passive. Passive + passive → a passive. Buffs and procs (Endure, Counter Attack, Double Attack…) count as skills.
 - **What changes:** the base is replaced by its evolution in the same slot. The partner stays, keeps its level and keeps working. A skill evolution keeps the base's tags, so passives still apply.
 - **Union:** a recipe marked *union* merges both entries into one evolution and frees the partner's slot (two skills that are better as one).
-- **Every entry can evolve** (owner, 2026-12-01): every skill and passive in a class's pool is the **base** of at least one recipe, or one half of a union. Being only a partner doesn't count, because a partner stays as it is. So a late-game build never gets stuck with an entry that can't evolve, unless the player chose it that way. The shared stat passives (§6) and the *Heal* filler card don't evolve. No two recipes in a class use the same pair of entries. Data validation enforces both rules.
+- **Every entry can evolve** (owner, 2026-12-01): every skill and passive in a class's pool is the **base** of at least one recipe, or one half of a union. Being only a partner doesn't count, because a partner stays as it is. So a late-game build never gets stuck with an entry that can't evolve, unless the player chose it that way. Stats (§6) and the *Heal* filler card don't evolve. No two recipes in a class use the same pair of entries. Data validation enforces both rules.
 - **No locked paths:** an entry may be the partner in several recipes, and some bases have two recipes with different partners (taking one closes the other, because the base is gone). An evolved entry still counts as its original when it is the partner in another recipe (Enchant Deadly Poison still counts as Enchant Poison). A union counts as both of its originals (Frenzy counts as Provoke and as Endure).
 - **Evolutions have no levels.** An evolution arrives at full strength; passives, stats and cards keep scaling it.
 - **How it is offered:** when a recipe becomes ready, the next level-up shows its evolution as an extra, highlighted 4th card (it doesn't take one of the 3 normal cards). Several ready recipes show one at a time, in data order. Skipping it keeps it ready; the next level-up shows the next ready one in data order (wrapping), so a base with two ready roads shows both in turn. Once the world exists, elite and MVP chests also hand out ready evolutions (below).

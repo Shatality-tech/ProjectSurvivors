@@ -4,7 +4,21 @@ Spear-and-dragon melee bruiser. Hits hard up close, throws enemies around and su
 
 Rules, kinds, tags, statuses and how evolutions work: [README.md](README.md). ★ = starting skill. RO source: iRO Wiki [Swordman](https://irowiki.org/wiki/Swordman), [Knight](https://irowiki.org/wiki/Knight), [Lord Knight](https://irowiki.org/wiki/Lord_Knight), [Rune Knight](https://irowiki.org/wiki/Rune_Knight) (read 2026-12-01).
 
-**Builds this pool supports** (after the RO Knight builds): *Bowling Bash* (crowd knockback, the classic Knight AoE), *spear* (Pierce, Spear Stab, Brandish Spear with Spear Mastery and Peco Peco Ride; Clashing Spiral and Hundred Spears at the top), *fire bruiser* (Magnum Break, Counter Attack → Ignition Break, dragon breath).
+**Builds this pool supports** (after the RO Knight builds): *Bowling Bash* (crowd knockback, the classic Knight AoE), *spear* (Pierce, Brandish Spear with Spear Mastery and Peco Peco Ride; Clashing Spiral and Hundred Spears at the top), *fire bruiser* (Magnum Break, Counter Attack → Ignition Break, dragon breath).
+
+## Rework (phase 42, owner 2026-12-03)
+
+Approved changes from the game-design review of 2026-12-03. The tables below still describe the game as built until phase 42 lands; numbers go to design-numbers in its spec.
+
+- **Why:** in bot runs (seeds 1–2, 5:00) a Knight who dodges kills 15–32 enemies and reaches level 3–4; one who stays close reaches level 8 by 2:30 and dies at 2:33. Survivors play is about moving, and 70–90 px reach means moving = not hitting.
+- **Knight DEF:** a base −25 % contact damage taken (RO DEF), so wading in is the class fantasy. VIT's Knight bonus adds to it (README §6).
+- **Bash:** reach 70 → ~110 px.
+- **Provoke → taunt:** each pulse also pulls the enemies in range toward the player (RO: Provoke makes monsters come to you), feeding Magnum Break and Bowling Bash; vulnerable stays.
+- **Brandish Spear:** aims at the densest group in range (as Dragon Breath does) instead of the move direction, which hit empty ground while kiting.
+- **Pierce reworked:** a `line` skill: 3 fast thrusts toward the nearest enemy, each piercing every enemy on the line (no hits-by-size rule). Lv 5 note in the phase 42 spec.
+- **Spear Stab removed:** the new Pierce covers the line role. **Phantom Thrust** becomes Pierce + Peco Peco Ride (Pierce has two roads: Clashing Spiral with Spear Mastery, Phantom Thrust with Peco Peco Ride). Pool 15 → 14 entries, 15 → 14 recipes; every entry still evolves.
+- **Passive evolutions get a visible look:** Aura Blade (blade glow on melee hits), Enchant Blade (element trail), Spear Dynamo, Dragon Training (dragon mount, art in phase 40), Tension Relax (regen glow).
+- **Slot caps** (6 active + 6 passive, starting skill free), a damage-per-skill table on the run-end screen and a HUD skill list ship in the same phase.
 
 ## Skill pool
 
