@@ -2,6 +2,7 @@ import {
   MAX_BOOMERANGS,
   MAX_COOLDOWN_REDUCTION,
   MAX_LAUNCH_TARGETS,
+  MAX_LINE_TARGETS,
   MAX_LINE_THRUSTS,
   MAX_ORBIT_BLADES,
   MAX_PIERCE,
@@ -169,6 +170,11 @@ function checkPoolLimits(def: SkillDef, stats: SkillStats): void {
   if (def.kind === 'line' && stats.count > MAX_LINE_THRUSTS) {
     throw new RangeError(
       `${def.id} makes ${stats.count} thrusts, the limit is ${MAX_LINE_THRUSTS}`,
+    );
+  }
+  if (def.kind === 'line' && (def.lineTargets ?? 1) > MAX_LINE_TARGETS) {
+    throw new RangeError(
+      `${def.id} has ${def.lineTargets} lines, the limit is ${MAX_LINE_TARGETS}`,
     );
   }
   if (def.launch !== null && stats.count > MAX_LAUNCH_TARGETS) {

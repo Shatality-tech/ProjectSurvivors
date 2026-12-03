@@ -81,3 +81,23 @@ export function collectOnLine(
 export function pullDistance(alongPx: number, pullToPx: number): number {
   return Math.max(0, alongPx - pullToPx);
 }
+
+/**
+ * How many more thrusts of a line cast land at `nowMs`. Thrust n (0-based) is due once
+ * `nowMs >= castMs + n * gapMs`; `thrustsDone` thrusts already landed. Can be more than 1 after a
+ * long frame (each is still its own hit pass). A `gapMs` of 0 or less makes all remaining thrusts due
+ * from `castMs` on. 0 before the cast time and once all are done.
+ */
+export function thrustsDue(
+  castMs: number,
+  gapMs: number,
+  thrustCount: number,
+  thrustsDone: number,
+  nowMs: number,
+): number {
+  if (nowMs < castMs) return 0;
+  // A zero or negative gap has no spacing: every remaining thrust is due at once.
+  if (gapMs <= 0) return Math.max(0, thrustCount - thrustsDone);
+  const dueTotal = Math.min(thrustCount, Math.floor((nowMs - castMs) / gapMs) + 1);
+  return Math.max(0, dueTotal - thrustsDone);
+}

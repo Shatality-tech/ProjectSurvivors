@@ -90,7 +90,6 @@ describe('slice 16: Knight and the class list', () => {
       'provoke',
       'endure',
       'pierce',
-      'spearStab',
       'bowlingBash',
       'brandishSpear',
       'spearBoomerang',

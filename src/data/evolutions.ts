@@ -94,7 +94,7 @@ export const EVOLUTIONS: Readonly<Record<EvolutionId, EvolutionDef>> = {
     name: 'Phantom Thrust',
     kind: 'skill',
     skill: 'phantomThrust',
-    effect: '2 thrusts, 260 px, pulls enemies to you',
+    effect: '3 thrusts on 2 lines, 260 px, pulls enemies to you',
   },
   spearDynamo: {
     id: 'spearDynamo',

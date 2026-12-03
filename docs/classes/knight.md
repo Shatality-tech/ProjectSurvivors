@@ -8,15 +8,15 @@ Rules, kinds, tags, statuses and how evolutions work: [README.md](README.md). �
 
 ## Rework (phase 42, owner 2026-12-03)
 
-Approved changes from the game-design review of 2026-12-03. Slice 42 built DEF, Bash reach, the Provoke taunt and Brandish's densest aim ([design-numbers.md](../design-numbers.md) §24); the rest lands in 42b–42d, and until then the tables describe Pierce, Spear Stab and Phantom Thrust as built.
+Approved changes from the game-design review of 2026-12-03. Slice 42 built DEF, Bash reach, the Provoke taunt and Brandish's densest aim ([design-numbers.md](../design-numbers.md) §24); slice 42b reworked Pierce, removed Spear Stab and re-based Phantom Thrust (§25); the rest lands in 42c–42d.
 
 - **Why:** in bot runs (seeds 1–2, 5:00) a Knight who dodges kills 15–32 enemies and reaches level 3–4; one who stays close reaches level 8 by 2:30 and dies at 2:33. Survivors play is about moving, and 70–90 px reach means moving = not hitting.
 - **Knight DEF:** a base −25 % contact damage taken (RO DEF), so wading in is the class fantasy. VIT's Knight bonus adds to it (README §6).
 - **Bash:** reach 70 → ~110 px.
 - **Provoke → taunt:** each pulse also pulls the enemies in range toward the player (RO: Provoke makes monsters come to you), feeding Magnum Break and Bowling Bash; vulnerable stays.
 - **Brandish Spear:** aims at the densest group in range (as Dragon Breath does) instead of the move direction, which hit empty ground while kiting.
-- **Pierce reworked:** a `line` skill: 3 fast thrusts toward the nearest enemy, each piercing every enemy on the line (no hits-by-size rule). Lv 5 note in the phase 42 spec.
-- **Spear Stab removed:** the new Pierce covers the line role. **Phantom Thrust** becomes Pierce + Peco Peco Ride (Pierce has two roads: Clashing Spiral with Spear Mastery, Phantom Thrust with Peco Peco Ride). Pool 15 → 14 entries, 15 → 14 recipes; every entry still evolves.
+- **Pierce reworked (slice 42b):** a `line` skill: 3 thrusts 60 ms apart toward the nearest enemy, each piercing every enemy on the line (no hits-by-size rule, no push); Lv 5 adds a 4th thrust.
+- **Spear Stab removed:** the new Pierce covers the line role. **Phantom Thrust** becomes Pierce + Peco Peco Ride (Pierce has two roads: Clashing Spiral with Spear Mastery, Phantom Thrust with Peco Peco Ride). Pool 15 → 14 entries; recipes stay 15 (the Spear Stab recipe became Pierce + Peco Peco Ride); every entry still evolves.
 - **Passive evolutions get a visible look:** Aura Blade (blade glow on melee hits), Enchant Blade (element trail), Spear Dynamo, Dragon Training (dragon mount, art in phase 40), Tension Relax (regen glow).
 - **Slot caps** (6 active + 6 passive, starting skill free), a damage-per-skill table on the run-end screen and a HUD skill list ship in the same phase.
 
@@ -38,8 +38,7 @@ From Knight:
 | Skill | Kind | Tags | In the game | Upgrades / Lv 5 |
 |---|---|---|---|---|
 | Bowling Bash | strike + knockback | physical, melee | Smashes the nearest enemy (≤ 80 px) and launches it 160 px. Enemies it flies through take the same damage and are pushed too: the gutter ball. RO: up to 4 hits in a 5×5 area with knockback. | damage, launch distance, cooldown. Lv 5: launches 2 enemies |
-| Pierce | strike (multi-hit) | physical, spear | Spear jab on the nearest enemy within 90 px: 1 hit on small enemies, 2 on brutes, 3 on elites and bosses (RO: hit count by target size). | damage, cooldown. Lv 5: +1 hit on everything |
-| Spear Stab | line | physical, spear | Thrust 200 px toward the nearest enemy. Hits everything on the line and pushes it back. | length, damage. Lv 5: +1 thrust |
+| Pierce | line (3 thrusts) | physical, spear | 3 quick spear thrusts, 60 ms apart, along a 160 px line at the nearest enemy; each pierces every enemy on the line (RO: Pierce hits several times; we keep the hits, drop the size rule). | damage, length, cooldown. Lv 5: +1 thrust (4) |
 | Brandish Spear | cone | physical, spear | 120° sweep, 110 px, at the densest group in range, with knockback. | range, damage, cooldown |
 | Spear Boomerang | bounce | physical, spear | Spear thrown out to 300 px that comes back, hitting on both ways. | count, damage, range |
 | Spear Mastery | passive | spear | +8 % spear damage per level (RO: +4 ATK per level with spears). | |
@@ -55,7 +54,7 @@ Both entries at Lv 5 → the evolution replaces the base in its slot; the partne
 |---|---|---|---|
 | Pierce | Spear Mastery | **Clashing Spiral** (Lord Knight) | Owner's example. A spinning spear drill: 5 hits on the toughest enemy within 150 px (boss first), the last one bursts 60 px. RO: 5 hits, heavier spear = more damage. |
 | Spear Boomerang | Spear Mastery | **Hundred Spears** (Rune Knight) | 10 rapid stabs on one target up to 200 px away with 50 px splash; each stab has a 10 % chance to throw a free Spear Boomerang (as in RO). |
-| Spear Stab | Peco Peco Ride | **Phantom Thrust** (Rune Knight) | The thrust now **pulls** every enemy on the 260 px line to your feet instead of pushing them: feeds Magnum Break and Bowling Bash. |
+| Pierce | Peco Peco Ride | **Phantom Thrust** (Rune Knight) | 3 thrusts on two 260 px lines (nearest and second nearest) that **pull** every enemy hit to your feet: feeds Magnum Break and Bowling Bash. |
 | Brandish Spear | Peco Peco Ride | **Dragon Breath** (Rune Knight) | Your dragon breathes a 180 px, 60° fire cone at the densest group every 4 s. Burns. |
 | Magnum Break | Counter Attack | **Ignition Break** (Rune Knight) | Bigger burst (160 px), more damage in the inner 60 px, fire. RO needs Counter Attack for it. Each Counter Attack block also fires one. |
 | Bash | Sword Mastery | **Sonic Wave** (Rune Knight) | The blow now flies: a blade wave 260 px toward the nearest enemy, hitting everything on the line. Keeps Fatal Blow's stun. |

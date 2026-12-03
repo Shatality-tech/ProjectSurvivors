@@ -108,7 +108,6 @@ describe('AC-6: the real catalog per class', () => {
       'provoke',
       'endure',
       'pierce',
-      'spearStab',
       'bowlingBash',
       'brandishSpear',
       'spearBoomerang',

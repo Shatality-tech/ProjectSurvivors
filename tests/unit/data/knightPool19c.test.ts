@@ -219,8 +219,8 @@ describe('AC-5: Two-Hand Quicken effect (melee cooldown only, added to the other
     expect(cooldownOf('bowlingBash', { twoHandQuicken: 5 })).toBeCloseTo(1200, 9);
   });
 
-  it('AC-5: Spear Stab (spear, not melee) is unchanged', () => {
-    expect(cooldownOf('spearStab', { twoHandQuicken: 5 })).toBe(SKILLS.spearStab.base.cooldownMs);
+  it('AC-5: Pierce (spear, not melee) is unchanged', () => {
+    expect(cooldownOf('pierce', { twoHandQuicken: 5 })).toBe(SKILLS.pierce.base.cooldownMs);
     expect(cooldownOf('brandishSpear', { twoHandQuicken: 5 })).toBe(
       SKILLS.brandishSpear.base.cooldownMs,
     );
@@ -230,8 +230,8 @@ describe('AC-5: Two-Hand Quicken effect (melee cooldown only, added to the other
     expect(cooldownOf('bash', { haste: 1, twoHandQuicken: 1 })).toBeCloseTo(870, 9);
   });
 
-  it('AC-5: Haste alone still cuts every skill, melee or not (Haste L1 on Spear Stab 1500 -> 1380)', () => {
-    expect(cooldownOf('spearStab', { haste: 1 })).toBeCloseTo(1380, 9);
+  it('AC-5: Haste alone still cuts every skill, melee or not (Haste L1 on Pierce 1200 -> 1104)', () => {
+    expect(cooldownOf('pierce', { haste: 1 })).toBeCloseTo(1104, 9);
   });
 
   it('AC-5: level 6 is rejected like every passive (RangeError)', () => {
@@ -240,11 +240,11 @@ describe('AC-5: Two-Hand Quicken effect (melee cooldown only, added to the other
   });
 });
 
-describe('AC-5: the Knight pool offers the 15 entries', () => {
+describe('AC-5: the Knight pool offers the 14 entries (Spear Stab removed, slice 42b)', () => {
   const knightEntries = [...CHARACTERS.knight.skillPool, ...CHARACTERS.knight.classPassives];
 
-  it('AC-5: 15 entries: the 10 earlier ones plus Bowling Bash, Brandish Spear, Spear Boomerang, Counter Attack and Two-Hand Quicken', () => {
-    expect(knightEntries).toHaveLength(15);
+  it('AC-5: 14 entries: the 9 earlier ones plus Bowling Bash, Brandish Spear, Spear Boomerang, Counter Attack and Two-Hand Quicken', () => {
+    expect(knightEntries).toHaveLength(14);
     for (const id of [
       'bowlingBash',
       'brandishSpear',

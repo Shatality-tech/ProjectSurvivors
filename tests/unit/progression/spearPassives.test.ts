@@ -31,7 +31,7 @@ const ZERO: PassiveLevels = {
 const modifiers = (levels: PassiveLevels) =>
   statModifiers(levels, PASSIVE_PER_LEVEL, PASSIVE_MAX_LEVEL, PECO_SPEAR_RANGE_PER_LEVEL);
 const limits = { maxCooldownReduction: MAX_COOLDOWN_REDUCTION };
-const statsWith = (id: 'spearStab' | 'pierce' | 'bash', levels: PassiveLevels) =>
+const statsWith = (id: 'pierce' | 'clashingSpiral' | 'bash', levels: PassiveLevels) =>
   skillStats(SKILLS[id], 1, passiveSkillModifiers(modifiers(levels)), limits);
 
 describe('AC-3: spear passive data', () => {
@@ -108,31 +108,31 @@ describe('AC-3: statModifiers', () => {
 });
 
 describe('AC-3: effect on skills (spear tag filter)', () => {
-  it('AC-3: Spear Mastery L5 gives Spear Stab L1 21 damage (15 x 1.4) and Pierce 11.2', () => {
-    expect(statsWith('spearStab', { ...ZERO, spearMastery: 5 }).damage).toBeCloseTo(21, 9);
-    expect(statsWith('pierce', { ...ZERO, spearMastery: 5 }).damage).toBeCloseTo(11.2, 9);
+  it('AC-3: Spear Mastery L5 gives Pierce L1 9.8 damage (7 x 1.4) and Clashing Spiral 25.2', () => {
+    expect(statsWith('pierce', { ...ZERO, spearMastery: 5 }).damage).toBeCloseTo(9.8, 9);
+    expect(statsWith('clashingSpiral', { ...ZERO, spearMastery: 5 }).damage).toBeCloseTo(25.2, 9);
   });
 
   it('AC-3: Spear Mastery leaves Bash unchanged', () => {
     expect(statsWith('bash', { ...ZERO, spearMastery: 5 })).toEqual(statsWith('bash', ZERO));
   });
 
-  it('AC-3: Peco Peco Ride L5: Spear Stab length 200 to 260, Pierce reach 90 to 117, Bash reach unchanged', () => {
+  it('AC-3: Peco Peco Ride L5: Pierce length 160 to 208, Clashing Spiral reach 150 to 195, Bash reach unchanged', () => {
     const levels = { ...ZERO, pecoPecoRide: 5 };
-    expect(statsWith('spearStab', levels).range).toBeCloseTo(260, 9);
-    expect(statsWith('pierce', levels).range).toBeCloseTo(117, 9);
+    expect(statsWith('pierce', levels).range).toBeCloseTo(208, 9);
+    expect(statsWith('clashingSpiral', levels).range).toBeCloseTo(195, 9);
     expect(statsWith('bash', levels).range).toBe(110);
   });
 
   it('AC-3: Peco Peco Ride does not change spear damage, cooldown or width', () => {
     const levels = { ...ZERO, pecoPecoRide: 5 };
-    const stats = statsWith('spearStab', levels);
-    expect(stats.damage).toBe(15);
-    expect(stats.cooldownMs).toBe(1500);
+    const stats = statsWith('pierce', levels);
+    expect(stats.damage).toBe(7);
+    expect(stats.cooldownMs).toBe(1200);
     expect(stats.area).toBe(30);
   });
 
-  it('AC-3: the spear modifiers match Spear Stab and Pierce but never Bash, Magnum Break or Fire Bolt', () => {
+  it('AC-3: the spear modifiers match Pierce and Clashing Spiral but never Bash, Magnum Break or Fire Bolt', () => {
     const list = passiveSkillModifiers(modifiers({ ...ZERO, spearMastery: 3, pecoPecoRide: 3 }));
     const spearDamage = list.find(
       (modifier) => modifier.stat === 'damage' && modifier.filter.family === 'spear',
@@ -143,7 +143,7 @@ describe('AC-3: effect on skills (spear tag filter)', () => {
     expect(spearDamage).toBeDefined();
     expect(spearRange).toBeDefined();
     for (const modifier of [spearDamage!, spearRange!]) {
-      expect(matchesFilter(SKILLS.spearStab, modifier.filter)).toBe(true);
+      expect(matchesFilter(SKILLS.clashingSpiral, modifier.filter)).toBe(true);
       expect(matchesFilter(SKILLS.pierce, modifier.filter)).toBe(true);
       expect(matchesFilter(SKILLS.bash, modifier.filter)).toBe(false);
       expect(matchesFilter(SKILLS.magnumBreak, modifier.filter)).toBe(false);
@@ -153,15 +153,12 @@ describe('AC-3: effect on skills (spear tag filter)', () => {
     expect(spearRange!.bonus).toBeCloseTo(0.18, 9);
   });
 
-  it('AC-3: bonuses add with the other modifiers: Spear Mastery L5 + Might L2 give Spear Stab 15 x 1.6 = 24', () => {
-    expect(statsWith('spearStab', { ...ZERO, spearMastery: 5, might: 2 }).damage).toBeCloseTo(
-      24,
-      9,
-    );
+  it('AC-3: bonuses add with the other modifiers: Spear Mastery L5 + Might L2 give Pierce 7 x 1.6 = 11.2', () => {
+    expect(statsWith('pierce', { ...ZERO, spearMastery: 5, might: 2 }).damage).toBeCloseTo(11.2, 9);
   });
 
   it('AC-3: Sword Mastery does not boost a spear skill (no melee family) and Spear Mastery does not boost Sonic Wave', () => {
-    expect(statsWith('spearStab', { ...ZERO, swordMastery: 5 }).damage).toBe(15);
+    expect(statsWith('pierce', { ...ZERO, swordMastery: 5 }).damage).toBe(7);
     const waveWith = skillStats(
       SKILLS.sonicWave,
       1,

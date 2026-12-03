@@ -13,20 +13,20 @@ import {
 
 // Slice 19b AC-5: Sonic Wave, the first skill evolution (Bash L5 + Sword Mastery L5), and the AC-6
 // look counter for it. Setup: ?test=1&seed=1&class=knight, spawning off, pickup off, invincible.
-// Bash sits in loadout slot 0 and Spear Stab in slot 1.
+// Bash sits in loadout slot 0 and Pierce (a line skill since slice 42b) in slot 1.
 
-/** Opens the Knight with Bash L5 (off while levelling), Sword Mastery L5 and Spear Stab L1; overlay closed. */
+/** Opens the Knight with Bash L5 (off while levelling), Sword Mastery L5 and Pierce L1; overlay closed. */
 async function openReadyKnight(page: Page): Promise<void> {
   await openClass(page, 'knight');
   await setSkillOn(page, false, 'bash');
-  await takeUpgrade(page, 'spearStab');
+  await takeUpgrade(page, 'pierce');
   await takeUpgradeTimes(page, 'bash', 4);
   await takeUpgradeTimes(page, 'swordMastery', 5);
   await setUpgradePool(page, null);
   await step(page, 100);
   const s = await spearState(page);
   expect(s.overlay).toBeNull();
-  expect(s.skills.map((skill) => skill.id)).toEqual(['bash', 'spearStab']);
+  expect(s.skills.map((skill) => skill.id)).toEqual(['bash', 'pierce']);
   expect(s.skills[0]!.level).toBe(5);
   expect(s.passives!.swordMastery).toBe(5);
 }
@@ -105,12 +105,12 @@ test.describe('AC-5: the Sonic Wave card', () => {
 });
 
 test.describe('AC-5: after picking Sonic Wave', () => {
-  test('AC-5: Sonic Wave is in slot 0 (evolved, level 1), Spear Stab stays in slot 1, Bash is gone', async ({
+  test('AC-5: Sonic Wave is in slot 0 (evolved, level 1), Pierce stays in slot 1, Bash is gone', async ({
     page,
   }) => {
     await evolve(page);
     const s = await spearState(page);
-    expect(s.skills.map((skill) => skill.id)).toEqual(['sonicWave', 'spearStab']);
+    expect(s.skills.map((skill) => skill.id)).toEqual(['sonicWave', 'pierce']);
     expect(s.skills[0]!.evolved).toBe(true);
     expect(s.skills[0]!.level).toBe(1);
     expect(s.skills[1]!.evolved).toBe(false);
@@ -149,7 +149,6 @@ test.describe('AC-5: after picking Sonic Wave', () => {
       'provoke',
       'endure',
       'pierce',
-      'spearStab',
       'spearMastery',
       'pecoPecoRide',
     ]);
@@ -180,9 +179,9 @@ test.describe('AC-5: Sonic Wave in play', () => {
     await step(page, FRAME_MS);
     const s = await spearState(page);
     const hits = s.enemyList.map((enemy) => HUGE_HP - enemy.hp);
-    // Spear Stab (15, 200 px) also fires: 100 px is in both; 200 px is on the line of both (centre at the length).
-    expect(hits[0]).toBeCloseTo(56 + 15, 6);
-    expect(hits[1]).toBeCloseTo(56 + 15, 6);
+    // Pierce (7 per thrust, 160 px) also fires its first thrust on this frame: 100 px is in reach, 200 px is not.
+    expect(hits[0]).toBeCloseTo(56 + 7, 6);
+    expect(hits[1]).toBeCloseTo(56, 6);
     expect(s.lines!.rolls).toBe(2);
   });
 
@@ -190,7 +189,7 @@ test.describe('AC-5: Sonic Wave in play', () => {
     page,
   }) => {
     await evolve(page);
-    await setSkillOn(page, false, 'spearStab');
+    await setSkillOn(page, false, 'pierce');
     await spawnRooted(page, [{ type: 'walker', x: 300, y: 0, hp: HUGE_HP }]);
     await step(page, 500);
     expect((await spearState(page)).lines!.fired).toBe(0);
@@ -205,7 +204,7 @@ test.describe('AC-5: Sonic Wave in play', () => {
     page,
   }) => {
     await evolve(page);
-    await setSkillOn(page, false, 'spearStab');
+    await setSkillOn(page, false, 'pierce');
     await spawnRooted(page, [
       { type: 'walker', x: 100, y: 0, hp: HUGE_HP },
       { type: 'walker', x: 150, y: 30, hp: HUGE_HP },
@@ -222,7 +221,7 @@ test.describe('AC-5: Sonic Wave in play', () => {
     page,
   }) => {
     await evolve(page);
-    await setSkillOn(page, false, 'spearStab');
+    await setSkillOn(page, false, 'pierce');
     await spawnRooted(page, [{ type: 'walker', x: 100, y: 0, hp: HUGE_HP }]);
     await step(page, FRAME_MS);
     expect((await spearState(page)).lines!.fired).toBe(1);
@@ -238,7 +237,7 @@ test.describe('AC-5: Sonic Wave in play', () => {
     page,
   }) => {
     await evolve(page);
-    await setSkillOn(page, false, 'spearStab');
+    await setSkillOn(page, false, 'pierce');
     await spawnRooted(page, [{ type: 'walker', x: 100, y: 0, hp: 1e9 }]);
     const result = await page.evaluate(() => {
       const api = window.__test!;
@@ -259,7 +258,7 @@ test.describe('AC-5: Sonic Wave in play', () => {
     expect(result.stunnedFrames).toBeLessThan(result.frames);
   });
 
-  test('AC-5: Spear Stab still fires from its new slot after the swap (both look slots work: two looks on one frame)', async ({
+  test('AC-5: Pierce still fires from its new slot after the swap (both look slots work: two looks on one frame, then its remaining thrusts)', async ({
     page,
   }) => {
     await evolve(page);
@@ -267,15 +266,18 @@ test.describe('AC-5: Sonic Wave in play', () => {
     await step(page, FRAME_MS);
     const s = await spearState(page);
     expect(s.lines!.fired).toBe(2);
-    expect(HUGE_HP - s.enemyList[0]!.hp).toBeCloseTo(56 + 15, 6);
+    expect(HUGE_HP - s.enemyList[0]!.hp).toBeCloseTo(56 + 7, 6);
     expect(s.lines!.looksVisible).toBe(2);
+    await step(page, 150);
+    // Sonic Wave hit once (800 ms cooldown), Pierce landed all 3 thrusts.
+    expect(HUGE_HP - (await spearState(page)).enemyList[0]!.hp).toBeCloseTo(56 + 21, 6);
   });
 });
 
 test.describe('AC-6: Sonic Wave look counter', () => {
   test('AC-6: one wave look shows on a cast and none remain after 300 ms', async ({ page }) => {
     await evolve(page);
-    await setSkillOn(page, false, 'spearStab');
+    await setSkillOn(page, false, 'pierce');
     await spawnRooted(page, [{ type: 'walker', x: 100, y: 0, hp: HUGE_HP }]);
     await step(page, FRAME_MS);
     expect((await spearState(page)).lines!.looksVisible).toBe(1);

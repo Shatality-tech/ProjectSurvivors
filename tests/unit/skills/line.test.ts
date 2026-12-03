@@ -131,13 +131,13 @@ describe('AC-2: strikeHitCount', () => {
     expect(strikeHitCount(null, 'large', 3)).toBe(1);
   });
 
-  it('AC-2: Pierce L1 hits 1 / 2 / 3 times on small / medium / large', () => {
+  it('AC-2: a hits-by-size strike (1 / 2 / 3, as the test table) hits 1 / 2 / 3 times on small / medium / large', () => {
     expect(strikeHitCount(BY_SIZE, 'small', 1)).toBe(1);
     expect(strikeHitCount(BY_SIZE, 'medium', 1)).toBe(2);
     expect(strikeHitCount(BY_SIZE, 'large', 1)).toBe(3);
   });
 
-  it('AC-2: Pierce L5 (count 2) adds one hit on every size: 2 / 3 / 4', () => {
+  it('AC-2: a hits-by-size strike with count 2 adds one hit on every size: 2 / 3 / 4', () => {
     expect(strikeHitCount(BY_SIZE, 'small', 2)).toBe(2);
     expect(strikeHitCount(BY_SIZE, 'medium', 2)).toBe(3);
     expect(strikeHitCount(BY_SIZE, 'large', 2)).toBe(4);
@@ -161,6 +161,7 @@ describe('AC-4: skill validation for line and hits by size', () => {
       knockbackPx: 30,
       timedBonus: null,
       hitsBySize: null,
+      lineTargets: 1,
       ...overrides,
     } as unknown as SkillShape;
   }
@@ -181,7 +182,11 @@ describe('AC-4: skill validation for line and hits by size', () => {
   });
 
   it('AC-4: a strike with splash 0 and no hits by size is a problem', () => {
-    const strike = skill({ kind: 'strike', base: { damage: 8, area: 0, range: 90 } });
+    const strike = skill({
+      kind: 'strike',
+      base: { damage: 8, area: 0, range: 90 },
+      lineTargets: null,
+    });
     expect(skillDataProblems([strike]).length).toBeGreaterThan(0);
   });
 
@@ -190,6 +195,7 @@ describe('AC-4: skill validation for line and hits by size', () => {
       kind: 'strike',
       base: { damage: 8, area: 0, range: 90 },
       hitsBySize: { small: 1, medium: 2, large: 3 },
+      lineTargets: null,
     });
     expect(skillDataProblems([strike])).toEqual([]);
   });
@@ -205,6 +211,7 @@ describe('AC-4: skill validation for line and hits by size', () => {
         kind: 'strike',
         base: { damage: 8, area: 0, range: 90 },
         hitsBySize: { small: bad, medium: 2, large: 3 },
+        lineTargets: null,
       });
       expect(skillDataProblems([strike]).length, `small: ${bad}`).toBeGreaterThan(0);
     }

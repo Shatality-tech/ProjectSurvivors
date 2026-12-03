@@ -63,7 +63,7 @@ The behaviours the engine needs. Five exist today. The rest are built as the pha
 | `nova` | Burst around the player | Magnum Break, Grand Cross, Meteor Assault | yes (Magnum Break; several novas at once) |
 | `strike` | Short-range hit on one target, optional splash and multi-hit | Bash, Pierce, Sonic Blow, Hundred Spears | yes (Bash) |
 | `cone` | Sweep in the movement direction | Brandish Spear, Dragon Breath, Grimtooth | no |
-| `line` | Instant thrust or beam along a line | Spear Stab, Frost Diver, Vanishing Point | no |
+| `line` | Instant thrust or beam along a line | Pierce, Sonic Wave, Frost Diver, Vanishing Point | no |
 | `zone` | Ground area at a target, ticks for a time | Storm Gust, Venom Dust, Quagmire | no |
 | `barrage` | Several impacts spread over an area | Meteor Storm, Arrow Shower, Genesis Ray | no |
 | `chain` | Jumps from enemy to enemy | Chain Lightning | no |

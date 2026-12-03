@@ -139,7 +139,7 @@ describe('AC-1: the ready rule with the new recipes', () => {
     const cases: [string, Record<string, number>][] = [
       ['clashingSpiral', { pierce: 5, spearMastery: 5 }],
       ['hundredSpears', { spearBoomerang: 5, spearMastery: 5 }],
-      ['phantomThrust', { spearStab: 5, pecoPecoRide: 5 }],
+      ['phantomThrust', { pierce: 5, pecoPecoRide: 5 }],
       ['spearDynamo', { twoHandQuicken: 5, spearMastery: 5 }],
       ['auraBlade', { swordMastery: 5, twoHandQuicken: 5 }],
       ['enchantBlade', { spearMastery: 5, swordMastery: 5 }],
@@ -194,7 +194,7 @@ describe('AC-1: the ready rule with the new recipes', () => {
   });
 });
 
-describe('AC-5: values through the pipeline (Bash L1, Spear Stab L1, partner and kept base at Lv 5)', () => {
+describe('AC-5: values through the pipeline (Bash L1, Pierce L1, partner and kept base at Lv 5)', () => {
   /** Pick time as `PassiveSystem.apply()` does it, for one owned passive evolution. */
   function pipeline(evolutionId: string, partnerLevels: Partial<PassiveLevels>) {
     const tracker = new EvolutionTracker(KNIGHT_RECIPES);
@@ -210,38 +210,38 @@ describe('AC-5: values through the pipeline (Bash L1, Spear Stab L1, partner and
     const all = [...passiveSkillModifiers(modifiers), ...effects.skillModifiers];
     return {
       bash: skillStats(SKILLS.bash, 1, all, limits),
-      stab: skillStats(SKILLS.spearStab, 1, all, limits),
+      stab: skillStats(SKILLS.pierce, 1, all, limits),
       speed: KNIGHT.speed * (modifiers.moveSpeedMultiplier + effects.moveSpeedBonus),
     };
   }
 
-  it('AC-5: Spear Dynamo: Bash 23 dmg and 650 ms; Spear Stab 23.25 dmg and 1350 ms', () => {
+  it('AC-5: Spear Dynamo: Bash 23 dmg and 650 ms; Pierce 7 x 1.55 = 10.85 dmg and 1080 ms', () => {
     const out = pipeline('spearDynamo', { spearMastery: 5 });
     expect(out.bash.damage).toBeCloseTo(23, 6);
     expect(out.bash.cooldownMs).toBeCloseTo(650, 6);
-    expect(out.stab.damage).toBeCloseTo(23.25, 6);
-    expect(out.stab.cooldownMs).toBeCloseTo(1350, 6);
+    expect(out.stab.damage).toBeCloseTo(10.85, 6);
+    expect(out.stab.cooldownMs).toBeCloseTo(1080, 6);
   });
 
-  it('AC-5: Aura Blade: Bash (20 + 5) x 1.65 = 41.25 dmg and 750 ms; Spear Stab unchanged', () => {
+  it('AC-5: Aura Blade: Bash (20 + 5) x 1.65 = 41.25 dmg and 750 ms; Pierce unchanged', () => {
     const out = pipeline('auraBlade', { twoHandQuicken: 5 });
     expect(out.bash.damage).toBeCloseTo(41.25, 6);
     expect(out.bash.cooldownMs).toBeCloseTo(750, 6);
-    expect(out.stab.damage).toBeCloseTo(15, 6);
-    expect(out.stab.cooldownMs).toBeCloseTo(1500, 6);
+    expect(out.stab.damage).toBeCloseTo(7, 6);
+    expect(out.stab.cooldownMs).toBeCloseTo(1200, 6);
   });
 
-  it('AC-5: Enchant Blade: Bash (20 + 4) x 1.55 = 37.2; Spear Stab (15 + 4) x 1.55 = 29.45', () => {
+  it('AC-5: Enchant Blade: Bash (20 + 4) x 1.55 = 37.2; Pierce (7 + 4) x 1.55 = 17.05', () => {
     const out = pipeline('enchantBlade', { swordMastery: 5 });
     expect(out.bash.damage).toBeCloseTo(37.2, 6);
-    expect(out.stab.damage).toBeCloseTo(29.45, 6);
+    expect(out.stab.damage).toBeCloseTo(17.05, 6);
   });
 
-  it('AC-5: Dragon Training: speed 217.5 px/s; Spear Stab 300 px long and 23.25 dmg', () => {
+  it('AC-5: Dragon Training: speed 217.5 px/s; Pierce 240 px long and 10.85 dmg', () => {
     const out = pipeline('dragonTraining', { spearMastery: 5 });
     expect(out.speed).toBeCloseTo(217.5, 6);
-    expect(out.stab.range).toBeCloseTo(300, 6);
-    expect(out.stab.damage).toBeCloseTo(23.25, 6);
+    expect(out.stab.range).toBeCloseTo(240, 6);
+    expect(out.stab.damage).toBeCloseTo(10.85, 6);
   });
 
   it('AC-5: Spear Dynamo with Haste and Two-Hand Quicken stacked still respects the cooldown cap', () => {

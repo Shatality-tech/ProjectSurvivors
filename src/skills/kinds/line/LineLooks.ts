@@ -1,7 +1,12 @@
 import Phaser from 'phaser';
 import { LINE_ART } from '../../../data/art';
 import { PHANTOM_LOOK } from '../../../data/skillLooks';
-import { LINE_LOOK, MAX_LINE_SKILLS, MAX_LINE_THRUSTS } from '../../../data/skills';
+import {
+  LINE_LOOK,
+  MAX_LINE_SKILLS,
+  MAX_LINE_TARGETS,
+  MAX_LINE_THRUSTS,
+} from '../../../data/skills';
 import { registerPool } from '../../../shared/poolRegistry';
 import { TEXTURE_KEYS } from '../../../shared/textureKeys';
 import { fadeAlpha, outAndBackFraction } from '../../rules/skillLooks';
@@ -22,8 +27,11 @@ export interface LineLookSpec {
   readonly widthPx: number;
 }
 
+/** Preallocated look images: one per line slot x line x thrust. */
+const LOOK_COUNT = MAX_LINE_SKILLS * MAX_LINE_TARGETS * MAX_LINE_THRUSTS;
+
 /**
- * The looks of the line kind: preallocated images, `MAX_LINE_THRUSTS` per line slot. A spear
+ * The looks of the line kind: preallocated images, one per line slot x line x thrust. A spear
  * thrust is a silver streak shooting out from the player (growing over `thrustGrowMs`, gone by
  * `thrustGoneMs`); a blade wave is a crescent travelling from the player to the line end over
  * `waveTravelMs`, gone by `waveGoneMs`. Looks only: no bodies, no RNG, run clock only, so a pause
@@ -32,23 +40,23 @@ export interface LineLookSpec {
 export class LineLooks {
   private readonly images: Phaser.GameObjects.Image[] = [];
   /** Run-clock time each image started; indexed like `images`. */
-  private readonly startMs = new Float64Array(MAX_LINE_SKILLS * MAX_LINE_THRUSTS);
+  private readonly startMs = new Float64Array(LOOK_COUNT);
   /** Run-clock time until which each image shows; 0 = hidden. */
-  private readonly untilMs = new Float64Array(MAX_LINE_SKILLS * MAX_LINE_THRUSTS);
-  private readonly isWave = new Uint8Array(MAX_LINE_SKILLS * MAX_LINE_THRUSTS);
-  private readonly isPhantom = new Uint8Array(MAX_LINE_SKILLS * MAX_LINE_THRUSTS);
-  private readonly fromX = new Float64Array(MAX_LINE_SKILLS * MAX_LINE_THRUSTS);
-  private readonly fromY = new Float64Array(MAX_LINE_SKILLS * MAX_LINE_THRUSTS);
-  private readonly toX = new Float64Array(MAX_LINE_SKILLS * MAX_LINE_THRUSTS);
-  private readonly toY = new Float64Array(MAX_LINE_SKILLS * MAX_LINE_THRUSTS);
-  private readonly fullScaleX = new Float64Array(MAX_LINE_SKILLS * MAX_LINE_THRUSTS);
+  private readonly untilMs = new Float64Array(LOOK_COUNT);
+  private readonly isWave = new Uint8Array(LOOK_COUNT);
+  private readonly isPhantom = new Uint8Array(LOOK_COUNT);
+  private readonly fromX = new Float64Array(LOOK_COUNT);
+  private readonly fromY = new Float64Array(LOOK_COUNT);
+  private readonly toX = new Float64Array(LOOK_COUNT);
+  private readonly toY = new Float64Array(LOOK_COUNT);
+  private readonly fullScaleX = new Float64Array(LOOK_COUNT);
   private visibleCount = 0;
 
   constructor(
     scene: Phaser.Scene,
     private readonly player: { readonly x: number; readonly y: number },
   ) {
-    for (let index = 0; index < MAX_LINE_SKILLS * MAX_LINE_THRUSTS; index++) {
+    for (let index = 0; index < LOOK_COUNT; index++) {
       // Above the strike looks (1.6 / 1.65) so a thrust is never hidden behind a flash.
       this.images.push(
         scene.add.image(0, 0, TEXTURE_KEYS.lineThrust).setDepth(1.7).setVisible(false),
@@ -57,13 +65,13 @@ export class LineLooks {
     registerPool({
       name: 'lineLooks',
       active: () => this.visibleCount,
-      total: () => MAX_LINE_SKILLS * MAX_LINE_THRUSTS,
+      total: () => LOOK_COUNT,
     });
   }
 
-  /** Starts the look of thrust `thrust` of line slot `slot` at run-clock time `nowMs`. */
-  start(slot: number, thrust: number, nowMs: number, spec: LineLookSpec): void {
-    const index = slot * MAX_LINE_THRUSTS + thrust;
+  /** Starts the look of thrust `thrust` on line `line` of line slot `slot` at run-clock time `nowMs`. */
+  start(slot: number, line: number, thrust: number, nowMs: number, spec: LineLookSpec): void {
+    const index = (slot * MAX_LINE_TARGETS + line) * MAX_LINE_THRUSTS + thrust;
     const image = this.images[index]!;
     this.startMs[index] = nowMs;
     this.isWave[index] = spec.isWave ? 1 : 0;

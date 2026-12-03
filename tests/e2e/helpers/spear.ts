@@ -33,7 +33,7 @@ export const spearState = (page: Page): Promise<SpearState> =>
 
 /**
  * Opens the Knight run (quiet, invincible), turns Bash off and takes each `[skillId, level]`
- * (Spear Stab, Pierce) to its level through the level-up cards; passives are `[id, level]` too.
+ * (Pierce, Peco Peco Ride...) to its level through the level-up cards; passives are `[id, level]` too.
  * Leaves the overlay closed and the pool restored.
  */
 export async function openSpearRun(

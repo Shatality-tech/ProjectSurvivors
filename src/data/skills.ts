@@ -30,7 +30,6 @@ export type SkillId =
   | 'provoke'
   | 'endure'
   | 'pierce'
-  | 'spearStab'
   | 'sonicWave'
   | 'bowlingBash'
   | 'brandishSpear'
@@ -104,8 +103,13 @@ export interface SkillDef {
   readonly requires: readonly SkillId[];
   /** Shows the skill name over the player's head when it fires; only for big, slow skills. */
   readonly callOut: boolean;
-  /** Hits a strike lands on a target of each size (Pierce); null for one hit. Strikes only. */
+  /** Hits a strike lands on a target of each size (Clashing Spiral); null for one hit. Strikes only. */
   readonly hitsBySize: HitsBySize | null;
+  /**
+   * Lines per cast: line k aims at the k-th nearest enemy within the length, direction fixed at the
+   * cast. `base.count` is the thrusts per line. Set exactly for the `line` kind, null otherwise.
+   */
+  readonly lineTargets: number | null;
   /** Launches the strike's target into the enemies behind it (Bowling Bash); null for none. Strikes only. */
   readonly launch: SkillLaunch | null;
   /** What a proc skill answers and how often (Counter Attack); null for every other kind. */
@@ -169,6 +173,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     requires: [],
     callOut: false,
     hitsBySize: null,
+    lineTargets: null,
     launch: null,
     proc: null,
     targetRule: 'nearest',
@@ -206,6 +211,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     requires: [],
     callOut: false,
     hitsBySize: null,
+    lineTargets: null,
     launch: null,
     proc: null,
     targetRule: 'nearest',
@@ -243,6 +249,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     requires: [],
     callOut: false,
     hitsBySize: null,
+    lineTargets: null,
     launch: null,
     proc: null,
     targetRule: 'nearest',
@@ -293,6 +300,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     requires: [],
     callOut: true,
     hitsBySize: null,
+    lineTargets: null,
     launch: null,
     proc: null,
     targetRule: 'nearest',
@@ -336,6 +344,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     requires: [],
     callOut: true,
     hitsBySize: null,
+    lineTargets: null,
     launch: null,
     proc: null,
     targetRule: 'nearest',
@@ -381,6 +390,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     requires: [],
     callOut: true,
     hitsBySize: null,
+    lineTargets: null,
     launch: null,
     proc: null,
     targetRule: 'nearest',
@@ -396,15 +406,16 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
   },
   pierce: {
     id: 'pierce',
-    kind: 'strike',
+    kind: 'line',
     name: 'Pierce',
-    description: 'Jabs the nearest enemy within 90 px for 8; hits 1 / 2 / 3 times by size',
+    description:
+      'Thrusts 3 times along a 160 px line at the nearest enemy for 7 each, piercing all',
     color: 0xc8d4e6,
-    radius: 32,
-    labels: { count: 'hit', range: 'reach', speed: 'speed', area: 'splash' },
+    radius: 4,
+    labels: { count: 'thrust', range: 'length', speed: 'speed', area: 'width' },
     tags: { damageType: 'physical', element: 'neutral', families: ['spear'] },
-    base: { damage: 8, cooldownMs: 1200, count: 1, pierce: 0, speed: 0, range: 90, area: 0 },
-    upgrades: [{ damageAdd: 3 }, { cooldownPercent: -20 }, { damageAdd: 3 }, { countAdd: 1 }],
+    base: { damage: 7, cooldownMs: 1200, count: 3, pierce: 0, speed: 0, range: 160, area: 30 },
+    upgrades: [{ damageAdd: 3 }, { rangeAdd: 40 }, { cooldownPercent: -20 }, { countAdd: 1 }],
     statusOnHit: null,
     knockbackPx: 0,
     selfBuff: null,
@@ -412,40 +423,8 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     look: 'plain',
     requires: [],
     callOut: false,
-    hitsBySize: { small: 1, medium: 2, large: 3 },
-    launch: null,
-    proc: null,
-    targetRule: 'nearest',
-    finisher: null,
-    freeThrow: null,
-    pullToPx: null,
-    innerBurst: null,
-    blockBurst: null,
-    reflectWindow: null,
-    coneAim: null,
-    hitsPerCast: 1,
-    taunt: null,
-  },
-  spearStab: {
-    id: 'spearStab',
-    kind: 'line',
-    name: 'Spear Stab',
-    description:
-      'Thrusts a spear 200 px at the nearest enemy for 15, hits all on the line, pushes back',
-    color: 0xe8eef5,
-    radius: 4,
-    labels: { count: 'thrust', range: 'length', speed: 'speed', area: 'width' },
-    tags: { damageType: 'physical', element: 'neutral', families: ['spear'] },
-    base: { damage: 15, cooldownMs: 1500, count: 1, pierce: 0, speed: 0, range: 200, area: 30 },
-    upgrades: [{ damageAdd: 5 }, { rangeAdd: 40 }, { cooldownPercent: -20 }, { countAdd: 1 }],
-    statusOnHit: null,
-    knockbackPx: 30,
-    selfBuff: null,
-    timedBonus: null,
-    look: 'plain',
-    requires: [],
-    callOut: false,
     hitsBySize: null,
+    lineTargets: 1,
     launch: null,
     proc: null,
     targetRule: 'nearest',
@@ -478,6 +457,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     requires: [],
     callOut: false,
     hitsBySize: null,
+    lineTargets: 1,
     launch: null,
     proc: null,
     targetRule: 'nearest',
@@ -510,6 +490,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     requires: [],
     callOut: false,
     hitsBySize: null,
+    lineTargets: null,
     launch: { distancePx: 160, pathPushPx: 40, landingBlast: null },
     proc: null,
     targetRule: 'nearest',
@@ -547,6 +528,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     requires: [],
     callOut: false,
     hitsBySize: null,
+    lineTargets: null,
     launch: null,
     proc: null,
     targetRule: 'nearest',
@@ -580,6 +562,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     requires: [],
     callOut: false,
     hitsBySize: null,
+    lineTargets: null,
     launch: null,
     proc: null,
     targetRule: 'nearest',
@@ -617,6 +600,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     requires: [],
     callOut: false,
     hitsBySize: null,
+    lineTargets: null,
     launch: null,
     proc: { trigger: 'contactHit', chance: 0.08 },
     targetRule: 'nearest',
@@ -649,6 +633,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     requires: [],
     callOut: false,
     hitsBySize: { small: 5, medium: 5, large: 5 },
+    lineTargets: null,
     launch: null,
     proc: null,
     targetRule: 'toughest',
@@ -681,6 +666,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     requires: [],
     callOut: false,
     hitsBySize: { small: 10, medium: 10, large: 10 },
+    lineTargets: null,
     launch: null,
     proc: null,
     targetRule: 'bossFirst',
@@ -698,12 +684,13 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     id: 'phantomThrust',
     kind: 'line',
     name: 'Phantom Thrust',
-    description: 'Thrusts 260 px at the 2 nearest enemies for 30 and pulls them to you',
+    description:
+      'Thrusts 3 times 260 px at the 2 nearest enemies for 14 each and pulls them to you',
     color: 0xc8a8ff,
     radius: 4,
     labels: { count: 'thrust', range: 'length', speed: 'speed', area: 'width' },
     tags: { damageType: 'physical', element: 'neutral', families: ['spear'] },
-    base: { damage: 30, cooldownMs: 1200, count: 2, pierce: 0, speed: 0, range: 260, area: 40 },
+    base: { damage: 14, cooldownMs: 1000, count: 3, pierce: 0, speed: 0, range: 260, area: 40 },
     upgrades: [],
     statusOnHit: null,
     knockbackPx: 0,
@@ -713,6 +700,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     requires: [],
     callOut: false,
     hitsBySize: null,
+    lineTargets: 2,
     launch: null,
     proc: null,
     targetRule: 'nearest',
@@ -758,6 +746,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     requires: [],
     callOut: true,
     hitsBySize: null,
+    lineTargets: null,
     launch: null,
     proc: null,
     targetRule: 'nearest',
@@ -806,6 +795,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     requires: [],
     callOut: true,
     hitsBySize: null,
+    lineTargets: null,
     launch: null,
     proc: null,
     targetRule: 'nearest',
@@ -839,6 +829,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     requires: [],
     callOut: false,
     hitsBySize: null,
+    lineTargets: null,
     launch: null,
     proc: { trigger: 'contactHit', chance: 0.4 },
     targetRule: 'nearest',
@@ -883,6 +874,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     requires: [],
     callOut: true,
     hitsBySize: null,
+    lineTargets: null,
     launch: null,
     proc: null,
     targetRule: 'nearest',
@@ -915,6 +907,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     requires: [],
     callOut: true,
     hitsBySize: null,
+    lineTargets: null,
     launch: null,
     proc: null,
     targetRule: 'nearest',
@@ -947,6 +940,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     requires: [],
     callOut: true,
     hitsBySize: null,
+    lineTargets: null,
     launch: {
       distancePx: 200,
       pathPushPx: 40,
@@ -1087,18 +1081,24 @@ export const NOVA_RING_START_FRACTION = 0.3;
  * by `waveGoneMs`.
  */
 export const LINE_LOOK = {
-  thrustGrowMs: 100,
-  thrustGoneMs: 250,
+  thrustGrowMs: 40,
+  thrustGoneMs: 90,
   waveTravelMs: 150,
   waveGoneMs: 250,
   /** The blade wave crescent is drawn this many times as tall as the line is wide (80 px at 40 px). */
   waveHeightPerWidth: 2,
 } as const;
 
-/** Most thrusts one line cast may have (Spear Stab L5 = 2); sizes the preallocated look images. */
-export const MAX_LINE_THRUSTS = 2;
+/** Most lines one line cast may have (Phantom Thrust = 2); sizes the preallocated look images. */
+export const MAX_LINE_TARGETS = 2;
 
-/** Smallest splash diameter basis in px for a strike's flash and slash, so a no-splash strike (Pierce) still shows. */
+/** Most thrusts per line one cast may have (Pierce L5 = 4); sizes the preallocated look images. */
+export const MAX_LINE_THRUSTS = 4;
+
+/** Run-clock gap in ms between the thrusts of one line cast; the first lands on the cast frame. */
+export const LINE_THRUST_GAP_MS = 60;
+
+/** Smallest splash diameter basis in px for a strike's flash and slash, so a no-splash strike (Clashing Spiral) still shows. */
 export const STRIKE_MIN_LOOK_PX = 16;
 
 /** How long a strike's impact flash fades over, in run-clock ms. */

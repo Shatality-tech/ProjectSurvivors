@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { MAX_LINE_THRUSTS } from '../../../data/skills';
+import { LINE_THRUST_GAP_MS, MAX_LINE_TARGETS } from '../../../data/skills';
 import type { Enemy } from '../../../enemies/Enemy';
 import type { EnemySystem } from '../../../enemies/EnemySystem';
 import type { StatusApplication } from '../../../enemies/rules/statusTypes';
@@ -10,38 +10,42 @@ import { findNearestInRange } from '../../rules/targeting';
 import type { OwnedSkill } from '../../SkillLoadout';
 import { applyOnHitStatus, type OnHitStatusContext } from '../onHitStatus';
 import type { SkillKindBehaviour, SkillModuleHooks } from '../skillKind';
+import { LineSequences } from './LineSequences';
 import { LineLooks, type LineLookSpec } from './LineLooks';
 
 /** `LineLookSpec` with writable fields: the one spec object this module refills per thrust. */
 type MutableLookSpec = { -readonly [Field in keyof LineLookSpec]: LineLookSpec[Field] };
 
 /**
- * The line kind (Spear Stab, Sonic Wave): each owned line skill, when its cooldown is ready and
- * an enemy is within its length, makes `count` instant thrusts. Thrust k aims at the k-th nearest
- * enemy within the length; every enemy whose centre is within half the width plus its radius of
- * the thrust's line (and not behind the player) is hit once per cast for full damage, pushed
- * along the thrust (`knockbackPx`) and rolled for the skill's on-hit status. All targets and all
- * lines are worked out before any damage. The looks are in `LineLooks`.
+ * The line kind (Pierce, Sonic Wave, Phantom Thrust): each owned line skill, when its cooldown is
+ * ready and an enemy is within its length, casts. A cast has `lineTargets` lines (line k aims at
+ * the k-th nearest enemy within the length, directions fixed at the cast) and `count` thrusts,
+ * `LINE_THRUST_GAP_MS` apart: the first lands on the cast frame, thrust n on the first frame at or
+ * after cast time + n x gap. Each thrust collects the enemies on every line from the player's
+ * current position along the cast directions and hits each once (an enemy on two lines belongs to
+ * the first), for full damage, then the push or pull along its line and the on-hit status roll.
+ * A skill does not cast again while its thrusts are pending; pending thrusts are dropped when the
+ * run ends or when a line skill is added or removed (slots move). The looks are in `LineLooks`.
  */
 export class LineThruster implements SkillKindBehaviour {
   /** Casts this run by all line skills together (the module is rebuilt per run). */
   firedCount = 0;
-  /** Enemy hits this run (one per enemy per cast). */
+  /** Enemy hits this run (one per enemy per thrust). */
   hitCount = 0;
   /** Status rolls drawn this run (one per enemy hit once a skill's status level is reached). */
   rolls = 0;
   readonly looks: LineLooks;
 
-  /** Enemy-list index of each thrust's target, refilled per cast. */
-  private readonly targetIndices: number[] = new Array<number>(MAX_LINE_THRUSTS).fill(-1);
-  private readonly thrustDirX = new Float64Array(MAX_LINE_THRUSTS);
-  private readonly thrustDirY = new Float64Array(MAX_LINE_THRUSTS);
-  /** `collectOnLine` output for one thrust, sized to the enemy pool. */
+  /** Pending thrust sequences and line directions, per line slot. */
+  private readonly sequences = new LineSequences();
+  /** Enemy-list index of each line's target while picking, refilled per cast. */
+  private readonly targetIndices: number[] = new Array<number>(MAX_LINE_TARGETS).fill(-1);
+  /** `collectOnLine` output for one line, sized to the enemy pool. */
   private readonly lineBuffer: number[];
-  /** Enemies hit by this cast in the order found, sized to the enemy pool. */
+  /** Enemies hit by this thrust in the order found, sized to the enemy pool. */
   private readonly hitBuffer: number[];
-  /** Per enemy-list index: the thrust that found it this cast, -1 otherwise (reset after each cast). */
-  private readonly foundByThrust: Int8Array;
+  /** Per enemy-list index: the line that found it this thrust, -1 otherwise (reset after each thrust). */
+  private readonly foundByLine: Int8Array;
   private readonly lineEndPoint: LinePoint = { x: 0, y: 0 };
   /** Refilled for every thrust and handed to the looks (no allocation per cast). */
   private readonly lookSpec: MutableLookSpec = {
@@ -68,7 +72,7 @@ export class LineThruster implements SkillKindBehaviour {
     const poolSize = enemies.members().length;
     this.lineBuffer = new Array<number>(poolSize).fill(0);
     this.hitBuffer = new Array<number>(poolSize).fill(0);
-    this.foundByThrust = new Int8Array(poolSize).fill(-1);
+    this.foundByLine = new Int8Array(poolSize).fill(-1);
     this.looks = new LineLooks(scene, player);
   }
 
@@ -76,14 +80,26 @@ export class LineThruster implements SkillKindBehaviour {
     // Thrusts land after physics (see updateAfterPhysics).
   }
 
-  /** Runs every owned line skill in the order taken; stops once the run has ended. No allocation. */
+  /**
+   * Runs every owned line skill in the order taken: lands the due thrusts of a pending sequence,
+   * otherwise casts when ready. Stops (and drops pending thrusts) once the run has ended. No allocation.
+   */
   updateAfterPhysics(skills: readonly OwnedSkill[], tickedFrames: number, nowMs: number): void {
     let slot = 0;
     for (let i = 0; i < skills.length; i++) {
       const skill = skills[i]!;
       if (skill.def.kind !== 'line') continue;
-      if (this.hooks.isRunEnded()) return;
-      if (tickedFrames > 0 && isSkillEnabled(skill.def.id) && skill.cooldown.isReady(nowMs)) {
+      if (this.hooks.isRunEnded()) {
+        this.sequences.dropAll();
+        return;
+      }
+      if (this.sequences.isActive(slot)) {
+        this.landDueThrusts(slot, skill, nowMs);
+      } else if (
+        tickedFrames > 0 &&
+        isSkillEnabled(skill.def.id) &&
+        skill.cooldown.isReady(nowMs)
+      ) {
         this.tryCast(slot, skill, nowMs);
       }
       slot++;
@@ -92,15 +108,17 @@ export class LineThruster implements SkillKindBehaviour {
   }
 
   onSkillAdded(): void {
-    // A new line skill starts with its looks hidden and its cooldown ready.
+    // Slots follow the loadout order, so a new line skill can shift them: drop pending thrusts.
+    this.sequences.dropAll();
   }
 
   onSkillRemoved(): void {
-    // Nothing is kept per skill by id: slots follow the loadout order, and the evolution hides the looks.
+    // An evolution replaces a line skill and moves the slots: drop pending thrusts.
+    this.sequences.dropAll();
   }
 
   onSkillLevelChanged(): void {
-    // Length, width, count and damage are read from the skill's stats on every cast.
+    // Length, width and damage are read from the skill's stats on every thrust.
   }
 
   /** Hides every look (the run ended, or an evolution moved the line slots). */
@@ -114,36 +132,61 @@ export class LineThruster implements SkillKindBehaviour {
   }
 
   /**
-   * One cast: picks every thrust target and collects every enemy on the lines first, then fires
-   * the cooldown and damages. With nothing within the length the cooldown stays ready.
+   * One cast: picks the line targets; with none within the length the cooldown stays ready. Else
+   * fires the cooldown, stores the line directions, starts the sequence and lands thrust 1 now.
    */
   private tryCast(slot: number, skill: OwnedSkill, nowMs: number): void {
-    const stats = skill.stats;
     const members = this.enemies.members();
-    const thrustCount = this.pickTargets(skill, members);
-    if (thrustCount === 0) return;
-    const hitTotal = this.collectHits(thrustCount, members, stats.range, stats.area / 2);
+    const lineCount = this.pickTargets(slot, skill, members);
+    if (lineCount === 0) return;
     skill.cooldown.tryFire(nowMs);
     this.firedCount++;
     this.hooks.onCast(skill.def, nowMs);
-    this.startLooks(slot, skill, thrustCount, nowMs);
-    for (let i = 0; i < hitTotal && !this.hooks.isRunEnded(); i++) {
-      const enemyIndex = this.hitBuffer[i]!;
-      this.hitEnemy(members[enemyIndex]!, skill, this.foundByThrust[enemyIndex]!);
+    this.sequences.start(slot, nowMs, skill.stats.count, lineCount);
+    this.landDueThrusts(slot, skill, nowMs);
+  }
+
+  /** Lands every thrust of the slot's sequence that is due at `nowMs`; ends the sequence after the last. */
+  private landDueThrusts(slot: number, skill: OwnedSkill, nowMs: number): void {
+    const due = this.sequences.dueAt(slot, LINE_THRUST_GAP_MS, nowMs);
+    for (let n = 0; n < due && !this.hooks.isRunEnded(); n++) {
+      this.landThrust(slot, skill, nowMs);
+      this.sequences.markLanded(slot);
     }
-    // Reset only what this cast set (the buffer is sized to the whole pool).
-    for (let i = 0; i < hitTotal; i++) this.foundByThrust[this.hitBuffer[i]!] = -1;
   }
 
   /**
-   * Fills `targetIndices` and the thrust directions: thrust k aims at the k-th nearest active
-   * enemy within the length. Stops at the first thrust with no target. Returns the thrust count
-   * (0 = nothing in reach).
+   * One thrust: collects the enemies on every line from the player's current position, starts one
+   * look per line, then damages them (all hits are collected before any damage).
    */
-  private pickTargets(skill: OwnedSkill, members: readonly Enemy[]): number {
+  private landThrust(slot: number, skill: OwnedSkill, nowMs: number): void {
     const stats = skill.stats;
-    let thrusts = 0;
-    for (let k = 0; k < stats.count && k < MAX_LINE_THRUSTS; k++) {
+    const members = this.enemies.members();
+    const lineCount = this.sequences.lineCount(slot);
+    const hitTotal = this.collectHits(slot, lineCount, members, stats.range, stats.area / 2);
+    this.startLooks(slot, skill, nowMs);
+    for (let i = 0; i < hitTotal && !this.hooks.isRunEnded(); i++) {
+      const enemyIndex = this.hitBuffer[i]!;
+      this.hitEnemy(
+        members[enemyIndex]!,
+        skill,
+        slot * MAX_LINE_TARGETS + this.foundByLine[enemyIndex]!,
+        nowMs,
+      );
+    }
+    // Reset only what this thrust set (the buffer is sized to the whole pool).
+    for (let i = 0; i < hitTotal; i++) this.foundByLine[this.hitBuffer[i]!] = -1;
+  }
+
+  /**
+   * Fills the slot's line directions: line k aims at the k-th nearest active enemy within the
+   * length. Stops at the first line with no target. Returns the line count (0 = nothing in reach).
+   */
+  private pickTargets(slot: number, skill: OwnedSkill, members: readonly Enemy[]): number {
+    const stats = skill.stats;
+    const wantedLines = Math.min(skill.def.lineTargets ?? 1, MAX_LINE_TARGETS);
+    let lines = 0;
+    for (let k = 0; k < wantedLines; k++) {
       const index = findNearestInRange(
         this.player.x,
         this.player.y,
@@ -159,27 +202,32 @@ export class LineThruster implements SkillKindBehaviour {
       const dy = target.y - this.player.y;
       const distance = Math.hypot(dx, dy);
       // An enemy exactly on the player gives no direction: thrust to the right.
-      this.thrustDirX[k] = distance === 0 ? 1 : dx / distance;
-      this.thrustDirY[k] = distance === 0 ? 0 : dy / distance;
-      thrusts++;
+      this.sequences.setDirection(
+        slot,
+        k,
+        distance === 0 ? 1 : dx / distance,
+        distance === 0 ? 0 : dy / distance,
+      );
+      lines++;
     }
-    return thrusts;
+    return lines;
   }
 
   /**
-   * Collects into `hitBuffer` every enemy on any thrust's line, each once (the first thrust wins)
-   * and marks it in `foundByThrust`. Returns how many.
+   * Collects into `hitBuffer` every enemy on any of the slot's lines, each once (the first line
+   * wins) and marks it in `foundByLine`. Returns how many.
    */
   private collectHits(
-    thrustCount: number,
+    slot: number,
+    lineCount: number,
     members: readonly Enemy[],
     length: number,
     halfWidth: number,
   ): number {
     const end = this.lineEndPoint;
     let hits = 0;
-    for (let k = 0; k < thrustCount; k++) {
-      this.endOfThrust(k, length, end);
+    for (let k = 0; k < lineCount; k++) {
+      this.endOfLine(slot * MAX_LINE_TARGETS + k, length, end);
       const found = collectOnLine(
         this.player.x,
         this.player.y,
@@ -191,8 +239,8 @@ export class LineThruster implements SkillKindBehaviour {
       );
       for (let i = 0; i < found; i++) {
         const enemyIndex = this.lineBuffer[i]!;
-        if (this.foundByThrust[enemyIndex]! >= 0) continue;
-        this.foundByThrust[enemyIndex] = k;
+        if (this.foundByLine[enemyIndex]! >= 0) continue;
+        this.foundByLine[enemyIndex] = k;
         this.hitBuffer[hits] = enemyIndex;
         hits++;
       }
@@ -200,23 +248,26 @@ export class LineThruster implements SkillKindBehaviour {
     return hits;
   }
 
-  /** Writes the far end of thrust `k`'s line (the player's centre plus the unit direction times `length`). */
-  private endOfThrust(k: number, length: number, out: LinePoint): void {
+  /** Writes the far end of a line (the player's centre plus the unit direction times `length`). */
+  private endOfLine(lineSlot: number, length: number, out: LinePoint): void {
     lineEnd(
       this.player.x,
       this.player.y,
-      this.player.x + this.thrustDirX[k]!,
-      this.player.y + this.thrustDirY[k]!,
+      this.player.x + this.sequences.directionX(lineSlot),
+      this.player.y + this.sequences.directionY(lineSlot),
       length,
       out,
     );
   }
 
-  /** Starts one look per thrust, from the player to the end of its line. */
-  private startLooks(slot: number, skill: OwnedSkill, thrustCount: number, nowMs: number): void {
+  /** Starts one look per line for the thrust about to land, from the player to the end of the line. */
+  private startLooks(slot: number, skill: OwnedSkill, nowMs: number): void {
+    const lineCount = this.sequences.lineCount(slot);
+    const thrustIndex = this.sequences.thrustsDone(slot);
     const end = this.lineEndPoint;
-    for (let k = 0; k < thrustCount; k++) {
-      this.endOfThrust(k, skill.stats.range, end);
+    for (let k = 0; k < lineCount; k++) {
+      const lineSlot = slot * MAX_LINE_TARGETS + k;
+      this.endOfLine(lineSlot, skill.stats.range, end);
       const spec = this.lookSpec;
       spec.isWave = skill.def.look === 'wave';
       spec.isPhantom = skill.def.look === 'phantom';
@@ -225,25 +276,36 @@ export class LineThruster implements SkillKindBehaviour {
       spec.fromY = this.player.y;
       spec.toX = end.x;
       spec.toY = end.y;
-      spec.angleDeg = (Math.atan2(this.thrustDirY[k]!, this.thrustDirX[k]!) * 180) / Math.PI;
+      spec.angleDeg =
+        (Math.atan2(this.sequences.directionY(lineSlot), this.sequences.directionX(lineSlot)) *
+          180) /
+        Math.PI;
       spec.widthPx = skill.stats.area;
-      this.looks.start(slot, k, nowMs, spec);
+      this.looks.start(slot, k, thrustIndex, nowMs, spec);
     }
   }
 
   /**
-   * Damage, then the push along the thrust, then the on-hit status of one enemy. The status roll
-   * is drawn (and counted) even when the hit killed the enemy, so the `combat` sequence depends
-   * only on hit order.
+   * Damage, then the push or pull along the line, then the on-hit status of one enemy. The status
+   * roll is drawn (and counted) even when the hit killed the enemy, so the `combat` sequence
+   * depends only on hit order. `lineSlot` indexes the stored direction (`slot * MAX_LINE_TARGETS + line`).
    */
-  private hitEnemy(enemy: Enemy, skill: OwnedSkill, thrust: number): void {
+  private hitEnemy(enemy: Enemy, skill: OwnedSkill, lineSlot: number, nowMs: number): void {
     this.hooks.hitEnemy(enemy, skill.stats.damage);
     if (this.hooks.isRunEnded()) return;
     this.hitCount++;
     if (skill.def.knockbackPx > 0) {
-      this.pushAlongThrust(enemy, skill.def.knockbackPx, thrust, 1);
+      this.pushAlongThrust(enemy, skill.def.knockbackPx, lineSlot, 1);
     }
-    if (skill.def.pullToPx !== null) this.pullAlongThrust(enemy, skill.def.pullToPx, thrust);
+    if (skill.def.pullToPx !== null) {
+      // Thrust 1 pulls whatever the enemy is doing (overriding any push); a later thrust of the
+      // same cast leaves an enemy still being pulled alone, so the pulls never overshoot.
+      const slot = Math.floor(lineSlot / MAX_LINE_TARGETS);
+      const isLaterThrust = this.sequences.thrustsDone(slot) > 0;
+      if (!(isLaterThrust && enemy.statuses.isPushed(nowMs))) {
+        this.pullAlongThrust(enemy, skill.def.pullToPx, lineSlot);
+      }
+    }
     if (applyOnHitStatus(enemy, skill, this.statusContext).rolled) this.rolls++;
   }
 
@@ -251,13 +313,13 @@ export class LineThruster implements SkillKindBehaviour {
    * Pulls `enemy` along the thrust toward the player until it is `pullToPx` from the player
    * (measured along the thrust), never outward: an enemy already that close stays put.
    */
-  private pullAlongThrust(enemy: Enemy, pullToPx: number, thrust: number): void {
+  private pullAlongThrust(enemy: Enemy, pullToPx: number, lineSlot: number): void {
     const alongPx =
-      (enemy.x - this.player.x) * this.thrustDirX[thrust]! +
-      (enemy.y - this.player.y) * this.thrustDirY[thrust]!;
+      (enemy.x - this.player.x) * this.sequences.directionX(lineSlot) +
+      (enemy.y - this.player.y) * this.sequences.directionY(lineSlot);
     const distancePx = pullDistance(alongPx, pullToPx);
     // A 0 px knockback would still stall the enemy and cancel a push in progress.
-    if (distancePx > 0) this.pushAlongThrust(enemy, distancePx, thrust, -1);
+    if (distancePx > 0) this.pushAlongThrust(enemy, distancePx, lineSlot, -1);
   }
 
   /**
@@ -269,14 +331,14 @@ export class LineThruster implements SkillKindBehaviour {
   private pushAlongThrust(
     enemy: Enemy,
     distancePx: number,
-    thrust: number,
+    lineSlot: number,
     direction: 1 | -1,
   ): void {
     const application = this.statusContext.application;
     application.durationMs = 0;
     application.strength = distancePx;
-    application.sourceX = enemy.x - this.thrustDirX[thrust]! * direction;
-    application.sourceY = enemy.y - this.thrustDirY[thrust]! * direction;
+    application.sourceX = enemy.x - this.sequences.directionX(lineSlot) * direction;
+    application.sourceY = enemy.y - this.sequences.directionY(lineSlot) * direction;
     this.hooks.applyStatus(enemy, 'knockback', application);
   }
 }

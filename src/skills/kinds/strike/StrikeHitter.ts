@@ -27,7 +27,7 @@ import { StrikeLooks, type StrikeAim, type StrikeWeaponLook } from './StrikeLook
 /**
  * The strike kind (Bash): each owned strike skill, when its cooldown is ready and an enemy is
  * within reach, hits the nearest enemy and every enemy whose edge is within the splash radius of
- * it, all for full damage (a skill with `hitsBySize`, Pierce, hits only its target, once per hit
+ * it, all for full damage (a skill with `hitsBySize`, Clashing Spiral, hits only its target, once per hit
  * its size and level give), and flashes an impact image at the target (plus the sword and slash
  * looks of `StrikeLooks`). From the skill's `statusOnHit` level on, every enemy hit rolls the
  * `combat` RNG stream once for its status. A skill with `launch` (Bowling Bash) hands its hits to
@@ -198,7 +198,7 @@ export class StrikeHitter implements SkillKindBehaviour {
     if (targetIndex < 0) return;
     this.fireCooldown(skill, nowMs);
     const target = targets[targetIndex]!;
-    // A strike without splash (Pierce) still shows a flash and slash at a minimum size.
+    // A strike without splash (Clashing Spiral) still shows a flash and slash at a minimum size.
     this.fillAim(skill, target, this.lookRadiusOf(skill));
     // Splash is collected before any damage, from the positions at strike time.
     const splashCount =

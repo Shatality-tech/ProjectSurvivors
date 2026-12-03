@@ -84,7 +84,7 @@ const oneFrame = (page: Page) => step(page, FRAME_MS);
 const RECIPES = [
   { id: 'clashingSpiral', base: 'pierce', partner: 'spearMastery', skill: true },
   { id: 'hundredSpears', base: 'spearBoomerang', partner: 'spearMastery', skill: true },
-  { id: 'phantomThrust', base: 'spearStab', partner: 'pecoPecoRide', skill: true },
+  { id: 'phantomThrust', base: 'pierce', partner: 'pecoPecoRide', skill: true },
   { id: 'spearDynamo', base: 'twoHandQuicken', partner: 'spearMastery', skill: false },
   { id: 'auraBlade', base: 'swordMastery', partner: 'twoHandQuicken', skill: false },
   { id: 'enchantBlade', base: 'spearMastery', partner: 'swordMastery', skill: false },
@@ -312,6 +312,62 @@ test.describe('AC-2: Clashing Spiral', () => {
   });
 });
 
+// Moved from Pierce (slice 42b): the hits-by-size strike mechanism and the same-frame damage
+// number stacking now run through Clashing Spiral (5 hits on every size).
+interface FeelWithYs {
+  damageNumbers: number;
+  damageNumberYs: number[];
+}
+const feelOf = (page: Page): Promise<FeelWithYs> =>
+  page.evaluate(() => (window.__test!.state() as unknown as { feel: FeelWithYs }).feel);
+
+test.describe('AC-2: Clashing Spiral hits by size (mechanism formerly on Pierce)', () => {
+  test('AC-2: a walker (small), a brute (medium) and the boss (large) each take 5 hits of 25.2', async ({
+    page,
+  }) => {
+    for (const [type, hp] of [
+      ['walker', 1000],
+      ['brute', 1000],
+    ] as const) {
+      await evolved(page, 'clashingSpiral', 'pierce', 'spearMastery');
+      await spawnRooted(page, [{ type, x: 100, y: 0, hp }]);
+      await oneFrame(page);
+      expect((await spearState(page)).enemyList[0]!.hp, type).toBeCloseTo(hp - 5 * 25.2, 6);
+    }
+    await evolved(page, 'clashingSpiral', 'pierce', 'spearMastery');
+    expect(await spawnWithHp(page, 'boss', 1, { x: 100, y: 0 })).toBe(1);
+    await rootEnemies(page, true);
+    await oneFrame(page);
+    expect((await spearState(page)).boss!.hp).toBeCloseTo(800 - 5 * 25.2, 6);
+  });
+
+  test('AC-2: if the first hit kills the target the remaining hits are dropped: one kill', async ({
+    page,
+  }) => {
+    await evolved(page, 'clashingSpiral', 'pierce', 'spearMastery');
+    await spawnRooted(page, [{ type: 'brute', x: 100, y: 0, hp: 5 }]);
+    await oneFrame(page);
+    const s = await spearState(page);
+    expect(s.kills).toBe(1);
+    expect(s.enemyList).toHaveLength(0);
+    expect(s.feel!.damageNumbers).toBe(1);
+  });
+
+  test('AC-2: multi-hit numbers stagger: the 5 hits on a brute start at least 8 px apart, each higher than the last', async ({
+    page,
+  }) => {
+    await evolved(page, 'clashingSpiral', 'pierce', 'spearMastery');
+    await spawnRooted(page, [{ type: 'brute', x: 100, y: 0, hp: HUGE_HP }]);
+    await oneFrame(page);
+    const feel = await feelOf(page);
+    expect(feel.damageNumbers).toBeGreaterThanOrEqual(5);
+    const ys = feel.damageNumberYs.slice(0, 5);
+    for (let i = 1; i < ys.length; i++) {
+      expect(ys[i - 1]! - ys[i]!, `number ${i}`).toBeGreaterThanOrEqual(8);
+    }
+  });
+});
+
 test.describe('AC-3: Hundred Spears', () => {
   test('AC-3: stats in state(): 9.8 dmg (7 x 1.4), 1600 ms, reach 200', async ({ page }) => {
     await evolved(page, 'hundredSpears', 'spearBoomerang', 'spearMastery');
@@ -429,26 +485,139 @@ test.describe('AC-3: Hundred Spears', () => {
   });
 });
 
+test.describe('AC-5 (slice 42b): Phantom Thrust grows from Pierce + Peco Peco Ride', () => {
+  test('AC-5: Pierce L5 + Peco Peco Ride L5 offers Phantom Thrust as the 4th card; picking it puts it in Pierce slot', async ({
+    page,
+  }) => {
+    await openKnight(page);
+    await setSkillOn(page, false, 'bash');
+    await takeToLevel5(page, ['pierce', 'pecoPecoRide']);
+    const before = await spearState(page);
+    const open = await openNextLevelUp(page);
+    expect(open.levelUp!.evolution).toBe('phantomThrust');
+    expect(open.levelUp!.choices).toHaveLength(3);
+    await pickUpgrade(page, 3);
+    await step(page, FRAME_MS);
+    const after = await spearState(page);
+    const beforeIds = before.skills.map((skill) => skill.id);
+    const afterIds = after.skills.map((skill) => skill.id);
+    expect(afterIds).not.toContain('pierce');
+    expect(afterIds.indexOf('phantomThrust')).toBe(beforeIds.indexOf('pierce'));
+    expect(after.evolutions).toEqual(['phantomThrust']);
+  });
+
+  test('AC-5: Pierce L4 with Peco Peco Ride L5 shows no evolution card', async ({ page }) => {
+    await openKnight(page);
+    await setSkillOn(page, false, 'bash');
+    await takeUpgradeTimes(page, 'pierce', 4);
+    await takeUpgradeTimes(page, 'pecoPecoRide', 5);
+    await setUpgradePool(page, null);
+    expect((await openNextLevelUp(page)).levelUp!.evolution).toBeNull();
+  });
+
+  test('AC-5: with Spear Mastery L5 also owned, skipping the 4th card rotates the ready recipes: Clashing Spiral and Phantom Thrust both appear within 3 level-ups', async ({
+    page,
+  }) => {
+    await openKnight(page);
+    await setSkillOn(page, false, 'bash');
+    await takeToLevel5(page, ['pierce', 'pecoPecoRide', 'spearMastery']);
+    // Dragon Training (Peco Peco Ride + Spear Mastery) is ready too.
+    const ready = ['clashingSpiral', 'phantomThrust', 'dragonTraining'];
+    const seen: (string | null)[] = [];
+    for (let round = 0; round < 3; round++) {
+      seen.push((await openNextLevelUp(page)).levelUp!.evolution);
+      await pickUpgrade(page, 0); // skip the evolution
+      await step(page, FRAME_MS);
+    }
+    for (const id of seen) expect(ready).toContain(id);
+    for (let i = 1; i < seen.length; i++) expect(seen[i]).not.toBe(seen[i - 1]);
+    expect(seen).toContain('clashingSpiral');
+    expect(seen).toContain('phantomThrust');
+  });
+
+  test('AC-4: the level-up cards with Pierce and Peco Peco Ride at Lv 5 never name Spear Stab', async ({
+    page,
+  }) => {
+    await openKnight(page);
+    await setSkillOn(page, false, 'bash');
+    await takeToLevel5(page, ['pierce', 'pecoPecoRide']);
+    const open = await openNextLevelUp(page);
+    expect(open.levelUp!.choices.map((choice) => choice.id)).not.toContain('spearStab');
+  });
+
+  test('AC-5: a rooted walker (HP 200) at 150 px takes one cast of 42 (3 x 14) and ends 30 px (+-4) from the player', async ({
+    page,
+  }) => {
+    await evolved(page, 'phantomThrust', 'pierce', 'pecoPecoRide');
+    await spawnRooted(page, [{ type: 'walker', x: 150, y: 0, hp: 200 }]);
+    await oneFrame(page);
+    await step(page, 400);
+    const s = await spearState(page);
+    expect(s.lines!.fired).toBe(1);
+    const walker = s.enemyList[0]!;
+    expect(200 - walker.hp).toBeCloseTo(42, 6);
+    const distance = Math.hypot(walker.x - s.player!.x, walker.y - s.player!.y);
+    expect(
+      Math.abs(distance - 30),
+      `distance ${distance} at ${walker.x},${walker.y} player ${s.player!.x},${s.player!.y}`,
+    ).toBeLessThanOrEqual(4);
+  });
+});
+
+test.describe('AC-5 (slice 42b): Phantom Thrust pulls an enemy another skill is pushing', () => {
+  test('AC-5: a walker being knocked back sideways by something else is still pulled by the first thrust (it moves toward the player within 50 ms and ends at 30 px along the line)', async ({
+    page,
+  }) => {
+    await evolved(page, 'phantomThrust', 'pierce', 'pecoPecoRide');
+    await spawnRooted(page, [{ type: 'walker', x: 150, y: 0, hp: HUGE_HP }]);
+    // An outside knockback from above (source at (150, -100)) pushes the walker down, not along the thrust.
+    await page.evaluate(() =>
+      (
+        window.__test as unknown as {
+          applyStatus(
+            t: number,
+            s: string,
+            o: { distance: number; sourceX: number; sourceY: number },
+          ): number;
+        }
+      ).applyStatus(0, 'knockback', { distance: 30, sourceX: 150, sourceY: -100 }),
+    );
+    await oneFrame(page);
+    // 50 ms after the cast only thrust 1 (at 0 ms) has landed: the pull must come from it. The outside
+    // push is straight down (x unchanged), so any x movement toward the player is the pull.
+    await step(page, 50);
+    const early = (await spearState(page)).enemyList[0]!;
+    expect(HUGE_HP - early.hp).toBeCloseTo(14, 6);
+    expect(early.x, `at 50 ms: ${early.x},${early.y}`).toBeLessThan(145);
+    await step(page, 350);
+    const s = await spearState(page);
+    expect(s.lines!.fired).toBe(1);
+    const walker = s.enemyList[0]!;
+    expect(HUGE_HP - walker.hp).toBeCloseTo(42, 6);
+    expect(walker.x).toBeLessThanOrEqual(34);
+  });
+});
+
 for (const mode of ['none', 'arcade'] as const) {
   test.describe(`AC-4: Phantom Thrust (separation ${mode})`, () => {
     const player = { x: 0, y: 0 };
 
-    test('AC-4: stats in state(): 338 px long (260 x 1.3), 40 wide, 30 dmg, 1200 ms', async ({
+    test('AC-5: stats in state(): 338 px long (260 x 1.3), 40 wide, 14 dmg, 1000 ms, 3 thrusts', async ({
       page,
     }) => {
-      await evolved(page, 'phantomThrust', 'spearStab', 'pecoPecoRide', mode);
+      await evolved(page, 'phantomThrust', 'pierce', 'pecoPecoRide', mode);
       const thrust = await skillState(page, 'phantomThrust');
       expect(thrust.range).toBeCloseTo(338, 6);
       expect(thrust.area).toBe(40);
-      expect(thrust.damage).toBeCloseTo(30, 6);
-      expect(thrust.cooldownMs).toBe(1200);
-      expect(thrust.count).toBe(2);
+      expect(thrust.damage).toBeCloseTo(14, 6);
+      expect(thrust.cooldownMs).toBe(1000);
+      expect(thrust.count).toBe(3);
     });
 
-    test('AC-4: two thrusts hit the nearest and second nearest for 30 and pull each along its own line to within 45 px of the player; the third out of range is untouched', async ({
+    test('AC-5: two lines hit the nearest and second nearest 3 times each (42) and pull each along its own line to within 45 px of the player; the third out of range is untouched', async ({
       page,
     }) => {
-      await evolved(page, 'phantomThrust', 'spearStab', 'pecoPecoRide', mode);
+      await evolved(page, 'phantomThrust', 'pierce', 'pecoPecoRide', mode);
       await spawnRooted(page, [
         { type: 'walker', x: 220, y: 0, hp: HUGE_HP },
         { type: 'walker', x: 0, y: -260, hp: HUGE_HP },
@@ -458,8 +627,8 @@ for (const mode of ['none', 'arcade'] as const) {
       await step(page, 300);
       const s = await spearState(page);
       const [a, b, c] = s.enemyList;
-      expect(HUGE_HP - a!.hp).toBeCloseTo(30, 6);
-      expect(HUGE_HP - b!.hp).toBeCloseTo(30, 6);
+      expect(HUGE_HP - a!.hp).toBeCloseTo(42, 6);
+      expect(HUGE_HP - b!.hp).toBeCloseTo(42, 6);
       expect(c!.hp).toBe(HUGE_HP);
       expect(Math.hypot(a!.x - player.x, a!.y - player.y)).toBeLessThanOrEqual(45);
       expect(Math.hypot(b!.x - player.x, b!.y - player.y)).toBeLessThanOrEqual(45);
@@ -476,30 +645,32 @@ for (const mode of ['none', 'arcade'] as const) {
     test('AC-4: a third enemy inside the line width (15 px off, 300 px out) is hit and pulled parallel to the thrust', async ({
       page,
     }) => {
-      await evolved(page, 'phantomThrust', 'spearStab', 'pecoPecoRide', mode);
+      await evolved(page, 'phantomThrust', 'pierce', 'pecoPecoRide', mode);
       await spawnRooted(page, [
         { type: 'walker', x: 220, y: 0, hp: HUGE_HP },
         { type: 'walker', x: 0, y: -260, hp: HUGE_HP },
         { type: 'walker', x: 300, y: 15, hp: HUGE_HP },
       ]);
       await oneFrame(page);
-      // Mid-pull (before D reaches the player's feet and separation shoves it): parallel to the thrust.
+      // Mid-pull (only thrust 1 has landed at 50 ms; thrusts come at 0 / 60 / 120 ms): parallel to the thrust.
       await step(page, 50);
       const mid = (await spearState(page)).enemyList[2]!;
-      expect(HUGE_HP - mid.hp).toBeCloseTo(30, 6);
+      expect(HUGE_HP - mid.hp).toBeCloseTo(14, 6);
       expect(Math.abs(mid.y - 15)).toBeLessThanOrEqual(1);
       expect(mid.x).toBeLessThan(300);
       await step(page, 250);
-      expect((await spearState(page)).enemyList[2]!.x).toBeLessThan(120);
+      const end = (await spearState(page)).enemyList[2]!;
+      expect(HUGE_HP - end.hp).toBeCloseTo(42, 6);
+      expect(end.x).toBeLessThan(120);
     });
 
     test('AC-4: an enemy at 20 px is hit but not pushed outward', async ({ page }) => {
-      await evolved(page, 'phantomThrust', 'spearStab', 'pecoPecoRide', mode);
+      await evolved(page, 'phantomThrust', 'pierce', 'pecoPecoRide', mode);
       await spawnRooted(page, [{ type: 'walker', x: 20, y: 0, hp: HUGE_HP }]);
       await oneFrame(page);
       await step(page, 300);
       const w = (await spearState(page)).enemyList[0]!;
-      expect(HUGE_HP - w.hp).toBeCloseTo(30, 6);
+      expect(HUGE_HP - w.hp).toBeCloseTo(42, 6);
       expect(w.x).toBeLessThanOrEqual(22);
       expect(w.x).toBeGreaterThanOrEqual(0);
     });
@@ -507,7 +678,7 @@ for (const mode of ['none', 'arcade'] as const) {
     test('AC-4: a boss on the line is pulled by its knockback scale: it moves inward but less than to 30 px', async ({
       page,
     }) => {
-      await evolved(page, 'phantomThrust', 'spearStab', 'pecoPecoRide', mode);
+      await evolved(page, 'phantomThrust', 'pierce', 'pecoPecoRide', mode);
       expect(await spawnWithHp(page, 'boss', 1, { x: 200, y: 0 }, 100000)).toBe(1);
       await rootEnemies(page, true);
       await oneFrame(page);
@@ -518,18 +689,18 @@ for (const mode of ['none', 'arcade'] as const) {
     });
 
     test('AC-4: nothing within 338 px starts no cast', async ({ page }) => {
-      await evolved(page, 'phantomThrust', 'spearStab', 'pecoPecoRide', mode);
+      await evolved(page, 'phantomThrust', 'pierce', 'pecoPecoRide', mode);
       await spawnRooted(page, [{ type: 'walker', x: 400, y: 0, hp: 200 }]);
       await step(page, 1500);
       expect((await spearState(page)).lines!.fired).toBe(0);
     });
 
-    test('AC-4: it fires every 1200 ms', async ({ page }) => {
-      await evolved(page, 'phantomThrust', 'spearStab', 'pecoPecoRide', mode);
+    test('AC-5: it fires every 1000 ms', async ({ page }) => {
+      await evolved(page, 'phantomThrust', 'pierce', 'pecoPecoRide', mode);
       await spawnRooted(page, [{ type: 'walker', x: 20, y: 0, hp: HUGE_HP }]);
       await oneFrame(page);
       expect((await spearState(page)).lines!.fired).toBe(1);
-      await step(page, 1100);
+      await step(page, 900);
       expect((await spearState(page)).lines!.fired).toBe(1);
       await step(page, 150);
       expect((await spearState(page)).lines!.fired).toBe(2);
@@ -538,52 +709,50 @@ for (const mode of ['none', 'arcade'] as const) {
 }
 
 test.describe('AC-5: passive evolutions in state()', () => {
-  /** Knight with Bash L1 and Spear Stab L1 (Bash on, no enemies) plus the two recipe entries at Lv 5, evolution taken. */
+  /** Knight with Bash L1 and Pierce L1 (Bash on, no enemies) plus the two recipe entries at Lv 5, evolution taken. */
   async function passiveRun(page: Page, id: string, base: string, partner: string): Promise<void> {
     await openKnight(page);
-    await takeUpgrade(page, 'spearStab');
+    await takeUpgrade(page, 'pierce');
     await takeToLevel5(page, [base, partner]);
     await pickEvolution(page, id);
   }
 
-  test('AC-5: Spear Dynamo: Bash 23 dmg / 650 ms; Spear Stab 23.25 dmg / 1350 ms', async ({
-    page,
-  }) => {
+  test('AC-5: Spear Dynamo: Bash 23 dmg / 650 ms; Pierce 10.85 dmg / 1080 ms', async ({ page }) => {
     await passiveRun(page, 'spearDynamo', 'twoHandQuicken', 'spearMastery');
     const bash = await skillState(page, 'bash');
-    const stab = await skillState(page, 'spearStab');
+    const stab = await skillState(page, 'pierce');
     expect(bash.damage).toBeCloseTo(23, 6);
     expect(bash.cooldownMs).toBeCloseTo(650, 6);
-    expect(stab.damage).toBeCloseTo(23.25, 6);
-    expect(stab.cooldownMs).toBeCloseTo(1350, 6);
+    expect(stab.damage).toBeCloseTo(10.85, 6);
+    expect(stab.cooldownMs).toBeCloseTo(1080, 6);
   });
 
-  test('AC-5: Aura Blade: Bash 41.25 dmg / 750 ms; Spear Stab unchanged (15)', async ({ page }) => {
+  test('AC-5: Aura Blade: Bash 41.25 dmg / 750 ms; Pierce unchanged (7)', async ({ page }) => {
     await passiveRun(page, 'auraBlade', 'swordMastery', 'twoHandQuicken');
     const bash = await skillState(page, 'bash');
-    const stab = await skillState(page, 'spearStab');
+    const stab = await skillState(page, 'pierce');
     expect(bash.damage).toBeCloseTo(41.25, 6);
     expect(bash.cooldownMs).toBeCloseTo(750, 6);
-    expect(stab.damage).toBeCloseTo(15, 6);
+    expect(stab.damage).toBeCloseTo(7, 6);
   });
 
-  test('AC-5: Enchant Blade: Bash 37.2; Spear Stab 29.45', async ({ page }) => {
+  test('AC-5: Enchant Blade: Bash 37.2; Pierce 17.05', async ({ page }) => {
     await passiveRun(page, 'enchantBlade', 'spearMastery', 'swordMastery');
     const bash = await skillState(page, 'bash');
-    const stab = await skillState(page, 'spearStab');
+    const stab = await skillState(page, 'pierce');
     expect(bash.damage).toBeCloseTo(37.2, 6);
-    expect(stab.damage).toBeCloseTo(29.45, 6);
+    expect(stab.damage).toBeCloseTo(17.05, 6);
   });
 
-  test('AC-5: Dragon Training: speed 217.5 px/s; Spear Stab 300 px long and 23.25 dmg', async ({
+  test('AC-5: Dragon Training: speed 217.5 px/s; Pierce 240 px long and 10.85 dmg', async ({
     page,
   }) => {
     await passiveRun(page, 'dragonTraining', 'pecoPecoRide', 'spearMastery');
     const s = await spearState(page);
     expect(s.player!.speed).toBeCloseTo(217.5, 6);
-    const stab = await skillState(page, 'spearStab');
-    expect(stab.range).toBeCloseTo(300, 6);
-    expect(stab.damage).toBeCloseTo(23.25, 6);
+    const stab = await skillState(page, 'pierce');
+    expect(stab.range).toBeCloseTo(240, 6);
+    expect(stab.damage).toBeCloseTo(10.85, 6);
   });
 
   test('AC-5: the passive base reads level 0 in state().passives but its effect is kept', async ({

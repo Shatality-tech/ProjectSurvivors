@@ -17,7 +17,6 @@ const KNIGHT_ORDER = [
   'provoke',
   'endure',
   'pierce',
-  'spearStab',
   'swordMastery',
   'hpRecovery',
   'spearMastery',
@@ -47,7 +46,6 @@ describe('AC-4: Knight pool and catalog', () => {
       'provoke',
       'endure',
       'pierce',
-      'spearStab',
       'bowlingBash',
       'brandishSpear',
       'spearBoomerang',
@@ -228,56 +226,37 @@ describe('AC-4: skill evolution validation (tags kept from the base)', () => {
   });
 });
 
-describe('Spear Stab, Pierce and Sonic Wave data (AC-1, AC-2, AC-5)', () => {
-  it('AC-1: Spear Stab is a line skill: 15 dmg, 1500 ms, length 200, width 30, 1 thrust, push 30, spear family', () => {
-    const def = SKILLS.spearStab;
+describe('Pierce and Sonic Wave data (AC-1, AC-2, AC-5; slice 42b rules)', () => {
+  it('AC-1: Pierce is a line skill: 7 dmg, 1200 ms, length 160, width 30, 3 thrusts, no push, spear family', () => {
+    const def = SKILLS.pierce;
     expect(def.kind).toBe('line');
     expect(def.tags).toEqual({ damageType: 'physical', element: 'neutral', families: ['spear'] });
     expect(def.base).toEqual({
-      damage: 15,
-      cooldownMs: 1500,
-      count: 1,
+      damage: 7,
+      cooldownMs: 1200,
+      count: 3,
       pierce: 0,
       speed: 0,
-      range: 200,
+      range: 160,
       area: 30,
     });
-    expect(def.knockbackPx).toBe(30);
+    expect(def.knockbackPx).toBe(0);
     expect(def.statusOnHit).toBeNull();
+    expect(def.hitsBySize).toBeNull();
   });
 
-  it('AC-1: Spear Stab levels: L2 +5 dmg, L3 +40 length, L4 -20% cooldown, L5 +1 thrust', () => {
-    const stats = (level: number) =>
-      levelStats(SKILLS.spearStab.base, SKILLS.spearStab.upgrades, level);
-    expect(stats(2).damage).toBe(20);
-    expect(stats(3).range).toBe(240);
-    expect(stats(4).cooldownMs).toBeCloseTo(1200, 9);
-    expect(stats(5).count).toBe(2);
-    expect(SKILLS.spearStab.upgrades).toHaveLength(4);
-  });
-
-  it('AC-2: Pierce is a spear strike: 8 dmg, 1200 ms, reach 90, no splash, hits 1 / 2 / 3 by size', () => {
-    const def = SKILLS.pierce;
-    expect(def.kind).toBe('strike');
-    expect(def.tags).toEqual({ damageType: 'physical', element: 'neutral', families: ['spear'] });
-    expect(def.base.damage).toBe(8);
-    expect(def.base.cooldownMs).toBe(1200);
-    expect(def.base.range).toBe(90);
-    expect(def.base.area).toBe(0);
-    expect(def.hitsBySize).toEqual({ small: 1, medium: 2, large: 3 });
-  });
-
-  it('AC-2: Pierce levels: L2 +3 dmg, L3 -20% cooldown, L4 +3 dmg, L5 +1 hit', () => {
+  it('AC-1: Pierce levels: L2 +3 dmg, L3 +40 length, L4 -20% cooldown, L5 +1 thrust', () => {
     const stats = (level: number) => levelStats(SKILLS.pierce.base, SKILLS.pierce.upgrades, level);
-    expect(stats(2).damage).toBe(11);
-    expect(stats(3).cooldownMs).toBeCloseTo(960, 9);
-    expect(stats(4).damage).toBe(14);
-    expect(stats(5).count).toBe(2);
+    expect(stats(2).damage).toBe(10);
+    expect(stats(3).range).toBe(200);
+    expect(stats(4).cooldownMs).toBeCloseTo(960, 9);
+    expect(stats(5).count).toBe(4);
+    expect(SKILLS.pierce.upgrades).toHaveLength(4);
   });
 
   it('AC-2: no other skill has hits by size', () => {
     for (const def of Object.values(SKILLS)) {
-      if (!['pierce', 'clashingSpiral', 'hundredSpears'].includes(def.id)) {
+      if (!['clashingSpiral', 'hundredSpears'].includes(def.id)) {
         expect(def.hitsBySize, def.id).toBeNull();
       }
     }

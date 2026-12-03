@@ -15,7 +15,6 @@ const KNIGHT_POOL = [
   'provoke',
   'endure',
   'pierce',
-  'spearStab',
   'bowlingBash',
   'brandishSpear',
   'spearBoomerang',

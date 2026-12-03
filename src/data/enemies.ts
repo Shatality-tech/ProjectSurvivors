@@ -11,7 +11,7 @@ export interface EnemyDef {
   readonly contactDamage: number;
   readonly xp: number;
   readonly radius: number;
-  /** Size class for skills that hit by size (Pierce). */
+  /** Size class for skills that hit by size (Clashing Spiral). */
   readonly size: TargetSize;
   /** Placeholder circle fill colour (distinct from the yellow player). */
   readonly color: number;

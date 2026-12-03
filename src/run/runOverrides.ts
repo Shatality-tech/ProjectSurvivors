@@ -18,7 +18,6 @@ const skillEnabledById: Record<SkillId, boolean> = {
   provoke: true,
   endure: true,
   pierce: true,
-  spearStab: true,
   sonicWave: true,
   bowlingBash: true,
   brandishSpear: true,

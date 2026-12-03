@@ -292,11 +292,11 @@ With Bash owned and nothing else, a Knight level-up shows Bash about 37% of the 
 
 Values live in `src/data/skills.ts`, `src/data/passives.ts`, `src/data/evolutions.ts`, `src/data/enemies.ts` and `src/data/feel.ts`. First guesses.
 
-| Spear Stab (`spearStab`, kind `line`, physical / neutral / `spear`) | L1 | L2 | L3 | L4 | L5 |
+| Spear Stab (`spearStab`, kind `line`, physical / neutral / `spear`; **removed in slice 42b**) | L1 | L2 | L3 | L4 | L5 |
 |---|---|---|---|---|---|
 | | 15 dmg, 1500 ms, length 200 px, width 30 px, push 30 px along the line | +5 dmg | +40 px length | −20 % cooldown | +1 thrust (second-nearest enemy) |
 
-| Pierce (`pierce`, kind `strike`, physical / neutral / `spear`) | L1 | L2 | L3 | L4 | L5 |
+| Pierce (`pierce`, kind `strike`, physical / neutral / `spear`; **superseded by §25**) | L1 | L2 | L3 | L4 | L5 |
 |---|---|---|---|---|---|
 | | 8 dmg per hit, 1200 ms, reach 90 px, no splash; hits by size small 1 / medium 2 / large 3 | +3 dmg | −20 % cooldown | +3 dmg | +1 hit on every size |
 
@@ -304,7 +304,7 @@ Values live in `src/data/skills.ts`, `src/data/passives.ts`, `src/data/evolution
 |---|---|
 | Enemy sizes | walker, swarmer small; brute medium; boss large |
 | Spear Mastery (Knight passive) | +8 % damage to `spear` skills per level |
-| Peco Peco Ride (Knight passive) | +5 % move speed and +6 % range of `spear` skills per level (L5: 187.5 px/s, Spear Stab 260 px, Pierce 117 px) |
+| Peco Peco Ride (Knight passive) | +5 % move speed and +6 % range of `spear` skills per level (L5: 187.5 px/s; Pierce 208 px at L1, 260 px at L5 since slice 42b) |
 | Sonic Wave (Bash L5 + Sword Mastery L5, skill evolution, kind `line`, `melee`) | 40 dmg, 800 ms, 260 × 40 px line, Fatal Blow 25 % stun 1000 ms, no levels; takes Bash's slot |
 | Line looks | thrust streak grows over 100 ms, gone by 250 ms; Sonic Wave crescent travels 150 ms, gone by 250 ms, height 2 × width |
 | Multi-hit damage numbers | each later number at the same spot in the same frame starts 10 px higher |
@@ -346,7 +346,7 @@ Values live in `src/data/skills.ts`, `src/data/evolutions.ts`, `src/data/charact
 |---|---|
 | Clashing Spiral (Pierce L5 + Spear Mastery L5; strike, `spear`) | 5 hits × 18 dmg, 1000 ms, reach 150 px, toughest target (boss first, else highest current HP, ties nearer); then every other enemy whose edge is within 60 px of the target's cast-time position takes 5/3 of a hit (30 base) and is pushed 30 px away from it (fires even if the target died) |
 | Hundred Spears (Spear Boomerang L5 + Spear Mastery L5; strike, `spear`) | 10 stabs × 7 dmg, 1600 ms, reach 200 px, boss or nearest; every other enemy whose edge is within 50 px of the target takes one hit of 5 stabs (35 base), no push; each landed stab rolls `procs` once: 10 % throws one free spear (Spear Boomerang L5 stats with current modifiers, no timed bonus) toward the target's cast-time position, skipped when all 8 spears fly |
-| Phantom Thrust (Spear Stab L5 + Peco Peco Ride L5; line, `spear`) | 30 dmg, 1200 ms, 260 × 40 px, 2 thrusts; each hit enemy pulled along its thrust to 30 px from the player (knockback status, bosses scaled; never pushed outward) |
+| Phantom Thrust (Pierce L5 + Peco Peco Ride L5 since slice 42b, §25; was Spear Stab; line, `spear`) | 30 dmg, 1200 ms, 260 × 40 px, 2 thrusts (slice 42b: 2 lines × 3 thrusts × 14 dmg, 1000 ms); each hit enemy pulled along its thrust to 30 px from the player (knockback status, bosses scaled; never pushed outward) |
 | Spear Dynamo (Two-Hand Quicken L5 + Spear Mastery L5; passive) | keeps Two-Hand Quicken L5 (−25 % `melee` cooldowns); +15 % damage and −10 % cooldown on every skill |
 | Aura Blade (Sword Mastery L5 + Two-Hand Quicken L5; passive) | keeps Sword Mastery L5 (+40 % `melee` damage); `melee` skills +5 flat damage and +25 % |
 | Enchant Blade (Spear Mastery L5 + Sword Mastery L5; passive) | keeps Spear Mastery L5 (+40 % `spear`); `spear` and `melee` skills +4 flat damage and +15 % (no skill has both families) |
@@ -400,6 +400,19 @@ Values live in `src/data/player.ts` (`contactDamageTaken`) and `src/data/skills.
 | Bash reach | 110 px (was 70); splash and levels unchanged |
 | Provoke and Frenzy taunt (`PROVOKE_TAUNT`) | each pulse pulls every enemy in its radius 60 px toward the player, never closer than max(40, player radius + enemy radius) centre to centre (pull = max(0, min(60, distance − stop)); walker and brute stop at 40, the boss at 54); boss ¼ (knockback status); runs after the mark; an enemy already being pushed (Magnum Break, Brandish Spear…) is not pulled |
 | Brandish Spear | aims at the densest group within range + enemy radius (`coneAim: 'densest'`); with no enemy in reach it stays ready |
+
+## 25. Pierce line, Spear Stab removed, Phantom Thrust re-based (slice 42b, 2026-12-03)
+
+Values live in `src/data/skills.ts`, `src/data/characters.ts`, `src/data/evolutions.ts`.
+
+| Item | Value |
+|---|---|
+| Line model | `lineTargets` = lines per cast (line k at the k-th nearest enemy, cast-time directions), `count` = thrusts per line, `LINE_THRUST_GAP_MS` 60 apart (first on the cast frame); caps `MAX_LINE_TARGETS` 2, `MAX_LINE_THRUSTS` 4; no recast while thrusts are pending; pending thrusts dropped at run end and when a line skill is added or removed |
+| Pierce (`pierce`, kind `line`, physical / neutral / `spear`) | L1: 7 dmg per thrust, 1200 ms, 160 × 30 px, 3 thrusts, 1 line, no push. L2 +3 dmg · L3 +40 px · L4 −20 % cooldown · L5 +1 thrust (4 × 10, 200 px, 960 ms) |
+| Phantom Thrust | Pierce L5 + Peco Peco Ride L5; 14 dmg, 1000 ms, 260 × 40 px, 2 lines × 3 thrusts; each hit pulls to 30 px along its line, except a later thrust of the same cast skips an enemy still being pushed |
+| Sonic Wave | 1 line, 1 thrust (unchanged) |
+| Plain spear streak | grows over 40 ms, gone by 90 ms (was 100 / 250), so each thrust reads as its own jab |
+| Knight pool / recipes | 14 entries / 15 recipes |
 
 ## Resolved questions
 

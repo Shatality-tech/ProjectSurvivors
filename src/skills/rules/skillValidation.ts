@@ -63,6 +63,16 @@ export interface SkillShape {
   readonly hitsPerCast?: number;
   /** Pull toward the player; novas only (buff pulses carry their own inside `selfBuff`). */
   readonly taunt?: SkillTaunt | null;
+  /** Lines per cast, a positive integer; exactly the `line` kind has it (null for others). */
+  readonly lineTargets?: number | null;
+}
+
+/** Caps on line skills, passed in because `rules/` cannot import `data/`. */
+export interface LineLimits {
+  /** Most lines one cast may have. */
+  readonly maxLineTargets: number;
+  /** Most thrusts per line a line skill's base count may have. */
+  readonly maxLineThrusts: number;
 }
 
 /**
@@ -78,7 +88,7 @@ const MAX_ACTIVE_BONUS_SKILLS = 1;
  * empty list when the data is sound. Pure and allocating; meant for unit tests of the skill
  * table, not for runtime.
  */
-export function skillDataProblems(skills: readonly SkillShape[]): string[] {
+export function skillDataProblems(skills: readonly SkillShape[], limits?: LineLimits): string[] {
   const problems: string[] = [];
   const byId = new Map<string, SkillShape>();
   for (const skill of skills) {
@@ -89,7 +99,7 @@ export function skillDataProblems(skills: readonly SkillShape[]): string[] {
     problems.push(...familyProblems(skill));
     problems.push(...requiresProblems(skill, byId));
     problems.push(...effectProblems(skill), ...strikeExtraProblems(skill, byId));
-    problems.push(...pullProblems(skill));
+    problems.push(...pullProblems(skill), ...lineProblems(skill, limits));
   }
   problems.push(...timedBonusSourceProblems(skills), ...activeBonusSourceProblems(skills));
   return problems;
@@ -594,4 +604,36 @@ function requiresCycleBack(skill: SkillShape, byId: ReadonlyMap<string, SkillSha
     if (next !== undefined) toVisit.push(...next.requires);
   }
   return false;
+}
+
+/**
+ * Line skills: `lineTargets` is a positive integer for the `line` kind and absent or null for every
+ * other kind; a line's base count (thrusts) is a positive integer. With `limits`, lines and thrusts
+ * are also capped.
+ */
+function lineProblems(skill: SkillShape, limits: LineLimits | undefined): string[] {
+  const targets = skill.lineTargets;
+  if (skill.kind !== undefined && skill.kind !== 'line') {
+    return targets == null ? [] : [`${skill.id}: only a line skill may have lineTargets`];
+  }
+  if (skill.kind !== 'line') return [];
+  const problems: string[] = [];
+  if (targets == null || !Number.isInteger(targets) || targets < 1) {
+    problems.push(`${skill.id}: a line skill needs lineTargets, an integer >= 1`);
+  } else if (limits !== undefined && targets > limits.maxLineTargets) {
+    problems.push(
+      `${skill.id}: lineTargets ${targets} is above the limit ${limits.maxLineTargets}`,
+    );
+  }
+  const thrusts = skill.base?.count;
+  if (thrusts !== undefined) {
+    if (!Number.isInteger(thrusts) || thrusts < 1) {
+      problems.push(`${skill.id}: a line's base count must be an integer >= 1`);
+    } else if (limits !== undefined && thrusts > limits.maxLineThrusts) {
+      problems.push(
+        `${skill.id}: base count ${thrusts} is above the limit ${limits.maxLineThrusts}`,
+      );
+    }
+  }
+  return problems;
 }

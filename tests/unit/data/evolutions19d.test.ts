@@ -24,7 +24,7 @@ function realClasses() {
 const NEW_RECIPES = [
   { base: 'pierce', partner: 'spearMastery', evolvesInto: 'clashingSpiral', union: false },
   { base: 'spearBoomerang', partner: 'spearMastery', evolvesInto: 'hundredSpears', union: false },
-  { base: 'spearStab', partner: 'pecoPecoRide', evolvesInto: 'phantomThrust', union: false },
+  { base: 'pierce', partner: 'pecoPecoRide', evolvesInto: 'phantomThrust', union: false },
   { base: 'twoHandQuicken', partner: 'spearMastery', evolvesInto: 'spearDynamo', union: false },
   { base: 'swordMastery', partner: 'twoHandQuicken', evolvesInto: 'auraBlade', union: false },
   { base: 'spearMastery', partner: 'swordMastery', evolvesInto: 'enchantBlade', union: false },
@@ -49,7 +49,7 @@ describe('AC-1: Knight recipes', () => {
     const pairs = [
       ['clashingSpiral', 'pierce'],
       ['hundredSpears', 'spearBoomerang'],
-      ['phantomThrust', 'spearStab'],
+      ['phantomThrust', 'pierce'],
     ] as const;
     for (const [evolution, base] of pairs) {
       const def = EVOLUTIONS[evolution];
@@ -192,20 +192,21 @@ describe('AC-3: Hundred Spears data', () => {
   });
 });
 
-describe('AC-4: Phantom Thrust data', () => {
+describe('AC-5: Phantom Thrust data', () => {
   const def = SKILLS.phantomThrust;
 
-  it('AC-4: a line, 30 dmg, 1200 ms, 260 long, 40 wide, 2 thrusts, no push, pull to 30 px', () => {
+  it('AC-5: a line, 14 dmg, 1000 ms, 260 long, 40 wide, 3 thrusts on 2 lines, no push, pull to 30 px', () => {
     expect(def.kind).toBe('line');
-    expect(def.base.damage).toBe(30);
-    expect(def.base.cooldownMs).toBe(1200);
+    expect(def.base.damage).toBe(14);
+    expect(def.base.cooldownMs).toBe(1000);
     expect(def.base.range).toBe(260);
     expect(def.base.area).toBe(40);
-    expect(def.base.count).toBe(2);
+    expect(def.base.count).toBe(3);
+    expect((def as unknown as { lineTargets: number | null }).lineTargets).toBe(2);
     expect(def.knockbackPx).toBe(0);
     expect(def.pullToPx).toBe(30);
     expect(def.look).toBe('phantom');
-    expect(def.tags).toEqual(SKILLS.spearStab.tags);
+    expect(def.tags).toEqual(SKILLS.pierce.tags);
   });
 });
 
@@ -226,10 +227,10 @@ describe('AC-2: new SkillDef fields on every entry', () => {
     }
   });
 
-  it('AC-2: Pierce and Spear Stab keep their neutral values', () => {
+  it('AC-2: Pierce keeps its neutral values (no pull, no finisher)', () => {
     expect(SKILLS.pierce.targetRule).toBe('nearest');
     expect(SKILLS.pierce.finisher).toBeNull();
-    expect(SKILLS.spearStab.pullToPx).toBeNull();
+    expect(SKILLS.pierce.pullToPx).toBeNull();
   });
 
   it('AC-2: the real skill table has no validation problems', () => {
@@ -249,13 +250,13 @@ describe('AC-2 / AC-3 / AC-4: skill validation rejects bad data', () => {
       .length;
 
   it('AC-2: a non-nearest target rule on a non-strike is a problem', () => {
-    expect(problemCount('spearStab', { targetRule: 'toughest' })).toBeGreaterThan(0);
+    expect(problemCount('pierce', { targetRule: 'toughest' })).toBeGreaterThan(0);
     expect(problemCount('fireBolt', { targetRule: 'bossFirst' })).toBeGreaterThan(0);
   });
 
   it('AC-2: a finisher on a non-strike is a problem', () => {
     const finisher = { radiusPx: 60, damageScale: 1, pushPx: 0 };
-    expect(problemCount('spearStab', { finisher })).toBeGreaterThan(0);
+    expect(problemCount('pierce', { finisher })).toBeGreaterThan(0);
   });
 
   it('AC-2: a finisher with radius 0, scale 0 or a negative push is a problem', () => {
@@ -270,7 +271,7 @@ describe('AC-2 / AC-3 / AC-4: skill validation rejects bad data', () => {
 
   it('AC-3: a freeThrow on a non-strike is a problem', () => {
     const freeThrow = { skill: 'spearBoomerang', level: 5, chancePercent: 10 };
-    expect(problemCount('spearStab', { freeThrow })).toBeGreaterThan(0);
+    expect(problemCount('pierce', { freeThrow })).toBeGreaterThan(0);
   });
 
   it('AC-3: a freeThrow of an unknown or non-bounce skill, a level or a chance out of range is a problem', () => {
@@ -287,7 +288,7 @@ describe('AC-2 / AC-3 / AC-4: skill validation rejects bad data', () => {
   });
 
   it('AC-4: pullToPx on a non-line is a problem', () => {
-    expect(problemCount('pierce', { pullToPx: 30 })).toBeGreaterThan(0);
+    expect(problemCount('bash', { pullToPx: 30 })).toBeGreaterThan(0);
   });
 
   it('AC-4: a negative pullToPx, or a pull together with a knockback, is a problem', () => {

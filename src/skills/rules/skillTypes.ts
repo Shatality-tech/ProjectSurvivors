@@ -117,7 +117,7 @@ export interface SkillReflectWindow {
   readonly radiusPx: number;
 }
 
-/** How big an enemy is for skills that hit a different number of times by size (Pierce). */
+/** How big an enemy is for skills that hit a different number of times by size (Clashing Spiral). */
 export type TargetSize = 'small' | 'medium' | 'large';
 
 /** Hits a strike lands on a target of each size (an integer >= 1 each). */

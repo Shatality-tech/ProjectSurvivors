@@ -24,14 +24,14 @@ interface Built {
   merged: [string, string, string][];
 }
 
-/** A Knight with Bash L5, Spear Stab L1 and Sword Mastery L5 (the AC-5 setup); `canReplace` is configurable. */
+/** A Knight with Bash L5, Pierce L1 and Sword Mastery L5 (the AC-5 setup); `canReplace` is configurable. */
 function build(
   canReplace = true,
   replaceThrows = false,
   recipes: readonly ClassEvolutionRecipe[] = CHARACTERS.knight.evolutions.filter(
     (recipe) => recipe.evolvesInto === 'sonicWave',
   ),
-  skillStart: Record<string, number> = { bash: 5, spearStab: 1 },
+  skillStart: Record<string, number> = { bash: 5, pierce: 1 },
 ): Built {
   const tracker = new EvolutionTracker([...recipes]);
   const skillLevels: Record<string, number> = { ...skillStart };

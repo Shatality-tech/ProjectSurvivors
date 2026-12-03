@@ -55,7 +55,7 @@ export class DamageNumberSystem {
   /**
    * Shows a number for `amount` at (x, y): the first free slot, or the oldest when all are busy.
    * `tint` colours the digits (see `tintFor`). `nowMs` is run-clock time. A number shown at the
-   * same position in the same frame as the previous one (several hits on one enemy, Pierce) starts
+   * same position in the same frame as the previous one (several hits on one enemy, Hundred Spears) starts
    * `damageNumberStackOffsetPx` higher than that one, so the numbers do not pile up.
    */
   show(x: number, y: number, amount: number, tint: number, nowMs: number): void {

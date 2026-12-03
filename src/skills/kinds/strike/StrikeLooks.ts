@@ -25,7 +25,7 @@ export interface StrikeAim {
   targetY: number;
   /** Splash radius in px: the slash is drawn at the splash diameter (at least `STRIKE_MIN_LOOK_PX`). */
   splashRadius: number;
-  /** `jab` (a spear strike, Pierce) replaces the sword swing; `drill` and `flurry` replace both. */
+  /** `jab` (a spear strike, Clashing Spiral) replaces the sword swing; `drill` and `flurry` replace both. */
   weapon: StrikeWeaponLook;
   /** Skill colour, tints the jab. */
   color: number;
