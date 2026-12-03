@@ -4,6 +4,7 @@ import { CONE_LOOK, type ConeLookStyle } from '../../../data/skillLooks';
 import { MAX_CONE_SKILLS } from '../../../data/skills';
 import { registerPool } from '../../../shared/poolRegistry';
 import { TEXTURE_KEYS } from '../../../shared/textureKeys';
+import { spearLookTint, type HitLookFlags } from '../../rules/passiveLooks';
 import { fadeAlpha } from '../../rules/skillLooks';
 import { drawConeFanTexture } from '../../../art/coneFanTexture';
 
@@ -37,6 +38,8 @@ export class ConeLooks {
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly player: { readonly x: number; readonly y: number },
+    /** Which passives tint the looks; read when a look starts. */
+    private readonly lookFlags: HitLookFlags,
   ) {
     for (let slot = 0; slot < MAX_CONE_SKILLS; slot++) {
       // Above the strike looks and below the line looks (1.7), so a sweep never hides a thrust.
@@ -98,10 +101,9 @@ export class ConeLooks {
       .setTint(style.color)
       .setAngle(aimDeg)
       .setScale(reachScale);
-    this.streaks[slot]!.setTint(style.streakColor).setScale(
-      rangePx / LINE_ART.thrustWidth,
-      LINE_ART.thrustThicknessScale,
-    );
+    this.streaks[slot]!.setTint(
+      style.spearLook ? spearLookTint(style.streakColor, this.lookFlags) : style.streakColor,
+    ).setScale(rangePx / LINE_ART.thrustWidth, LINE_ART.thrustThicknessScale);
   }
 
   /** Fades the fan, sweeps the streak and hides what is over; call once per frame. */

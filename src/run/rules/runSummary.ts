@@ -7,6 +7,8 @@ export interface RunSummary {
   level: number;
   /** How the run ended. */
   outcome: RunOutcome;
+  /** The damage table as text rows (`Name  12,345  41%`), or `No damage dealt`. */
+  damageRows: string[];
 }
 
 /** Formats milliseconds as 'm:ss' with seconds floored (6000 -> '0:06'). RangeError on negative or non-finite. */

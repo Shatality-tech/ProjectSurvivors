@@ -1134,3 +1134,32 @@ export const STARTING_SKILL: SkillId = 'fireBolt';
  * First guess, retuned in phase 39. Today's maximum is Haste L5 = 0.40.
  */
 export const MAX_COOLDOWN_REDUCTION = 0.75;
+
+/**
+ * The temporary looks of the passive evolutions that show on the player (art replaces them in
+ * phase 40): Spear Dynamo's red ring under the player (pulsing between `ringMinScale` and
+ * `ringMaxScale` over `ringPeriodMs` of run clock), Dragon Training's dark-green mount oval at the
+ * feet (drawn below the ring) and Tension Relax's additive green glow while its rest regen is on
+ * (pulsing over `glowPeriodMs`). Sizes in px; ring and mount depths sit above the ground (-10) and below enemies (0) and gems; the Y offsets are from the player's centre.
+ */
+export const PASSIVE_LOOKS = {
+  ringColor: 0xff5a4a,
+  ringAlpha: 0.35,
+  ringSizePx: 56,
+  ringStrokePx: 4,
+  ringMinScale: 0.9,
+  ringMaxScale: 1.0,
+  ringPeriodMs: 1200,
+  ringOffsetY: 10,
+  ringDepth: -4,
+  mountColor: 0x3f6e4a,
+  mountWidthPx: 44,
+  mountHeightPx: 18,
+  mountOffsetY: 12,
+  mountDepth: -5,
+  glowColor: 0x7dff9a,
+  glowAlpha: 0.4,
+  glowSizePx: 64,
+  glowPeriodMs: 800,
+  glowDepth: 1.06,
+} as const;

@@ -19,11 +19,12 @@ export const CONE_LOOK = {
 /**
  * How one cone skill's fan looks: the fan colour, the streak colour, how long the look lasts, and
  * whether the streak sweeps across the cone (`sweep`) or stays on its centre line and fades with
- * the fan.
+ * the fan. `spearLook` marks a plain spear streak that Enchant Blade tints.
  */
 export interface ConeLookStyle {
   readonly color: number;
   readonly streakColor: number;
+  readonly spearLook: boolean;
   readonly goneMs: number;
   readonly sweep: boolean;
 }
@@ -33,11 +34,18 @@ export const CONE_LOOKS: Readonly<Record<string, ConeLookStyle>> = {
   brandishSpear: {
     color: CONE_LOOK.color,
     streakColor: CONE_LOOK.color,
+    spearLook: true,
     goneMs: CONE_LOOK.goneMs,
     sweep: true,
   },
   /** An orange-red fan with a bright core streak along its centre, fading by 400 ms. */
-  dragonBreath: { color: 0xff4d1a, streakColor: 0xffe8a0, goneMs: 400, sweep: false },
+  dragonBreath: {
+    color: 0xff4d1a,
+    streakColor: 0xffe8a0,
+    spearLook: false,
+    goneMs: 400,
+    sweep: false,
+  },
 };
 
 /** The look of cone skill `skillId`; an unlisted cone looks like Brandish Spear. */

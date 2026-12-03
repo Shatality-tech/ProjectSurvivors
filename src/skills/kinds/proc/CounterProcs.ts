@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { COUNTER_LOOK } from '../../../data/skillLooks';
-import { MAX_PROC_SKILLS, type SkillDef } from '../../../data/skills';
+import { MAX_PROC_SKILLS, type SkillDef, type SkillId } from '../../../data/skills';
 import type { Enemy } from '../../../enemies/Enemy';
 import type { EnemySystem } from '../../../enemies/EnemySystem';
 import type { Player } from '../../../player/Player';
@@ -177,7 +177,7 @@ export class CounterProcs implements SkillKindBehaviour {
       this.blockCount++;
       // The flash is placed before the hit: a kill releases the enemy sprite.
       this.startFlash(thisSlot, enemy, nowMs);
-      this.options.hooks.hitEnemy(enemy, skill.stats.damage);
+      this.options.hooks.hitEnemy(enemy, skill.stats.damage, skill.def.id);
       this.options.onBlock(skill.def, nowMs);
       return true;
     }
@@ -219,7 +219,7 @@ export class CounterProcs implements SkillKindBehaviour {
       const reflect = skill.def.reflectWindow!;
       this.reflectCount++;
       this.reflectLooks.startBurst(thisSlot, nowMs);
-      this.hitAround(rawDamage * reflect.reflectMultiplier, reflect.radiusPx);
+      this.hitAround(rawDamage * reflect.reflectMultiplier, reflect.radiusPx, skill.def.id);
     }
   }
 
@@ -269,8 +269,8 @@ export class CounterProcs implements SkillKindBehaviour {
     this.hideEffects();
   }
 
-  /** Damages every active enemy whose centre is within `radiusPx` of the player. */
-  private hitAround(damage: number, radiusPx: number): void {
+  /** Damages every active enemy whose centre is within `radiusPx` of the player; `sourceId` is the skill credited in the tally. */
+  private hitAround(damage: number, radiusPx: number, sourceId: SkillId): void {
     const radiusSquared = radiusPx * radiusPx;
     const targets = this.options.enemies.members();
     for (let i = 0; i < targets.length; i++) {
@@ -281,7 +281,7 @@ export class CounterProcs implements SkillKindBehaviour {
       const dy = enemy.y - this.player.y;
       if (dx * dx + dy * dy > radiusSquared) continue;
       this.reflectHitCount++;
-      this.options.hooks.hitEnemy(enemy, damage);
+      this.options.hooks.hitEnemy(enemy, damage, sourceId);
     }
   }
 

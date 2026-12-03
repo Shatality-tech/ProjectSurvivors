@@ -143,10 +143,10 @@ export class StrikeLaunch {
     const members = this.enemies.members();
     const damage = skill.stats.damage;
     for (let k = 0; k < this.plannedTargets && !this.hooks.isRunEnded(); k++) {
-      this.hooks.hitEnemy(members[this.targetIndices[k]!]!, damage);
+      this.hooks.hitEnemy(members[this.targetIndices[k]!]!, damage, skill.def.id);
     }
     for (let i = 0; i < this.plannedPathEnemies && !this.hooks.isRunEnded(); i++) {
-      this.hooks.hitEnemy(members[this.pathEnemies[i]!]!, damage);
+      this.hooks.hitEnemy(members[this.pathEnemies[i]!]!, damage, skill.def.id);
     }
     if (this.hooks.isRunEnded()) return;
     for (let k = 0; k < this.plannedTargets; k++) {
@@ -178,6 +178,7 @@ export class StrikeLaunch {
         blast,
         hitDamage,
         nowMs,
+        skill.def.id,
       );
     }
   }

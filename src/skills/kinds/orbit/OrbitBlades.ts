@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { MAX_ORBIT_BLADES } from '../../../data/skills';
+import { MAX_ORBIT_BLADES, type SkillId } from '../../../data/skills';
 import { registerPool } from '../../../shared/poolRegistry';
 import type { Enemy } from '../../../enemies/Enemy';
 import type { Player } from '../../../player/Player';
@@ -38,7 +38,7 @@ export class OrbitBlades implements SkillKindBehaviour {
     scene: Phaser.Scene,
     private readonly player: Player,
     private readonly enemies: EnemySystem,
-    private readonly hitEnemy: (enemy: Enemy, damage: number) => void,
+    private readonly hitEnemy: (enemy: Enemy, damage: number, sourceId: SkillId) => void,
     private readonly isRunEnded: () => boolean,
   ) {
     this.group = scene.add.group({ maxSize: MAX_ORBIT_BLADES });
@@ -190,7 +190,7 @@ export class OrbitBlades implements SkillKindBehaviour {
         if (dx * dx + dy * dy > reach * reach) continue;
         if (this.gates[k]!.tryHit(slot, enemy.lifeId, nowMs, stats.cooldownMs)) {
           this.hitCount++;
-          this.hitEnemy(enemy, stats.damage);
+          this.hitEnemy(enemy, stats.damage, skill.def.id);
         }
       }
     }

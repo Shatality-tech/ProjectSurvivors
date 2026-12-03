@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { MAX_PIERCE, type SkillDef } from '../../../data/skills';
+import { MAX_PIERCE, type SkillDef, type SkillId } from '../../../data/skills';
 import { createHitList } from '../../rules/hitList';
 import type { SkillStats } from '../../rules/skillStats';
 import { PROJECTILE_TEXTURE_KEYS } from '../../../shared/textureKeys';
@@ -10,6 +10,8 @@ import { PROJECTILE_TEXTURE_KEYS } from '../../../shared/textureKeys';
  * only calls super.
  */
 export class Projectile extends Phaser.Physics.Arcade.Sprite {
+  /** The skill that fired it: credited with its hits in the damage tally. */
+  sourceId: SkillId = 'fireBolt';
   /** Damage dealt per hit. */
   damage = 0;
   /** Enemies it can still hit; released when this reaches 0. */
@@ -48,6 +50,7 @@ export class Projectile extends Phaser.Physics.Arcade.Sprite {
       this.height / 2 - def.radius,
     );
     this.setDepth(2); // above enemies (player is 1)
+    this.sourceId = def.id;
     this.damage = stats.damage;
     this.hitsLeft = stats.pierce;
     this.hits.clear();

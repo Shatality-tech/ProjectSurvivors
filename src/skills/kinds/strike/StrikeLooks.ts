@@ -35,6 +35,10 @@ export interface StrikeAim {
   /** Tint of the impact flash (white = none) and of the slash streaks. */
   flashTint: number;
   slashTint: number;
+  /** Tint of the sword image (Bash's chop, a sword swing): the flash tint, or Aura Blade's blue. */
+  swordTint: number;
+  /** Tint of the spear jab: the skill colour, or Enchant Blade's violet. */
+  jabTint: number;
   /** Multiplies the size of the flash and the slash (1 = the splash diameter). */
   sizeScale: number;
 }
@@ -141,7 +145,7 @@ export class StrikeLooks {
     this.chopUntilMs[slot] = isChop ? nowMs + STRIKE_CHOP_MS : 0;
     this.chopTargetX[slot] = aim.targetX;
     this.chopTargetY[slot] = aim.targetY;
-    this.swords[slot]!.setTint(aim.flashTint).setScale(aim.sizeScale);
+    this.swords[slot]!.setTint(aim.swordTint).setScale(aim.sizeScale);
     this.slashUntilMs[slot] = nowMs + STRIKE_SLASH_MS;
     this.jabUntilMs[slot] = isJab ? nowMs + LINE_LOOK.thrustGoneMs : 0;
     if (aim.weapon === 'drill') this.evolutionLooks.startDrill(slot, nowMs, aim);
@@ -151,7 +155,7 @@ export class StrikeLooks {
       this.jabFullScaleX[slot] = distance / LINE_ART.thrustWidth;
       this.jabs[slot]!.setPosition(this.player.x, this.player.y)
         .setAngle(aim.angleDeg)
-        .setTint(aim.color)
+        .setTint(aim.jabTint)
         .setScale(0, LINE_ART.thrustThicknessScale);
     }
     this.slashes[slot]!.setPosition(aim.targetX, aim.targetY)
@@ -282,6 +286,11 @@ export class StrikeLooks {
   /** Tint colour of the latest strike's slash streaks (slot 0's before the first strike). */
   get slashTint(): number {
     return this.slashes[Math.max(this.latestSlot, 0)]!.tintTopLeft;
+  }
+
+  /** Tint colour of the latest strike's sword image; null before the first strike. */
+  get swordTint(): number | null {
+    return this.latestSlot >= 0 ? this.swords[this.latestSlot]!.tintTopLeft : null;
   }
 
   /** Places the sword on the player at its swing angle, blade pointing out; hides it when over. */

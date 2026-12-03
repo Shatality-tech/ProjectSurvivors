@@ -6,6 +6,7 @@ import {
 } from '../../../enemies/enemyQueries';
 import { CHARACTERS, DEFAULT_CHARACTER } from '../../../data/characters';
 import type { GameScene } from '../../../run/GameScene';
+import { damageSourceName } from '../../../run/damageSources';
 import { getMoveOverride } from '../../../run/runOverrides';
 import { getPools } from '../../../shared/poolRegistry';
 import { SCENE_KEYS } from '../../../shared/sceneKeys';
@@ -111,6 +112,14 @@ export function buildState(game: Phaser.Game, ready: boolean, seed: number): Tes
       : null,
     skills: run?.skills.loadout.describe() ?? [],
     gameOver: run?.runSummary ?? null,
+    damage: run ? damageState(run) : [],
+    passiveLooks: run
+      ? {
+          spearDynamo: run.passiveLooks.ringState,
+          dragonTraining: run.passiveLooks.mountState,
+          tensionRelax: run.passiveLooks.glowState,
+        }
+      : null,
     camera: run ? cameraState(run) : null,
     hud: run
       ? {
@@ -213,6 +222,7 @@ function linesState(run: GameScene): TestState['lines'] {
     rolls: line.rolls,
     hits: line.hitCount,
     looksVisible: line.looks.visibleLooks(),
+    lastThrustTint: line.looks.lastThrustTint,
   };
 }
 
@@ -228,7 +238,21 @@ function conesState(run: GameScene): TestState['cones'] {
 
 function bouncesState(run: GameScene): TestState['bounces'] {
   const bounce = run.skills.bounce;
-  return { thrown: bounce.thrownCount, hits: bounce.hitCount, active: bounce.activeCount() };
+  return {
+    thrown: bounce.thrownCount,
+    hits: bounce.hitCount,
+    active: bounce.activeCount(),
+    lastTint: bounce.lastTint,
+  };
+}
+
+/** The live damage tally with display names (rows sorted as the run-end table). */
+function damageState(run: GameScene): TestState['damage'] {
+  return run.damageTally.rows().map((row) => ({
+    source: row.source,
+    name: damageSourceName(row.source).name,
+    total: row.total,
+  }));
 }
 
 function procsState(run: GameScene): TestState['procs'] {
@@ -248,6 +272,7 @@ function strikesState(run: GameScene): TestState['strikes'] {
   return {
     fired: strike.firedCount,
     rolls: strike.rolls,
+    hits: strike.hitCount,
     flashVisible: strike.visibleFlashCount(),
     flashX: strike.lastFlashX,
     flashY: strike.lastFlashY,
@@ -259,6 +284,7 @@ function strikesState(run: GameScene): TestState['strikes'] {
     slashAngle: strike.looks.slashAngle,
     slashAlpha: strike.looks.slashAlpha,
     slashTint: strike.looks.slashTint,
+    swordTint: strike.looks.swordTint,
     launchTrailsVisible: strike.trails.visibleTrails(),
     chopVisible: strike.looks.chopVisible,
     chopX: strike.looks.chopX,

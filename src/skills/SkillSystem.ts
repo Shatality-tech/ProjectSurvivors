@@ -15,6 +15,7 @@ import { OrbitBlades } from './kinds/orbit/OrbitBlades';
 import type { Projectile } from './kinds/projectile/Projectile';
 import { ProjectileLauncher } from './kinds/projectile/ProjectileLauncher';
 import type { SkillHooks, SkillKindBehaviour } from './kinds/skillKind';
+import type { HitLookFlags } from './rules/passiveLooks';
 import type { SkillStats } from './rules/skillStats';
 import type { SkillKind } from './rules/skillTypes';
 import { SkillLoadout } from './SkillLoadout';
@@ -59,6 +60,11 @@ export class SkillSystem {
   readonly timedBonuses: TimedBonuses;
   /** The casting circle and skill call-out looks every cast reports to. */
   readonly castLooks: CastLooks;
+  /**
+   * Which passives tint the hit looks (Aura Blade: sword looks, Enchant Blade: spear looks). One
+   * object shared with the modules that start those looks; the scene updates it when the loadout changes.
+   */
+  readonly hitLookFlags: HitLookFlags = { auraBlade: false, enchantBlade: false };
   /** The module for each kind; the type makes a kind without a module a compile error. */
   private readonly behaviours: Readonly<Record<SkillKind, SkillKindBehaviour>>;
 
@@ -85,18 +91,35 @@ export class SkillSystem {
     });
     // Built once; forwards lazily because the bounce module is created after the strike module.
     const freeThrower = {
-      throwFree: (def: SkillDef, stats: SkillStats, targetX: number, targetY: number): boolean =>
-        this.bounce.throwFree(def, stats, targetX, targetY),
+      throwFree: (
+        def: SkillDef,
+        stats: SkillStats,
+        targetX: number,
+        targetY: number,
+        sourceId: SkillId,
+      ): boolean => this.bounce.throwFree(def, stats, targetX, targetY, sourceId),
     };
-    this.strike = new StrikeHitter(scene, player, enemies, { ...hooks, onCast, freeThrower });
+    this.strike = new StrikeHitter(
+      scene,
+      player,
+      enemies,
+      { ...hooks, onCast, freeThrower },
+      this.hitLookFlags,
+    );
     this.buff = new SelfBuffs(scene, player, enemies, hooks, {
       onCast,
       isActiveBonusOn: () => this.loadout.activeBonusOn,
       setActiveBonus: (on) => this.loadout.setActiveBonus(on),
     });
-    this.line = new LineThruster(scene, player, enemies, { ...hooks, onCast });
-    this.cone = new ConeSweeper(scene, player, enemies, { ...hooks, onCast });
-    this.bounce = new BoomerangThrower(scene, player, enemies, { ...hooks, onCast });
+    this.line = new LineThruster(scene, player, enemies, { ...hooks, onCast }, this.hitLookFlags);
+    this.cone = new ConeSweeper(scene, player, enemies, { ...hooks, onCast }, this.hitLookFlags);
+    this.bounce = new BoomerangThrower(
+      scene,
+      player,
+      enemies,
+      { ...hooks, onCast },
+      this.hitLookFlags,
+    );
     this.proc = new CounterProcs(scene, player, {
       enemies,
       hooks,

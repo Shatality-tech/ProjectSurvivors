@@ -414,6 +414,20 @@ Values live in `src/data/skills.ts`, `src/data/characters.ts`, `src/data/evoluti
 | Plain spear streak | grows over 40 ms, gone by 90 ms (was 100 / 250), so each thrust reads as its own jab |
 | Knight pool / recipes | 14 entries / 15 recipes |
 
+## 26. Passive evolution looks, damage table, Knight balance check (slice 42d, 2026-12-03)
+
+Values live in `src/data/skills.ts` (`PASSIVE_LOOKS`), `src/data/ui.ts` (`END_SCREEN_DAMAGE`), `src/skills/rules/passiveLooks.ts` (the two tints).
+
+| Item | Value |
+|---|---|
+| Aura Blade tint | `0x9fd8ff` on sword / chop swords and their slash streaks |
+| Enchant Blade tint | `0xb48cff` on spear jabs, Pierce thrusts, Brandish's sweep streak, boomerang spears |
+| Spear Dynamo ring | `0xff5a4a`, alpha 0.35, 56 px, scale 0.9–1.0 over 1200 ms |
+| Dragon Training mount | `0x3f6e4a` oval, 44 × 18 px, under the player's feet |
+| Tension Relax glow | `0x7dff9a`, additive, alpha 0.2–0.4 over 800 ms, while the rest regen is on |
+| Damage table | 8 rows + `Other`; shares rounded, so they may sum to 100 ± (rows − 1) % |
+| Knight balance (bot, smart picks, `dist/`) | roam seed 1: 811 kills, level 11, alive at 5:00; roam 2: 531 kills, level 10, alive. circle 1: died 2:32, level 9; circle 2: died 3:14, level 10. Baseline 2026-12-03: roam 15–32 kills, level 3–4; circle died 2:33. Targets: roam > 32 met; circle past 2:33 met on seed 2, missed by 1 s on seed 1 (owner: accepted, revisit in phase 45) |
+
 ## Resolved questions
 
 1. Boss is a plain chaser in the MVP (no special attacks); revisit in 5b.

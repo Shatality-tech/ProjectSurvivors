@@ -6,6 +6,7 @@ import type { StatusApplication } from '../../../enemies/rules/statusTypes';
 import type { Player } from '../../../player/Player';
 import { isSkillEnabled } from '../../../run/runOverrides';
 import { coneLookFor } from '../../../data/skillLooks';
+import type { HitLookFlags } from '../../rules/passiveLooks';
 import { collectInCone, pickDensestAim } from '../../rules/cone';
 import type { OwnedSkill } from '../../SkillLoadout';
 import { applyOnHitStatus, type OnHitStatusContext } from '../onHitStatus';
@@ -50,6 +51,7 @@ export class ConeSweeper implements SkillKindBehaviour {
     private readonly player: Player,
     private readonly enemies: EnemySystem,
     private readonly hooks: SkillModuleHooks,
+    lookFlags: HitLookFlags,
   ) {
     this.hitBuffer = new Array<number>(enemies.members().length).fill(0);
     this.candidateBuffer = new Array<number>(enemies.members().length).fill(0);
@@ -59,7 +61,7 @@ export class ConeSweeper implements SkillKindBehaviour {
       player,
       result: { rolled: false, outcome: null },
     };
-    this.looks = new ConeLooks(scene, player);
+    this.looks = new ConeLooks(scene, player, lookFlags);
   }
 
   /** Adds the look pool to the registry; called by the scene after every other pool exists. */
@@ -154,7 +156,7 @@ export class ConeSweeper implements SkillKindBehaviour {
 
   /** Damage, then the on-hit status (if any), then the push away from the player. */
   private hitEnemy(enemy: Enemy, skill: OwnedSkill): void {
-    this.hooks.hitEnemy(enemy, skill.stats.damage);
+    this.hooks.hitEnemy(enemy, skill.stats.damage, skill.def.id);
     this.hitCount++;
     if (this.hooks.isRunEnded()) return;
     applyOnHitStatus(enemy, skill, this.statusContext);

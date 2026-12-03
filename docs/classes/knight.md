@@ -17,7 +17,7 @@ Approved changes from the game-design review of 2026-12-03. Slice 42 built DEF, 
 - **Brandish Spear:** aims at the densest group in range (as Dragon Breath does) instead of the move direction, which hit empty ground while kiting.
 - **Pierce reworked (slice 42b):** a `line` skill: 3 thrusts 60 ms apart toward the nearest enemy, each piercing every enemy on the line (no hits-by-size rule, no push); Lv 5 adds a 4th thrust.
 - **Spear Stab removed:** the new Pierce covers the line role. **Phantom Thrust** becomes Pierce + Peco Peco Ride (Pierce has two roads: Clashing Spiral with Spear Mastery, Phantom Thrust with Peco Peco Ride). Pool 15 → 14 entries; recipes stay 15 (the Spear Stab recipe became Pierce + Peco Peco Ride); every entry still evolves.
-- **Passive evolutions get a visible look:** Aura Blade (blade glow on melee hits), Enchant Blade (element trail), Spear Dynamo, Dragon Training (dragon mount, art in phase 40), Tension Relax (regen glow).
+- **Passive evolutions get a visible look:** Aura Blade (blade glow on melee hits), Enchant Blade (element trail), Spear Dynamo, Dragon Training (dragon mount, art in phase 40), Tension Relax (regen glow). Built in slice 42d as temporary looks (tints on the sword / spear hit looks, a ring, an oval mount, a glow).
 - **Slot caps** (4 active + 4 passive, starting skill free; slice 42c), a damage-per-skill table on the run-end screen and a HUD skill list ship in the same phase.
 
 ## Skill pool

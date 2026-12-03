@@ -281,7 +281,7 @@ export class NovaEmitter implements SkillKindBehaviour {
       // Each hit is separate (own number); an enemy the first one kills takes no second.
       for (let hit = 0; hit < skill.def.hitsPerCast; hit++) {
         if (!enemy.active || this.hooks.isRunEnded()) break;
-        this.hooks.hitEnemy(enemy, damage);
+        this.hooks.hitEnemy(enemy, damage, skill.def.id);
         this.hitCount++;
       }
     }

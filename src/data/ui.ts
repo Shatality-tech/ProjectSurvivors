@@ -54,3 +54,17 @@ export const LEVEL_UP_CONTROLS_BAR = {
   armedColor: '#ff5050',
   armedCardStroke: 0xff4040,
 } as const;
+
+/**
+ * The damage table on the run-end screen: most rows listed before the rest is summed into `Other`,
+ * the header and row font sizes, the line height of a row and the y positions (px from the top at
+ * 540 px height) of the header and the first row.
+ */
+export const END_SCREEN_DAMAGE = {
+  maxRows: 8,
+  headerFontPx: 18,
+  rowFontPx: 16,
+  rowHeightPx: 18,
+  headerY: 235,
+  firstRowY: 260,
+} as const;

@@ -68,6 +68,8 @@ export class StrikeFinisher {
       stats,
       this.targetX,
       this.targetY,
+      // The striking skill (Hundred Spears) owns the spear's damage, not the bounce def it throws.
+      skill.def.id,
     );
     if (thrown) this.freeThrows++;
   }
@@ -84,7 +86,7 @@ export class StrikeFinisher {
     const damage = skill.stats.damage * finisher.damageScale;
     for (let i = 0; i < this.burstCount && !this.hooks.isRunEnded(); i++) {
       const enemy = members[this.burstBuffer[i]!]!;
-      this.hooks.hitEnemy(enemy, damage);
+      this.hooks.hitEnemy(enemy, damage, skill.def.id);
       if (this.hooks.isRunEnded()) return;
       // A 0 px knockback would still stall the enemy and cancel a push in progress.
       if (finisher.pushPx > 0 && enemy.active) this.pushAway(enemy, finisher.pushPx);

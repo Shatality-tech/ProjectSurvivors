@@ -1,4 +1,4 @@
-import type { SkillDef } from '../../data/skills';
+import type { SkillDef, SkillId } from '../../data/skills';
 import type { Enemy } from '../../enemies/Enemy';
 import type { StatusApplication, StatusId, StatusOutcome } from '../../enemies/rules/statusTypes';
 import type { OwnedSkill } from '../SkillLoadout';
@@ -9,8 +9,8 @@ import type { SkillStats } from '../rules/skillStats';
  * does not exist yet when the skills are created, so these forward to it lazily).
  */
 export interface SkillHooks {
-  /** Deals skill damage to an enemy through the one damage and kill path. */
-  readonly hitEnemy: (enemy: Enemy, damage: number) => void;
+  /** Deals skill damage to an enemy through the one damage and kill path; `sourceId` is the skill credited in the damage tally. */
+  readonly hitEnemy: (enemy: Enemy, damage: number, sourceId: SkillId) => void;
   /** Puts a status on an enemy; null after the run ended or for an inactive enemy. */
   readonly applyStatus: (
     enemy: Enemy,
@@ -39,9 +39,16 @@ export interface SkillModuleHooks extends SkillHooks {
 export interface FreeThrower {
   /**
    * Throws one weapon of `def` with `stats` from the player toward (targetX, targetY), without
-   * touching any cooldown. False when no weapon is free (nothing is thrown).
+   * touching any cooldown. False when no weapon is free (nothing is thrown). `sourceId` is the skill
+   * credited with the spear's damage in the tally (the striking skill, not `def`).
    */
-  throwFree(def: SkillDef, stats: SkillStats, targetX: number, targetY: number): boolean;
+  throwFree(
+    def: SkillDef,
+    stats: SkillStats,
+    targetX: number,
+    targetY: number,
+    sourceId: SkillId,
+  ): boolean;
 }
 
 /** `SkillModuleHooks` plus the free thrower: what the strike module is given. */

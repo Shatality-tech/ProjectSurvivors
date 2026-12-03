@@ -3,7 +3,14 @@ import { FIRE_BOLT_ART, GEM_ART, LINE_ART } from '../data/art';
 import { GEM } from '../data/gems';
 import { COUNTER_LOOK } from '../data/skillLooks';
 import { ELEMENT_PALETTE } from '../data/elements';
-import { BUFF_AURA, PROVOKE_RING, SKILLS, TIMED_BONUS_LOOK, type SkillDef } from '../data/skills';
+import {
+  BUFF_AURA,
+  PASSIVE_LOOKS,
+  PROVOKE_RING,
+  SKILLS,
+  TIMED_BONUS_LOOK,
+  type SkillDef,
+} from '../data/skills';
 import {
   BUFF_AURA_TEXTURE_KEYS,
   NOVA_TEXTURE_KEYS,
@@ -62,7 +69,38 @@ export function createSkillTextures(scene: Phaser.Scene): void {
     2 * COUNTER_LOOK.ringRadiusPx,
     2 * COUNTER_LOOK.ringRadiusPx,
   );
+  graphics.clear();
+  drawPassiveLookTextures(graphics);
   graphics.destroy();
+}
+
+/**
+ * The white textures of the passive evolution looks (tinted at runtime): a ring, an oval and a
+ * soft glow of three stacked discs.
+ */
+function drawPassiveLookTextures(graphics: Phaser.GameObjects.Graphics): void {
+  const { ringSizePx, ringStrokePx, mountWidthPx, mountHeightPx, glowSizePx } = PASSIVE_LOOKS;
+  graphics.lineStyle(ringStrokePx, 0xffffff, 1);
+  graphics.strokeCircle(ringSizePx / 2, ringSizePx / 2, ringSizePx / 2 - ringStrokePx / 2);
+  graphics.generateTexture(TEXTURE_KEYS.passiveRing, ringSizePx, ringSizePx);
+  graphics.clear();
+
+  graphics.fillStyle(0xffffff, 1);
+  graphics.fillEllipse(mountWidthPx / 2, mountHeightPx / 2, mountWidthPx, mountHeightPx);
+  graphics.generateTexture(TEXTURE_KEYS.passiveMount, mountWidthPx, mountHeightPx);
+  graphics.clear();
+
+  const half = glowSizePx / 2;
+  for (const [fraction, alpha] of [
+    [1, 0.3],
+    [0.7, 0.4],
+    [0.4, 0.5],
+  ] as const) {
+    graphics.fillStyle(0xffffff, alpha);
+    graphics.fillCircle(half, half, half * fraction);
+  }
+  graphics.generateTexture(TEXTURE_KEYS.passiveGlow, glowSizePx, glowSizePx);
+  graphics.clear();
 }
 
 /** Half the angle the crescent spans, radians (70 degrees). */

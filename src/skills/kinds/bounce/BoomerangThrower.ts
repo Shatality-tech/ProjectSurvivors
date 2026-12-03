@@ -7,11 +7,12 @@ import { FRAME_MS } from '../../../run/rules/runClock';
 import { isSkillEnabled } from '../../../run/runOverrides';
 import { registerPool } from '../../../shared/poolRegistry';
 import { TEXTURE_KEYS } from '../../../shared/textureKeys';
+import { spearLookTint, type HitLookFlags } from '../../rules/passiveLooks';
 import { advanceBoomerang, fanAngle } from '../../rules/bounce';
 import { findNearestInRange } from '../../rules/targeting';
 import type { OwnedSkill } from '../../SkillLoadout';
 import type { FreeThrower, SkillKindBehaviour, SkillModuleHooks } from '../skillKind';
-import type { SkillDef } from '../../../data/skills';
+import type { SkillDef, SkillId } from '../../../data/skills';
 import type { SkillStats } from '../../rules/skillStats';
 import { Boomerang, type BoomerangLaunch } from './Boomerang';
 
@@ -27,6 +28,8 @@ import { Boomerang, type BoomerangLaunch } from './Boomerang';
 export class BoomerangThrower implements SkillKindBehaviour, FreeThrower {
   /** Spears thrown this run (not casts: a 3-spear throw counts 3). */
   thrownCount = 0;
+  /** Tint of the latest spear thrown; null before the first. */
+  lastTint: number | null = null;
   /** Enemy hits this run (one per enemy per spear per direction). */
   hitCount = 0;
 
@@ -40,6 +43,7 @@ export class BoomerangThrower implements SkillKindBehaviour, FreeThrower {
     dirY: 0,
     tint: 0xffffff,
     damage: 0,
+    sourceId: 'spearBoomerang',
     hitRadius: 0,
     range: 0,
     speedPxPerSecond: 0,
@@ -50,6 +54,7 @@ export class BoomerangThrower implements SkillKindBehaviour, FreeThrower {
     private readonly player: Player,
     private readonly enemies: EnemySystem,
     private readonly hooks: SkillModuleHooks,
+    private readonly lookFlags: HitLookFlags,
   ) {
     const enemyPoolSize = enemies.members().length;
     for (let index = 0; index < MAX_BOOMERANGS; index++) {
@@ -165,7 +170,7 @@ export class BoomerangThrower implements SkillKindBehaviour, FreeThrower {
       if (dx * dx + dy * dy > reach * reach) continue;
       spear.markHit(index, enemy.lifeId);
       this.hitCount++;
-      this.hooks.hitEnemy(enemy, spear.damage);
+      this.hooks.hitEnemy(enemy, spear.damage, spear.sourceId);
     }
   }
 
@@ -187,32 +192,42 @@ export class BoomerangThrower implements SkillKindBehaviour, FreeThrower {
         skill.def,
         stats,
         fanAngle(baseAngleRad, k, stats.count, BOUNCE_LOOK.fanSpreadDeg),
+        skill.def.id,
       );
     }
   }
 
   /**
    * Throws one spear of `def` with `stats` toward (targetX, targetY) outside any cast: no cooldown,
-   * no cast look. Counts as a thrown spear. False when the pool is full.
+   * no cast look. Counts as a thrown spear. False when the pool is full. `sourceId` is the skill
+   * credited with the spear's damage in the tally.
    */
-  throwFree(def: SkillDef, stats: SkillStats, targetX: number, targetY: number): boolean {
+  throwFree(
+    def: SkillDef,
+    stats: SkillStats,
+    targetX: number,
+    targetY: number,
+    sourceId: SkillId,
+  ): boolean {
     if (this.freeSpears() < 1) return false;
     const dx = targetX - this.player.x;
     const dy = targetY - this.player.y;
-    this.throwOne(def, stats, dx === 0 && dy === 0 ? 0 : Math.atan2(dy, dx));
+    this.throwOne(def, stats, dx === 0 && dy === 0 ? 0 : Math.atan2(dy, dx), sourceId);
     return true;
   }
 
   /** Takes a free spear and launches it along `angleRad`. */
-  private throwOne(def: SkillDef, stats: SkillStats, angleRad: number): void {
+  private throwOne(def: SkillDef, stats: SkillStats, angleRad: number, sourceId: SkillId): void {
     const spear = this.takeFreeSpear();
     const spec = this.launchSpec;
     spec.x = this.player.x;
     spec.y = this.player.y;
     spec.dirX = Math.cos(angleRad);
     spec.dirY = Math.sin(angleRad);
-    spec.tint = def.color;
+    spec.tint = spearLookTint(def.color, this.lookFlags);
+    this.lastTint = spec.tint;
     spec.damage = stats.damage;
+    spec.sourceId = sourceId;
     spec.hitRadius = def.radius;
     spec.range = stats.range;
     spec.speedPxPerSecond = stats.speed;

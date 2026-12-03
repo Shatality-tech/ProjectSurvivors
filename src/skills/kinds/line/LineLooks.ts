@@ -51,6 +51,8 @@ export class LineLooks {
   private readonly toY = new Float64Array(LOOK_COUNT);
   private readonly fullScaleX = new Float64Array(LOOK_COUNT);
   private visibleCount = 0;
+  /** Tint of the latest spear streak started (Pierce or Phantom Thrust; a blade wave is not one); null before the first. */
+  lastThrustTint: number | null = null;
 
   constructor(
     scene: Phaser.Scene,
@@ -87,6 +89,7 @@ export class LineLooks {
         .setOrigin(0.5, 0.5)
         .setScale(1, (spec.widthPx * LINE_LOOK.waveHeightPerWidth) / LINE_ART.waveHeight);
     } else {
+      this.lastThrustTint = spec.color;
       const lengthPx = Math.hypot(spec.toX - spec.fromX, spec.toY - spec.fromY);
       this.fullScaleX[index] = lengthPx / LINE_ART.thrustWidth;
       this.untilMs[index] =

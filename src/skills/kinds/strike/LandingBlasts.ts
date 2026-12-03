@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { COUNTER_LOOK, LANDING_BURST_LOOK } from '../../../data/skillLooks';
-import { MAX_PENDING_LANDINGS, NOVA_RING_START_FRACTION } from '../../../data/skills';
+import { MAX_PENDING_LANDINGS, NOVA_RING_START_FRACTION, type SkillId } from '../../../data/skills';
 import type { Enemy } from '../../../enemies/Enemy';
 import type { EnemySystem } from '../../../enemies/EnemySystem';
 import type { StatusApplication } from '../../../enemies/rules/statusTypes';
@@ -46,6 +46,10 @@ export class LandingBlasts {
   private readonly hitDamages = new Float64Array(MAX_PENDING_LANDINGS);
   private readonly radii = new Float64Array(MAX_PENDING_LANDINGS);
   private readonly pushes = new Float64Array(MAX_PENDING_LANDINGS);
+  /** The skill each entry's blast is credited to in the damage tally (the id, so an evolution mid-flight keeps it). */
+  private readonly sourceIds: SkillId[] = new Array<SkillId>(MAX_PENDING_LANDINGS).fill(
+    'stormBlast',
+  );
 
   /** Enemies one blast hits, sized to the enemy pool. */
   private readonly hitBuffer: number[];
@@ -86,7 +90,8 @@ export class LandingBlasts {
    * A launch strike just launched (or killed) `enemy`, whose list index is `enemyIndex` and which
    * stood at (castX, castY). A target that is no longer active blasts at once at that point; any
    * other waits for its push to end. With no free entry the blast goes off at once too (an
-   * unreachable case at the preallocated size, kept so a blast is never lost).
+   * unreachable case at the preallocated size, kept so a blast is never lost). `sourceId` is the
+   * skill credited with the blast's damage.
    */
   track(
     enemy: Enemy,
@@ -96,11 +101,12 @@ export class LandingBlasts {
     blast: SkillLandingBlast,
     hitDamage: number,
     nowMs: number,
+    sourceId: SkillId,
   ): void {
     const damage = landingBlastDamage(hitDamage, blast.damageFraction);
     const entry = enemy.active ? this.freeEntry() : -1;
     if (entry < 0) {
-      this.explode(castX, castY, enemyIndex, damage, blast.radiusPx, blast.pushPx, nowMs);
+      this.explode(castX, castY, enemyIndex, damage, blast.radiusPx, blast.pushPx, nowMs, sourceId);
       return;
     }
     this.tracked[entry] = enemy;
@@ -111,6 +117,7 @@ export class LandingBlasts {
     this.hitDamages[entry] = damage;
     this.radii[entry] = blast.radiusPx;
     this.pushes[entry] = blast.pushPx;
+    this.sourceIds[entry] = sourceId;
   }
 
   /**
@@ -144,6 +151,7 @@ export class LandingBlasts {
         this.radii[entry]!,
         this.pushes[entry]!,
         nowMs,
+        this.sourceIds[entry]!,
       );
     }
     this.animateRings(nowMs);
@@ -189,6 +197,7 @@ export class LandingBlasts {
     radiusPx: number,
     pushPx: number,
     nowMs: number,
+    sourceId: SkillId,
   ): void {
     this.blastCount++;
     const members = this.enemies.members();
@@ -203,7 +212,7 @@ export class LandingBlasts {
     const application = this.application;
     for (let i = 0; i < hitTotal && !this.hooks.isRunEnded(); i++) {
       const enemy = members[this.hitBuffer[i]!]!;
-      this.hooks.hitEnemy(enemy, damage);
+      this.hooks.hitEnemy(enemy, damage, sourceId);
       this.hitCount++;
       if (this.hooks.isRunEnded() || !enemy.active) continue;
       application.durationMs = 0;

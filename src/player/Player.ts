@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import type { CharacterDef } from '../data/characters';
 import { createHealth, type Health } from './rules/health';
 import { createHitGate, type HitGate } from './rules/hitGate';
-import { regenAmount, regenPerSecond, type RestRegen } from './rules/regen';
+import { isRestActive, regenAmount, regenPerSecond, type RestRegen } from './rules/regen';
 import { isInvincible } from '../run/runOverrides';
 import { CHARACTER_TEXTURE_KEYS } from '../shared/textureKeys';
 
@@ -79,6 +79,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   /** Sets the rest regeneration (null = none). */
   setRestRegen(rest: RestRegen | null): void {
     this.restRegen = rest;
+  }
+
+  /** True while the x3 rest regen is on at run-clock `nowMs` (Tension Relax owned and unhurt long enough). */
+  isRestRegenActive(nowMs: number): boolean {
+    return isRestActive(this.restRegen, nowMs - this.lastDamagedMs);
   }
 
   /** Current regeneration in HP per second at run-clock `nowMs`, rest bonus included. */

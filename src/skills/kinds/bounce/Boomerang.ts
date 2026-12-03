@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { BOUNCE_LOOK } from '../../../data/skillLooks';
 import { LINE_ART } from '../../../data/art';
+import type { SkillId } from '../../../data/skills';
 import type { BoomerangFlight } from '../../rules/bounce';
 
 /** Everything `Boomerang.launch` needs; one object owned by the thrower, refilled per spear. */
@@ -12,6 +13,8 @@ export interface BoomerangLaunch {
   dirY: number;
   tint: number;
   damage: number;
+  /** The skill credited with this spear's damage in the tally. */
+  sourceId: SkillId;
   hitRadius: number;
   /** px flown out before the spear turns. */
   range: number;
@@ -38,6 +41,8 @@ export class Boomerang {
   active = false;
   /** Damage per hit, hit radius, outbound range and speed, all fixed at the throw. */
   damage = 0;
+  /** The skill credited with the spear's damage in the tally, fixed at the throw. */
+  sourceId: SkillId = 'spearBoomerang';
   hitRadius = 0;
   range = 0;
   speedPxPerSecond = 0;
@@ -65,6 +70,7 @@ export class Boomerang {
     flight.travelled = 0;
     flight.returning = false;
     this.damage = spec.damage;
+    this.sourceId = spec.sourceId;
     this.hitRadius = spec.hitRadius;
     this.range = spec.range;
     this.speedPxPerSecond = spec.speedPxPerSecond;

@@ -22,15 +22,19 @@ import { chosenCharacter } from '../shared/characterChoice';
 import { getLaunchOptions } from '../shared/launchOptions';
 import { getStartLevel } from '../shared/startLevel';
 import { EVOLUTIONS } from '../data/evolutions';
+import { END_SCREEN_DAMAGE } from '../data/ui';
 import { SLOT_CAPS, UPGRADES } from '../data/upgrades';
 import { passiveEntries } from '../ui/rules/hudText';
 import { totalXpToReach } from '../progression/rules/xpCurve';
 import { SCENE_KEYS } from '../shared/sceneKeys';
 import { Hud, type HudValues } from '../ui/Hud';
 import type { SkillHooks } from '../skills/kinds/skillKind';
+import { PassiveLooks } from '../skills/PassiveLooks';
 import { SkillSystem } from '../skills/SkillSystem';
 import { CombatSystem } from './CombatSystem';
 import { createPauseState, type PauseReason, type PauseState } from './rules/pauseState';
+import { damageSourceName } from './damageSources';
+import { formatDamageRows, type DamageTally } from './rules/damageTally';
 import { createRunClock, FRAME_MS, type RunClock } from './rules/runClock';
 import { decideOutcome, type RunOutcome } from './rules/runOutcome';
 import type { RunSummary } from './rules/runSummary';
@@ -52,6 +56,8 @@ export class GameScene extends Phaser.Scene {
   feel!: FeelSystem;
   damageNumbers!: DamageNumberSystem;
   statusLooks!: StatusLookSystem;
+  /** The temporary looks of Spear Dynamo, Dragon Training and Tension Relax on the player. */
+  passiveLooks!: PassiveLooks;
   progression!: ProgressionSystem;
   passives!: PassiveSystem;
   evolutions!: EvolutionTracker;
@@ -217,8 +223,24 @@ export class GameScene extends Phaser.Scene {
     return true;
   }
 
-  /** Rewrites the HUD's skills and passives list. Allocates: run start and after picks only. */
+  /** The run's damage tally, read-only (the test API reads it live). */
+  get damageTally(): DamageTally {
+    return this.combat.tally;
+  }
+
+  /**
+   * Rewrites the HUD's skills and passives list and tells the looks which passive evolutions are
+   * owned. Allocates: run start and after picks only.
+   */
   refreshLoadout(): void {
+    const flags = this.skills.hitLookFlags;
+    flags.auraBlade = this.evolutions.ownsEvolution('auraBlade');
+    flags.enchantBlade = this.evolutions.ownsEvolution('enchantBlade');
+    this.passiveLooks.setOwned({
+      spearDynamo: this.evolutions.ownsEvolution('spearDynamo'),
+      dragonTraining: this.evolutions.ownsEvolution('dragonTraining'),
+      tensionRelax: this.evolutions.ownsEvolution('tensionRelax'),
+    });
     const usage = this.progression.slotUsage();
     const evolvedPassiveNames: Record<string, string> = {};
     for (const owned of this.evolutions.owned()) {
@@ -292,6 +314,7 @@ export class GameScene extends Phaser.Scene {
       this.skillHooks(),
     );
     this.gems = new GemSystem(this, this.player, WORLD.gemPoolSize);
+    this.passiveLooks = new PassiveLooks(this, this.player);
     // After every other pool, so the registry order (and the overlay and state listing) is unchanged.
     this.skills.registerPools();
     this.combat = new CombatSystem({
@@ -326,7 +349,8 @@ export class GameScene extends Phaser.Scene {
   /** Combat is created after the skills; the hooks forward to it, and skills only act once the run is stepping. */
   private skillHooks(): SkillHooks {
     return {
-      hitEnemy: (enemy, amount) => this.combat.damageEnemy(enemy, amount),
+      hitEnemy: (enemy, amount, sourceId) =>
+        this.combat.damageEnemy(enemy, amount, 'hit', null, sourceId),
       applyStatus: (enemy, status, application) =>
         this.combat.applyStatus(enemy, status, application),
       statusFlash: (enemy, color) => this.feel.flashEnemyStatus(enemy, this.clock.elapsedMs, color),
@@ -376,6 +400,7 @@ export class GameScene extends Phaser.Scene {
       this.gems.destroy();
       this.damageNumbers.destroy();
       this.statusLooks.destroy();
+      this.passiveLooks.destroy();
     });
   }
 
@@ -394,6 +419,9 @@ export class GameScene extends Phaser.Scene {
    */
   private readonly onPostUpdate = (): void => {
     this.statusLooks.update(this.clock.elapsedMs);
+    // endRun can fire during physics and POST_UPDATE still runs that frame: without this guard the
+    // looks would reappear after hide().
+    if (!this.runEnded) this.passiveLooks.update(this.clock.elapsedMs);
   };
 
   /** Ignores key auto-repeat: holding Esc must not toggle the pause overlay. */
@@ -444,6 +472,11 @@ export class GameScene extends Phaser.Scene {
       kills: this.kills,
       level: this.level,
       outcome,
+      damageRows: formatDamageRows(
+        this.combat.tally.rows(),
+        damageSourceName,
+        END_SCREEN_DAMAGE.maxRows,
+      ),
     };
     this.feel.stopShake();
     const audio = getAudio();
@@ -451,6 +484,7 @@ export class GameScene extends Phaser.Scene {
     audio.playSfx(outcome === 'won' ? 'win' : 'lose', this.clock.elapsedMs);
     this.player.setVelocity(0, 0);
     this.skills.hideEffects();
+    this.passiveLooks.hide();
     // update() returns early on the end frame, so refresh the frozen HUD here.
     this.refreshHud();
     this.scene.launch(SCENE_KEYS.gameOver, this.runSummary);

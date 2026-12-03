@@ -36,3 +36,11 @@ export function regenPerSecond(
   const rate = baseHpPerSecond + rest.hpPerSecond;
   return msSinceDamage >= rest.afterMs ? rate * rest.multiplier : rate;
 }
+
+/**
+ * True when the rest bonus multiplier is on: a rest regen is owned and `msSinceDamage` has reached
+ * its `afterMs`. The same test `regenPerSecond` applies (Tension Relax's glow follows it).
+ */
+export function isRestActive(rest: RestRegen | null, msSinceDamage: number): boolean {
+  return rest !== null && msSinceDamage >= rest.afterMs;
+}

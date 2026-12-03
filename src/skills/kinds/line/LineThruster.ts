@@ -5,6 +5,7 @@ import type { EnemySystem } from '../../../enemies/EnemySystem';
 import type { StatusApplication } from '../../../enemies/rules/statusTypes';
 import type { Player } from '../../../player/Player';
 import { isSkillEnabled } from '../../../run/runOverrides';
+import { spearLookTint, type HitLookFlags } from '../../rules/passiveLooks';
 import { collectOnLine, lineEnd, pullDistance, type LinePoint } from '../../rules/line';
 import { findNearestInRange } from '../../rules/targeting';
 import type { OwnedSkill } from '../../SkillLoadout';
@@ -66,6 +67,7 @@ export class LineThruster implements SkillKindBehaviour {
     private readonly player: Player,
     private readonly enemies: EnemySystem,
     private readonly hooks: SkillModuleHooks,
+    private readonly lookFlags: HitLookFlags,
   ) {
     const application: StatusApplication = { durationMs: 0, strength: 0, sourceX: 0, sourceY: 0 };
     this.statusContext = { hooks, application, player, result: { rolled: false, outcome: null } };
@@ -271,7 +273,11 @@ export class LineThruster implements SkillKindBehaviour {
       const spec = this.lookSpec;
       spec.isWave = skill.def.look === 'wave';
       spec.isPhantom = skill.def.look === 'phantom';
-      spec.color = skill.def.color;
+      // Only the plain spear streak (Pierce) takes Enchant Blade's violet; the wave and Phantom Thrust keep theirs.
+      spec.color =
+        skill.def.look === 'plain'
+          ? spearLookTint(skill.def.color, this.lookFlags)
+          : skill.def.color;
       spec.fromX = this.player.x;
       spec.fromY = this.player.y;
       spec.toX = end.x;
@@ -291,7 +297,7 @@ export class LineThruster implements SkillKindBehaviour {
    * depends only on hit order. `lineSlot` indexes the stored direction (`slot * MAX_LINE_TARGETS + line`).
    */
   private hitEnemy(enemy: Enemy, skill: OwnedSkill, lineSlot: number, nowMs: number): void {
-    this.hooks.hitEnemy(enemy, skill.stats.damage);
+    this.hooks.hitEnemy(enemy, skill.stats.damage, skill.def.id);
     if (this.hooks.isRunEnded()) return;
     this.hitCount++;
     if (skill.def.knockbackPx > 0) {

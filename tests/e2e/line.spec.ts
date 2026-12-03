@@ -342,6 +342,6 @@ test.describe('AC-6: line look counters', () => {
   test('AC-6: lines counters are null-safe: all zero before the first cast', async ({ page }) => {
     await openSpearRun(page, [['pierce', 1]]);
     const s = await spearState(page);
-    expect(s.lines).toEqual({ fired: 0, rolls: 0, hits: 0, looksVisible: 0 });
+    expect(s.lines).toEqual({ fired: 0, rolls: 0, hits: 0, looksVisible: 0, lastThrustTint: null });
   });
 });

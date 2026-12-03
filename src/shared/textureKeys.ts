@@ -26,6 +26,10 @@ export const TEXTURE_KEYS = {
   bonusGlow: 'bonus-glow',
   /** Ring under the player when a magic skill fires (tinted per element). */
   castCircle: 'cast-circle',
+  /** Spear Dynamo's ring, Dragon Training's mount oval and Tension Relax's glow (white, tinted at runtime). */
+  passiveRing: 'passive-ring',
+  passiveMount: 'passive-mount',
+  passiveGlow: 'passive-glow',
   gem: 'gem',
   ground: 'ground',
   /** Canvas the damage digit glyphs are drawn on (source of the `damageFont` bitmap font). */

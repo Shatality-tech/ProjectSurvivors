@@ -9,6 +9,7 @@ import type { Player } from '../../../player/Player';
 import { isSkillEnabled } from '../../../run/runOverrides';
 import { registerPool } from '../../../shared/poolRegistry';
 import { TEXTURE_KEYS } from '../../../shared/textureKeys';
+import { swordLookTint, spearLookTint, type HitLookFlags } from '../../rules/passiveLooks';
 import { collectSplash, strikeHitCount } from '../../rules/strike';
 import {
   findNearestInRange,
@@ -39,6 +40,8 @@ export class StrikeHitter implements SkillKindBehaviour {
   firedCount = 0;
   /** Status rolls drawn this run (one per enemy hit once a skill's status level is reached). */
   rolls = 0;
+  /** Enemy hits dealt by strike skills this run (one per enemy per hit, splash included). */
+  hitCount = 0;
   /** Position of the latest flash, px. */
   lastFlashX = 0;
   lastFlashY = 0;
@@ -64,6 +67,8 @@ export class StrikeHitter implements SkillKindBehaviour {
     color: 0xffffff,
     flashTint: 0xffffff,
     slashTint: STRIKE_LOOK_ART.slashTint,
+    swordTint: 0xffffff,
+    jabTint: 0xffffff,
     sizeScale: 1,
   };
   /** The launch half of the strike kind; its counter is read by the test API. */
@@ -79,6 +84,8 @@ export class StrikeHitter implements SkillKindBehaviour {
     private readonly player: Player,
     private readonly enemies: EnemySystem,
     private readonly hooks: StrikeHooks,
+    /** Which passives tint the hit looks; mutated by the skill system, read when a look starts. */
+    private readonly lookFlags: HitLookFlags,
   ) {
     const application: StatusApplication = { durationMs: 0, strength: 0, sourceX: 0, sourceY: 0 };
     this.statusContext = { hooks, application, player, result: { rolled: false, outcome: null } };
@@ -200,13 +207,14 @@ export class StrikeHitter implements SkillKindBehaviour {
     const target = targets[targetIndex]!;
     // A strike without splash (Clashing Spiral) still shows a flash and slash at a minimum size.
     this.fillAim(skill, target, this.lookRadiusOf(skill));
+    this.applyPassiveTints();
     // Splash is collected before any damage, from the positions at strike time.
     const splashCount =
       stats.area > 0 ? collectSplash(targetIndex, targets, stats.area, this.splashBuffer) : 0;
     this.finisher.plan(skill, targetIndex, target);
     // Each hit is its own damage event; an earlier hit that kills the target drops the rest.
-    const hitCount = strikeHitCount(skill.def.hitsBySize, target.def.size, stats.count);
-    for (let hit = 0; hit < hitCount && target.active && !this.hooks.isRunEnded(); hit++) {
+    const hitsOnTarget = strikeHitCount(skill.def.hitsBySize, target.def.size, stats.count);
+    for (let hit = 0; hit < hitsOnTarget && target.active && !this.hooks.isRunEnded(); hit++) {
       this.hitAndRoll(target, skill);
       this.finisher.afterHit(skill);
     }
@@ -232,6 +240,7 @@ export class StrikeHitter implements SkillKindBehaviour {
     this.aim.flashTint = look.tint;
     this.aim.slashTint = look.tint;
     this.aim.sizeScale = look.scale;
+    this.applyPassiveTints();
     this.launch.execute(skill, nowMs);
     if (this.hooks.isRunEnded()) return;
     this.showImpact(slot, skill, nowMs);
@@ -285,6 +294,23 @@ export class StrikeHitter implements SkillKindBehaviour {
     aim.sizeScale = 1;
   }
 
+  /**
+   * Aura Blade tints the sword looks (chop, swing, slash streaks) and Enchant Blade the spear jab
+   * and its streaks. Runs once per strike, after the aim is final; drill and flurry keep their own colours.
+   */
+  private applyPassiveTints(): void {
+    const aim = this.aim;
+    aim.swordTint = aim.flashTint;
+    aim.jabTint = aim.color;
+    if (aim.weapon === 'sword' || aim.weapon === 'chop') {
+      aim.swordTint = swordLookTint(aim.flashTint, this.lookFlags);
+      aim.slashTint = swordLookTint(aim.slashTint, this.lookFlags);
+    } else if (aim.weapon === 'jab') {
+      aim.jabTint = spearLookTint(aim.color, this.lookFlags);
+      aim.slashTint = spearLookTint(aim.slashTint, this.lookFlags);
+    }
+  }
+
   /** `chop` for Bash, `drill` / `flurry` for the evolutions, else a jab for a spear strike and a sword swing for the rest. */
   private weaponLookOf(skill: OwnedSkill): StrikeWeaponLook {
     if (skill.def.look === 'chop') return 'chop';
@@ -311,7 +337,8 @@ export class StrikeHitter implements SkillKindBehaviour {
    * sequence depends only on hit order.
    */
   private hitAndRoll(enemy: Enemy, skill: OwnedSkill): void {
-    this.hooks.hitEnemy(enemy, skill.stats.damage);
+    this.hitCount++;
+    this.hooks.hitEnemy(enemy, skill.stats.damage, skill.def.id);
     // A boss kill just ended the run: no roll on the frozen end frame.
     if (this.hooks.isRunEnded()) return;
     if (applyOnHitStatus(enemy, skill, this.statusContext).rolled) this.rolls++;

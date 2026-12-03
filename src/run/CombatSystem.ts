@@ -16,6 +16,7 @@ import type { Player } from '../player/Player';
 import type { GemSystem } from '../progression/GemSystem';
 import { projectileMayHit } from '../skills/rules/targeting';
 import type { Projectile } from '../skills/kinds/projectile/Projectile';
+import { DamageTally } from './rules/damageTally';
 import type { RunClock } from './rules/runClock';
 
 /** The parts of the run combat works with. Created once per run by GameScene. */
@@ -62,6 +63,8 @@ export class CombatSystem {
   bossKilled = false;
   /** Poison and burn ticks delivered this run (the bench reads it). */
   statusTicks = 0;
+  /** Damage dealt this run per source (skill id, or status for ticks); one tally per run. */
+  readonly tally = new DamageTally();
   /** Filled per `applyStatus` call; kept here so applying allocates nothing. */
   private readonly statusTarget: StatusTarget = {
     x: 0,
@@ -136,7 +139,7 @@ export class CombatSystem {
     // A bolt hits each enemy life once; a pooled enemy gets a new life id on every spawn.
     if (projectile.hasHit(enemy.lifeId)) return;
     projectile.registerHit(enemy.lifeId);
-    this.damageEnemy(enemy, projectile.damage);
+    this.damageEnemy(enemy, projectile.damage, 'hit', null, projectile.sourceId);
   };
 
   /**
@@ -145,17 +148,21 @@ export class CombatSystem {
    * ends the run as a win. Vulnerable raises the amount. A surviving enemy counts a skill hit
    * toward freeze and sleep (`source` 'hit'); ticks never do. Ignored after the run ended or for an
    * inactive enemy. `element` colours the damage number (poison and burn ticks pass theirs).
+   * `tallyKey` is the skill id (or status id for a tick) the shown amount is credited to in `tally`.
    */
   readonly damageEnemy = (
     enemy: Enemy,
     rawAmount: number,
-    source: DamageSource = 'hit',
-    element: Element | null = null,
+    source: DamageSource,
+    element: Element | null,
+    tallyKey: string,
   ): void => {
     const { clock, enemies, gems, feel, damageNumbers, isRunEnded, checkOutcome } = this.parts;
     if (isRunEnded() || !enemy.active) return;
     const nowMs = clock.elapsedMs;
     const amount = rawAmount * enemy.statuses.damageTakenMultiplier(nowMs);
+    // The shown amount, overkill included; a hot path: this allocates only on a source's first hit.
+    this.tally.add(tallyKey, amount);
     // Before takeDamage: a kill releases the sprite. A killed enemy's flash is cleared on respawn.
     const isBoss = enemy === enemies.boss;
     damageNumbers.show(
@@ -228,7 +235,7 @@ export class CombatSystem {
       const damage = enemy.statuses.takeDueTick(status, nowMs);
       if (damage <= 0) return;
       this.statusTicks++;
-      this.damageEnemy(enemy, damage, 'tick', TICK_ELEMENTS[status]);
+      this.damageEnemy(enemy, damage, 'tick', TICK_ELEMENTS[status], status);
     }
   }
 }

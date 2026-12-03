@@ -9,6 +9,7 @@ import type { HeadIcon } from '../../feel/rules/statusLooks';
 import type { StatusId } from '../../enemies/rules/statusTypes';
 import type { UpgradeChoice } from '../../progression/rules/upgradePicks';
 import type { RunSummary } from '../../run/rules/runSummary';
+import type { PassiveLookState } from '../../skills/PassiveLooks';
 import type { HudSnapshot } from '../../ui/Hud';
 import type { LevelUpControlsState, LevelUpLayout } from '../../ui/LevelUpScene';
 import type { SkillDescription } from '../../skills/SkillLoadout';
@@ -134,6 +135,8 @@ export interface TestState {
   strikes: {
     fired: number;
     rolls: number;
+    /** Enemy hits dealt by strike skills this run (one per enemy per hit, splash included). */
+    hits: number;
     flashVisible: number;
     flashX: number;
     flashY: number;
@@ -147,6 +150,8 @@ export interface TestState {
     slashAlpha: number;
     /** Tint colour of the slash streaks. */
     slashTint: number;
+    /** Tint colour of the latest strike's sword image (Aura Blade: 0x9fd8ff); null before the first strike. */
+    swordTint: number | null;
     /** Bash's chop sword (latest strike): visible, position in px, angle in degrees (180 = blade down). */
     chopVisible: boolean;
     chopX: number;
@@ -172,14 +177,27 @@ export interface TestState {
    * Line skills this run: casts, enemy hits, status rolls drawn, and line looks showing. Null
    * before a run exists.
    */
-  lines: { fired: number; rolls: number; hits: number; looksVisible: number } | null;
+  lines: {
+    fired: number;
+    rolls: number;
+    hits: number;
+    looksVisible: number;
+    /** Tint of the latest spear streak started (Pierce, Enchant Blade: 0xb48cff; or Phantom Thrust); null before the first. */
+    lastThrustTint: number | null;
+  } | null;
   /** Cone skills this run: casts, enemy hits and cone looks showing. Null before a run exists. */
   cones: { fired: number; hits: number; looksVisible: number; lastAimDeg: number | null } | null;
   /**
    * Bounce skills this run: spears thrown (not casts), enemy hits and spears in the air. Null
    * before a run exists.
    */
-  bounces: { thrown: number; hits: number; active: number } | null;
+  bounces: {
+    thrown: number;
+    hits: number;
+    active: number;
+    /** Tint of the latest spear thrown; null before the first. */
+    lastTint: number | null;
+  } | null;
   /**
    * Proc skills this run: rolls drawn, contact hits blocked, counter flashes showing, and Death
    * Bound's reflect window and bursts. Null before a run exists.
@@ -255,6 +273,14 @@ export interface TestState {
   skills: SkillDescription[];
   /** Run summary once the run has ended, else null. */
   gameOver: RunSummary | null;
+  /** Damage dealt this run per source (skill id, `burn`, `poison`), highest first, live; empty before ready. */
+  damage: { source: string; name: string; total: number }[];
+  /** The player-following looks of Spear Dynamo, Dragon Training and Tension Relax; null before ready. */
+  passiveLooks: {
+    spearDynamo: PassiveLookState;
+    dragonTraining: PassiveLookState;
+    tensionRelax: PassiveLookState;
+  } | null;
   camera: { centerX: number; centerY: number } | null;
   /** Copy of what the HUD shows; null before ready. */
   hud: HudSnapshot | null;
