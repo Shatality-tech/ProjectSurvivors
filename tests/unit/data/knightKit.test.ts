@@ -165,7 +165,9 @@ describe('the other skills gain the new fields with neutral values', () => {
       expect(SKILLS[id].timedBonus, id).toBeNull();
     }
     // Provoke's look became 'filledRing' in slice 17b (owner-approved; asserted in skillVisualsData.test.ts).
-    for (const id of ['bash', 'fireBolt', 'sight', 'endure'] as const) {
+    // Slice 42b2 (owner request): Bash's look is now 'chop'.
+    expect(SKILLS.bash.look).toBe('chop');
+    for (const id of ['fireBolt', 'sight', 'endure'] as const) {
       expect(SKILLS[id].look, id).toBe('plain');
     }
     for (const id of ['bash', 'fireBolt', 'sight', 'magnumBreak', 'provoke'] as const) {

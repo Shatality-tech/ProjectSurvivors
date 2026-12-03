@@ -285,8 +285,9 @@ export class StrikeHitter implements SkillKindBehaviour {
     aim.sizeScale = 1;
   }
 
-  /** `drill` / `flurry` for the evolutions, else a jab for a spear strike and a sword swing for the rest. */
+  /** `chop` for Bash, `drill` / `flurry` for the evolutions, else a jab for a spear strike and a sword swing for the rest. */
   private weaponLookOf(skill: OwnedSkill): StrikeWeaponLook {
+    if (skill.def.look === 'chop') return 'chop';
     if (skill.def.look === 'drill' || skill.def.look === 'flurry') return skill.def.look;
     return skill.def.tags.families.includes('spear') ? 'jab' : 'sword';
   }

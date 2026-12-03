@@ -47,10 +47,18 @@ export type SkillId =
 
 /**
  * How a skill's effect is drawn: `plain` is the shape of its kind, `flameBurst` and `filledRing`
- * are nova rings, `windSpin` a nova ring with two turning crescents, `wave` a blade wave, `drill`, `flurry` and `phantom` the spear evolutions' looks.
+ * are nova rings, `chop` Bash's overhead chop, `windSpin` a nova ring with two turning crescents, `wave` a blade wave, `drill`, `flurry` and `phantom` the spear evolutions' looks.
  */
 export type SkillLook =
-  'plain' | 'flameBurst' | 'filledRing' | 'wave' | 'drill' | 'flurry' | 'phantom' | 'windSpin';
+  | 'plain'
+  | 'flameBurst'
+  | 'filledRing'
+  | 'wave'
+  | 'drill'
+  | 'flurry'
+  | 'phantom'
+  | 'windSpin'
+  | 'chop';
 
 /**
  * A skill type (docs/design-numbers.md section 7). Stat meaning per kind: range = projectile travel /
@@ -101,7 +109,7 @@ export interface SkillDef {
    * tests; nothing reads it until a class needs it.
    */
   readonly requires: readonly SkillId[];
-  /** Shows the skill name over the player's head when it fires; only for big, slow skills. */
+  /** Shows the skill name over the player's head when it fires (a proc: when it blocks); false only for Sight, an always-on orbit with no cast moment. */
   readonly callOut: boolean;
   /** Hits a strike lands on a target of each size (Clashing Spiral); null for one hit. Strikes only. */
   readonly hitsBySize: HitsBySize | null;
@@ -169,9 +177,9 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     knockbackPx: 0,
     selfBuff: null,
     timedBonus: null,
-    look: 'plain',
+    look: 'chop',
     requires: [],
-    callOut: false,
+    callOut: true,
     hitsBySize: null,
     lineTargets: null,
     launch: null,
@@ -209,7 +217,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     timedBonus: null,
     look: 'plain',
     requires: [],
-    callOut: false,
+    callOut: true,
     hitsBySize: null,
     lineTargets: null,
     launch: null,
@@ -422,7 +430,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     timedBonus: null,
     look: 'plain',
     requires: [],
-    callOut: false,
+    callOut: true,
     hitsBySize: null,
     lineTargets: 1,
     launch: null,
@@ -455,7 +463,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     timedBonus: null,
     look: 'wave',
     requires: [],
-    callOut: false,
+    callOut: true,
     hitsBySize: null,
     lineTargets: 1,
     launch: null,
@@ -488,7 +496,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     timedBonus: null,
     look: 'plain',
     requires: [],
-    callOut: false,
+    callOut: true,
     hitsBySize: null,
     lineTargets: null,
     launch: { distancePx: 160, pathPushPx: 40, landingBlast: null },
@@ -526,7 +534,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     timedBonus: null,
     look: 'plain',
     requires: [],
-    callOut: false,
+    callOut: true,
     hitsBySize: null,
     lineTargets: null,
     launch: null,
@@ -560,7 +568,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     timedBonus: null,
     look: 'plain',
     requires: [],
-    callOut: false,
+    callOut: true,
     hitsBySize: null,
     lineTargets: null,
     launch: null,
@@ -598,7 +606,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     timedBonus: null,
     look: 'plain',
     requires: [],
-    callOut: false,
+    callOut: true,
     hitsBySize: null,
     lineTargets: null,
     launch: null,
@@ -631,7 +639,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     timedBonus: null,
     look: 'drill',
     requires: [],
-    callOut: false,
+    callOut: true,
     hitsBySize: { small: 5, medium: 5, large: 5 },
     lineTargets: null,
     launch: null,
@@ -664,7 +672,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     timedBonus: null,
     look: 'flurry',
     requires: [],
-    callOut: false,
+    callOut: true,
     hitsBySize: { small: 10, medium: 10, large: 10 },
     lineTargets: null,
     launch: null,
@@ -698,7 +706,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     timedBonus: null,
     look: 'phantom',
     requires: [],
-    callOut: false,
+    callOut: true,
     hitsBySize: null,
     lineTargets: 2,
     launch: null,
@@ -827,7 +835,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     timedBonus: null,
     look: 'plain',
     requires: [],
-    callOut: false,
+    callOut: true,
     hitsBySize: null,
     lineTargets: null,
     launch: null,
@@ -1026,6 +1034,15 @@ export const NOVA_RING_MS = 250;
 /** How long Bash's sword swing shows, in run-clock ms, and the angle it sweeps across the strike direction. */
 export const STRIKE_SWING_MS = 150;
 export const STRIKE_SWING_SWEEP_DEG = 120;
+
+/** How long Bash's overhead chop sword takes to come down onto the target, in run-clock ms. */
+export const STRIKE_CHOP_MS = 100;
+
+/** Height in px above the target centre where Bash's chop sword starts. */
+export const STRIKE_CHOP_START_RISE_PX = 40;
+
+/** Height in px above the target centre where Bash's chop sword lands. */
+export const STRIKE_CHOP_END_RISE_PX = 8;
 
 /** Distance in px from the player centre to the swinging sword. */
 export const STRIKE_SWING_OFFSET_PX = 18;

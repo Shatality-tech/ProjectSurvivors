@@ -69,8 +69,9 @@ export function createSkillTextures(scene: Phaser.Scene): void {
 const WAVE_ARC_HALF_RAD = (70 * Math.PI) / 180;
 
 /**
- * The line kind's two white textures (tinted per skill at runtime): a thrust streak tapering from
- * a wide base at the left edge to a point at the right, and a crescent whose convex edge faces right.
+ * The line kind's white textures (tinted per skill at runtime): a thrust streak tapering from a
+ * wide base at the left edge to a point at the right, a blunt rounded band the same size (Bowling
+ * Bash's launch trail and streak), and a crescent whose convex edge faces right.
  */
 function drawLineTextures(graphics: Phaser.GameObjects.Graphics): void {
   const width = LINE_ART.thrustWidth;
@@ -78,6 +79,12 @@ function drawLineTextures(graphics: Phaser.GameObjects.Graphics): void {
   graphics.fillStyle(0xffffff, 1);
   graphics.fillTriangle(0, 0, 0, height, width, height / 2);
   graphics.generateTexture(TEXTURE_KEYS.lineThrust, width, height);
+  graphics.clear();
+
+  // Blunt band for Bowling Bash's trail: a sword skill must not look like a spear.
+  graphics.fillStyle(0xffffff, 1);
+  graphics.fillRoundedRect(0, 0, width, height, height / 2);
+  graphics.generateTexture(TEXTURE_KEYS.launchBand, width, height);
   graphics.clear();
 
   const radius = 20;

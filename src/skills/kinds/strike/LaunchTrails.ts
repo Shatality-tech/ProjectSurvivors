@@ -35,7 +35,7 @@ export class LaunchTrails {
       // Under the strike flash (1.5): the dust sits on the ground.
       this.images.push(
         scene.add
-          .image(0, 0, TEXTURE_KEYS.lineThrust)
+          .image(0, 0, TEXTURE_KEYS.launchBand)
           .setOrigin(0, 0.5)
           .setTint(LAUNCH_TRAIL.color)
           .setDepth(1.4)
@@ -43,7 +43,7 @@ export class LaunchTrails {
       );
       this.streaks.push(
         scene.add
-          .image(0, 0, TEXTURE_KEYS.lineThrust)
+          .image(0, 0, TEXTURE_KEYS.launchBand)
           .setOrigin(1, 0.5)
           .setTint(LAUNCH_TRAIL.streakColor)
           .setDepth(1.55)
@@ -162,5 +162,10 @@ export class LaunchTrails {
         .setVisible(true);
     }
     this.visibleStreaks = visible;
+  }
+
+  /** Texture key of the dust trail images (stays set after they hide); for the test API. */
+  textureKey(): string {
+    return this.images[0]!.texture.key;
   }
 }

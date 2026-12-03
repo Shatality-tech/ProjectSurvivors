@@ -32,6 +32,8 @@ export class CastLooks {
   private callOutStartMs = Number.NaN;
   /** Run-clock time of each skill's last call-out (NaN = never). Keys are added in `onSkillAdded`. */
   private readonly lastCallMs = new Map<SkillId, number>();
+  /** Each skill's call-out text, built once in `onSkillAdded` so `onCast` allocates no string. */
+  private readonly callOutTexts = new Map<SkillId, string>();
   private circlesShown = 0;
   private callOutsShown = 0;
 
@@ -77,6 +79,7 @@ export class CastLooks {
   /** Gives a skill its call-out gate entry (never called yet), so `onCast` never adds map keys. */
   onSkillAdded(def: SkillDef): void {
     this.lastCallMs.set(def.id, Number.NaN);
+    this.callOutTexts.set(def.id, callOutText(def.name));
   }
 
   /**
@@ -92,7 +95,7 @@ export class CastLooks {
     if (!def.callOut) return;
     const lastMs = this.lastCallMs.get(def.id) ?? Number.NaN;
     if (!callOutDue(lastMs, nowMs, CAST_LOOK.callOutMinGapMs)) return;
-    this.callOut.setText(callOutText(def.name));
+    this.callOut.setText(this.callOutTexts.get(def.id) ?? '');
     this.callOutStartMs = nowMs;
     this.lastCallMs.set(def.id, nowMs);
     this.callOutsShown++;

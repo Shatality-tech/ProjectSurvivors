@@ -38,6 +38,20 @@ export function pulseScale(elapsedMs: number, periodMs: number, min: number, max
   return midpoint + halfRange * Math.sin((2 * Math.PI * elapsedMs) / periodMs);
 }
 
+/**
+ * Height in px above the target of Bash's chop sword `elapsedMs` into the chop: linear from
+ * `startRisePx` to `endRisePx` over `durationMs`, clamped at both ends. The sword's y is the
+ * target y minus this rise.
+ */
+export function chopRisePx(
+  elapsedMs: number,
+  durationMs: number,
+  startRisePx: number,
+  endRisePx: number,
+): number {
+  return startRisePx + (endRisePx - startRisePx) * progressOf(elapsedMs, durationMs);
+}
+
 /** Progress 0..1 of an animation; clamped. */
 function progressOf(elapsedMs: number, durationMs: number): number {
   return Math.min(Math.max(elapsedMs / durationMs, 0), 1);

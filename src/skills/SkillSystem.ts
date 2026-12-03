@@ -100,8 +100,14 @@ export class SkillSystem {
     this.proc = new CounterProcs(scene, player, {
       enemies,
       hooks,
-      // A block fires the nova skills that answer blocks (Ignition Break), free.
-      onBlock: (nowMs) => this.nova.fireOnBlock(this.loadout.skills, nowMs),
+      // A block fires the nova skills that answer blocks (Ignition Break), free, then the
+      // blocking skill calls out its name (the burst itself has no call-out).
+      onBlock: (def, nowMs) => {
+        this.nova.fireOnBlock(this.loadout.skills, nowMs);
+        // A killing block (the boss) ends the run inside tryBlock: no call-out after endRun.
+        if (hooks.isRunEnded()) return;
+        onCast(def, nowMs);
+      },
     });
     this.castLooks = new CastLooks(scene, player, () => this.buff.visibleIconTopY());
     this.behaviours = {

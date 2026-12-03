@@ -18,6 +18,8 @@ export const TEXTURE_KEYS = {
   /** Spear thrust streak (tapered bar, base at the left) and blade wave crescent (convex edge to the right); both white, tinted per skill. */
   lineThrust: 'line-thrust',
   lineWave: 'line-wave',
+  /** Bowling Bash's launch dust trail and motion streak: a flat white band with rounded ends, same size as `lineThrust`. */
+  launchBand: 'launch-band',
   /** Counter Attack's ring on the player: white, radius and stroke from `COUNTER_LOOK`, tinted at runtime. */
   counterRing: 'counter-ring',
   /** Soft disc under the player while a timed bonus lasts (tinted per bonus). */

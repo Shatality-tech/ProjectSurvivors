@@ -1,9 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
-import { setUpgradePool, step } from './helpers/runHooks';
-import { openClass, rootAll } from './helpers/bash';
+import { setInvincible, setUpgradePool, step } from './helpers/runHooks';
+import { openClass, rootAll, spawnWithHp } from './helpers/bash';
+import { openSpearRun, spawnRooted } from './helpers/spear';
+import { openEvolved, spawnRootedAt } from './helpers/union';
 import { takeUpgrade } from './helpers/loadout';
 import {
   FRAME_MS,
+  HUGE_HP,
   kit,
   openKit,
   pauseWithEsc,
@@ -160,31 +163,158 @@ test('AC-2 (amendment): Endure call-out sits above the shield icon', async ({ pa
   expect(s.callOut!.bottomY).toBeLessThan(s.callOut!.playerTop - CALL_OUT_GAP_PX - 2);
 });
 
-test('AC-2: Bash never shows a call-out', async ({ page }) => {
+test('AC-2: Bash calls out "Bash!!" on strikes 1, 6 and 11 (about 0, 5000 and 10000 ms); shownCount is 3 after 10.5 s', async ({
+  page,
+}) => {
   await openKit(page, { bashOn: true });
   await spawnTough(page, 'brute', { x: 50, y: 0 });
   await rootAll(page);
-  let strikes = 0;
-  for (let frame = 0; frame < 240; frame++) {
-    await step(page, FRAME_MS);
-    const s = await looks(page);
-    expect(s.callOut!.visible).toBe(false);
-    expect(s.callOut!.shownCount).toBe(0);
-    strikes = s.strikes?.fired ?? 0;
-  }
-  expect(strikes).toBeGreaterThanOrEqual(2);
+  // One page.evaluate for the whole 10.5 s (one frame per step), like the Magnum Break case below.
+  const result = await page.evaluate(
+    ({ frameMs, totalMs }) => {
+      const api = window.__test as unknown as {
+        step(ms: number): void;
+        state(): {
+          elapsedMs: number;
+          strikes: { fired: number };
+          callOut: { shownCount: number; text: string };
+        };
+      };
+      const shown: { elapsedMs: number; strike: number; text: string }[] = [];
+      let lastCount = 0;
+      for (let elapsed = 0; elapsed < totalMs; elapsed += frameMs) {
+        api.step(frameMs);
+        const after = api.state();
+        if (after.callOut.shownCount > lastCount) {
+          lastCount = after.callOut.shownCount;
+          shown.push({
+            elapsedMs: after.elapsedMs,
+            strike: after.strikes.fired,
+            text: after.callOut.text,
+          });
+        }
+      }
+      return { shown, finalCount: api.state().callOut.shownCount };
+    },
+    { frameMs: FRAME_MS, totalMs: 10500 },
+  );
+  expect(result.finalCount).toBe(3);
+  expect(result.shown.map((entry) => entry.strike)).toEqual([1, 6, 11]);
+  for (const entry of result.shown) expect(entry.text).toBe('Bash!!');
+  expect(result.shown[0]!.elapsedMs).toBeLessThan(500);
+  expect(
+    Math.abs(result.shown[1]!.elapsedMs - result.shown[0]!.elapsedMs - 5000),
+  ).toBeLessThanOrEqual(2 * FRAME_MS);
+  expect(
+    Math.abs(result.shown[2]!.elapsedMs - result.shown[1]!.elapsedMs - 5000),
+  ).toBeLessThanOrEqual(2 * FRAME_MS);
 });
 
-test('AC-2: Fire Bolt never shows a call-out', async ({ page }) => {
+test('AC-2: Fire Bolt shows "Fire Bolt!!" on its first bolt', async ({ page }) => {
   await openClass(page, 'wizard');
   await spawnTough(page, 'brute', { x: 150, y: 0 });
   await rootAll(page);
-  for (let frame = 0; frame < 240; frame++) {
-    await step(page, FRAME_MS);
-    const s = await looks(page);
-    expect(s.callOut!.visible).toBe(false);
-    expect(s.callOut!.shownCount).toBe(0);
-  }
+  const s = await stepUntilLooks(page, (state) => state.callOut!.shownCount >= 1, 60);
+  expect(s.callOut!.visible).toBe(true);
+  expect(s.callOut!.text).toBe('Fire Bolt!!');
+});
+
+/** Frame-by-frame readout of a proc run (Counter Attack / Death Bound blocks), done inside one evaluate. */
+interface ProcCallOutRun {
+  shownWhileNoBlock: number;
+  atFirstBlock: { text: string; shownCount: number; visible: boolean } | null;
+  laterMaxShown: number;
+  laterBlocks: number;
+}
+
+/**
+ * Steps frame by frame until `procs.blocks` first becomes 1, then `laterMs` more. Records the highest
+ * shownCount seen while rolls happened with no block, the call-out on the first block frame, and
+ * what happened afterwards (all inside the 5 s per-skill gate).
+ */
+function runProcCallOuts(page: Page, laterMs: number): Promise<ProcCallOutRun> {
+  return page.evaluate(
+    ({ frameMs, later, maxFrames }) => {
+      const api = window.__test as unknown as {
+        step(ms: number): void;
+        state(): {
+          procs: { rolls: number; blocks: number };
+          callOut: { shownCount: number; text: string; visible: boolean };
+        };
+      };
+      const run: ProcCallOutRun = {
+        shownWhileNoBlock: 0,
+        atFirstBlock: null,
+        laterMaxShown: 0,
+        laterBlocks: 0,
+      };
+      for (let frame = 0; frame < maxFrames && run.atFirstBlock === null; frame++) {
+        api.step(frameMs);
+        const state = api.state();
+        if (state.procs.blocks >= 1) {
+          run.atFirstBlock = {
+            text: state.callOut.text,
+            shownCount: state.callOut.shownCount,
+            visible: state.callOut.visible,
+          };
+        } else if (state.procs.rolls > 0) {
+          run.shownWhileNoBlock = Math.max(run.shownWhileNoBlock, state.callOut.shownCount);
+        }
+      }
+      for (let elapsed = 0; elapsed < later; elapsed += frameMs) {
+        api.step(frameMs);
+        const state = api.state();
+        run.laterMaxShown = Math.max(run.laterMaxShown, state.callOut.shownCount);
+        run.laterBlocks = state.procs.blocks - 1;
+      }
+      return run;
+    },
+    { frameMs: FRAME_MS, later: laterMs, maxFrames: 900 },
+  );
+}
+
+test('AC-3: Counter Attack L5 calls out "Counter Attack!!" on its first block only, not on rolls without a block', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await openSpearRun(page, [['counterAttack', 5]]);
+  await setInvincible(page, false);
+  await spawnRooted(page, [{ type: 'walker', x: 0, y: 0, hp: HUGE_HP }]);
+  const run = await runProcCallOuts(page, 4000);
+  expect(run.shownWhileNoBlock).toBe(0);
+  expect(run.atFirstBlock, 'a block within 900 frames').not.toBeNull();
+  expect(run.atFirstBlock!.text).toBe('Counter Attack!!');
+  expect(run.atFirstBlock!.shownCount).toBe(1);
+  expect(run.atFirstBlock!.visible).toBe(true);
+  // A later block inside the 5 s gate adds no call-out.
+  expect(
+    run.laterBlocks,
+    'at least one more block inside the gate (seed 1)',
+  ).toBeGreaterThanOrEqual(1);
+  expect(run.laterMaxShown).toBe(1);
+});
+
+test('AC-3: Death Bound calls out "Death Bound!!" on its first block only, not on rolls without a block', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await openEvolved(page, {
+    ids: ['counterAttack', 'hpRecovery'],
+    picks: ['deathBound'],
+    mortal: true,
+  });
+  await spawnRootedAt(page, [{ type: 'walker', x: 0, y: 0 }]);
+  const run = await runProcCallOuts(page, 4000);
+  expect(run.shownWhileNoBlock).toBe(0);
+  expect(run.atFirstBlock, 'a block within 900 frames').not.toBeNull();
+  expect(run.atFirstBlock!.text).toBe('Death Bound!!');
+  expect(run.atFirstBlock!.shownCount).toBe(1);
+  expect(run.atFirstBlock!.visible).toBe(true);
+  expect(
+    run.laterBlocks,
+    'at least one more block inside the gate (seed 1)',
+  ).toBeGreaterThanOrEqual(1);
+  expect(run.laterMaxShown).toBe(1);
 });
 
 test('AC-3: Magnum Break (2000 ms cooldown) calls out on casts 1, 4, 7: at 0, 6000 and 12000 ms', async ({
@@ -312,4 +442,49 @@ test('AC-4: a Wizard run has the same two pools of 1 and casts keep it that way'
   expect((await looks(page)).castCircle!.shownCount).toBeGreaterThanOrEqual(2);
   expect(await poolOf(page, 'castCircle')).toMatchObject({ total: 1 });
   expect(await poolOf(page, 'callOut')).toMatchObject({ total: 1 });
+});
+
+test('Regression (slice 42b2 review): a proc block that kills the boss ends the run without adding a call-out', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await openSpearRun(page, [['counterAttack', 5]]);
+  await setInvincible(page, false);
+  // One 40-damage Counter Attack block kills a boss with 30 hp; the boss stands on the player.
+  expect(await spawnWithHp(page, 'boss', 1, { x: 0, y: 0 }, 30)).toBe(1);
+  const result = await page.evaluate(
+    ({ frameMs, maxFrames }) => {
+      const api = window.__test as unknown as {
+        step(ms: number): void;
+        applyStatus(target: 'boss', status: string, options?: { durationMs: number }): number;
+        state(): {
+          gameOver: unknown;
+          procs: { blocks: number };
+          callOut: { shownCount: number; visible: boolean };
+        };
+      };
+      api.applyStatus('boss', 'root', { durationMs: 20000 });
+      let shownBefore = api.state().callOut.shownCount;
+      for (let frame = 0; frame < maxFrames; frame++) {
+        api.step(frameMs);
+        const state = api.state();
+        if (state.gameOver !== null) {
+          return {
+            ended: true,
+            shownBefore,
+            shownAfter: state.callOut.shownCount,
+            visible: state.callOut.visible,
+            blocks: state.procs.blocks,
+          };
+        }
+        shownBefore = state.callOut.shownCount;
+      }
+      return { ended: false, shownBefore, shownAfter: shownBefore, visible: false, blocks: 0 };
+    },
+    { frameMs: FRAME_MS, maxFrames: 900 },
+  );
+  expect(result.ended, 'the run ends by the boss dying to a block (seed 1)').toBe(true);
+  expect(result.blocks).toBeGreaterThanOrEqual(1);
+  expect(result.shownAfter).toBe(result.shownBefore);
+  expect(result.visible).toBe(false);
 });

@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { COUNTER_LOOK } from '../../../data/skillLooks';
-import { MAX_PROC_SKILLS } from '../../../data/skills';
+import { MAX_PROC_SKILLS, type SkillDef } from '../../../data/skills';
 import type { Enemy } from '../../../enemies/Enemy';
 import type { EnemySystem } from '../../../enemies/EnemySystem';
 import type { Player } from '../../../player/Player';
@@ -21,8 +21,8 @@ const FLASH_MS = Math.max(COUNTER_LOOK.ringMs, COUNTER_LOOK.burstMs);
 export interface CounterProcOptions {
   readonly enemies: EnemySystem;
   readonly hooks: SkillHooks;
-  /** A proc skill just blocked a contact hit at `nowMs` (run-clock ms): Ignition Break fires on it. */
-  readonly onBlock: (nowMs: number) => void;
+  /** The proc skill `def` just blocked a contact hit at `nowMs` (run-clock ms): Ignition Break fires on it and the block calls out the skill's name. */
+  readonly onBlock: (def: SkillDef, nowMs: number) => void;
 }
 
 /**
@@ -178,7 +178,7 @@ export class CounterProcs implements SkillKindBehaviour {
       // The flash is placed before the hit: a kill releases the enemy sprite.
       this.startFlash(thisSlot, enemy, nowMs);
       this.options.hooks.hitEnemy(enemy, skill.stats.damage);
-      this.options.onBlock(nowMs);
+      this.options.onBlock(skill.def, nowMs);
       return true;
     }
     return false;

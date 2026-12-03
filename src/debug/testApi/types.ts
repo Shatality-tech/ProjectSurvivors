@@ -147,6 +147,13 @@ export interface TestState {
     slashAlpha: number;
     /** Tint colour of the slash streaks. */
     slashTint: number;
+    /** Bash's chop sword (latest strike): visible, position in px, angle in degrees (180 = blade down). */
+    chopVisible: boolean;
+    chopX: number;
+    chopY: number;
+    chopAngle: number;
+    /** Texture key of the launch dust trail images. */
+    launchTrailTexture: string;
     /** Launch dust trails showing (Bowling Bash). */
     launchTrailsVisible: number;
     /** Free spears thrown by Hundred Spears this run. */

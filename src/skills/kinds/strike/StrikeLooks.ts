@@ -2,6 +2,9 @@ import Phaser from 'phaser';
 import { LINE_ART, STRIKE_LOOK_ART } from '../../../data/art';
 import {
   MAX_STRIKE_SKILLS,
+  STRIKE_CHOP_END_RISE_PX,
+  STRIKE_CHOP_MS,
+  STRIKE_CHOP_START_RISE_PX,
   STRIKE_SLASH_MS,
   STRIKE_SWING_MS,
   STRIKE_SWING_OFFSET_PX,
@@ -11,11 +14,11 @@ import {
 import type { Player } from '../../../player/Player';
 import { registerPool } from '../../../shared/poolRegistry';
 import { TEXTURE_KEYS } from '../../../shared/textureKeys';
-import { fadeAlpha, swingAngleDeg } from '../../rules/skillLooks';
+import { chopRisePx, fadeAlpha, swingAngleDeg } from '../../rules/skillLooks';
 import { StrikeEvolutionLooks } from './StrikeEvolutionLooks';
 
-/** The weapon a strike shows: a sword swing, a spear jab, or an evolution's own look. */
-export type StrikeWeaponLook = 'sword' | 'jab' | 'drill' | 'flurry';
+/** The weapon a strike shows: a sword swing, an overhead chop, a spear jab, or an evolution's own look. */
+export type StrikeWeaponLook = 'sword' | 'chop' | 'jab' | 'drill' | 'flurry';
 
 /** Where and how a strike landed, for its looks. One object owned by the caller, refilled per strike. */
 export interface StrikeAim {
@@ -25,7 +28,7 @@ export interface StrikeAim {
   targetY: number;
   /** Splash radius in px: the slash is drawn at the splash diameter (at least `STRIKE_MIN_LOOK_PX`). */
   splashRadius: number;
-  /** `jab` (a spear strike, Clashing Spiral) replaces the sword swing; `drill` and `flurry` replace both. */
+  /** `chop` (Bash) drops the sword onto the target instead of swinging; `jab` (a spear strike, Clashing Spiral) replaces the sword swing; `drill` and `flurry` replace both. */
   weapon: StrikeWeaponLook;
   /** Skill colour, tints the jab. */
   color: number;
@@ -37,9 +40,10 @@ export interface StrikeAim {
 }
 
 /**
- * The looks of Bash's strikes, one pair of images per strike slot: a sword swinging at the player
- * across the strike direction (a spear strike shows a short thrust jab from the player to the
- * target instead), and slash streaks at the target that fade out. Looks only: no
+ * The looks of the strikes, one pair of images per strike slot: Bash's sword chops down onto the
+ * target from above; Bowling Bash's and Storm Blast's sword swings at the player across the
+ * strike direction (a spear strike shows a short thrust jab from the player to the target
+ * instead), and slash streaks at the target that fade out. Looks only: no
  * physics bodies, no RNG; everything runs on the run clock, so a pause freezes it. Images are
  * preallocated; the pools `strikeSwings` and `strikeSlashes` count the visible ones.
  */
@@ -63,6 +67,13 @@ export class StrikeLooks {
   private readonly slashUntilMs = new Float64Array(MAX_STRIKE_SKILLS);
   /** The sword's current angle per slot, degrees (for `state()`). */
   private readonly swingAngles = new Float64Array(MAX_STRIKE_SKILLS);
+  /** Run-clock time until which each slot's sword is chopping (Bash); 0 = not. */
+  private readonly chopUntilMs = new Float64Array(MAX_STRIKE_SKILLS);
+  /** The target each slot's chop falls on, px. */
+  private readonly chopTargetX = new Float64Array(MAX_STRIKE_SKILLS);
+  private readonly chopTargetY = new Float64Array(MAX_STRIKE_SKILLS);
+  /** 1 when the slot's last strike chopped rather than swung. */
+  private readonly isChop = new Uint8Array(MAX_STRIKE_SKILLS);
   /** The slot of the latest strike; -1 before the first. */
   private latestSlot = -1;
   private visibleSwingCount = 0;
@@ -124,6 +135,12 @@ export class StrikeLooks {
     const isJab = aim.weapon === 'jab';
     // A spear strike jabs instead of swinging the sword; an evolution shows its own look.
     this.swingUntilMs[slot] = aim.weapon === 'sword' ? nowMs + STRIKE_SWING_MS : 0;
+    // Bash chops with the same sword image: it drops onto the target instead of swinging.
+    const isChop = aim.weapon === 'chop';
+    this.isChop[slot] = isChop ? 1 : 0;
+    this.chopUntilMs[slot] = isChop ? nowMs + STRIKE_CHOP_MS : 0;
+    this.chopTargetX[slot] = aim.targetX;
+    this.chopTargetY[slot] = aim.targetY;
     this.swords[slot]!.setTint(aim.flashTint).setScale(aim.sizeScale);
     this.slashUntilMs[slot] = nowMs + STRIKE_SLASH_MS;
     this.jabUntilMs[slot] = isJab ? nowMs + LINE_LOOK.thrustGoneMs : 0;
@@ -146,6 +163,7 @@ export class StrikeLooks {
   /** Moves the sword, fades the slash and hides what is over; call once per frame per slot. */
   update(slot: number, nowMs: number): void {
     this.updateSword(slot, nowMs);
+    this.updateChop(slot, nowMs);
     this.updateJab(slot, nowMs);
     this.updateSlash(slot, nowMs);
     this.evolutionLooks.update(slot, nowMs);
@@ -158,7 +176,7 @@ export class StrikeLooks {
     let jabCount = 0;
     for (let slot = 0; slot < MAX_STRIKE_SKILLS; slot++) {
       if (nowMs < this.jabUntilMs[slot]!) jabCount++;
-      if (nowMs < this.swingUntilMs[slot]!) swingCount++;
+      if (nowMs < this.swingUntilMs[slot]! || nowMs < this.chopUntilMs[slot]!) swingCount++;
       if (nowMs < this.slashUntilMs[slot]!) slashCount++;
     }
     this.visibleSwingCount = swingCount;
@@ -171,6 +189,7 @@ export class StrikeLooks {
   hide(): void {
     for (let slot = 0; slot < MAX_STRIKE_SKILLS; slot++) {
       this.swingUntilMs[slot] = 0;
+      this.chopUntilMs[slot] = 0;
       this.slashUntilMs[slot] = 0;
       this.jabUntilMs[slot] = 0;
       this.jabs[slot]!.setVisible(false);
@@ -193,9 +212,42 @@ export class StrikeLooks {
     this.evolutionLooks.destroy();
   }
 
-  /** True while the sword of the latest strike shows. */
+  /** True while the sword of the latest strike swings at the player (false while it chops). */
   get swingVisible(): boolean {
-    return this.latestSlot >= 0 && this.swords[this.latestSlot]!.visible;
+    return (
+      this.latestSlot >= 0 &&
+      this.isChop[this.latestSlot] === 0 &&
+      this.swords[this.latestSlot]!.visible
+    );
+  }
+
+  /** True while the latest strike's sword chops down onto its target. */
+  get chopVisible(): boolean {
+    return (
+      this.latestSlot >= 0 &&
+      this.isChop[this.latestSlot] === 1 &&
+      this.swords[this.latestSlot]!.visible
+    );
+  }
+
+  /** X in px of the latest strike's chop sword; 0 unless the latest strike chopped. */
+  get chopX(): number {
+    return this.isLatestChop() ? this.swords[this.latestSlot]!.x : 0;
+  }
+
+  /** Y in px of the latest strike's chop sword; 0 unless the latest strike chopped. */
+  get chopY(): number {
+    return this.isLatestChop() ? this.swords[this.latestSlot]!.y : 0;
+  }
+
+  /** Rotation in degrees of the chop sword (180: blade down); 0 unless the latest strike chopped. */
+  get chopAngle(): number {
+    return this.isLatestChop() ? this.swords[this.latestSlot]!.angle : 0;
+  }
+
+  /** True when the latest strike was a chop. */
+  private isLatestChop(): boolean {
+    return this.latestSlot >= 0 && this.isChop[this.latestSlot] === 1;
   }
 
   /** Angle in degrees of the latest strike's sword (its last angle once hidden). */
@@ -227,13 +279,15 @@ export class StrikeLooks {
     return this.latestSlot >= 0 ? this.slashes[this.latestSlot]!.alpha : 0;
   }
 
-  /** Tint colour of the slash streaks. */
+  /** Tint colour of the latest strike's slash streaks (slot 0's before the first strike). */
   get slashTint(): number {
-    return this.slashes[0]!.tintTopLeft;
+    return this.slashes[Math.max(this.latestSlot, 0)]!.tintTopLeft;
   }
 
   /** Places the sword on the player at its swing angle, blade pointing out; hides it when over. */
   private updateSword(slot: number, nowMs: number): void {
+    // A chopping slot's sword belongs to updateChop.
+    if (this.isChop[slot] === 1) return;
     const sword = this.swords[slot]!;
     if (nowMs >= this.swingUntilMs[slot]!) {
       sword.setVisible(false);
@@ -254,6 +308,27 @@ export class StrikeLooks {
       )
       // The tile's blade points up, so a quarter turn makes it point along the angle.
       .setAngle(angleDeg + 90)
+      .setVisible(true);
+  }
+
+  /** Drops the sword from above onto the target over `STRIKE_CHOP_MS`, blade down; hides it when over. */
+  private updateChop(slot: number, nowMs: number): void {
+    if (this.isChop[slot] === 0) return;
+    const sword = this.swords[slot]!;
+    if (nowMs >= this.chopUntilMs[slot]!) {
+      sword.setVisible(false);
+      return;
+    }
+    const risePx = chopRisePx(
+      nowMs - this.strikeStartMs[slot]!,
+      STRIKE_CHOP_MS,
+      STRIKE_CHOP_START_RISE_PX,
+      STRIKE_CHOP_END_RISE_PX,
+    );
+    // The tile's blade points up, so a half turn makes it point down.
+    sword
+      .setPosition(this.chopTargetX[slot], this.chopTargetY[slot]! - risePx)
+      .setAngle(180)
       .setVisible(true);
   }
 

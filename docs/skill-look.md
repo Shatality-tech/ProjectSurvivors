@@ -116,7 +116,7 @@ Every class spec (phases 11–14, 19–26, 31–38) gets, per skill: **RO look**
 | D | **Magnum Break: flame burst, knockback, short fire bonus.** | phase 11 (Swordman; knockback from phase 10) | Knockback changes balance; the bonus is a timed modifier through the K5 pipeline. |
 | E | RO-style damage numbers (hop arc, "Miss"; crit burst once crits exist). | phase 10 (with statuses) or phase 39 (crits) | Small; `feel/` only. |
 | F | RO status looks: ice block (frozen), stars (stun), Zzz (sleep), tints (poison, stone). | phase 10 | Built with the statuses anyway. |
-| G | Casting circle flash under the player for magic skills; optional skill name call-out. | phase 11 | Small; could get noisy with many skills, so maybe only for big skills. |
+| G | Casting circle flash under the player for magic skills; optional skill name call-out. | phase 11 | Small. Since slice 42b2 (owner) every skill with a cast moment calls out (not Sight), at most once per skill per 5 s. |
 | H | Element palette in `data/` (one colour set per element) used by every effect. | phase 10 or 11 | Small. |
 
 ## 8. Sources

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { fadeAlpha, pulseScale, swingAngleDeg } from '../../../src/skills/rules/skillLooks';
+import {
+  chopRisePx,
+  fadeAlpha,
+  pulseScale,
+  swingAngleDeg,
+} from '../../../src/skills/rules/skillLooks';
 
 // Slice 17b AC-1 (Bash swing angle and slash fade) and AC-4 (Endure aura pulse): pure formulas.
 
@@ -93,5 +98,35 @@ describe('AC-4: pulseScale(elapsed, period, min, max)', () => {
     expect(pulseScale(0, 1000, 1, 3)).toBeCloseTo(2, 9);
     expect(pulseScale(250, 1000, 1, 3)).toBeCloseTo(3, 9);
     expect(pulseScale(750, 1000, 1, 3)).toBeCloseTo(1, 9);
+  });
+});
+
+describe('AC-4: chopRisePx(elapsed, duration, startRise, endRise) (slice 42b2)', () => {
+  const rise = (elapsed: number): number => chopRisePx(elapsed, 100, 40, 8);
+
+  it('AC-4: starts at 40 px above the target', () => {
+    expect(rise(0)).toBeCloseTo(40, 9);
+  });
+
+  it('AC-4: is 24 px halfway (50 of 100 ms)', () => {
+    expect(rise(50)).toBeCloseTo(24, 9);
+  });
+
+  it('AC-4: ends at 8 px at 100 ms and stays there afterwards', () => {
+    expect(rise(100)).toBeCloseTo(8, 9);
+    expect(rise(9999)).toBeCloseTo(8, 9);
+  });
+
+  it('AC-4: stays at 40 for negative elapsed time', () => {
+    expect(rise(-25)).toBeCloseTo(40, 9);
+  });
+
+  it('AC-4: falls linearly and never rises as time grows', () => {
+    expect(rise(25)).toBeCloseTo(32, 9);
+    let previous = Infinity;
+    for (let elapsed = -10; elapsed <= 150; elapsed += 5) {
+      expect(rise(elapsed)).toBeLessThanOrEqual(previous + 1e-9);
+      previous = rise(elapsed);
+    }
   });
 });

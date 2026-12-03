@@ -3,6 +3,9 @@ import {
   MAX_PIERCE,
   MAX_SKILLS_OF_KIND,
   MAX_STRIKE_SKILLS,
+  STRIKE_CHOP_END_RISE_PX,
+  STRIKE_CHOP_MS,
+  STRIKE_CHOP_START_RISE_PX,
   STRIKE_FLASH_MS,
   isSkillId,
   MAX_PROJECTILE_COUNT,
@@ -231,30 +234,37 @@ describe('skill data: Bash (slice 16)', () => {
   });
 });
 
-describe('AC-4: skill call-out flag (slice 18)', () => {
-  it('AC-4: callOut is true exactly for Magnum Break, Provoke, Endure, (slice 19e) Frenzy and Ignition Break and (slice 19f) Dragon Breath, Wind Cutter and Storm Blast', () => {
+describe('AC-1: skill call-out flag (slice 42b2, replaces the slice-18 rule)', () => {
+  it('AC-1: callOut is true for every skill except Sight', () => {
     const flagged = Object.values(SKILLS)
       .filter((skill) => (skill as { callOut?: boolean }).callOut === true)
       .map((skill) => skill.id)
       .sort();
-    expect(flagged).toEqual([
-      'dragonBreath',
-      'endure',
-      'frenzy',
-      'ignitionBreak',
-      'magnumBreak',
-      'provoke',
-      'stormBlast',
-      'windCutter',
-    ]);
+    const expected = Object.values(SKILLS)
+      .map((skill) => skill.id)
+      .filter((id) => id !== 'sight')
+      .sort();
+    expect(flagged).toEqual(expected);
+    expect(flagged).toContain('bash');
+    expect(flagged).toContain('fireBolt');
   });
 
-  it('AC-4: every skill has a boolean callOut (Bash, Fire Bolt and Sight false)', () => {
+  it('AC-1: every skill has a boolean callOut and only Sight (an always-on orbit) is false', () => {
     for (const skill of Object.values(SKILLS)) {
       expect(typeof (skill as { callOut?: unknown }).callOut, skill.id).toBe('boolean');
     }
-    for (const id of ['bash', 'fireBolt', 'sight'] as const) {
-      expect((SKILLS[id] as { callOut?: boolean }).callOut).toBe(false);
-    }
+    expect((SKILLS.sight as { callOut?: boolean }).callOut).toBe(false);
+  });
+});
+
+describe('AC-4: Bash chop look data (slice 42b2)', () => {
+  it('AC-4: Bash uses the chop look', () => {
+    expect(SKILLS.bash.look).toBe('chop');
+  });
+
+  it('AC-4: chop constants: 100 ms, starts 40 px and ends 8 px above the target', () => {
+    expect(STRIKE_CHOP_MS).toBe(100);
+    expect(STRIKE_CHOP_START_RISE_PX).toBe(40);
+    expect(STRIKE_CHOP_END_RISE_PX).toBe(8);
   });
 });
