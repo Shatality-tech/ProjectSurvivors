@@ -428,6 +428,27 @@ Values live in `src/data/skills.ts` (`PASSIVE_LOOKS`), `src/data/ui.ts` (`END_SC
 | Damage table | 8 rows + `Other`; shares rounded, so they may sum to 100 ± (rows − 1) % |
 | Knight balance (bot, smart picks, `dist/`) | roam seed 1: 811 kills, level 11, alive at 5:00; roam 2: 531 kills, level 10, alive. circle 1: died 2:32, level 9; circle 2: died 3:14, level 10. Baseline 2026-12-03: roam 15–32 kills, level 3–4; circle died 2:33. Targets: roam > 32 met; circle past 2:33 met on seed 2, missed by 1 s on seed 1 (owner: accepted, revisit in phase 45) |
 
+## 27. Stats (phase 43)
+
+Values live in `src/data/stats.ts` and `CharacterDef.baseStats` (`src/data/characters.ts`). A stat's effects count `value - 1` points.
+
+| Item | Value |
+|---|---|
+| Stats | STR AGI VIT INT DEX LUK, integers 1..99 |
+| Points | +1 per level gained, banked at the gain; spent only on the level-up overlay |
+| Raise cost | 1 point below 10, 2 from 10 to 19, 3 from 20; none at 99 |
+| Knight base stats | STR 5, AGI 2, VIT 5, INT 1, DEX 2, LUK 1 (Wizard: none, no effects) |
+| STR (all classes) | +1.5 % damage per point, every skill |
+| AGI | +1.5 % move speed per point |
+| VIT | +6 max HP and +0.1 HP/s per point |
+| INT | +2 % gem XP per point (integer maths, the fraction carries) |
+| DEX | -1.5 % cooldown per point (75 % cap kept) |
+| LUK | +5 % gem pickup radius per point |
+| Knight STR | +3 % damage per point for physical skills, on top of the 1.5 % |
+| Knight VIT | -0.3 contact damage per point, flat, after the multipliers; floor 1, never raises a hit |
+| Starting Knight | +18 % physical damage, x1.015 speed (152), 164 max HP, +0.4 HP/s, -1.5 % cooldowns, -1.2 contact damage |
+| Overlay row | `Points: N` at y 432, six 100 x 44 px buttons (12 px gap) centred at y 485; keys 5 6 7 8 9 0 |
+
 ## Resolved questions
 
 1. Boss is a plain chaser in the MVP (no special attacks); revisit in 5b.

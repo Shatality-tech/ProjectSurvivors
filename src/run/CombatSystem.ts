@@ -32,10 +32,11 @@ export interface CombatParts {
   /** Asks the run to end if the player died or the boss was killed. */
   readonly checkOutcome: () => void;
   /**
-   * Factor on a contact hit about to land at `nowMs`: the class's DEF cut times the skills' cuts
-   * (Endure: 0.5 while active). Called only for hits that can land, because it may start a buff.
+   * Final damage of a contact hit about to land at `nowMs`, from the enemy's `baseDamage`: the
+   * class's DEF cut times the skills' cuts (Endure: 0.5 while active), then the flat stat cut.
+   * Called only for hits that can land, because it may start a buff.
    */
-  readonly contactDamageMultiplier: (nowMs: number) => number;
+  readonly contactDamage: (baseDamage: number, nowMs: number) => number;
   /**
    * Asks the player's proc skills (Counter Attack) whether a contact hit that can land at `nowMs`
    * by `enemy` is blocked. Rolls dice, so it is called only for hits that can land.
@@ -88,7 +89,7 @@ export class CombatSystem {
       feel,
       isRunEnded,
       checkOutcome,
-      contactDamageMultiplier,
+      contactDamage,
       tryCounter,
       onContactLanded,
     } = this.parts;
@@ -109,7 +110,7 @@ export class CombatSystem {
       checkOutcome();
       return;
     }
-    const damage = baseDamage * contactDamageMultiplier(clock.elapsedMs);
+    const damage = contactDamage(baseDamage, clock.elapsedMs);
     const landed = player.tryDamage(damage, clock.elapsedMs);
     if (landed) {
       feel.hurtShake();

@@ -1,5 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
-import { pickUpgrade, setInvincible, setSkills, spawn, step } from './helpers/runHooks';
+import {
+  pickUpgrade,
+  setInvincible,
+  setNeutralStats,
+  setSkills,
+  spawn,
+  step,
+} from './helpers/runHooks';
 
 // Slice 19 AC-6: the dev start level `?test=1&level=N`. Assertions go through state() only.
 // "On the production build without test=1 the parameter is ignored": the e2e server serves dist,
@@ -25,6 +32,7 @@ const read = (page: Page): Promise<StartState> =>
 async function openAtLevel(page: Page, level: string): Promise<void> {
   await page.goto(`/?test=1&seed=1&class=knight&level=${level}`);
   await page.waitForFunction(() => window.__test?.ready === true);
+  await setNeutralStats(page); // slice 43: pre-slice Knight numbers
 }
 
 /** Answers level-ups with card 0 until none is open; returns how many it answered. */

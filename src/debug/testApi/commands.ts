@@ -5,7 +5,14 @@ import { isStatusId, type StatusApplication, type StatusId } from '../../enemies
 import { isUpgradeId } from '../../data/upgrades';
 import { isSkillId } from '../../data/skills';
 import type { GameScene } from '../../run/GameScene';
-import { setUpgradePool, setSkillEnabled, setSkillsEnabled } from '../../run/runOverrides';
+import {
+  setStatsOverride,
+  setUpgradePool,
+  setSkillEnabled,
+  setSkillsEnabled,
+} from '../../run/runOverrides';
+import { STAT_IDS, type StatId, type StatValues } from '../../progression/rules/stats';
+import { STAT_COST } from '../../data/stats';
 import type { SpawnOptions, StatusOptions, StatusHookTarget } from './types';
 
 /** Which option names each status accepts besides `durationMs` (knockback has no duration). */
@@ -230,4 +237,36 @@ function optionApplies(
   if (name === 'durationMs') return STATUS_TUNING.defs[status].usesDuration;
   if (name === 'sourceX' || name === 'sourceY') return status === 'knockback';
   return name === strengthOption;
+}
+
+/** True if `id` is one of the six stat ids. */
+function isStatId(id: unknown): id is StatId {
+  return typeof id === 'string' && (STAT_IDS as readonly string[]).includes(id);
+}
+
+/**
+ * Spends a stat point as the overlay button does. RangeError for an unknown id; Error unless a
+ * level-up is open; false when unaffordable or the class has no stats.
+ */
+export function spendStat(run: GameScene, id: string): boolean {
+  if (!isStatId(id)) throw new RangeError(`Unknown stat id: ${String(id)}`);
+  return run.spendStat(id);
+}
+
+/**
+ * Replaces the run's base stats (null = the class's own). RangeError unless six integers in
+ * 1..99 (nothing changes). Ignored, and not remembered, for a class without stats.
+ */
+export function setStats(run: GameScene, values: StatValues | null): void {
+  if (values !== null) {
+    const valid =
+      typeof values === 'object' &&
+      STAT_IDS.every(
+        (id) => Number.isInteger(values[id]) && values[id] >= 1 && values[id] <= STAT_COST.maxValue,
+      );
+    if (!valid) throw new RangeError(`Invalid stats: ${JSON.stringify(values)}`);
+  }
+  if (!run.stats.enabled) return;
+  setStatsOverride(values === null ? null : { ...values });
+  run.applyStatsOverride();
 }

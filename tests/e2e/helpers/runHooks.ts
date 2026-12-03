@@ -48,9 +48,16 @@ export interface ProgressionApi {
 }
 
 /** Opens the game and waits for ready. With `quiet`: invincible, spawning off (the common AC setup). */
-export async function open(page: Page, query = '?test=1&seed=1', quiet = true): Promise<void> {
+export async function open(
+  page: Page,
+  query = '?test=1&seed=1',
+  quiet = true,
+  neutralStats = true,
+): Promise<void> {
   await page.goto('/' + query);
   await page.waitForFunction(() => window.__test?.ready === true);
+  // Slice 43: the Knight starts with base stats; pre-slice specs assert the all-1s numbers.
+  if (neutralStats && query.includes('class=knight')) await setNeutralStats(page);
   if (quiet) {
     await page.evaluate(() => {
       const api = window.__test as unknown as ProgressionApi;
@@ -127,3 +134,27 @@ export async function bringFireBoltToLevel5(page: Page): Promise<void> {
   }
   await step(page, 100);
 }
+
+/** The six stat ids in the order of the slice 43 UI (STR AGI VIT INT DEX LUK). */
+export const STAT_IDS = ['str', 'agi', 'vit', 'int', 'dex', 'luk'] as const;
+export type StatId = (typeof STAT_IDS)[number];
+export type StatValuesInput = Record<StatId, number>;
+
+/** All six stats at 1: no effect (slice 43 "Effective points" = value - 1), the pre-slice Knight. */
+export const NEUTRAL_STATS: StatValuesInput = { str: 1, agi: 1, vit: 1, int: 1, dex: 1, luk: 1 };
+
+interface StatsApi {
+  setStats(values: StatValuesInput | null): void;
+  spendStat(id: string): boolean;
+}
+
+/** Slice 43 hook: overrides the class base stats (null = the class's own). Ignored for a class without stats. */
+export const setStats = (page: Page, values: StatValuesInput | null) =>
+  page.evaluate((v) => (window.__test as unknown as StatsApi).setStats(v), values);
+
+/** Puts the run on all-1s stats so effects are neutral (pre-slice numbers). */
+export const setNeutralStats = (page: Page) => setStats(page, NEUTRAL_STATS);
+
+/** Slice 43 hook: spends a point on a stat as the level-up overlay button does; false when unaffordable. */
+export const spendStat = (page: Page, id: string): Promise<boolean> =>
+  page.evaluate((i) => (window.__test as unknown as StatsApi).spendStat(i), id);

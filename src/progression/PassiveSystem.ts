@@ -10,6 +10,7 @@ import {
 import type { GemSystem } from './GemSystem';
 import type { SkillLoadout } from '../skills/SkillLoadout';
 import type { EvolutionTracker } from './EvolutionTracker';
+import { NO_STAT_EFFECTS, statSkillModifiers, type StatEffects } from './rules/stats';
 
 /**
  * Passive levels for the run (all of them, also the ones the class is never offered), and the
@@ -27,6 +28,9 @@ export class PassiveSystem {
     pecoPecoRide: 0,
     twoHandQuicken: 0,
   };
+
+  /** Effects of the stat points (STR, AGI, VIT, DEX, LUK); none for a class without stats. */
+  private statEffects: StatEffects = NO_STAT_EFFECTS;
 
   constructor(
     private readonly player: Player,
@@ -61,6 +65,12 @@ export class PassiveSystem {
     this.apply();
   }
 
+  /** Stores the stat effects and re-applies every modifier (called when a stat point is spent). */
+  setStatEffects(effects: StatEffects): void {
+    this.statEffects = effects;
+    this.apply();
+  }
+
   private apply(): void {
     const effects = this.evolutions.passiveEffects();
     // An evolved passive reads 0 but its evolution keeps the Lv 5 effect.
@@ -72,12 +82,23 @@ export class PassiveSystem {
       PECO_SPEAR_RANGE_PER_LEVEL,
     );
     const stats = this.player.character.stats;
+    // The stat bonus is a fraction of the base speed added to the scaled speed (not inside the
+    // multiplier sum): base x (1 + 0.015) is a float off 152.25, base x 1 + base x 0.015 is exact.
     this.player.setMoveSpeed(
-      stats.speed * (modifiers.moveSpeedMultiplier + effects.moveSpeedBonus),
+      stats.speed * (modifiers.moveSpeedMultiplier + effects.moveSpeedBonus) +
+        stats.speed * this.statEffects.moveSpeedBonus,
     );
-    this.loadout.setModifiers([...passiveSkillModifiers(modifiers), ...effects.skillModifiers]);
-    this.gems.setPickupRadius(stats.gemPickupRadius * modifiers.pickupRadiusMultiplier);
-    this.player.setHpRegen(modifiers.hpRegenPerSecond);
+    this.loadout.setModifiers([
+      ...passiveSkillModifiers(modifiers),
+      ...effects.skillModifiers,
+      ...statSkillModifiers(this.statEffects),
+    ]);
+    this.gems.setPickupRadius(
+      stats.gemPickupRadius *
+        (modifiers.pickupRadiusMultiplier + this.statEffects.pickupRadiusBonus),
+    );
+    this.player.setHpRegen(modifiers.hpRegenPerSecond + this.statEffects.hpRegenAdd);
+    this.player.setMaxHp(stats.maxHp + this.statEffects.maxHpAdd);
     this.player.setRestRegen(this.evolutions.restRegen());
   }
 }

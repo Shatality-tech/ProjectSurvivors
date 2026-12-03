@@ -3,6 +3,7 @@ import {
   grantXp,
   pickUpgrade,
   setInvincible,
+  setNeutralStats,
   setPickup,
   setUpgradePool,
   step,
@@ -29,6 +30,7 @@ async function openKnight(page: Page, separation?: SeparationMode): Promise<void
   const sep = separation === undefined ? '' : `&sep=${separation}`;
   await page.goto(`/?test=1&seed=1&class=knight${sep}`);
   await page.waitForFunction(() => window.__test?.ready === true);
+  await setNeutralStats(page); // slice 43: pre-slice Knight numbers
   await page.evaluate(() =>
     (window.__test as unknown as { setSpawning(on: boolean): void }).setSpawning(false),
   );

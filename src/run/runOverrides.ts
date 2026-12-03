@@ -1,5 +1,6 @@
 import type { SkillId } from '../data/skills';
 import type { Vec2 } from '../shared/vec2';
+import type { StatValues } from '../progression/rules/stats';
 
 /**
  * Run overrides: switches that tests (and the bench) flip through `window.__test`. Game code
@@ -35,6 +36,7 @@ const skillEnabledById: Record<SkillId, boolean> = {
 };
 let pickupEnabled = true;
 let upgradePool: ReadonlySet<string> | null = null;
+let statsOverride: StatValues | null = null;
 const moveOverride: Vec2 = { x: 0, y: 0 };
 
 /** While on, the player takes no damage. Off by default. */
@@ -99,6 +101,19 @@ export function setUpgradePool(ids: readonly string[] | null): void {
 /** The allowed upgrade ids, or null for the full catalog. */
 export function getUpgradePool(): ReadonlySet<string> | null {
   return upgradePool;
+}
+
+/**
+ * Replaces the class base stats for the run (and every restart); null = the class's own. Ignored
+ * by a class without stats. Values are validated by the caller.
+ */
+export function setStatsOverride(values: StatValues | null): void {
+  statsOverride = values;
+}
+
+/** The stat values that replace the class base stats, or null. */
+export function getStatsOverride(): StatValues | null {
+  return statsOverride;
 }
 
 /** Overrides keyboard movement with direction (x, y); (0, 0) clears it. TypeError unless finite. */

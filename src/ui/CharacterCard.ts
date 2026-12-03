@@ -1,6 +1,8 @@
 import type Phaser from 'phaser';
 import { CHARACTERS, type CharacterPick } from '../data/characters';
 import { SKILLS } from '../data/skills';
+import { STAT_PER_POINT } from '../data/stats';
+import { NO_STAT_EFFECTS, statEffects } from '../progression/rules/stats';
 import { MENU_CARDS, UI_COLORS } from '../data/ui';
 import { CHARACTER_TEXTURE_KEYS } from '../shared/textureKeys';
 
@@ -38,7 +40,14 @@ export class CharacterCard {
     scene.add
       .image(centerX, centerY - 8, CHARACTER_TEXTURE_KEYS[character.id])
       .setDisplaySize(SPRITE_SIZE, SPRITE_SIZE);
-    const statsLine = `HP ${character.stats.maxHp} · Speed ${character.stats.speed}`;
+    // The run's starting values: the class numbers plus what its base stats give.
+    const effects =
+      character.baseStats === null
+        ? NO_STAT_EFFECTS
+        : statEffects(character.baseStats, STAT_PER_POINT, character.statBonus);
+    const hp = character.stats.maxHp + effects.maxHpAdd;
+    const speed = Math.round(character.stats.speed * (1 + effects.moveSpeedBonus));
+    const statsLine = `HP ${hp} · Speed ${speed}`;
     this.addText(scene, centerX, centerY + 28, statsLine, '13px', '#d8dce8');
     const skillLine = `★ ${SKILLS[character.startingSkill].name}`;
     this.addText(scene, centerX, centerY + 50, skillLine, '15px', '#ffd9a0');

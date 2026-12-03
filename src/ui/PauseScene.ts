@@ -1,10 +1,17 @@
 import Phaser from 'phaser';
 import type { GameScene } from '../run/GameScene';
+import { STAT_PAUSE_LINES } from '../data/stats';
+import { STAT_IDS } from '../progression/rules/stats';
 import { SCENE_KEYS } from '../shared/sceneKeys';
+import { formatPoints, formatStatEffectLine } from './rules/statText';
 
-/** Overlay shown while the run is paused by Esc or by the tab/window losing focus. */
+/**
+ * Overlay shown while the run is paused by Esc or by the tab/window losing focus. For a class with
+ * stats it also lists the points and one effect line per stat (read-only).
+ */
 export class PauseScene extends Phaser.Scene {
   private hasUpdated = false;
+  private shownStatLines: string[] | null = null;
 
   constructor() {
     super(SCENE_KEYS.pause);
@@ -12,6 +19,7 @@ export class PauseScene extends Phaser.Scene {
 
   create(): void {
     this.hasUpdated = false;
+    this.shownStatLines = null;
     const centerX = this.scale.width / 2;
     const centerY = this.scale.height / 2;
     this.add
@@ -32,7 +40,47 @@ export class PauseScene extends Phaser.Scene {
         color: '#ffffff',
       })
       .setOrigin(0.5);
+    this.showStatLines(centerX);
     this.input.keyboard!.on('keydown-ESC', this.resume);
+  }
+
+  /** The stat lines on screen (`Points: N`, then one per stat), or null for a class without stats. */
+  statLines(): string[] | null {
+    return this.shownStatLines === null ? null : [...this.shownStatLines];
+  }
+
+  /**
+   * Creates the points line and the six effect lines under the resume hint (nothing without stats)
+   * and keeps them current: they redraw on the game's `stats-changed` (a grant while paused).
+   */
+  private showStatLines(centerX: number): void {
+    const game = this.scene.get(SCENE_KEYS.game) as GameScene;
+    if (game.stats.values === null) return;
+    const texts: Phaser.GameObjects.Text[] = [];
+    for (let index = 0; index <= STAT_IDS.length; index++) {
+      texts.push(
+        this.add
+          .text(centerX, STAT_PAUSE_LINES.firstY + index * STAT_PAUSE_LINES.lineHeight, '', {
+            fontFamily: 'monospace',
+            fontSize: `${STAT_PAUSE_LINES.fontPx}px`,
+            color: '#ffffff',
+          })
+          .setOrigin(0.5, 0),
+      );
+    }
+    const redraw = (): void => {
+      const { stats } = game;
+      const values = stats.values;
+      if (values === null) return;
+      const lines = [formatPoints(stats.points)];
+      for (const id of STAT_IDS) lines.push(formatStatEffectLine(id, values[id], stats.effects));
+      lines.forEach((line, index) => texts[index]!.setText(line));
+      this.shownStatLines = lines;
+    };
+    redraw();
+    game.events.on('stats-changed', redraw);
+    // Phaser does not clear listeners on another scene's events at shutdown.
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => game.events.off('stats-changed', redraw));
   }
 
   override update(): void {

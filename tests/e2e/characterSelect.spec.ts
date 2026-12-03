@@ -167,8 +167,8 @@ test.describe('AC-2: character select', () => {
     const s = await read(page);
     expect(s.scene).toBe('Game');
     expect(s.character).toBe('knight');
-    expect(s.player!.maxHp).toBe(140);
-    expect(s.player!.speed).toBe(150);
+    expect(s.player!.maxHp).toBe(164);
+    expect(s.player!.speed).toBe(152.25);
     expect(s.skills.map((skill) => `${skill.id}:${skill.level}`)).toEqual(['bash:1']);
   });
 
@@ -238,7 +238,8 @@ test.describe('AC-2: character select', () => {
       );
       // A brute with huge HP on top of the idle player: contact damage ends the run.
       await spawnWithHp(page, 'brute', 1, { x: 0, y: 0 }, 1000000);
-      await step(page, 8000);
+      // Slice 43: the Knight has base stats (164 HP, contact cut), so it dies later than 8 s.
+      await step(page, 12000);
       expect((await read(page)).scene).toBe('GameOver');
 
       await page.keyboard.press('Enter');
@@ -246,7 +247,7 @@ test.describe('AC-2: character select', () => {
       const s = await read(page);
       expect(s.scene).toBe('Game');
       expect(s.character).toBe(pick.character);
-      expect(s.player!.maxHp).toBe(pick.character === 'knight' ? 140 : 100);
+      expect(s.player!.maxHp).toBe(pick.character === 'knight' ? 164 : 100);
       expect(s.skills.map((skill) => skill.id)).toEqual([
         pick.character === 'knight' ? 'bash' : 'fireBolt',
       ]);
@@ -260,7 +261,7 @@ test.describe('AC-3: test launch with class=', () => {
     const s = await read(page);
     expect(s.scene).toBe('Game');
     expect(s.character).toBe('knight');
-    expect(s.player!.maxHp).toBe(140);
+    expect(s.player!.maxHp).toBe(164);
     expect(s.skills.map((skill) => skill.id)).toEqual(['bash']);
   });
 

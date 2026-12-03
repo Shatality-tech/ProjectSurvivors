@@ -13,11 +13,14 @@ import { FeelSystem } from '../feel/FeelSystem';
 import { StatusLookSystem } from '../feel/StatusLookSystem';
 import { Player } from '../player/Player';
 import { PlayerController } from '../player/PlayerController';
-import { contactDamageFactor } from '../player/rules/defense';
+import { contactDamageFactor, contactHitDamage } from '../player/rules/defense';
 import { GemSystem } from '../progression/GemSystem';
 import { EvolutionTracker } from '../progression/EvolutionTracker';
 import { PassiveSystem } from '../progression/PassiveSystem';
 import { ProgressionSystem } from '../progression/ProgressionSystem';
+import type { StatId } from '../progression/rules/stats';
+import { StatSystem } from '../progression/StatSystem';
+import { getStatsOverride } from './runOverrides';
 import { chosenCharacter } from '../shared/characterChoice';
 import { getLaunchOptions } from '../shared/launchOptions';
 import { getStartLevel } from '../shared/startLevel';
@@ -60,6 +63,8 @@ export class GameScene extends Phaser.Scene {
   passiveLooks!: PassiveLooks;
   progression!: ProgressionSystem;
   passives!: PassiveSystem;
+  /** Stat points, values and effects (disabled for a class without stats). */
+  stats!: StatSystem;
   evolutions!: EvolutionTracker;
   /** The single pause mechanism: level-up, Esc and tab blur all go through it. */
   pauseState!: PauseState;
@@ -160,11 +165,17 @@ export class GameScene extends Phaser.Scene {
   }
 
   /**
-   * Adds XP and opens the level-up overlay if that gained a level. Called for collected gems and
-   * by the `__test.grantXp` hook.
+   * Adds XP, banks a stat point per level gained and opens the level-up overlay if that gained a
+   * level. Called for collected gems and by the `__test.grantXp` hook.
    */
   grantXp(amount: number): void {
+    const levelBefore = this.level;
     const levelUpPending = this.progression.addXp(amount);
+    // One stat point per level gained, banked in the same call (a multi-level grant banks several).
+    const levelsGained = this.level - levelBefore;
+    this.stats.bank(levelsGained);
+    // An open stat row or pause view shows the points, so tell it.
+    if (levelsGained > 0) this.events.emit('stats-changed');
     // Game may pause before its update() runs again, so refresh the HUD now.
     this.refreshHud();
     if (levelUpPending) this.pauseRun('levelUp');
@@ -213,6 +224,30 @@ export class GameScene extends Phaser.Scene {
   banishUpgrade(index: number): boolean {
     if (this.pauseState.reason !== 'levelUp') throw new Error('No level-up is open');
     return this.announceChoicesChanged(this.progression.banish(index));
+  }
+
+  /**
+   * Spends a stat point on `id` (overlay button, keys 5-0 or `__test.spendStat`). Error unless a
+   * level-up is open. False, changing nothing, when unaffordable or the class has no stats.
+   * A raise refreshes the HUD (VIT can change HP) and tells the overlay.
+   */
+  spendStat(id: StatId): boolean {
+    if (this.pauseState.reason !== 'levelUp') throw new Error('No level-up is open');
+    if (!this.stats.raise(id)) return false;
+    // Game is paused, so its update() will not refresh the HUD.
+    this.refreshHud();
+    this.events.emit('stats-changed');
+    return true;
+  }
+
+  /**
+   * Test override of the stat values (null = the class's own); applied at once, kept across
+   * restarts by `runOverrides`. Ignored by a class without stats.
+   */
+  applyStatsOverride(): void {
+    this.stats.setBaseOverride(getStatsOverride());
+    this.refreshHud();
+    this.events.emit('stats-changed');
   }
 
   /** After a successful reroll or banish: select sound and overlay refresh. Passes `changed` on. */
@@ -293,7 +328,8 @@ export class GameScene extends Phaser.Scene {
     const collectedXp = this.gems.collect();
     if (collectedXp > 0) {
       getAudio().playSfx('pickup', this.clock.elapsedMs);
-      this.grantXp(collectedXp);
+      // INT's bonus applies to gem XP only (grantXp and the start level are not boosted).
+      this.grantXp(this.stats.xpGain.apply(collectedXp));
     }
     this.refreshHud();
   }
@@ -326,15 +362,21 @@ export class GameScene extends Phaser.Scene {
       damageNumbers: this.damageNumbers,
       isRunEnded: () => this.runEnded,
       checkOutcome: () => this.checkOutcome(),
-      contactDamageMultiplier: (nowMs) =>
-        contactDamageFactor(
-          this.player.character.stats.contactDamageTaken,
-          this.skills.onContactHit(nowMs),
+      contactDamage: (baseDamage, nowMs) =>
+        contactHitDamage(
+          baseDamage,
+          contactDamageFactor(
+            this.player.character.stats.contactDamageTaken,
+            this.skills.onContactHit(nowMs),
+          ),
+          this.stats.effects.contactDamageCut,
         ),
       tryCounter: (enemy, nowMs) => this.skills.onContactAttempt(enemy, nowMs),
       onContactLanded: (rawDamage, nowMs) => this.skills.onContactLanded(rawDamage, nowMs),
     });
     this.evolutions = new EvolutionTracker(this.player.character.evolutions);
+    // No pool and no RNG, so creating it here leaves the creation order of everything else as is.
+    this.stats = new StatSystem(this.player.character, getStatsOverride());
     this.passives = new PassiveSystem(this.player, this.skills.loadout, this.gems, this.evolutions);
     this.progression = new ProgressionSystem(
       this.skills.loadout,
@@ -342,6 +384,9 @@ export class GameScene extends Phaser.Scene {
       this.player,
       this.evolutions,
     );
+    // First apply only for a class with stats: a Wizard run gets no extra setModifiers at frame 0.
+    if (this.stats.enabled) this.passives.setStatEffects(this.stats.effects);
+    this.stats.onChange((effects) => this.passives.setStatEffects(effects));
     this.pauseState = createPauseState();
     this.audioCues = new RunAudioCues(this.skills, this.enemies);
   }

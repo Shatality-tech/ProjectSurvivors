@@ -1,5 +1,13 @@
 import { expect, type Page } from '@playwright/test';
-import { grantXp, pickUpgrade, setInvincible, setPickup, setUpgradePool, step } from './runHooks';
+import {
+  grantXp,
+  pickUpgrade,
+  setInvincible,
+  setNeutralStats,
+  setPickup,
+  setUpgradePool,
+  step,
+} from './runHooks';
 import { spawnWithHp } from './bash';
 import { setSkillOn, takeUpgradeTimes } from './loadout';
 import { FRAME_MS, HUGE_HP, rootEnemies } from './spear';
@@ -100,6 +108,7 @@ export async function openKnight(
   const sep = options.sep === undefined ? '' : `&sep=${options.sep}`;
   await page.goto(`/?test=1&seed=1&class=knight${sep}`);
   await page.waitForFunction(() => window.__test?.ready === true);
+  await setNeutralStats(page); // slice 43: pre-slice Knight numbers
   await page.evaluate(() =>
     (window.__test as unknown as { setSpawning(on: boolean): void }).setSpawning(false),
   );

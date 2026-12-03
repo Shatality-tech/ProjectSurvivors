@@ -13,6 +13,7 @@ import { describeEvolutionCard, type EvolutionCardText } from './rules/evolution
 import { EVOLUTION_INDEX, LevelUpCards, NORMAL_CARD_COUNT } from './LevelUpCards';
 import { LevelUpControlsBar, type ControlsBarSnapshot } from './LevelUpControlsBar';
 import { BANISH_HEADING } from './rules/levelUpControlsText';
+import { StatRow, type StatRowState } from './StatRow';
 
 /** Display sizes of the card texts, for `state()` (px). */
 export interface LevelUpLayout {
@@ -75,13 +76,15 @@ function entryName(id: string): string {
 
 /**
  * Overlay over the paused run: three upgrade cards, plus a gold evolution card when a recipe is
- * ready, picked with keys 1-4 or a click. R rerolls the 3 normal cards; B arms banish, then a normal
+ * ready, picked with keys 1-4 or a click. The stat row under the bar (keys 5-0) spends points without closing it. R rerolls the 3 normal cards; B arms banish, then a normal
  * card (key or click) is banished instead of picked.
  */
 export class LevelUpScene extends Phaser.Scene {
   private cards!: LevelUpCards;
   private heading!: Phaser.GameObjects.Text;
   private bar!: LevelUpControlsBar;
+  /** The stat row; null for a class without stats. */
+  private statRow: StatRow | null = null;
   private banishArmed = false;
   private actedThisFrame = false;
 
@@ -112,6 +115,8 @@ export class LevelUpScene extends Phaser.Scene {
       () => this.reroll(),
       () => this.toggleBanish(),
     );
+
+    this.statRow = this.gameScene().stats.enabled ? new StatRow(this, this.gameScene()) : null;
 
     const keyboard = this.input.keyboard!;
     keyboard.on('keydown-ONE', this.pickFirst);
@@ -146,6 +151,11 @@ export class LevelUpScene extends Phaser.Scene {
     return { banishArmed: this.banishArmed, controls: this.bar.snapshot() };
   }
 
+  /** The stat row's points, buttons and bounds, for `state()`; null for a class without stats. */
+  statRowState(): StatRowState | null {
+    return this.statRow === null ? null : this.statRow.snapshot();
+  }
+
   override update(): void {
     this.actedThisFrame = false;
   }
@@ -155,6 +165,7 @@ export class LevelUpScene extends Phaser.Scene {
   }
 
   private readonly redraw = (): void => {
+    this.statRow?.refresh();
     const game = this.gameScene();
     const choices = game.progression.choices;
     // The level being resolved: with several pending level-ups, game.level is already the final one.

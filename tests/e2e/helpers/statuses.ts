@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { setPickup, type ProgressionState } from './runHooks';
+import { setNeutralStats, setPickup, type ProgressionState } from './runHooks';
 import { setSkillOn, type LoadoutState } from './loadout';
 
 // Local shapes of the slice 14 test hook and state addition (docs/slices/14-enemy-statuses.md, "Test API").
@@ -79,6 +79,7 @@ export async function openForStatuses(
 ): Promise<void> {
   await page.goto('/' + query);
   await page.waitForFunction(() => window.__test?.ready === true);
+  if (query.includes('class=knight')) await setNeutralStats(page); // slice 43: pre-slice Knight numbers
   await page.evaluate((inv) => {
     const api = window.__test as unknown as {
       setInvincible(on: boolean): void;

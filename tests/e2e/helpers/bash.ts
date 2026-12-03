@@ -1,5 +1,12 @@
 import { expect, type Page } from '@playwright/test';
-import { grantXp, pickUpgrade, setInvincible, setPickup, setUpgradePool } from './runHooks';
+import {
+  grantXp,
+  pickUpgrade,
+  setInvincible,
+  setNeutralStats,
+  setPickup,
+  setUpgradePool,
+} from './runHooks';
 import { takeUpgradeTimes } from './loadout';
 
 // Local shapes of the slice 16 state additions and the spawn hp option
@@ -97,6 +104,8 @@ export async function openClass(
 ): Promise<void> {
   await page.goto(`/?test=1&seed=1&class=${character}`);
   await page.waitForFunction(() => window.__test?.ready === true);
+  // Slice 43: neutral stats keep the pre-slice Knight numbers (base stats are tested in stats.spec.ts).
+  if (character === 'knight') await setNeutralStats(page);
   await page.evaluate(() =>
     (window.__test as unknown as { setSpawning(on: boolean): void }).setSpawning(false),
   );

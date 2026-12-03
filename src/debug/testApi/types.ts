@@ -14,6 +14,8 @@ import type { HudSnapshot } from '../../ui/Hud';
 import type { LevelUpControlsState, LevelUpLayout } from '../../ui/LevelUpScene';
 import type { SkillDescription } from '../../skills/SkillLoadout';
 import type { BuffTrigger } from '../../skills/rules/skillTypes';
+import type { StatEffects, StatId, StatValues } from '../../progression/rules/stats';
+import type { StatRowState } from '../../ui/StatRow';
 import type { BenchOptions, BenchResult } from '../bench';
 
 /** What `window.__test.state()` returns: plain JSON describing the game right now. */
@@ -268,7 +270,20 @@ export interface TestState {
     banishArmed: boolean;
     /** Button labels and enabled flags; null until the LevelUp scene is active. */
     controls: LevelUpControlsState['controls'] | null;
+    /** The stat row (points, buttons, bounds in 960x540 game px, top-left rects); null for a class without stats. */
+    stats: StatRowState | null;
   } | null;
+  /** The open pause overlay; null while it is not open. `stats`: `Points: N`, then one line per stat; null for a class without stats. */
+  pause: { stats: string[] | null } | null;
+  /** Stat points of the run; `enabled` is false for a class without stats (values null, effects 0). */
+  stats: {
+    enabled: boolean;
+    values: StatValues | null;
+    points: number;
+    /** Cost of the next raise per stat; null at 99 or without stats. */
+    nextCost: Record<StatId, number | null>;
+    effects: StatEffects;
+  };
   gems: { active: number; total: number; xpTotal: number } | null;
   skills: SkillDescription[];
   /** Run summary once the run has ended, else null. */
@@ -446,6 +461,16 @@ export interface TestApi {
    * an array of catalog ids.
    */
   setUpgradePool(ids: string[] | null): void;
+  /**
+   * Spends a stat point on `id` as the level-up overlay button does. Error before ready or when no
+   * level-up is open; RangeError for an unknown id; false when unaffordable or the class has no stats.
+   */
+  spendStat(id: string): boolean;
+  /**
+   * Replaces the class base stats for this run (null = the class's own); applied at once and kept
+   * across restarts. Ignored by a class without stats. RangeError unless six integers in 1..99.
+   */
+  setStats(values: StatValues | null): void;
   /** Turns gem magnet and collection on or off (default on; survives restarts). */
   setPickup(on: boolean): void;
   /**

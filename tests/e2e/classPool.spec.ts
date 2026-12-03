@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { setUpgradePool } from './helpers/runHooks';
+import { setNeutralStats, setUpgradePool } from './helpers/runHooks';
 import { levelUpOnce, openClass } from './helpers/bash';
 import { loadoutState } from './helpers/loadout';
 
@@ -41,6 +41,7 @@ async function collectOffered(page: Page, count: number): Promise<string[]> {
 async function openSeeded(page: Page, character: 'knight' | 'wizard', seed: number) {
   await page.goto(`/?test=1&seed=${seed}&class=${character}`);
   await page.waitForFunction(() => window.__test?.ready === true);
+  if (character === 'knight') await setNeutralStats(page); // slice 43: pre-slice Knight numbers
   await page.evaluate(() => {
     const api = window.__test as unknown as {
       setSpawning(on: boolean): void;

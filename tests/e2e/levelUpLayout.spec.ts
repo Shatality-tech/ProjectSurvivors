@@ -82,3 +82,34 @@ test('Regression (slice 17 QA): the full Knight catalog fits its cards over 12 l
     await step(page, 100);
   }
 });
+
+// Slice 43 (plan amendment 11): the stat row sits under the cards and the reroll/banish bar
+// (cards y 180-360, bar about 388-410) and stays inside the 960 x 540 canvas.
+test('Slice 43 AC-2: the stat row bounds are inside the canvas and below the reroll/banish bar', async ({
+  page,
+}) => {
+  await openClass(page, 'knight');
+  await openLevelUp(page);
+  const open = (await kit(page)) as unknown as {
+    levelUp: {
+      stats: {
+        bounds: { x: number; y: number; width: number; height: number };
+        buttons: { x: number; y: number; width: number; height: number }[];
+      } | null;
+    } | null;
+  };
+  const stats = open.levelUp!.stats;
+  expect(stats, 'state().levelUp.stats').not.toBeNull();
+  const { bounds, buttons } = stats!;
+  expect(bounds.x).toBeGreaterThanOrEqual(0);
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(960);
+  expect(bounds.y).toBeGreaterThanOrEqual(410);
+  expect(bounds.y + bounds.height).toBeLessThanOrEqual(540);
+  expect(buttons).toHaveLength(6);
+  for (const button of buttons) {
+    expect(button.x).toBeGreaterThanOrEqual(bounds.x);
+    expect(button.x + button.width).toBeLessThanOrEqual(bounds.x + bounds.width);
+    expect(button.y).toBeGreaterThanOrEqual(bounds.y);
+    expect(button.y + button.height).toBeLessThanOrEqual(bounds.y + bounds.height);
+  }
+});

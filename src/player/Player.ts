@@ -58,6 +58,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.moveSpeed = pixelsPerSecond;
   }
 
+  /** Sets the maximum HP (see `Health.setMaxHp`: a raise also heals by the difference). RangeError unless finite and > 0. */
+  setMaxHp(maxHp: number): void {
+    this.health.setMaxHp(maxHp);
+  }
+
   /** Current hit window in ms (the character's base plus any bonus from skills). */
   get invulnerabilityMs(): number {
     return this.hitGate.windowMs;

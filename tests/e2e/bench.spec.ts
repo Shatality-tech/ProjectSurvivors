@@ -31,6 +31,16 @@ interface BenchApi {
 async function open(page: Page, query: string): Promise<void> {
   await page.goto('/' + query);
   await page.waitForFunction(() => window.__test?.ready === true);
+  // Slice 43: pre-slice Knight numbers (the hook is ignored for a class without stats).
+  if (query.includes('class=knight')) {
+    await page.evaluate(() =>
+      (
+        window.__test as unknown as {
+          setStats(values: Record<string, number>): void;
+        }
+      ).setStats({ str: 1, agi: 1, vit: 1, int: 1, dex: 1, luk: 1 }),
+    );
+  }
 }
 const state = (page: Page): Promise<SliceState> =>
   page.evaluate(() => window.__test!.state() as unknown as SliceState);

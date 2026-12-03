@@ -4,6 +4,8 @@ import type { EvolutionId } from './evolutions';
 import { PLAYER_ART, KNIGHT_ART, type SpriteArt } from './art';
 import { PLAYER, KNIGHT } from './player';
 import { STARTING_SKILL, type SkillId } from './skills';
+import { KNIGHT_BASE_STATS, KNIGHT_STAT_BONUS, NO_CLASS_BONUS } from './stats';
+import type { ClassStatBonus, StatValues } from '../progression/rules/stats';
 
 /** A recipe as the Knight and other classes list it, with typed entry and evolution ids. */
 export type ClassEvolutionRecipe = EvolutionRecipe<SkillId | PassiveId, EvolutionId>;
@@ -33,6 +35,10 @@ export interface CharacterDef {
   readonly name: string;
   readonly stats: CharacterStats;
   readonly art: SpriteArt;
+  /** Starting stat values, or null for a class without stats (no points, row or effects). */
+  readonly baseStats: StatValues | null;
+  /** The class's own extras on top of the shared per-point stat effects. */
+  readonly statBonus: ClassStatBonus;
   /** Skill the run starts with, at level 1. */
   readonly startingSkill: SkillId;
   /**
@@ -61,6 +67,9 @@ export const CHARACTERS: Readonly<Record<CharacterId, CharacterDef>> = {
     name: 'Wizard',
     stats: PLAYER,
     art: PLAYER_ART,
+    // No stats until the Wizard's phase (21): it keeps Swiftness, Might, Haste and Magnet.
+    baseStats: null,
+    statBonus: NO_CLASS_BONUS,
     startingSkill: STARTING_SKILL,
     skillPool: ['fireBolt', 'sight'],
     // Keeps the shared passives until its class slice gives it Ragnarok passives.
@@ -73,6 +82,8 @@ export const CHARACTERS: Readonly<Record<CharacterId, CharacterDef>> = {
     name: 'Knight',
     stats: KNIGHT,
     art: KNIGHT_ART,
+    baseStats: KNIGHT_BASE_STATS,
+    statBonus: KNIGHT_STAT_BONUS,
     startingSkill: 'bash',
     skillPool: [
       'bash',
