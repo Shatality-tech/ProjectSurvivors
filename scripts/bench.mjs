@@ -23,13 +23,15 @@ const MIN_KNIGHT_CONE_CASTS = 2;
 const MIN_KNIGHT_LANDING_BLASTS = 13;
 /**
  * Scenarios: the standard bench, the one with statuses (and every status look) on half the enemies,
- * and the Knight build (its own class and skills, walkers kept in reach).
+ * the Knight build (its own class and skills, walkers kept in reach), and the same Knight build
+ * with LUK 31 (36 % crit: crit rolls, crit numbers and bursts active).
  */
-/** @type {{ name: string, statuses: boolean, build: 'wizard' | 'knight' }[]} */
+/** @type {{ name: string, statuses: boolean, build: 'wizard' | 'knight', luk?: number }[]} */
 const SCENARIOS = [
   { name: 'standard', statuses: false, build: 'wizard' },
   { name: 'statuses', statuses: true, build: 'wizard' },
   { name: 'knight', statuses: false, build: 'knight' },
+  { name: 'knightCrit', statuses: false, build: 'knight', luk: 31 },
 ];
 
 /** Every scenario with every separation, in print order. */
@@ -91,7 +93,7 @@ async function readRenderer(page) {
 /**
  * @param {import('@playwright/test').Browser} browser
  * @param {string} separation
- * @param {{ statuses: boolean, build: 'wizard' | 'knight' }} scenario
+ * @param {{ statuses: boolean, build: 'wizard' | 'knight', luk?: number }} scenario
  */
 async function runOne(browser, separation, scenario) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
@@ -108,6 +110,12 @@ async function runOne(browser, separation, scenario) {
   await page.goto(`http://localhost:${PORT}/?test=1&bench=1&seed=1&sep=${separation}${classQuery}`);
   await page.waitForFunction(() => window.__test?.ready === true);
   const renderer = await readRenderer(page);
+  if (scenario.luk !== undefined) {
+    // The Knight's base stats with LUK raised (setStats takes all six values).
+    await page.evaluate((luk) => {
+      window.__test?.setStats({ str: 5, agi: 2, vit: 5, int: 1, dex: 2, luk });
+    }, scenario.luk);
+  }
   const result = await page.evaluate(
     ({ frames, statuses, build }) => {
       if (!window.__test) throw new Error('__test hooks missing');
@@ -142,7 +150,7 @@ try {
     const { result } = run;
     console.log(
       [
-        scenario.name.padEnd(9),
+        scenario.name.padEnd(10),
         result.separation.padEnd(11),
         String(result.enemies).padEnd(8),
         String(result.projectiles).padEnd(12),

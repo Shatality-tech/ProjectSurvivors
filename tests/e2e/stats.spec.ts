@@ -519,7 +519,7 @@ test.describe('AC-4: Knight bonuses', () => {
       (window.__test as unknown as { setInvincible(on: boolean): void }).setInvincible(false),
     );
     const full = (await read(page)).player!.maxHp;
-    expect(full).toBeCloseTo(140 + 6 * 39, 6); // Knight class 140 HP + 39 effective VIT points
+    expect(full).toBeCloseTo(140 + 6 * 39 + 4 * 20, 6); // Knight class 140 HP + 39 VIT points + 4 steps of 20
     await spawnRootedAt(page, [{ type: 'walker', x: 0, y: 0 }]);
     const hit = await stepUntilState(page, (s) => s.player!.hp < full - 1e-6, 400);
     // Floor 1; a frame of VIT-40 regen (3.9+ HP/s) is below 0.1.
@@ -617,15 +617,15 @@ test.describe('AC-6: the pause view', () => {
     expect(s.overlay).toBe('pause');
     const lines = s.pause!.stats!;
     expect(lines).toContain('Points: 2');
-    expect(lines).toContain('STR 7  +9% damage, +18% physical');
+    expect(lines).toContain('STR 7  +9% damage, +18% physical, +12% knockback, +12% melee area');
     for (const label of ['STR 7', 'AGI 2', 'VIT 5', 'INT 1', 'DEX 2', 'LUK 1']) {
       expect(lines.filter((line) => line.startsWith(label))).toHaveLength(1);
     }
     expect(lines).toContain('AGI 2  +1.5% speed');
     expect(lines).toContain('VIT 5  +24 HP, +0.4 HP/s, -1.2 hit damage');
-    expect(lines).toContain('INT 1  +0% XP');
+    expect(lines).toContain('INT 1  +0% XP, +0% durations');
     expect(lines).toContain('DEX 2  -1.5% cooldowns');
-    expect(lines).toContain('LUK 1  +0% pickup');
+    expect(lines).toContain('LUK 1  +0% pickup, +0% crit');
   });
 
   test('AC-6: the pause view is read-only: keys 5-0 and spendStat do nothing while paused', async ({
@@ -650,7 +650,7 @@ test.describe('AC-6: the pause view', () => {
     await pressKey(page, 'Escape');
     const lines = (await read(page)).pause!.stats!;
     expect(lines).toContain('Points: 0');
-    expect(lines).toContain('STR 6  +7.5% damage, +15% physical');
+    expect(lines).toContain('STR 6  +7.5% damage, +15% physical, +10% knockback, +10% melee area');
   });
 
   test('AC-6: Wizard pause overlay has no stats lines', async ({ page }) => {

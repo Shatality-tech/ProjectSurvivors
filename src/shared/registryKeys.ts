@@ -4,4 +4,6 @@ export const REGISTRY_KEYS = {
   artSourceFrames: 'artSourceFrames',
   /** Letter spacing (px, negative) that undoes the padding of the damage digit font cells. */
   damageLetterSpacing: 'damageLetterSpacing',
+  /** The same for the larger crit digit font. */
+  damageCritLetterSpacing: 'damageCritLetterSpacing',
 } as const;

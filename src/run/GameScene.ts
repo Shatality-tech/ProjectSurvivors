@@ -31,10 +31,10 @@ import { passiveEntries } from '../ui/rules/hudText';
 import { totalXpToReach } from '../progression/rules/xpCurve';
 import { SCENE_KEYS } from '../shared/sceneKeys';
 import { Hud, type HudValues } from '../ui/Hud';
-import type { SkillHooks } from '../skills/kinds/skillKind';
 import { PassiveLooks } from '../skills/PassiveLooks';
 import { SkillSystem } from '../skills/SkillSystem';
 import { CombatSystem } from './CombatSystem';
+import { createSkillHooks } from './skillHooks';
 import { createPauseState, type PauseReason, type PauseState } from './rules/pauseState';
 import { damageSourceName } from './damageSources';
 import { formatDamageRows, type DamageTally } from './rules/damageTally';
@@ -72,7 +72,8 @@ export class GameScene extends Phaser.Scene {
   /** Set when the run ends; null while it is running. */
   runSummary: RunSummary | null = null;
 
-  private combat!: CombatSystem;
+  /** Hit resolution; read by `debug/` for the crit and scaled status records. */
+  combat!: CombatSystem;
   private controller!: PlayerController;
   private spawner!: Spawner;
   private ground!: ScrollingGround;
@@ -229,11 +230,20 @@ export class GameScene extends Phaser.Scene {
   /**
    * Spends a stat point on `id` (overlay button, keys 5-0 or `__test.spendStat`). Error unless a
    * level-up is open. False, changing nothing, when unaffordable or the class has no stats.
-   * A raise refreshes the HUD (VIT can change HP) and tells the overlay.
+   * A raise refreshes the HUD (VIT can change HP) and tells the overlay; one that reaches a
+   * stat step (10, 20, ...) calls it out over the player.
    */
   spendStat(id: StatId): boolean {
     if (this.pauseState.reason !== 'levelUp') throw new Error('No level-up is open');
+    const stepsBefore = this.stats.effects.steps[id];
     if (!this.stats.raise(id)) return false;
+    // Reaching a multiple of 10 shows the step over the player (`STR 10!`).
+    if (this.stats.effects.steps[id] > stepsBefore) {
+      this.skills.castLooks.showText(
+        `${id.toUpperCase()} ${this.stats.values![id]}!`,
+        this.clock.elapsedMs,
+      );
+    }
     // Game is paused, so its update() will not refresh the HUD.
     this.refreshHud();
     this.events.emit('stats-changed');
@@ -347,7 +357,13 @@ export class GameScene extends Phaser.Scene {
       this.player,
       this.enemies,
       options.projectilePoolSize,
-      this.skillHooks(),
+      createSkillHooks({
+        combat: () => this.combat,
+        statEffects: () => this.stats.effects,
+        feel: this.feel,
+        clock: this.clock,
+        isRunEnded: () => this.runEnded,
+      }),
     );
     this.gems = new GemSystem(this, this.player, WORLD.gemPoolSize);
     this.passiveLooks = new PassiveLooks(this, this.player);
@@ -373,6 +389,7 @@ export class GameScene extends Phaser.Scene {
         ),
       tryCounter: (enemy, nowMs) => this.skills.onContactAttempt(enemy, nowMs),
       onContactLanded: (rawDamage, nowMs) => this.skills.onContactLanded(rawDamage, nowMs),
+      critChance: () => this.stats.effects.critChance,
     });
     this.evolutions = new EvolutionTracker(this.player.character.evolutions);
     // No pool and no RNG, so creating it here leaves the creation order of everything else as is.
@@ -389,18 +406,6 @@ export class GameScene extends Phaser.Scene {
     this.stats.onChange((effects) => this.passives.setStatEffects(effects));
     this.pauseState = createPauseState();
     this.audioCues = new RunAudioCues(this.skills, this.enemies);
-  }
-
-  /** Combat is created after the skills; the hooks forward to it, and skills only act once the run is stepping. */
-  private skillHooks(): SkillHooks {
-    return {
-      hitEnemy: (enemy, amount, sourceId) =>
-        this.combat.damageEnemy(enemy, amount, 'hit', null, sourceId),
-      applyStatus: (enemy, status, application) =>
-        this.combat.applyStatus(enemy, status, application),
-      statusFlash: (enemy, color) => this.feel.flashEnemyStatus(enemy, this.clock.elapsedMs, color),
-      isRunEnded: () => this.runEnded,
-    };
   }
 
   /**

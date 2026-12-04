@@ -50,7 +50,11 @@ describe('AC-4: Counter Attack data', () => {
     expect(def.tags).toEqual(MELEE);
     expect(def.base.damage).toBe(40);
     expect(def.base.cooldownMs).toBe(0);
-    expect(def.proc).toEqual({ trigger: 'contactHit', chance: 0.08 });
+    expect(def.proc).toEqual({
+      trigger: 'contactHit',
+      chance: 0.08,
+      sureCrit: true,
+    });
   });
 
   it('AC-4: the chance per level is 8 / 16 / 24 / 32 / 40 percent (L5: 40 %) through the effect strength', () => {

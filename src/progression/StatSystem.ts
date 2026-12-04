@@ -1,5 +1,5 @@
 import type { CharacterDef } from '../data/characters';
-import { STAT_COST, STAT_PER_POINT } from '../data/stats';
+import { STAT_COST, STAT_PER_POINT, STAT_STEP } from '../data/stats';
 import {
   NO_STAT_EFFECTS,
   StatSheet,
@@ -92,7 +92,12 @@ export class StatSystem {
   /** Recomputes the effects from the values, feeds the XP gain and tells the listener. */
   private recompute(): void {
     if (this.sheet === null) return;
-    this.currentEffects = statEffects(this.sheet.values, STAT_PER_POINT, this.character.statBonus);
+    this.currentEffects = statEffects(
+      this.sheet.values,
+      STAT_PER_POINT,
+      this.character.statBonus,
+      STAT_STEP,
+    );
     this.xpGain.setBonus(this.currentEffects.xpGainBonus);
     this.changeListener?.(this.currentEffects);
   }

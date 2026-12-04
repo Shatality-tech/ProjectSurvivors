@@ -72,7 +72,7 @@ export class PassiveSystem {
   }
 
   private apply(): void {
-    const effects = this.evolutions.passiveEffects();
+    const effects = this.evolutions.passiveEffects(this.statEffects.intPoints);
     // An evolved passive reads 0 but its evolution keeps the Lv 5 effect.
     const levels: PassiveLevels = withKeptLevels(this.current, effects.keptLevels);
     const modifiers = statModifiers(

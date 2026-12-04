@@ -1,4 +1,6 @@
 import type Phaser from 'phaser';
+import { CRIT } from '../data/stats';
+import { TEXTURE_KEYS } from '../shared/textureKeys';
 import { FEEL } from '../data/feel';
 import { registerPool } from '../shared/poolRegistry';
 import { DamageNumber } from './DamageNumber';
@@ -27,6 +29,8 @@ export class DamageNumberSystem {
   /** Text of the most recently shown number; '' at run start. */
   lastText = '';
   private readonly numbers: DamageNumber[] = [];
+  /** One starburst per number slot (same index), shown behind a crit number only. */
+  private readonly bursts: Phaser.GameObjects.Image[] = [];
   private nextSpawnOrder = 0;
   /** Run-clock time of the last `update`; the age `newest()` reports is measured to it. */
   private lastUpdateMs = 0;
@@ -44,6 +48,13 @@ export class DamageNumberSystem {
       scene.add.existing(number);
       number.release();
       this.numbers.push(number);
+      // Depth just below the numbers (5), above enemies and gems.
+      const burst = scene.add
+        .image(0, 0, TEXTURE_KEYS.damageCritBurst)
+        .setDepth(4.9)
+        .setTint(CRIT.burstColor)
+        .setVisible(false);
+      this.bursts.push(burst);
     }
     registerPool({
       name: 'damageNumbers',
@@ -56,27 +67,25 @@ export class DamageNumberSystem {
    * Shows a number for `amount` at (x, y): the first free slot, or the oldest when all are busy.
    * `tint` colours the digits (see `tintFor`). `nowMs` is run-clock time. A number shown at the
    * same position in the same frame as the previous one (several hits on one enemy, Hundred Spears) starts
-   * `damageNumberStackOffsetPx` higher than that one, so the numbers do not pile up.
+   * `damageNumberStackOffsetPx` higher than that one, so the numbers do not pile up. A `crit` is
+   * drawn in the larger font with a starburst behind it.
    */
-  show(x: number, y: number, amount: number, tint: number, nowMs: number): void {
+  show(x: number, y: number, amount: number, tint: number, nowMs: number, crit: boolean): void {
     const sameSpot = nowMs === this.lastShowMs && x === this.lastShowX && y === this.lastShowY;
     this.stackCount = sameSpot ? this.stackCount + 1 : 0;
     this.lastShowMs = nowMs;
     this.lastShowX = x;
     this.lastShowY = y;
-    let slot: DamageNumber | null = null;
+    let slotIndex = -1;
     for (let i = 0; i < this.numbers.length; i++) {
-      const candidate = this.numbers[i]!;
-      if (!candidate.active) {
-        slot = candidate;
+      if (!this.numbers[i]!.active) {
+        slotIndex = i;
         break;
       }
     }
-    if (slot === null) {
-      const oldestIndex = findOldestActive(this.numbers);
-      if (oldestIndex === -1) return;
-      slot = this.numbers[oldestIndex]!;
-    }
+    if (slotIndex === -1) slotIndex = findOldestActive(this.numbers);
+    if (slotIndex === -1) return;
+    const slot = this.numbers[slotIndex]!;
     const text = this.textFor(amount);
     slot.show(
       x,
@@ -85,7 +94,12 @@ export class DamageNumberSystem {
       tint,
       nowMs,
       this.nextSpawnOrder++,
+      crit,
     );
+    // A reused slot always hides the previous burst; only a crit shows its own.
+    const burst = this.bursts[slotIndex]!;
+    burst.setVisible(crit);
+    if (crit) burst.setPosition(slot.x, slot.y).setAlpha(1).setScale(CRIT.burstStartScale);
     this.newestNumber = slot;
     this.lastText = text;
   }
@@ -108,6 +122,7 @@ export class DamageNumberSystem {
       const ageMs = nowMs - number.startMs;
       if (ageMs >= FEEL.damageNumberLifetimeMs) {
         number.release();
+        this.bursts[i]!.setVisible(false);
         continue;
       }
       number.x =
@@ -120,10 +135,26 @@ export class DamageNumberSystem {
         );
       number.y =
         number.startY + damageNumberHop(ageMs, FEEL.damageNumberLifetimeMs, FEEL.damageNumberHopPx);
-      number.setAlpha(
-        damageNumberAlpha(ageMs, FEEL.damageNumberFadeStartMs, FEEL.damageNumberLifetimeMs),
+      const alpha = damageNumberAlpha(
+        ageMs,
+        FEEL.damageNumberFadeStartMs,
+        FEEL.damageNumberLifetimeMs,
       );
+      number.setAlpha(alpha);
+      if (number.isCrit) this.moveBurst(this.bursts[i]!, number, ageMs, alpha);
     }
+  }
+
+  /** The burst follows its number (drift, hop, alpha) and pops in from a smaller size. */
+  private moveBurst(
+    burst: Phaser.GameObjects.Image,
+    number: DamageNumber,
+    ageMs: number,
+    alpha: number,
+  ): void {
+    const popProgress = Math.min(1, ageMs / CRIT.burstPopMs);
+    const scale = CRIT.burstStartScale + (1 - CRIT.burstStartScale) * popProgress;
+    burst.setPosition(number.x, number.y).setAlpha(alpha).setScale(scale);
   }
 
   /** Number of numbers currently shown. */
@@ -167,6 +198,7 @@ export class DamageNumberSystem {
   /** Drops the references; the display list destroys the objects with the scene. */
   destroy(): void {
     this.numbers.length = 0;
+    this.bursts.length = 0;
     this.newestNumber = null;
   }
 

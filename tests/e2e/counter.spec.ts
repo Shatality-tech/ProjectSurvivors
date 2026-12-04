@@ -13,7 +13,8 @@ import { FRAME_MS, HUGE_HP, poolState, stepUntil, skillOf } from './helpers/knig
 const WALKER_CONTACT_DAMAGE = 8;
 // Knight DEF (slice 42): contact hits on the Knight are multiplied by 0.75.
 const KNIGHT_CONTACT_DAMAGE = WALKER_CONTACT_DAMAGE * 0.75;
-const COUNTER_DAMAGE = 40;
+// Counter Attack's answer is a sure crit (slice 43b AC-2): 40 x 1.5 at neutral stats.
+const COUNTER_DAMAGE = 40 * 1.5;
 
 /** Opens the Knight with Counter Attack at `level`, vulnerable (not invincible), one rooted walker on the player. */
 async function openCounterRun(page: Page, level: number, withWalker = true): Promise<void> {
@@ -40,7 +41,7 @@ test.describe('AC-4: Counter Attack', () => {
     expect(s.procs!.blocks).toBe(0);
   });
 
-  test('AC-4: over many contacts at L5 (40 %): blocks > 0, a blocked hit leaves HP unchanged, the touching enemy takes 40 per block', async ({
+  test('AC-4: over many contacts at L5 (40 %): blocks > 0, a blocked hit leaves HP unchanged, the touching enemy takes 60 per block (40 x 1.5 sure crit)', async ({
     page,
   }) => {
     test.setTimeout(60_000);

@@ -169,6 +169,8 @@ export interface TestState {
     freeRolls: number;
     /** Enemies launched by launch strikes this run. */
     launched: number;
+    /** Planned path length (px) of the last launch carried out, after STR's push scale and boss scale; null before one. */
+    lastLaunchPathPx: number | null;
     /** Landing blasts that went off, and the enemies they hit, this run (Storm Blast). */
     landingBlasts: number;
     landingBlastHits: number;
@@ -282,8 +284,19 @@ export interface TestState {
     points: number;
     /** Cost of the next raise per stat; null at 99 or without stats. */
     nextCost: Record<StatId, number | null>;
-    effects: StatEffects;
+    /** `enchantBladeAdd`: Enchant Blade's flat damage add now (0 while not owned). */
+    effects: StatEffects & { enchantBladeAdd: number };
   };
+  /**
+   * Combat records of the run: crits dealt, the latest crit, and the latest skill push (px) and
+   * non-knockback status after the stat scaling. Null before ready.
+   */
+  combat: {
+    crits: number;
+    lastCrit: { sourceId: string; amount: number } | null;
+    lastPush: { strengthPx: number } | null;
+    lastStatus: { status: string; durationMs: number } | null;
+  } | null;
   gems: { active: number; total: number; xpTotal: number } | null;
   skills: SkillDescription[];
   /** Run summary once the run has ended, else null. */

@@ -36,6 +36,11 @@ export const TEXTURE_KEYS = {
   damageDigits: 'damage-digits',
   /** Bitmap font key (in the bitmap font cache, not the texture manager). */
   damageFont: 'damage',
+  /** The crit damage number's own, larger digit font (canvas and bitmap font key). */
+  damageDigitsCrit: 'damage-digits-crit',
+  damageFontCrit: 'damage-crit',
+  /** Starburst drawn behind a crit damage number (temporary look). */
+  damageCritBurst: 'damage-crit-burst',
 } as const;
 
 /**

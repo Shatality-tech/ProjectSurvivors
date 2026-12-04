@@ -1,8 +1,10 @@
 // Balance probe: plays one scripted run against the built dist/ and prints a JSON summary line.
-// Usage: npm run balance -- <policy: circle|roam|kite|idle> <seed> [smart|first] [inv] [--chunk <ms>] [--class <id>]
+// Usage: npm run balance -- <policy: circle|roam|kite|idle> <seed> [smart|first] [inv] [--chunk <ms>] [--class <id>] [--stats <order>]
 //   smart (default) picks level-up cards by a fixed priority list, first picks card 0,
 //   inv turns on invincibility, --chunk sets the step size in ms (default 100), --class plays
-//   that character (e.g. knight; default: the game's default class).
+//   that character (e.g. knight; default: the game's default class), --stats spends the banked
+//   stat points at each level-up overlay, round-robin in the given order (e.g. str,vit,str,dex),
+//   stopping at the first stat it cannot afford, before the card pick (default: no spending).
 // Exit code 1 if the page logged a console error. Not part of `verify`.
 import { chromium } from '@playwright/test';
 import { preview } from 'vite';
@@ -12,7 +14,7 @@ const DEFAULT_CHUNK_MS = 100;
 /** Run length plus a 30 s margin; the step limit is this divided by the chunk size. */
 const MAX_RUN_MS = 330000;
 const USAGE =
-  'Usage: npm run balance -- <circle|roam|kite|idle> <integer seed> [smart|first] [inv] [--chunk <ms>] [--class <id>]';
+  'Usage: npm run balance -- <circle|roam|kite|idle> <integer seed> [smart|first] [inv] [--chunk <ms>] [--class <id>] [--stats <order>]';
 const MAX_PLAYER_HP = 100;
 const PRIORITY = [
   'sight',
@@ -25,13 +27,14 @@ const PRIORITY = [
   'heal',
 ];
 const POLICIES = ['circle', 'roam', 'kite', 'idle'];
+const STAT_IDS = ['str', 'agi', 'vit', 'int', 'dex', 'luk'];
 
 /**
- * @typedef {{ policy: string, seed: number, pickMode: string, invincible: boolean, chunkMs: number, className: string | null }} ProbeOptions
+ * @typedef {{ policy: string, seed: number, pickMode: string, invincible: boolean, chunkMs: number, className: string | null, statOrder: string[] }} ProbeOptions
  */
 
 /**
- * Reads the command line: positional policy, seed, pick mode, `inv`, and `--chunk <ms>` and `--class <id>`.
+ * Reads the command line: positional policy, seed, pick mode, `inv`, and `--chunk <ms>`, `--class <id>` and `--stats <order>`.
  * @returns {ProbeOptions}
  */
 function parseArguments() {
@@ -51,6 +54,18 @@ function parseArguments() {
     }
     args.splice(classFlag, 2);
   }
+  /** @type {string[]} */
+  let statOrder = [];
+  const statsFlag = args.indexOf('--stats');
+  if (statsFlag !== -1) {
+    const order = args[statsFlag + 1] ?? '';
+    statOrder = order.split(',').filter((id) => id !== '');
+    const unknown = statOrder.find((id) => !STAT_IDS.includes(id));
+    if (statOrder.length === 0 || unknown !== undefined) {
+      throw new Error(`--stats needs a list of ${STAT_IDS.join('|')}, e.g. str,vit. ${USAGE}`);
+    }
+    args.splice(statsFlag, 2);
+  }
   const policy = args[0] ?? 'kite';
   if (!POLICIES.includes(policy)) {
     throw new Error(`Unknown policy "${policy}", expected one of ${POLICIES.join(', ')}`);
@@ -69,6 +84,7 @@ function parseArguments() {
     invincible: args.includes('inv'),
     chunkMs,
     className,
+    statOrder,
   };
 }
 
@@ -193,6 +209,8 @@ async function playRun(page, options) {
   let minHp = MAX_PLAYER_HP;
   let elapsedMs = 0;
   let state = await readState(page);
+  /** Next position in `options.statOrder`; kept across overlays so the order continues. */
+  let statCursor = 0;
 
   const maxSteps = Math.ceil(MAX_RUN_MS / options.chunkMs);
   for (let step = 0; step < maxSteps; step++) {
@@ -200,6 +218,8 @@ async function playRun(page, options) {
     if (state.gameOver) break;
     if (state.player) minHp = Math.min(minHp, state.player.hp);
     while (state.overlay === 'levelUp') {
+      statCursor = await spendStatPoints(page, options.statOrder, statCursor);
+      state = await readState(page);
       const choices = state.levelUp?.choices ?? [];
       const index = chooseCard(choices, options.pickMode);
       const card = choices[index];
@@ -219,6 +239,25 @@ async function playRun(page, options) {
     elapsedMs += options.chunkMs;
   }
   return { state, levelTimesMs, picks, minHp };
+}
+
+/**
+ * Spends banked stat points on the open level-up overlay, round-robin from `cursor` in `order`,
+ * until the next stat in the order is unaffordable. Returns the new cursor. No-op for an empty order.
+ * @param {import('@playwright/test').Page} page
+ * @param {string[]} order
+ * @param {number} cursor
+ * @returns {Promise<number>}
+ */
+async function spendStatPoints(page, order, cursor) {
+  if (order.length === 0) return cursor;
+  let next = cursor;
+  for (;;) {
+    const id = order[next % order.length] ?? '';
+    const spent = await page.evaluate((statId) => window.__test?.spendStat(statId), id);
+    if (!spent) return next;
+    next++;
+  }
 }
 
 /**
@@ -253,6 +292,8 @@ function summarize(options, run) {
     pickMode: options.pickMode,
     invincible: options.invincible,
     chunkMs: options.chunkMs,
+    statOrder: options.statOrder.join(','),
+    statValues: state.stats?.values ?? undefined,
     class: state.character,
     outcome: end.outcome,
     timeS: Math.round((end.timeMs ?? state.elapsedMs) / 1000),

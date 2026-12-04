@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { GameScene } from '../run/GameScene';
-import { STAT_PAUSE_LINES } from '../data/stats';
+import { STAT_PAUSE_LINES, STAT_STEP } from '../data/stats';
 import { STAT_IDS } from '../progression/rules/stats';
 import { SCENE_KEYS } from '../shared/sceneKeys';
 import { formatPoints, formatStatEffectLine } from './rules/statText';
@@ -73,7 +73,9 @@ export class PauseScene extends Phaser.Scene {
       const values = stats.values;
       if (values === null) return;
       const lines = [formatPoints(stats.points)];
-      for (const id of STAT_IDS) lines.push(formatStatEffectLine(id, values[id], stats.effects));
+      for (const id of STAT_IDS) {
+        lines.push(formatStatEffectLine(id, values[id], stats.effects, STAT_STEP));
+      }
       lines.forEach((line, index) => texts[index]!.setText(line));
       this.shownStatLines = lines;
     };

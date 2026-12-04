@@ -296,7 +296,8 @@ export class SelfBuffs implements SkillKindBehaviour {
   /** Starts the buff of `slot` at `nowMs`: it lasts the skill's effect duration; its pulses restart. */
   private start(slot: number, skill: OwnedSkill, nowMs: number): void {
     this.activeSinceMs[slot] = nowMs;
-    this.activeUntilMs[slot] = nowMs + skill.effect.durationMs;
+    // INT lengthens the active time; the pulses restart with the scaled end time.
+    this.activeUntilMs[slot] = nowMs + skill.effect.durationMs * this.hooks.buffDurationScale();
     this.pulses.restart(slot, nowMs, this.activeUntilMs[slot]);
     this.callbacks.onCast(skill.def, nowMs);
   }

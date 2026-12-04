@@ -276,6 +276,10 @@ function procProblems(skill: SkillShape): string[] {
   if (!(proc.chance > 0 && proc.chance <= 1)) {
     problems.push(`${skill.id}: proc chance must be in (0, 1]`);
   }
+  // A sure crit is the answer to a contact hit; no other trigger has an answer hit to crit.
+  if (proc.sureCrit === true && (proc.trigger as string) !== 'contactHit') {
+    problems.push(`${skill.id}: sureCrit needs a contactHit proc`);
+  }
   const maxChance = proc.chance + totalStrengthAdd(skill);
   if (!(maxChance > 0 && maxChance <= 1 + 1e-9)) {
     problems.push(`${skill.id}: proc chance at max level must be in (0, 1]`);

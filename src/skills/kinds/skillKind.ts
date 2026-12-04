@@ -1,4 +1,5 @@
 import type { SkillDef, SkillId } from '../../data/skills';
+import type { CritMode } from '../../run/rules/crit';
 import type { Enemy } from '../../enemies/Enemy';
 import type { StatusApplication, StatusId, StatusOutcome } from '../../enemies/rules/statusTypes';
 import type { OwnedSkill } from '../SkillLoadout';
@@ -9,14 +10,30 @@ import type { SkillStats } from '../rules/skillStats';
  * does not exist yet when the skills are created, so these forward to it lazily).
  */
 export interface SkillHooks {
-  /** Deals skill damage to an enemy through the one damage and kill path; `sourceId` is the skill credited in the damage tally. */
-  readonly hitEnemy: (enemy: Enemy, damage: number, sourceId: SkillId) => void;
-  /** Puts a status on an enemy; null after the run ended or for an inactive enemy. */
+  /**
+   * Deals skill damage to an enemy through the one damage and kill path; `sourceId` is the skill
+   * credited in the damage tally. `crit` defaults to `'roll'` (see `CritMode`).
+   */
+  readonly hitEnemy: (enemy: Enemy, damage: number, sourceId: SkillId, crit?: CritMode) => void;
+  /**
+   * Puts a status on an enemy; null after the run ended or for an inactive enemy. The run scales
+   * a skill's knockback distance by STR and its timed statuses by INT; the caller's application
+   * is not changed.
+   */
   readonly applyStatus: (
     enemy: Enemy,
     status: StatusId,
     application: StatusApplication,
   ) => StatusOutcome | null;
+  /**
+   * Pulls an enemy (Provoke, Frenzy, Phantom Thrust): the knockback status at its own distance,
+   * not scaled by STR (a pull is not a push). Null after the run ended or for an inactive enemy.
+   */
+  readonly pullEnemy: (enemy: Enemy, application: StatusApplication) => StatusOutcome | null;
+  /** Factor STR puts on every push distance (1 + knockback bonus), for planned launch paths. */
+  readonly pushScale: () => number;
+  /** Factor INT puts on a self buff's active time (1 + duration bonus). */
+  readonly buffDurationScale: () => number;
   /** Flashes an enemy a skill just marked in `color` (a look only). */
   readonly statusFlash: (enemy: Enemy, color: number) => void;
   /** True once the run has ended; modules stop acting. */

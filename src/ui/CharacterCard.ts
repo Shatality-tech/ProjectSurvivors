@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { CHARACTERS, type CharacterPick } from '../data/characters';
 import { SKILLS } from '../data/skills';
-import { STAT_PER_POINT } from '../data/stats';
+import { STAT_PER_POINT, STAT_STEP } from '../data/stats';
 import { NO_STAT_EFFECTS, statEffects } from '../progression/rules/stats';
 import { MENU_CARDS, UI_COLORS } from '../data/ui';
 import { CHARACTER_TEXTURE_KEYS } from '../shared/textureKeys';
@@ -44,7 +44,7 @@ export class CharacterCard {
     const effects =
       character.baseStats === null
         ? NO_STAT_EFFECTS
-        : statEffects(character.baseStats, STAT_PER_POINT, character.statBonus);
+        : statEffects(character.baseStats, STAT_PER_POINT, character.statBonus, STAT_STEP);
     const hp = character.stats.maxHp + effects.maxHpAdd;
     const speed = Math.round(character.stats.speed * (1 + effects.moveSpeedBonus));
     const statsLine = `HP ${hp} · Speed ${speed}`;

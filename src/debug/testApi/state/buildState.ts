@@ -23,7 +23,12 @@ import {
   buildPassivesState,
   buildTimedBonusesState,
 } from './skillEffectsState';
-import { buildPauseState, buildStatsState, levelUpStatsState } from './statsState';
+import {
+  buildCombatState,
+  buildPauseState,
+  buildStatsState,
+  levelUpStatsState,
+} from './statsState';
 import { buildStatusState, emptyStatusState } from './statusState';
 
 /** XP needed for level 2; what `state().xpToNext` reports before the first run exists. */
@@ -107,6 +112,7 @@ export function buildState(game: Phaser.Game, ready: boolean, seed: number): Tes
         : null,
     pause: buildPauseState(game, pauseReason === 'menu'),
     stats: buildStatsState(run),
+    combat: buildCombatState(run),
     gems: run
       ? {
           active: run.gems.activeCount(),
@@ -298,6 +304,7 @@ function strikesState(run: GameScene): TestState['strikes'] {
     freeThrows: strike.finisher.freeThrows,
     freeRolls: strike.finisher.freeRolls,
     launched: strike.launch.launchedCount,
+    lastLaunchPathPx: strike.launch.lastLaunchPathPx,
     landingBlasts: strike.landings.blastCount,
     landingBlastHits: strike.landings.hitCount,
     landingBurstsVisible: strike.landings.visibleBursts(),

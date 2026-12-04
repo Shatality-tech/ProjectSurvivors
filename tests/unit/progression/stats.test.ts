@@ -15,6 +15,7 @@ import {
   NO_CLASS_BONUS,
   STAT_COST,
   STAT_PER_POINT,
+  STAT_STEP,
 } from '../../../src/data/stats';
 
 // Slice 43 (docs/slices/43-stat-points-core-effects.md): the pure stat model. Numbers come from the
@@ -153,59 +154,65 @@ describe('AC-1: StatSheet cost and banking', () => {
 
 describe('AC-3: statEffects (effective points = value - 1)', () => {
   it('AC-3: all 1s gives no effect at all (a class at all 1s plays as today)', () => {
-    const effects = statEffects(ALL_ONES, STAT_PER_POINT, NO_CLASS_BONUS);
+    const effects = statEffects(ALL_ONES, STAT_PER_POINT, NO_CLASS_BONUS, STAT_STEP);
     expect(effects).toEqual(NO_STAT_EFFECTS);
-    for (const value of Object.values(NO_STAT_EFFECTS)) expect(value).toBe(0);
+    for (const value of Object.values(NO_STAT_EFFECTS)) {
+      if (typeof value === 'number') expect(value).toBe(0);
+    }
+    expect(effects.steps).toEqual({ str: 0, agi: 0, vit: 0, int: 0, dex: 0, luk: 0 });
   });
 
-  it('AC-3: STR 2 (1 effective point) gives +1.5 % damage and nothing else', () => {
-    const effects = statEffects(withStat('str', 2), STAT_PER_POINT, NO_CLASS_BONUS);
+  it('AC-3: STR 2 (1 effective point) gives +1.5 % damage and +2 % knockback, nothing else', () => {
+    const effects = statEffects(withStat('str', 2), STAT_PER_POINT, NO_CLASS_BONUS, STAT_STEP);
     expect(effects.damageBonus).toBeCloseTo(0.015, 12);
     expect(effects.physicalDamageBonus).toBe(0);
-    expect({ ...effects, damageBonus: 0 }).toEqual(NO_STAT_EFFECTS);
+    expect(effects.knockbackBonus).toBeCloseTo(0.02, 12);
+    expect(effects.meleeAreaBonus).toBe(0);
+    expect({ ...effects, damageBonus: 0, knockbackBonus: 0 }).toEqual(NO_STAT_EFFECTS);
+    const knight = statEffects(withStat('str', 2), STAT_PER_POINT, KNIGHT_STAT_BONUS, STAT_STEP);
+    expect(knight.meleeAreaBonus).toBeCloseTo(0.02, 12);
   });
 
   it('AC-3: AGI 2 gives +1.5 % move speed', () => {
-    const effects = statEffects(withStat('agi', 2), STAT_PER_POINT, NO_CLASS_BONUS);
+    const effects = statEffects(withStat('agi', 2), STAT_PER_POINT, NO_CLASS_BONUS, STAT_STEP);
     expect(effects.moveSpeedBonus).toBeCloseTo(0.015, 12);
     expect({ ...effects, moveSpeedBonus: 0 }).toEqual(NO_STAT_EFFECTS);
   });
 
   it('AC-3: VIT 2 gives +6 max HP and +0.1 HP/s', () => {
-    const effects = statEffects(withStat('vit', 2), STAT_PER_POINT, NO_CLASS_BONUS);
+    const effects = statEffects(withStat('vit', 2), STAT_PER_POINT, NO_CLASS_BONUS, STAT_STEP);
     expect(effects.maxHpAdd).toBeCloseTo(6, 12);
     expect(effects.hpRegenAdd).toBeCloseTo(0.1, 12);
     expect(effects.contactDamageCut).toBe(0);
   });
 
   it('AC-3: INT 2 gives +2 % XP gain', () => {
-    const effects = statEffects(withStat('int', 2), STAT_PER_POINT, NO_CLASS_BONUS);
+    const effects = statEffects(withStat('int', 2), STAT_PER_POINT, NO_CLASS_BONUS, STAT_STEP);
     expect(effects.xpGainBonus).toBeCloseTo(0.02, 12);
   });
 
   it('AC-3: DEX 2 gives 1.5 % cooldown reduction', () => {
-    const effects = statEffects(withStat('dex', 2), STAT_PER_POINT, NO_CLASS_BONUS);
+    const effects = statEffects(withStat('dex', 2), STAT_PER_POINT, NO_CLASS_BONUS, STAT_STEP);
     expect(effects.cooldownReduction).toBeCloseTo(0.015, 12);
   });
 
   it('AC-3: LUK 2 gives +5 % pickup radius', () => {
-    const effects = statEffects(withStat('luk', 2), STAT_PER_POINT, NO_CLASS_BONUS);
+    const effects = statEffects(withStat('luk', 2), STAT_PER_POINT, NO_CLASS_BONUS, STAT_STEP);
     expect(effects.pickupRadiusBonus).toBeCloseTo(0.05, 12);
   });
 
   it('AC-3: effects scale linearly with value - 1 (STR 7 = 6 points = +9 %; VIT 99 = 98 points)', () => {
-    expect(statEffects(withStat('str', 7), STAT_PER_POINT, NO_CLASS_BONUS).damageBonus).toBeCloseTo(
-      0.09,
-      12,
-    );
-    const maxVit = statEffects(withStat('vit', 99), STAT_PER_POINT, NO_CLASS_BONUS);
-    expect(maxVit.maxHpAdd).toBeCloseTo(588, 9);
+    expect(
+      statEffects(withStat('str', 7), STAT_PER_POINT, NO_CLASS_BONUS, STAT_STEP).damageBonus,
+    ).toBeCloseTo(0.09, 12);
+    const maxVit = statEffects(withStat('vit', 99), STAT_PER_POINT, NO_CLASS_BONUS, STAT_STEP);
+    expect(maxVit.maxHpAdd).toBeCloseTo(768, 9);
     expect(maxVit.hpRegenAdd).toBeCloseTo(9.8, 9);
   });
 
   it('AC-3: all six raised by 1 give every effect together', () => {
     const all2: StatValues = { str: 2, agi: 2, vit: 2, int: 2, dex: 2, luk: 2 };
-    const effects = statEffects(all2, STAT_PER_POINT, NO_CLASS_BONUS);
+    const effects = statEffects(all2, STAT_PER_POINT, NO_CLASS_BONUS, STAT_STEP);
     expect(effects.damageBonus).toBeCloseTo(0.015, 12);
     expect(effects.moveSpeedBonus).toBeCloseTo(0.015, 12);
     expect(effects.maxHpAdd).toBeCloseTo(6, 12);
@@ -218,7 +225,7 @@ describe('AC-3: statEffects (effective points = value - 1)', () => {
 
 describe('AC-4: Knight class bonus in statEffects', () => {
   it('AC-4: Knight base stats give +18 % physical (STR bonus part 12 %), +24 HP, +0.4 HP/s, 1.2 contact cut, 1.5 % cooldown', () => {
-    const effects = statEffects(KNIGHT_BASE_STATS, STAT_PER_POINT, KNIGHT_STAT_BONUS);
+    const effects = statEffects(KNIGHT_BASE_STATS, STAT_PER_POINT, KNIGHT_STAT_BONUS, STAT_STEP);
     // physicalDamageBonus is the Knight-only part: 3 % x 4 effective STR points.
     expect(effects.physicalDamageBonus).toBeCloseTo(0.12, 12);
     // all-class 1.5 % x 4; the pipeline adds it to the physical bonus: 0.06 + 0.12 = 0.18.
@@ -234,12 +241,12 @@ describe('AC-4: Knight class bonus in statEffects', () => {
   });
 
   it('AC-4: Knight VIT 40 cuts 0.3 x 39 = 11.7 contact damage', () => {
-    const effects = statEffects(withStat('vit', 40), STAT_PER_POINT, KNIGHT_STAT_BONUS);
+    const effects = statEffects(withStat('vit', 40), STAT_PER_POINT, KNIGHT_STAT_BONUS, STAT_STEP);
     expect(effects.contactDamageCut).toBeCloseTo(11.7, 9);
   });
 
   it('AC-4: the class bonus is absent for a class without it (NO_CLASS_BONUS)', () => {
-    const effects = statEffects(KNIGHT_BASE_STATS, STAT_PER_POINT, NO_CLASS_BONUS);
+    const effects = statEffects(KNIGHT_BASE_STATS, STAT_PER_POINT, NO_CLASS_BONUS, STAT_STEP);
     expect(effects.physicalDamageBonus).toBe(0);
     expect(effects.contactDamageCut).toBe(0);
   });
@@ -257,6 +264,12 @@ describe('AC-5: NO_STAT_EFFECTS (a class without stats)', () => {
       cooldownReduction: 0,
       pickupRadiusBonus: 0,
       contactDamageCut: 0,
+      knockbackBonus: 0,
+      statusDurationBonus: 0,
+      critChance: 0,
+      meleeAreaBonus: 0,
+      intPoints: 0,
+      steps: { str: 0, agi: 0, vit: 0, int: 0, dex: 0, luk: 0 },
     });
   });
 
@@ -270,7 +283,7 @@ describe('AC-5: NO_STAT_EFFECTS (a class without stats)', () => {
 });
 
 describe('AC-3 / AC-4: statSkillModifiers', () => {
-  const effects = statEffects(KNIGHT_BASE_STATS, STAT_PER_POINT, KNIGHT_STAT_BONUS);
+  const effects = statEffects(KNIGHT_BASE_STATS, STAT_PER_POINT, KNIGHT_STAT_BONUS, STAT_STEP);
   const modifiers = statSkillModifiers(effects);
 
   it('AC-3: damage for every skill is the all-class damage bonus', () => {
@@ -288,9 +301,12 @@ describe('AC-3 / AC-4: statSkillModifiers', () => {
     expect(bonusFor(modifiers, 'cooldownMs', {})).toBeCloseTo(-effects.cooldownReduction, 12);
   });
 
-  it('AC-3: modifiers are only damage and cooldown, and carry no flat add', () => {
+  it('AC-3: modifiers are damage, cooldown and melee-family range/area bonuses, and carry no flat add', () => {
     for (const modifier of modifiers) {
-      expect(['damage', 'cooldownMs']).toContain(modifier.stat);
+      expect(['damage', 'cooldownMs', 'range', 'area']).toContain(modifier.stat);
+      if (modifier.stat === 'range' || modifier.stat === 'area') {
+        expect(modifier.filter).toEqual({ family: 'melee' });
+      }
       expect(modifier.add).toBe(0);
     }
   });

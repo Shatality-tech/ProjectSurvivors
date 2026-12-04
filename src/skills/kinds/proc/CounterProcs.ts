@@ -177,7 +177,9 @@ export class CounterProcs implements SkillKindBehaviour {
       this.blockCount++;
       // The flash is placed before the hit: a kill releases the enemy sprite.
       this.startFlash(thisSlot, enemy, nowMs);
-      this.options.hooks.hitEnemy(enemy, skill.stats.damage, skill.def.id);
+      // Counter Attack's answer is a sure crit (RO); other procs roll like any hit.
+      const critMode = skill.def.proc.sureCrit ? 'sure' : 'roll';
+      this.options.hooks.hitEnemy(enemy, skill.stats.damage, skill.def.id, critMode);
       this.options.onBlock(skill.def, nowMs);
       return true;
     }
@@ -281,7 +283,8 @@ export class CounterProcs implements SkillKindBehaviour {
       const dy = enemy.y - this.player.y;
       if (dx * dx + dy * dy > radiusSquared) continue;
       this.reflectHitCount++;
-      this.options.hooks.hitEnemy(enemy, damage, sourceId);
+      // A reflect is damage taken sent back, not an attack: it never crits.
+      this.options.hooks.hitEnemy(enemy, damage, sourceId, 'never');
     }
   }
 

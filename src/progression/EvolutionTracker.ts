@@ -95,9 +95,11 @@ export class EvolutionTracker {
 
   /**
    * The combined effect of the owned passive evolutions: kept base levels, skill modifiers and move
-   * speed bonus. Allocates: pick time only.
+   * speed bonus. `intPoints` (effective INT points) raises the flat add of the modifiers of an
+   * evolution with `intDamageAddPerPoint` (Enchant Blade); those rows are new objects, `EVOLUTIONS`
+   * is never mutated. Allocates: pick time only.
    */
-  passiveEffects(): PassiveEvolutionEffects {
+  passiveEffects(intPoints = 0): PassiveEvolutionEffects {
     const keptLevels: Partial<Record<PassiveId, number>> = {};
     const skillModifiers: StatModifier[] = [];
     let moveSpeedBonus = 0;
@@ -106,7 +108,12 @@ export class EvolutionTracker {
       if (definition.kind !== 'passive') continue;
       const base = evolution.originals[0] as PassiveId;
       if (definition.keptBaseLevel > 0) keptLevels[base] = definition.keptBaseLevel;
-      skillModifiers.push(...definition.skillModifiers);
+      const extraAdd = definition.intDamageAddPerPoint * intPoints;
+      for (const row of definition.skillModifiers) {
+        skillModifiers.push(
+          row.add > 0 && extraAdd > 0 ? { ...row, add: row.add + extraAdd } : row,
+        );
+      }
       moveSpeedBonus += definition.moveSpeedBonus;
     }
     return { keptLevels, skillModifiers, moveSpeedBonus };

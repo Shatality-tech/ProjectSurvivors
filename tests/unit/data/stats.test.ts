@@ -5,6 +5,7 @@ import {
   NO_CLASS_BONUS,
   STAT_COST,
   STAT_PER_POINT,
+  STAT_STEP,
 } from '../../../src/data/stats';
 import { CHARACTERS } from '../../../src/data/characters';
 import { NO_STAT_EFFECTS, statEffects } from '../../../src/progression/rules/stats';
@@ -30,7 +31,7 @@ describe('AC-1 / AC-4: data/stats', () => {
   it('AC-3: per-point values: STR 1.5 % damage, AGI 1.5 % speed, VIT 6 HP + 0.1 regen, INT 2 % XP, DEX 1.5 % cooldown, LUK 5 % pickup', () => {
     const base = { str: 1, agi: 1, vit: 1, int: 1, dex: 1, luk: 1 };
     const one = (id: keyof typeof base) =>
-      statEffects({ ...base, [id]: 2 }, STAT_PER_POINT, NO_CLASS_BONUS);
+      statEffects({ ...base, [id]: 2 }, STAT_PER_POINT, NO_CLASS_BONUS, STAT_STEP);
     expect(one('str').damageBonus).toBeCloseTo(0.015, 12);
     expect(one('agi').moveSpeedBonus).toBeCloseTo(0.015, 12);
     expect(one('vit').maxHpAdd).toBeCloseTo(6, 12);
@@ -45,6 +46,7 @@ describe('AC-1 / AC-4: data/stats', () => {
       { str: 2, agi: 1, vit: 2, int: 1, dex: 1, luk: 1 },
       STAT_PER_POINT,
       KNIGHT_STAT_BONUS,
+      STAT_STEP,
     );
     expect(effects.physicalDamageBonus).toBeCloseTo(0.03, 12);
     expect(effects.contactDamageCut).toBeCloseTo(0.3, 12);
@@ -55,6 +57,7 @@ describe('AC-1 / AC-4: data/stats', () => {
       { str: 50, agi: 1, vit: 50, int: 1, dex: 1, luk: 1 },
       STAT_PER_POINT,
       NO_CLASS_BONUS,
+      STAT_STEP,
     );
     expect(effects.physicalDamageBonus).toBe(NO_STAT_EFFECTS.physicalDamageBonus);
     expect(effects.contactDamageCut).toBe(NO_STAT_EFFECTS.contactDamageCut);

@@ -22,6 +22,11 @@ import type { LandingBlasts } from './LandingBlasts';
 export class StrikeLaunch {
   /** Enemies launched this run (a target the cast killed is not launched). */
   launchedCount = 0;
+  /**
+   * Planned path length (px, after STR's push scale and a boss's resistance) of the last launch
+   * the latest cast carried out, or null before the first. Read by the test state.
+   */
+  lastLaunchPathPx: number | null = null;
   /** Enemy-list index of each launched target, refilled per cast. */
   private readonly targetIndices: number[] = new Array<number>(MAX_LAUNCH_TARGETS).fill(-1);
   /** `collectOnLine` output per path (the target included), sized to the enemy pool. */
@@ -149,6 +154,9 @@ export class StrikeLaunch {
       this.hooks.hitEnemy(members[this.pathEnemies[i]!]!, damage, skill.def.id);
     }
     if (this.hooks.isRunEnded()) return;
+    if (this.plannedTargets > 0) {
+      this.lastLaunchPathPx = this.pathLengthPx[this.plannedTargets - 1]!;
+    }
     for (let k = 0; k < this.plannedTargets; k++) {
       this.launch(members[this.targetIndices[k]!]!, skill.launchDistancePx);
     }
@@ -198,7 +206,8 @@ export class StrikeLaunch {
     // The boss is launched a fraction as far (its knockback resistance), so its path is too.
     const isBoss = target === this.enemies.boss;
     const scale = isBoss ? STATUS_TUNING.defs.knockback.boss.strengthScale : 1;
-    this.pathLengthPx[k] = skill.launchDistancePx * scale;
+    // STR's push scale applies to the launch itself (through the hooks), so it applies to the path.
+    this.pathLengthPx[k] = skill.launchDistancePx * this.hooks.pushScale() * scale;
     launchPathEnd(target.x, target.y, player.x, player.y, this.pathLengthPx[k], this.pathEnd);
     this.pathCounts[k] = collectOnLine(
       target.x,

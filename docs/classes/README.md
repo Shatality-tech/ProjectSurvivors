@@ -107,7 +107,7 @@ All new spawned objects (zones, traps, companions, impacts) are pooled, followin
 2. **The class bonus sits on top:** a class's stats give it extra effects, so they are attractive without being the only choice.
 3. **Dumping costs more:** as in RO, a stat's next point costs more the higher it is (1 point below 10, 2 from 10, 3 from 20).
 
-**Points:** each level-up gives the skill card as before **plus 1 stat point**, spent on a row of the 6 stats on the level-up overlay or banked for later. Each class starts with its own base stats (Knight: high STR and VIT). Every 10 points in a stat may unlock a visible class bonus (as RO's bonuses at every 10). Stat effects are modifiers in the same tag pipeline as passives. Current stats show on the pause screen.
+**Points:** each level-up gives the skill card as before **plus 1 stat point**, spent on a row of the 6 stats on the level-up overlay or banked for later. Each class starts with its own base stats (Knight: high STR and VIT). Every full 10 of a stat's value adds one step for every class (STR +4 % damage, AGI +4 % move speed, VIT +20 max HP, INT +4 % XP gain, DEX -4 % cooldown, LUK +2 % crit chance), called out as `STR 10!` and shown with a star on the pause line; each class phase may add its own visible class step on top (as RO's bonuses at every 10). Stat effects are modifiers in the same tag pipeline as passives. Current stats show on the pause screen.
 
 | Stat | Every class (per point, first guess) | Class bonus (first guesses) |
 |---|---|---|
@@ -116,7 +116,7 @@ All new spawned objects (zones, traps, companions, impacts) are pooled, followin
 | VIT | +6 max HP, +0.1 HP/s regen | Knight: −0.3 contact damage taken (DEF); Crusader: block chance |
 | INT | +2 % XP gain, +2 % status and buff duration | Wizard: +4 % magic damage, +2 % area; Knight: scales Enchant Blade |
 | DEX | −1.5 % cooldowns (the existing cooldown cap applies) | Hunter: +1 arrow per 10 DEX, +1 pierce at 15 |
-| LUK | +5 % pickup radius, +0.5 % crit chance (crit ×1.5 with the RO burst) | Assassin: crit damage; Hunter: falcon chance (Blitz Beat is LUK-based in RO) |
+| LUK | +5 % pickup radius, +1 % crit chance (crit ×1.5 with the RO burst; owner 2026-12-03: 0.5 % was too weak) | Assassin: crit damage; Hunter: falcon chance (Blitz Beat is LUK-based in RO) |
 
 So a Knight wants STR and VIT, but DEX (cooldowns), AGI (kiting and gems), LUK (magnet) and INT (faster levels, longer Frenzy and burns) all stay real choices, and the rising cost stops an all-STR build. Exact numbers go to design-numbers in phase 43; each class phase adds its own bonuses.
 

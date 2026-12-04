@@ -48,6 +48,7 @@ export class TauntPuller {
     application.strength = pullPx;
     application.sourceX = enemy.x + dx / distancePx;
     application.sourceY = enemy.y + dy / distancePx;
-    this.hooks.applyStatus(enemy, 'knockback', application);
+    // A pull is not a push: STR's knockback bonus must not stretch it.
+    this.hooks.pullEnemy(enemy, application);
   }
 }

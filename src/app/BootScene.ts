@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { createDamageDigitFont } from '../art/damageFont';
+import { createCritBurstTexture } from '../art/critBurstTexture';
+import { createDamageDigitFonts } from '../art/damageFont';
 import { createGemTexture, createSkillTextures } from '../art/generatedTextures';
 import { createSheetTextures } from '../art/sheetTextures';
 import { createSoundIcons } from '../art/soundIcons';
@@ -34,7 +35,10 @@ export class BootScene extends Phaser.Scene {
     createSkillTextures(this);
     createStatusLookTextures(this);
     createGemTexture(this.textures);
-    this.registry.set(REGISTRY_KEYS.damageLetterSpacing, createDamageDigitFont(this));
+    const damageFonts = createDamageDigitFonts(this);
+    this.registry.set(REGISTRY_KEYS.damageLetterSpacing, damageFonts.normalLetterSpacing);
+    this.registry.set(REGISTRY_KEYS.damageCritLetterSpacing, damageFonts.critLetterSpacing);
+    createCritBurstTexture(this.textures);
     createSoundIcons(this);
 
     // Before any scene that plays sound starts: getAudio() throws until this has run.

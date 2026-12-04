@@ -38,6 +38,11 @@ export interface PassiveEvolutionDef {
   readonly skillModifiers: readonly StatModifier[];
   /** Fraction added to the move speed multiplier sum (0.2 = +20 %). */
   readonly moveSpeedBonus: number;
+  /**
+   * Flat damage added per effective INT point to each of `skillModifiers` that already has a flat
+   * add (Enchant Blade 0.4: INT 11 turns its +4 into +8); 0 for every other evolution.
+   */
+  readonly intDamageAddPerPoint: number;
 }
 
 /**
@@ -57,7 +62,7 @@ export interface SkillEvolutionDef {
 export type EvolutionDef = PassiveEvolutionDef | SkillEvolutionDef;
 
 /** All evolutions. They are never normal level-up cards: only a ready recipe offers one. */
-export const EVOLUTIONS: Readonly<Record<EvolutionId, EvolutionDef>> = {
+export const EVOLUTIONS = {
   tensionRelax: {
     id: 'tensionRelax',
     name: 'Tension Relax',
@@ -67,6 +72,7 @@ export const EVOLUTIONS: Readonly<Record<EvolutionId, EvolutionDef>> = {
     keptBaseLevel: 0,
     skillModifiers: [],
     moveSpeedBonus: 0,
+    intDamageAddPerPoint: 0,
   },
   sonicWave: {
     id: 'sonicWave',
@@ -108,6 +114,7 @@ export const EVOLUTIONS: Readonly<Record<EvolutionId, EvolutionDef>> = {
       { stat: 'cooldownMs', filter: {}, add: 0, bonus: -0.1 },
     ],
     moveSpeedBonus: 0,
+    intDamageAddPerPoint: 0,
   },
   auraBlade: {
     id: 'auraBlade',
@@ -118,6 +125,7 @@ export const EVOLUTIONS: Readonly<Record<EvolutionId, EvolutionDef>> = {
     keptBaseLevel: 5,
     skillModifiers: [{ stat: 'damage', filter: { family: 'melee' }, add: 5, bonus: 0.25 }],
     moveSpeedBonus: 0,
+    intDamageAddPerPoint: 0,
   },
   enchantBlade: {
     id: 'enchantBlade',
@@ -131,6 +139,7 @@ export const EVOLUTIONS: Readonly<Record<EvolutionId, EvolutionDef>> = {
       { stat: 'damage', filter: { family: 'melee' }, add: 4, bonus: 0.15 },
     ],
     moveSpeedBonus: 0,
+    intDamageAddPerPoint: 0.4,
   },
   dragonTraining: {
     id: 'dragonTraining',
@@ -144,6 +153,7 @@ export const EVOLUTIONS: Readonly<Record<EvolutionId, EvolutionDef>> = {
       { stat: 'damage', filter: { family: 'spear' }, add: 0, bonus: 0.15 },
     ],
     moveSpeedBonus: 0.2,
+    intDamageAddPerPoint: 0,
   },
   ignitionBreak: {
     id: 'ignitionBreak',
@@ -187,4 +197,4 @@ export const EVOLUTIONS: Readonly<Record<EvolutionId, EvolutionDef>> = {
     skill: 'stormBlast',
     effect: 'Launches 3 enemies; each lands with a wind blast',
   },
-};
+} as const satisfies Readonly<Record<EvolutionId, EvolutionDef>>;

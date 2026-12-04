@@ -78,6 +78,8 @@ export interface SkillProc {
   readonly trigger: ProcTrigger;
   /** Chance per trigger at level 1, in (0, 1]; `effectStrengthAdd` upgrades raise it. */
   readonly chance: number;
+  /** True when the answer hit is a sure crit (Counter Attack, as in RO); false rolls the crit chance. */
+  readonly sureCrit: boolean;
 }
 
 /**

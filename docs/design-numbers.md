@@ -447,6 +447,14 @@ Values live in `src/data/stats.ts` and `CharacterDef.baseStats` (`src/data/chara
 | Knight STR | +3 % damage per point for physical skills, on top of the 1.5 % |
 | Knight VIT | -0.3 contact damage per point, flat, after the multipliers; floor 1, never raises a hit |
 | Starting Knight | +18 % physical damage, x1.015 speed (152), 164 max HP, +0.4 HP/s, -1.5 % cooldowns, -1.2 contact damage |
+| STR knockback (all) | +2 % per point on every skill push distance (pulls unchanged); launch paths scale the same; boss scale after |
+| INT durations (all) | +2 % per point on on-hit status durations and `buff` active times (Endure, Frenzy); boss scale after |
+| LUK crit (all) | +1 % per point; crit x1.5 (last multiplier), rolled per skill hit on stream `crits` (none at 0 %); ticks and reflects never crit; Counter Attack's answer is a sure crit |
+| Crit look | number in a 1.3x larger crisp font, 28 px yellow-orange starburst behind it (temporary) |
+| Knight STR melee area | +2 % per point on `range` and `area` of `melee` skills (additive with other bonuses) |
+| Knight INT | Enchant Blade flat add 4 + 0.4 per INT point |
+| Every-10 step | per full 10 of the value: STR +4 % damage, AGI +4 % speed, VIT +20 max HP, INT +4 % XP, DEX -4 % cooldown (cap kept), LUK +2 % crit |
+| Starting Knight (43b) | also +8 % knockback and +8 % melee range/area; no crit, no step |
 | Overlay row | `Points: N` at y 432, six 100 x 44 px buttons (12 px gap) centred at y 485; keys 5 6 7 8 9 0 |
 
 ## Resolved questions

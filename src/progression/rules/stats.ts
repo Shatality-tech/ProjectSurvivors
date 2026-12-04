@@ -111,6 +111,26 @@ export interface StatPerPoint {
   readonly intXpGain: number;
   readonly dexCooldown: number;
   readonly lukPickupRadius: number;
+  /** Fraction added to every skill push distance per STR point. */
+  readonly strKnockback: number;
+  /** Fraction added to on-hit status and buff durations per INT point. */
+  readonly intDuration: number;
+  /** Crit chance fraction per LUK point. */
+  readonly lukCrit: number;
+}
+
+/**
+ * The every-10 bonus: each full `every` of a stat's value adds one step of that stat's amount.
+ * Fractions (0.04 = 4 %) except `vit`, which is flat max HP.
+ */
+export interface StatStepTable {
+  readonly every: number;
+  readonly str: number;
+  readonly agi: number;
+  readonly vit: number;
+  readonly int: number;
+  readonly dex: number;
+  readonly luk: number;
 }
 
 /** Per effective stat point, the extra a class gets on top of `StatPerPoint`. */
@@ -119,6 +139,8 @@ export interface ClassStatBonus {
   readonly strPhysicalDamage: number;
   /** Flat contact damage cut per VIT point. */
   readonly vitContactCut: number;
+  /** Extra range and area fraction for melee skills per STR point. */
+  readonly strMeleeArea: number;
 }
 
 /** What a set of stat values does to the run. Fractions are 0.015 = 1.5 %. */
@@ -138,6 +160,18 @@ export interface StatEffects {
   readonly pickupRadiusBonus: number;
   /** Flat contact damage cut, applied after the multipliers. */
   readonly contactDamageCut: number;
+  /** Fraction added to every skill push distance (not pulls). */
+  readonly knockbackBonus: number;
+  /** Fraction added to on-hit status durations and buff active times. */
+  readonly statusDurationBonus: number;
+  /** Chance (0..1+) that a skill hit crits. */
+  readonly critChance: number;
+  /** Fraction added to `range` and `area` of melee skills. */
+  readonly meleeAreaBonus: number;
+  /** Effective INT points (value - 1), for Enchant Blade's flat damage. */
+  readonly intPoints: number;
+  /** Every-10 steps reached per stat (floor(value / every)). */
+  readonly steps: Readonly<Record<StatId, number>>;
 }
 
 /** The effects of a class without stats: every field 0, so the pipeline adds nothing. */
@@ -151,16 +185,24 @@ export const NO_STAT_EFFECTS: StatEffects = {
   cooldownReduction: 0,
   pickupRadiusBonus: 0,
   contactDamageCut: 0,
+  knockbackBonus: 0,
+  statusDurationBonus: 0,
+  critChance: 0,
+  meleeAreaBonus: 0,
+  intPoints: 0,
+  steps: { str: 0, agi: 0, vit: 0, int: 0, dex: 0, luk: 0 },
 };
 
 /**
  * Effects of `values`. A stat counts `value - 1` points (RO's minimum 1 is "nothing"), so a class
- * at all 1s plays as it did before stats. Allocates: pick time only.
+ * at all 1s plays as it did before stats. Each full `step.every` of a value adds that stat's step
+ * on top. Allocates: pick time only.
  */
 export function statEffects(
   values: StatValues,
   perPoint: StatPerPoint,
   classBonus: ClassStatBonus,
+  step: StatStepTable,
 ): StatEffects {
   const str = values.str - 1;
   const agi = values.agi - 1;
@@ -168,22 +210,36 @@ export function statEffects(
   const int = values.int - 1;
   const dex = values.dex - 1;
   const luk = values.luk - 1;
+  const steps = {
+    str: Math.floor(values.str / step.every),
+    agi: Math.floor(values.agi / step.every),
+    vit: Math.floor(values.vit / step.every),
+    int: Math.floor(values.int / step.every),
+    dex: Math.floor(values.dex / step.every),
+    luk: Math.floor(values.luk / step.every),
+  };
   return {
-    damageBonus: perPoint.strDamage * str,
+    damageBonus: perPoint.strDamage * str + step.str * steps.str,
     physicalDamageBonus: classBonus.strPhysicalDamage * str,
-    moveSpeedBonus: perPoint.agiSpeed * agi,
-    maxHpAdd: perPoint.vitMaxHp * vit,
+    moveSpeedBonus: perPoint.agiSpeed * agi + step.agi * steps.agi,
+    maxHpAdd: perPoint.vitMaxHp * vit + step.vit * steps.vit,
     hpRegenAdd: perPoint.vitRegenPerSecond * vit,
-    xpGainBonus: perPoint.intXpGain * int,
-    cooldownReduction: perPoint.dexCooldown * dex,
+    xpGainBonus: perPoint.intXpGain * int + step.int * steps.int,
+    cooldownReduction: perPoint.dexCooldown * dex + step.dex * steps.dex,
     pickupRadiusBonus: perPoint.lukPickupRadius * luk,
     contactDamageCut: classBonus.vitContactCut * vit,
+    knockbackBonus: perPoint.strKnockback * str,
+    statusDurationBonus: perPoint.intDuration * int,
+    critChance: perPoint.lukCrit * luk + step.luk * steps.luk,
+    meleeAreaBonus: classBonus.strMeleeArea * str,
+    intPoints: int,
+    steps,
   };
 }
 
 /**
  * The effects that go through the skill stat pipeline: damage for every skill, damage for physical
- * skills (the class bonus) and a cooldown cut for every skill. Allocates: pick time only.
+ * skills (the class bonus), a cooldown cut for every skill and range/area for melee skills. Allocates: pick time only.
  */
 export function statSkillModifiers(effects: StatEffects): StatModifier[] {
   // `0 - x` rather than `-x`: no cut gives +0, not -0.
@@ -196,5 +252,7 @@ export function statSkillModifiers(effects: StatEffects): StatModifier[] {
       bonus: effects.physicalDamageBonus,
     },
     { stat: 'cooldownMs', filter: {}, add: 0, bonus: 0 - effects.cooldownReduction },
+    { stat: 'range', filter: { family: 'melee' }, add: 0, bonus: effects.meleeAreaBonus },
+    { stat: 'area', filter: { family: 'melee' }, add: 0, bonus: effects.meleeAreaBonus },
   ];
 }

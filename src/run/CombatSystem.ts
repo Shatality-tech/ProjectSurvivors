@@ -1,5 +1,7 @@
 import type Phaser from 'phaser';
+import { CRIT } from '../data/stats';
 import { TICK_ELEMENTS } from '../data/statuses';
+import { gameRng } from '../shared/rng';
 import type { Element } from '../skills/rules/skillTypes';
 import { getAudio } from '../audio/AudioDirector';
 import type { Enemy } from '../enemies/Enemy';
@@ -16,6 +18,7 @@ import type { Player } from '../player/Player';
 import type { GemSystem } from '../progression/GemSystem';
 import { projectileMayHit } from '../skills/rules/targeting';
 import type { Projectile } from '../skills/kinds/projectile/Projectile';
+import { critAmount, rollsCrit, type CritMode } from './rules/crit';
 import { DamageTally } from './rules/damageTally';
 import type { RunClock } from './rules/runClock';
 
@@ -48,6 +51,8 @@ export interface CombatParts {
    * for hits that took HP, after the outcome was checked.
    */
   readonly onContactLanded: (rawDamage: number, nowMs: number) => void;
+  /** Current crit chance (a fraction, from LUK). Read lazily at every rolled hit. */
+  readonly critChance: () => number;
 }
 
 /** Where damage comes from: a skill hit (counts toward freeze and sleep) or a poison / burn tick (never does). */
@@ -66,6 +71,20 @@ export class CombatSystem {
   statusTicks = 0;
   /** Damage dealt this run per source (skill id, or status for ticks); one tally per run. */
   readonly tally = new DamageTally();
+  /** Crits dealt this run (the state hook reads it). */
+  crits = 0;
+  /** The latest crit (skill credited and amount shown), or null before the first. Reused object. */
+  lastCrit: { sourceId: string; amount: number } | null = null;
+  /** The latest skill push after the STR scale (px), or null. Reused object (test state only). */
+  lastPush: { strengthPx: number } | null = null;
+  /** The latest non-knockback skill status after the INT scale, or null. Reused object. */
+  lastStatus: { status: StatusId; durationMs: number } | null = null;
+  private readonly critRecord = { sourceId: '', amount: 0 };
+  private readonly pushRecord = { strengthPx: 0 };
+  private readonly statusRecord: { status: StatusId; durationMs: number } = {
+    status: 'stun',
+    durationMs: 0,
+  };
   /** Filled per `applyStatus` call; kept here so applying allocates nothing. */
   private readonly statusTarget: StatusTarget = {
     x: 0,
@@ -140,7 +159,7 @@ export class CombatSystem {
     // A bolt hits each enemy life once; a pooled enemy gets a new life id on every spawn.
     if (projectile.hasHit(enemy.lifeId)) return;
     projectile.registerHit(enemy.lifeId);
-    this.damageEnemy(enemy, projectile.damage, 'hit', null, projectile.sourceId);
+    this.damageEnemy(enemy, projectile.damage, 'hit', null, projectile.sourceId, 'roll');
   };
 
   /**
@@ -150,6 +169,9 @@ export class CombatSystem {
    * toward freeze and sleep (`source` 'hit'); ticks never do. Ignored after the run ended or for an
    * inactive enemy. `element` colours the damage number (poison and burn ticks pass theirs).
    * `tallyKey` is the skill id (or status id for a tick) the shown amount is credited to in `tally`.
+   * `crit` says how the hit crits (see `CritMode`): a `roll` draws once from the `crits` stream, and
+   * only when the chance is above 0, so neutral-stat runs consume no RNG. A crit multiplies the
+   * amount by `CRIT.multiplier` last, after vulnerable, and is counted and shown larger.
    */
   readonly damageEnemy = (
     enemy: Enemy,
@@ -157,11 +179,17 @@ export class CombatSystem {
     source: DamageSource,
     element: Element | null,
     tallyKey: string,
+    crit: CritMode,
   ): void => {
     const { clock, enemies, gems, feel, damageNumbers, isRunEnded, checkOutcome } = this.parts;
     if (isRunEnded() || !enemy.active) return;
     const nowMs = clock.elapsedMs;
-    const amount = rawAmount * enemy.statuses.damageTakenMultiplier(nowMs);
+    let amount = rawAmount * enemy.statuses.damageTakenMultiplier(nowMs);
+    const isCrit = this.rollCrit(crit);
+    if (isCrit) {
+      amount = critAmount(amount, CRIT.multiplier);
+      this.recordCrit(tallyKey, amount);
+    }
     // The shown amount, overkill included; a hot path: this allocates only on a source's first hit.
     this.tally.add(tallyKey, amount);
     // Before takeDamage: a kill releases the sprite. A killed enemy's flash is cleared on respawn.
@@ -172,6 +200,7 @@ export class CombatSystem {
       amount,
       damageNumbers.tintFor(isBoss, element),
       nowMs,
+      isCrit,
     );
     feel.flashEnemy(enemy, nowMs);
     if (!enemy.takeDamage(amount)) {
@@ -193,6 +222,37 @@ export class CombatSystem {
       gems.drop(deathX, deathY, xp);
     }
   };
+
+  /** Whether this hit crits: `sure` always, `roll` by chance (no draw at 0 %), `never` no. */
+  private rollCrit(mode: CritMode): boolean {
+    if (mode === 'never') return false;
+    if (mode === 'sure') return true;
+    const chance = this.parts.critChance();
+    return chance > 0 && rollsCrit(chance, gameRng('crits').next());
+  }
+
+  /** Counts a crit and keeps it as `lastCrit` (one reused object). */
+  private recordCrit(sourceId: string, amount: number): void {
+    this.crits++;
+    this.critRecord.sourceId = sourceId;
+    this.critRecord.amount = amount;
+    this.lastCrit = this.critRecord;
+  }
+
+  /**
+   * Records what a skill status or push looked like after the stat scaling (`state().combat`
+   * reads it). A knockback goes to `lastPush`, every other status to `lastStatus`.
+   */
+  recordSkillStatus(status: StatusId, application: StatusApplication): void {
+    if (status === 'knockback') {
+      this.pushRecord.strengthPx = application.strength;
+      this.lastPush = this.pushRecord;
+      return;
+    }
+    this.statusRecord.status = status;
+    this.statusRecord.durationMs = application.durationMs;
+    this.lastStatus = this.statusRecord;
+  }
 
   /**
    * Puts `status` on `enemy` (the one path for every status source). Returns null after the run
@@ -236,7 +296,7 @@ export class CombatSystem {
       const damage = enemy.statuses.takeDueTick(status, nowMs);
       if (damage <= 0) return;
       this.statusTicks++;
-      this.damageEnemy(enemy, damage, 'tick', TICK_ELEMENTS[status], status);
+      this.damageEnemy(enemy, damage, 'tick', TICK_ELEMENTS[status], status, 'never');
     }
   }
 }

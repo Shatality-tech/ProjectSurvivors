@@ -34,6 +34,8 @@ export class CastLooks {
   private readonly lastCallMs = new Map<SkillId, number>();
   /** Each skill's call-out text, built once in `onSkillAdded` so `onCast` allocates no string. */
   private readonly callOutTexts = new Map<SkillId, string>();
+  /** While the run clock is before this, a stat call-out holds the text and skill call-outs skip. */
+  private statCallOutUntilMs = 0;
   private circlesShown = 0;
   private callOutsShown = 0;
 
@@ -92,13 +94,24 @@ export class CastLooks {
       this.circleStartMs = nowMs;
       this.circlesShown++;
     }
-    if (!def.callOut) return;
+    if (!def.callOut || nowMs < this.statCallOutUntilMs) return;
     const lastMs = this.lastCallMs.get(def.id) ?? Number.NaN;
     if (!callOutDue(lastMs, nowMs, CAST_LOOK.callOutMinGapMs)) return;
     this.callOut.setText(this.callOutTexts.get(def.id) ?? '');
     this.callOutStartMs = nowMs;
     this.lastCallMs.set(def.id, nowMs);
     this.callOutsShown++;
+  }
+
+  /**
+   * Shows `text` as the call-out at `nowMs` (the stat step call-out `STR 10!`, no per-skill gate).
+   * It keeps the text for its whole life: skill call-outs fired meanwhile are skipped. Not counted
+   * in `callOutCount` (that counts skill call-outs).
+   */
+  showText(text: string, nowMs: number): void {
+    this.callOut.setText(text);
+    this.callOutStartMs = nowMs;
+    this.statCallOutUntilMs = nowMs + CAST_LOOK.callOutDurationMs;
   }
 
   /** Places, scales and fades both looks for run-clock time `nowMs`; hides one once over. No allocation. */
@@ -111,6 +124,7 @@ export class CastLooks {
   hideEffects(): void {
     this.circleStartMs = Number.NaN;
     this.callOutStartMs = Number.NaN;
+    this.statCallOutUntilMs = 0;
     this.circle.setVisible(false);
     this.callOut.setVisible(false);
   }

@@ -345,6 +345,8 @@ export class LineThruster implements SkillKindBehaviour {
     application.strength = distancePx;
     application.sourceX = enemy.x - this.sequences.directionX(lineSlot) * direction;
     application.sourceY = enemy.y - this.sequences.directionY(lineSlot) * direction;
-    this.hooks.applyStatus(enemy, 'knockback', application);
+    // Direction -1 is Phantom Thrust's pull: STR's knockback bonus scales pushes only.
+    if (direction === 1) this.hooks.applyStatus(enemy, 'knockback', application);
+    else this.hooks.pullEnemy(enemy, application);
   }
 }
