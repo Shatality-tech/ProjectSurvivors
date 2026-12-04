@@ -31,9 +31,14 @@ All enemies chase the player in a straight line. Contact damage is dealt once on
 
 ## 3. XP and levels
 
-- **XP to go from level L to L+1:** `xpToNext(L) = 5 + 4·(L−1) + (L−1)²`
-- Values: L1→2: 5, L2→3: 10, L3→4: 17, L4→5: 26, L5→6: 37, L6→7: 50, L8→9: 82, L10→11: 122, L12→13: 170, L13→14: 197.
-- Cumulative XP to reach level 5 / 10 / 13: 58 / 393 / 830.
+- **XP to go from level L to L+1** (slice 15b, 2026-12-04; was `5 + 4·(L−1) + (L−1)²`): L1–9 from a table, then +10 per level.
+
+| L | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10+ |
+|---|---|---|---|---|---|---|---|---|---|---|
+| xpToNext | 5 | 10 | 25 | 50 | 60 | 170 | 190 | 210 | 240 | 240 + 10·(L − 9) |
+
+- Cumulative XP to reach level 5 / 8 / 10 / 19 / 25 / 40: 90 / 510 / 960 / 3 570 / 5 760 / 12 810. Targets (ro-migration §3): level ~8 at the stage 1 boss (4:00), 10 at ~5:00, 19 at ~9:00, 25 at ~11:30, 40 at ~19:00. L3–6 were smoothed so the slice 09 scripted Wizard run (2:30) keeps every level-up gap ≤ 45 s.
+- **Gem XP per stage:** a regular enemy's gem is worth `enemy.xp × StageDef.gemXpScale` (scaled once, at the drop). Prontera Culvert ×1, placeholder stage 2 ×3 (first guess: level 19 by 9:00 needs ~2.6× stage 1's income; retune in phase 17).
 - No level cap. Each level-up offers 3 unique choices (seeded). When fewer than 3 upgrades remain, empty slots are filled with **Heal: +30 HP** (capped at max HP).
 - One gem per kill, worth the enemy's XP. Excess XP carries over; several level-ups from one gem open the overlay once per level.
 
@@ -466,6 +471,14 @@ Values live in `src/data/stats.ts` and `CharacterDef.baseStats` (`src/data/chara
 | Enrage | stage time 5:00 with the boss alive: boss speed and contact damage ×1.3, spawns/s ×1.5 (max alive unchanged); no time loss |
 | Transition | boss kill → enemies and gems released (gem XP credited through the gem path, INT applies), "Stage clear" 2000 ms, then the next stage loads (stage time 0) with its name banner for 1500 ms while spawning runs |
 | Win | the last stage's boss kill |
+
+## 29. XP curve balance (slice 15b, 2026-12-04)
+
+| Item | Value |
+|---|---|
+| Knight balance (bot, smart picks, `--stats str,vit,str,dex`, `dist/`) | level 8 reached at circle 1 3:24, circle 2 3:24, roam 1 3:50, roam 2 never (level 7 at 5:00): median 3:37 (target 3:00–5:00 met). Level 2 at 0:15 / 0:13 / 0:38 / 0:34 (roam bots kill nothing early; same as before). Circle 1 died 3:24 at level 8, circle 2 died 4:00 at level 9 (before: both alive at 5:00, levels 14 / 12); roam 1 level 9, 847 kills; roam 2 level 7, 648 kills, both alive. Reported to the owner (phase 45). |
+| Wizard roam 1 | stage 1 boss killed, stage 2 by 5:00, level 8, 455 kills (before: level 14, 829 kills) |
+| Slice 09 scripted run (2:30) | level 6, gaps 15.8 / 14.9 / 32.9 / 32.2 / 44.9 / 9.5 s (limit 45 s) |
 
 ## Resolved questions
 

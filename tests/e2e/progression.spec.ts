@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { totalXpToReach, xpToNext } from '../../src/progression/rules/xpCurve';
 import {
   bringFireBoltToLevel5,
   choiceIndex,
@@ -275,8 +276,8 @@ test('AC-4: after Bolt L5 further level-ups offer only Heals', async ({ page }) 
   expect(s.skills[0]).toMatchObject({ id: 'fireBolt', level: 5, count: 3, pierce: 2 });
   expect(s.overlay).toBeNull();
 
-  // Level 5 needs 37 XP to reach 6.
-  await grantXp(page, 37);
+  // Level 5 needs xpToNext(5) XP to reach 6.
+  await grantXp(page, xpToNext(5));
   await step(page, 100);
   s = await state(page);
   expect(s.level).toBe(6);
@@ -328,13 +329,13 @@ test('AC-4: grantXp(0) changes nothing', async ({ page }) => {
   expect(s.overlay).toBeNull();
 });
 
-test('AC-4: two pages with seed 1 offer identical choices after grantXp(58)', async ({
+test('AC-4: two pages with seed 1 offer identical choices after grantXp(totalXpToReach(5))', async ({
   page,
   context,
 }) => {
   const setup = async (p: Page): Promise<void> => {
     await open(p);
-    await grantXp(p, 58);
+    await grantXp(p, totalXpToReach(5));
     await step(p, 100);
   };
   await setup(page);
@@ -474,4 +475,53 @@ test('AC-7: restart clears gems that were still on the field', async ({ page }) 
   await step(page, 100);
   const s = await state(page);
   expect(s.gems).toEqual({ active: 0, total: 200, xpTotal: 0 });
+});
+
+// ---------------------------------------------------------------- Slice 15b AC-3: new curve, same flow
+
+test('AC-3: at level 4 with 25 XP into the level the XP bar fraction is 50 %', async ({ page }) => {
+  await open(page);
+  await grantXp(page, totalXpToReach(4) + 25);
+  await step(page, 100);
+  for (let guard = 0; guard < 5 && (await state(page)).overlay === 'levelUp'; guard++) {
+    await pickUpgrade(page, 0);
+    await step(page, 100);
+  }
+  const s = await state(page);
+  expect(s.level).toBe(4);
+  expect(s.xp).toBe(25);
+  expect(s.xpToNext).toBe(50);
+  expect(s.xp / s.xpToNext).toBe(0.5);
+});
+
+test('AC-3: grantXp(totalXpToReach(5)) from a fresh run opens exactly 4 level-ups', async ({
+  page,
+}) => {
+  await open(page);
+  await grantXp(page, totalXpToReach(5));
+  await step(page, 100);
+  let s = await state(page);
+  expect(s.level).toBe(5);
+  expect(s.xp).toBe(0);
+  expect(s.overlay).toBe('levelUp');
+  for (let pick = 0; pick < 4; pick++) {
+    expect((await state(page)).overlay, `before pick ${pick + 1}`).toBe('levelUp');
+    await pickUpgrade(page, 0);
+    await step(page, 1);
+  }
+  s = await state(page);
+  expect(s.overlay).toBeNull();
+  expect(s.level).toBe(5);
+});
+
+test('AC-3: one XP short of totalXpToReach(5) is level 4 with 49 XP toward the next', async ({
+  page,
+}) => {
+  await open(page);
+  await grantXp(page, totalXpToReach(5) - 1);
+  await step(page, 100);
+  const s = await state(page);
+  expect(s.level).toBe(4);
+  expect(s.xp).toBe(xpToNext(4) - 1);
+  expect(s.xpToNext).toBe(50);
 });

@@ -58,6 +58,8 @@ export interface CombatParts {
   readonly onContactLanded: (rawDamage: number, nowMs: number) => void;
   /** Current crit chance (a fraction, from LUK). Read lazily at every rolled hit. */
   readonly critChance: () => number;
+  /** Current stage's multiplier on a regular enemy's gem XP. Read lazily at every kill. */
+  readonly gemXpScale: () => number;
 }
 
 /** Where damage comes from: a skill hit (counts toward freeze and sleep) or a poison / burn tick (never does). */
@@ -223,7 +225,7 @@ export class CombatSystem {
       onBossKilled();
     } else {
       getAudio().playSfx('kill', nowMs);
-      gems.drop(deathX, deathY, xp);
+      gems.drop(deathX, deathY, xp * this.parts.gemXpScale());
     }
   };
 

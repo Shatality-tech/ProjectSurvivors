@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createProgression } from '../../../src/progression/rules/progression';
+import { totalXpToReach } from '../../../src/progression/rules/xpCurve';
 
 describe('progression', () => {
   it('AC-1: starts at level 1, xp 0, xpToNext 5', () => {
@@ -36,9 +37,9 @@ describe('progression', () => {
     expect(progression.level).toBe(1);
     expect(progression.xp).toBe(0);
   });
-  it('AC-1: addXp(58) from fresh reaches level 5 with xp 0', () => {
+  it('AC-1: addXp(totalXpToReach(5)) from fresh reaches level 5 with xp 0', () => {
     const progression = createProgression();
-    expect(progression.addXp(58)).toBe(4);
+    expect(progression.addXp(totalXpToReach(5))).toBe(4);
     expect(progression.level).toBe(5);
     expect(progression.xp).toBe(0);
   });

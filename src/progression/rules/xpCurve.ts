@@ -1,13 +1,22 @@
+/** XP to go from level L to L + 1 for L = 1..9 (index L - 1). Mirrored in docs/design-numbers.md section 3. */
+const EARLY_XP_TO_NEXT = [5, 10, 25, 50, 60, 170, 190, 210, 240] as const;
+
+/** XP added to each step after the table ends (linear, Vampire Survivors style). */
+const LATE_XP_STEP = 10;
+
 /**
- * XP needed to go from `level` to level + 1: 5 + 4(L-1) + (L-1)^2 (docs/design-numbers.md).
+ * XP needed to go from `level` to level + 1: a table for levels 1-9, then the last table step plus
+ * `LATE_XP_STEP` per level above 9 (docs/design-numbers.md section 3).
  * RangeError unless `level` is an integer >= 1.
  */
 export function xpToNext(level: number): number {
   if (!Number.isInteger(level) || level < 1) {
     throw new RangeError(`Invalid level: ${level}`);
   }
-  const stepsAboveOne = level - 1;
-  return 5 + 4 * stepsAboveOne + stepsAboveOne * stepsAboveOne;
+  const lastTableLevel = EARLY_XP_TO_NEXT.length;
+  if (level <= lastTableLevel) return EARLY_XP_TO_NEXT[level - 1] as number;
+  const lastTableStep = EARLY_XP_TO_NEXT[lastTableLevel - 1] as number;
+  return lastTableStep + LATE_XP_STEP * (level - lastTableLevel);
 }
 
 /**

@@ -7,7 +7,7 @@ import { collectErrors } from './helpers/runHooks';
 const RUN_UNTIL_MS = 150000;
 const MAX_GAP_MS = 45000;
 
-test('AC-3: scripted run to 2:30 reaches level 7-10 with no level-up gap over 45 s and no errors', async ({
+test('AC-3: scripted run to 2:30 reaches level 5-7 with no level-up gap over 45 s and no errors', async ({
   page,
 }) => {
   test.setTimeout(180_000);
@@ -16,8 +16,8 @@ test('AC-3: scripted run to 2:30 reaches level 7-10 with no level-up gap over 45
 
   expect(finalState.gameOver, 'invincible run is still going').toBeNull();
   expect(finalState.elapsedMs).toBeGreaterThanOrEqual(RUN_UNTIL_MS);
-  expect(finalState.level).toBeGreaterThanOrEqual(7);
-  expect(finalState.level).toBeLessThanOrEqual(10);
+  expect(finalState.level).toBeGreaterThanOrEqual(5);
+  expect(finalState.level).toBeLessThanOrEqual(7);
 
   let previous = 0;
   const gaps: number[] = [];

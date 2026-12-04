@@ -429,6 +429,7 @@ export class GameScene extends Phaser.Scene {
       tryCounter: (enemy, nowMs) => this.skills.onContactAttempt(enemy, nowMs),
       onContactLanded: (rawDamage, nowMs) => this.skills.onContactLanded(rawDamage, nowMs),
       critChance: () => this.stats.effects.critChance,
+      gemXpScale: () => this.stages.def.gemXpScale,
     });
     this.evolutions = new EvolutionTracker(this.player.character.evolutions);
     // No pool and no RNG, so creating it here leaves the creation order of everything else as is.

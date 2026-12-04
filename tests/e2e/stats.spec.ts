@@ -597,7 +597,7 @@ test.describe('AC-5: the Wizard is unchanged', () => {
     expect(s.kills).toBe(62);
     expect(s.level).toBe(3);
     expect(s.xp).toBe(1);
-    expect(s.xpToNext).toBe(17);
+    expect(s.xpToNext).toBe(25);
     expect(s.player!.hp).toBe(80);
     expect(s.player!.maxHp).toBe(100);
   });

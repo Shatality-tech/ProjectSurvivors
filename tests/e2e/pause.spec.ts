@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { totalXpToReach } from '../../src/progression/rules/xpCurve';
 import {
   collectErrors,
   grantXp,
@@ -273,7 +274,7 @@ const repeatKeydown = (page: Page, key: string, code: string, keyCode: number) =
 
 test('Review: holding key 1 on the level-up overlay spends exactly one pick', async ({ page }) => {
   await open(page);
-  await grantXp(page, 58);
+  await grantXp(page, totalXpToReach(5));
   await step(page, 100);
   expect((await state(page)).overlay).toBe('levelUp');
 

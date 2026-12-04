@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { xpToNext } from '../../src/progression/rules/xpCurve';
 import {
   grantXp,
   pickUpgrade,
@@ -168,9 +169,10 @@ test('AC-4: two queued level-ups: skipping the evolution on the first still offe
   await openReadyKnight(page);
   await setUpgradePool(page, null);
   const progress = await page.evaluate(
-    () => window.__test!.state() as unknown as { xp: number; xpToNext: number },
+    () => window.__test!.state() as unknown as { level: number; xp: number; xpToNext: number },
   );
-  await grantXp(page, progress.xpToNext - progress.xp + 200); // several level-ups at once
+  // Finish this level and the next one: exactly two level-ups queued.
+  await grantXp(page, progress.xpToNext - progress.xp + xpToNext(progress.level + 1));
   await step(page, 100);
   expect((await read(page)).levelUp!.evolution).toBe('tensionRelax');
   await pickUpgrade(page, 0);

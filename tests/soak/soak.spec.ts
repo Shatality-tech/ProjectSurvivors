@@ -32,7 +32,7 @@ interface SoakState {
   orbitBlades: unknown[];
   pools: { name: string; active: number; total: number }[];
   boss: { alive: boolean } | null;
-  stage: { index: number };
+  stage: { index: number; transition: string | null };
   gameOver: { outcome: string; timeMs: number } | null;
   skills: { id: string }[];
 }
@@ -94,8 +94,9 @@ async function runSoak(
 
     if (current.elapsedMs >= BOSS_FROM_MS) {
       const won = current.gameOver?.outcome === 'won';
-      // Slice 15: killing the stage 1 boss loads stage 2, so the boss may be gone (stage index 2).
-      const clearedStage = current.stage.index > 1;
+      // Slice 15: killing the stage 1 boss loads stage 2, so the boss may be gone (stage index 2), or
+      // be dead during the 2 s "Stage clear" window (transition 'clear', index still 1).
+      const clearedStage = current.stage.index > 1 || current.stage.transition === 'clear';
       expect(
         current.boss!.alive || won || clearedStage,
         `chunk ${chunks}: boss active, won or stage cleared`,

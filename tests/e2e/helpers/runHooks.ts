@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { totalXpToReach } from '../../../src/progression/rules/xpCurve';
 
 // Local shapes of the slice 05 hook API and state additions (docs/slices/05-progression-pause.md).
 // Kept local, like the earlier slice specs, so these files do not depend on debug/testApi/types.ts typing.
@@ -122,12 +123,12 @@ export function collectErrors(page: Page): string[] {
 }
 
 /**
- * Brings Bolt to level 5: grantXp(58) gives 4 level-ups, each answered with the Bolt card, then one
+ * Brings Bolt to level 5: grantXp(totalXpToReach(5)) gives 4 level-ups, each answered with the Bolt card, then one
  * step so the run resumes. Leaves the overlay closed.
  */
 export async function bringFireBoltToLevel5(page: Page): Promise<void> {
   await setUpgradePool(page, ['fireBolt']);
-  await grantXp(page, 58);
+  await grantXp(page, totalXpToReach(5));
   await step(page, 100);
   for (let pick = 0; pick < 4; pick++) {
     await pickFireBolt(page);

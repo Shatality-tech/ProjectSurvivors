@@ -133,3 +133,23 @@ describe('AC-1: EnemyDef.role', () => {
     }
   });
 });
+
+describe('Slice 15b AC-2: StageDef.gemXpScale', () => {
+  it('AC-2: every stage has a positive integer gemXpScale', () => {
+    for (const stage of STAGES) {
+      expect(Number.isInteger(stage.gemXpScale), stage.id).toBe(true);
+      expect(stage.gemXpScale, stage.id).toBeGreaterThan(0);
+    }
+  });
+
+  it('AC-2: Prontera Culvert pays 1x and the placeholder stage 2 pays 3x', () => {
+    expect(stageAt(STAGES, 1).gemXpScale).toBe(1);
+    expect(stageAt(STAGES, 2).gemXpScale).toBe(3);
+  });
+
+  it('AC-2: scaled gem values are integers (walker 3, brute 12 on stage 2)', () => {
+    const stage = stageAt(STAGES, 2);
+    expect(ENEMIES[stage.roster.walker].xp * stage.gemXpScale).toBe(3);
+    expect(ENEMIES[stage.roster.brute].xp * stage.gemXpScale).toBe(12);
+  });
+});

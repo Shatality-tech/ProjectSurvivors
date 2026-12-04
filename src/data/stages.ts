@@ -21,6 +21,8 @@ export interface StageDef {
   readonly bossId: 'boss';
   readonly bossAtMs: number;
   readonly enrageAtMs: number;
+  /** Integer multiplier on a regular enemy's gem XP in this stage (the boss drops no gem). */
+  readonly gemXpScale: number;
 }
 
 /**
@@ -38,6 +40,7 @@ export const STAGES: readonly StageDef[] = [
     bossId: 'boss',
     bossAtMs: BOSS_SPAWN_MS,
     enrageAtMs: ENRAGE_AT_MS,
+    gemXpScale: 1,
   },
   {
     id: 'placeholderField',
@@ -49,6 +52,7 @@ export const STAGES: readonly StageDef[] = [
     bossId: 'boss',
     bossAtMs: BOSS_SPAWN_MS,
     enrageAtMs: ENRAGE_AT_MS,
+    gemXpScale: 3,
   },
 ];
 
