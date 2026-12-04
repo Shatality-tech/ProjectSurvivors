@@ -273,3 +273,23 @@ test('AC-1: state() before ready does not throw', async ({ page }) => {
   await step(page, 1000);
   expect((await state(page)).frames).toBe(60);
 });
+
+// Regression (CI, 2026-12-04): thousands of single-frame step() calls in one evaluate each rendered
+// a frame; software WebGL queued them all and the next page action timed out (36 s backlog).
+test('Regression: 1920 single-frame steps render only a few frames and keep the camera on the player', async ({
+  page,
+}) => {
+  await open(page);
+  await setPickupOff(page);
+  await page.evaluate(() => window.__test!.setMove(1, 0));
+  const before = await page.evaluate(() => window.__test!.renderedFrames());
+  await page.evaluate(() => {
+    for (let frame = 0; frame < 1920; frame++) window.__test!.step(17);
+  });
+  const s = await state(page);
+  expect(s.frames).toBe(1920);
+  const rendered = await page.evaluate(() => window.__test!.renderedFrames());
+  expect(rendered - before).toBeLessThan(100);
+  expect(Math.abs(s.camera!.centerX - s.player!.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(s.camera!.centerY - s.player!.y)).toBeLessThanOrEqual(1);
+});

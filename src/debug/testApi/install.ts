@@ -45,6 +45,7 @@ export function installTestHooks(game: Phaser.Game, options: TestHookOptions): v
       stepper.runFrames(Math.round(ms / FRAME_MS));
     },
     setMove: (x, y) => setMoveOverride(x, y),
+    renderedFrames: () => stepper.renderedFrames,
     setInvincible: (on) => setInvincible(on),
     setSpawning: (on) => setSpawningEnabled(on),
     setSkills: (on, id) => commands.setSkills(on, id),

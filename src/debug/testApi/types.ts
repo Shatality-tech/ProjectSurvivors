@@ -472,6 +472,11 @@ export interface TestApi {
   ready: boolean;
   step(ms: number): void;
   setMove(x: number, y: number): void;
+  /**
+   * Frames the test stepper has rendered so far. Real-time dependent (renders inside a fast burst
+   * of steps are skipped), so it is kept out of `state()`, which same-seed tests compare whole.
+   */
+  renderedFrames(): number;
   setInvincible(on: boolean): void;
   /**
    * Puts the running run in stage `n` (1..2) at stage time 0: every enemy (boss too) and gem is
