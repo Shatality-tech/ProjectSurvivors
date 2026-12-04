@@ -6,6 +6,7 @@ import {
   wantsClickToBegin,
   wantsMenu,
 } from '../../../src/app/launchParams';
+import { CHARACTER_PICKS } from '../../../src/data/characters';
 
 describe('launch params', () => {
   it('AC-2: seed=42 gives 42', () => {
@@ -149,6 +150,11 @@ describe('characterFromUrl (slice 16)', () => {
     expect(characterFromUrl('?test=1&seed=1&class=knight')).toBe('knight');
     expect(characterFromUrl('?test=1&seed=1&class=wizard')).toBe('wizard');
     expect(characterFromUrl('?class=knight&test=1')).toBe('knight');
+  });
+
+  it('owner 2026-12-04: class=wizard still gives wizard although its menu card is locked', () => {
+    expect(CHARACTER_PICKS.find((pick) => pick.name === 'Wizard')?.character).toBeNull();
+    expect(characterFromUrl('?test=1&class=wizard')).toBe('wizard');
   });
 
   it('AC-3: an absent class param gives null', () => {

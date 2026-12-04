@@ -45,15 +45,6 @@ async function clickGame(page: Page, point: { x: number; y: number }): Promise<v
 
 const selectedCard = async (page: Page): Promise<number> => (await read(page)).menu!.selected;
 
-async function waitForSelected(page: Page, index: number): Promise<void> {
-  await page.waitForFunction(
-    (expected) =>
-      (window.__test?.state() as unknown as { menu: { selected: number } | null }).menu
-        ?.selected === expected,
-    index,
-  );
-}
-
 async function waitForRun(page: Page): Promise<void> {
   await page.waitForFunction(() => window.__test?.ready === true);
 }
@@ -65,7 +56,8 @@ async function openRun(page: Page, extra: string): Promise<void> {
 }
 
 test.describe('AC-2: character select', () => {
-  test('AC-2: the menu shows 4 cards in order with Knight highlighted, Archer and Thief locked', async ({
+  // Owner 2026-12-04: the Wizard card is locked while the work is Knight-only (class=wizard still works in tests).
+  test('AC-2: the menu shows 4 cards in order with Knight highlighted, Wizard, Archer and Thief locked', async ({
     page,
   }) => {
     await openMenu(page);
@@ -73,7 +65,7 @@ test.describe('AC-2: character select', () => {
     expect(s.menu).not.toBeNull();
     expect(s.menu!.cards).toEqual([
       { name: 'Knight', character: 'knight', locked: false },
-      { name: 'Wizard', character: 'wizard', locked: false },
+      { name: 'Wizard', character: null, locked: true },
       { name: 'Archer', character: null, locked: true },
       { name: 'Thief', character: null, locked: true },
     ]);
@@ -93,54 +85,23 @@ test.describe('AC-2: character select', () => {
     expect((await read(page)).menu).toBeNull();
   });
 
-  test('AC-2: clicking a locked card (Archer, Thief) changes nothing', async ({ page }) => {
+  test('AC-2: clicking a locked card (Wizard, Archer, Thief) changes nothing', async ({ page }) => {
     await openMenu(page);
-    await clickGame(page, CARD_CENTRES[2]!);
-    await page.waitForTimeout(300);
-    let s = await read(page);
-    expect(s.scene).toBe('Menu');
-    expect(s.menu!.selected).toBe(0);
-
-    await clickGame(page, CARD_CENTRES[3]!);
-    await page.waitForTimeout(300);
-    s = await read(page);
-    expect(s.scene).toBe('Menu');
-    expect(s.menu!.selected).toBe(0);
+    for (const card of [1, 2, 3]) {
+      await clickGame(page, CARD_CENTRES[card]!);
+      await page.waitForTimeout(300);
+      const s = await read(page);
+      expect(s.scene).toBe('Menu');
+      expect(s.menu!.selected).toBe(0);
+    }
   });
 
-  test('AC-2: clicking a locked card while Wizard is highlighted keeps Wizard', async ({
-    page,
-  }) => {
-    await openMenu(page);
-    await clickGame(page, CARD_CENTRES[1]!);
-    await waitForSelected(page, 1);
-    await clickGame(page, CARD_CENTRES[2]!);
-    await page.waitForTimeout(300);
-    expect(await selectedCard(page)).toBe(1);
-  });
-
-  test('AC-2: clicking the Wizard card highlights it, clicking Knight goes back', async ({
-    page,
-  }) => {
-    await openMenu(page);
-    await clickGame(page, CARD_CENTRES[1]!);
-    await waitForSelected(page, 1);
-    await clickGame(page, CARD_CENTRES[0]!);
-    await waitForSelected(page, 0);
-    expect((await read(page)).scene).toBe('Menu');
-  });
-
-  test('AC-2: Right, Right, Left ends on Knight (the locked cards are skipped and the end stops)', async ({
-    page,
-  }) => {
+  test('AC-2: Right stays on Knight (every card to its right is locked)', async ({ page }) => {
     await openMenu(page);
     await page.keyboard.press('ArrowRight');
-    await waitForSelected(page, 1);
     await page.keyboard.press('ArrowRight');
     await page.waitForTimeout(300);
-    expect(await selectedCard(page)).toBe(1);
-    await page.keyboard.press('ArrowLeft');
-    await waitForSelected(page, 0);
+    expect(await selectedCard(page)).toBe(0);
   });
 
   test('AC-2: Left at the first card stays on Knight', async ({ page }) => {
@@ -150,12 +111,12 @@ test.describe('AC-2: character select', () => {
     expect(await selectedCard(page)).toBe(0);
   });
 
-  test('AC-2: D and A move the highlight like Right and Left', async ({ page }) => {
+  test('AC-2: D and A keep Knight like Right and Left', async ({ page }) => {
     await openMenu(page);
     await page.keyboard.press('d');
-    await waitForSelected(page, 1);
     await page.keyboard.press('a');
-    await waitForSelected(page, 0);
+    await page.waitForTimeout(300);
+    expect(await selectedCard(page)).toBe(0);
   });
 
   test('AC-2: Enter with Knight highlighted starts a Knight run (140 HP, speed 150, Bash L1)', async ({
@@ -186,28 +147,15 @@ test.describe('AC-2: character select', () => {
     expect((await read(page)).character).toBe('knight');
   });
 
-  test('AC-2: Wizard clicked then Start (button) gives a Wizard run (100 HP, speed 160, Fire Bolt L1)', async ({
+  test('AC-2: the Wizard card clicked then Start still gives a Knight run (Wizard locked)', async ({
     page,
   }) => {
     await openMenu(page);
     await clickGame(page, CARD_CENTRES[1]!);
-    await waitForSelected(page, 1);
+    await page.waitForTimeout(300);
     await clickGame(page, START_BUTTON_CENTRE);
     await waitForRun(page);
-    const s = await read(page);
-    expect(s.character).toBe('wizard');
-    expect(s.player!.maxHp).toBe(100);
-    expect(s.player!.speed).toBe(160);
-    expect(s.skills.map((skill) => `${skill.id}:${skill.level}`)).toEqual(['fireBolt:1']);
-  });
-
-  test('AC-2: Wizard picked with the keyboard then Enter gives a Wizard run', async ({ page }) => {
-    await openMenu(page);
-    await page.keyboard.press('ArrowRight');
-    await waitForSelected(page, 1);
-    await page.keyboard.press('Enter');
-    await waitForRun(page);
-    expect((await read(page)).character).toBe('wizard');
+    expect((await read(page)).character).toBe('knight');
   });
 
   test('AC-2: a fresh run from the menu starts at frame 0, elapsed 0', async ({ page }) => {
@@ -219,18 +167,11 @@ test.describe('AC-2: character select', () => {
     expect(s.elapsedMs).toBe(0);
   });
 
-  for (const pick of [
-    { name: 'Knight', index: 0, character: 'knight' },
-    { name: 'Wizard', index: 1, character: 'wizard' },
-  ]) {
+  for (const pick of [{ name: 'Knight', character: 'knight' }]) {
     test(`AC-2: after a death the GameOver restart keeps the same class (${pick.name})`, async ({
       page,
     }) => {
       await openMenu(page);
-      if (pick.index > 0) {
-        await page.keyboard.press('ArrowRight');
-        await waitForSelected(page, pick.index);
-      }
       await page.keyboard.press('Enter');
       await waitForRun(page);
       await page.evaluate(() =>

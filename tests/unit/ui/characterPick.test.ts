@@ -65,12 +65,13 @@ describe('AC-2: nextUnlockedIndex', () => {
     expect(JSON.stringify(picks)).toBe(copy);
   });
 
+  // Owner 2026-12-04: only the Knight card is unlocked while the work is Knight-only.
   it('AC-2: the real menu list: Right, Right, Left from Knight ends on Knight', () => {
     let index = 0;
     index = nextUnlockedIndex(CHARACTER_PICKS, index, RIGHT);
-    expect(index).toBe(1);
+    expect(index).toBe(0);
     index = nextUnlockedIndex(CHARACTER_PICKS, index, RIGHT);
-    expect(index).toBe(1);
+    expect(index).toBe(0);
     index = nextUnlockedIndex(CHARACTER_PICKS, index, LEFT);
     expect(index).toBe(0);
   });

@@ -149,10 +149,13 @@ export interface CharacterPick {
   readonly character: CharacterId | null;
 }
 
-/** The menu cards, left to right (Ragnarok Online class order). */
+/**
+ * The menu cards, left to right (Ragnarok Online class order). The Wizard card is locked while the
+ * work is Knight-only (owner, 2026-12-04); its class still runs through `class=wizard` in test mode.
+ */
 export const CHARACTER_PICKS: readonly CharacterPick[] = [
   { name: 'Knight', character: 'knight' },
-  { name: 'Wizard', character: 'wizard' },
+  { name: 'Wizard', character: null },
   { name: 'Archer', character: null },
   { name: 'Thief', character: null },
 ];

@@ -122,10 +122,10 @@ describe('slice 16: Knight and the class list', () => {
     expect(CHARACTERS.knight.skillPool).toContain('magnumBreak');
   });
 
-  it('AC-1: CHARACTER_PICKS is Knight, Wizard, Archer (locked), Thief (locked), in that order', () => {
+  it('owner 2026-12-04: CHARACTER_PICKS is Knight, then Wizard, Archer and Thief locked (Knight-only menu)', () => {
     expect(CHARACTER_PICKS).toEqual([
       { name: 'Knight', character: 'knight' },
-      { name: 'Wizard', character: 'wizard' },
+      { name: 'Wizard', character: null },
       { name: 'Archer', character: null },
       { name: 'Thief', character: null },
     ]);
