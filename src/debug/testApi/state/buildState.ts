@@ -82,6 +82,17 @@ export function buildState(game: Phaser.Game, ready: boolean, seed: number): Tes
     regenPerSecond: run ? run.player.regenPerSecondAt(run.clock.elapsedMs) : 0,
     enemyTypes: (run ? countEnemiesByType(run.enemies) : undefined) ?? null,
     boss: run ? bossState(run) : null,
+    stage: run
+      ? {
+          index: run.stages.index,
+          id: run.stages.def.id,
+          name: run.stages.def.name,
+          stageMs: run.stages.stageMs,
+          enraged: run.stages.enraged,
+          transition: run.stages.transition,
+        }
+      : null,
+    stageBanner: run?.stageBanner.text ?? null,
     projectiles: run
       ? { active: run.skills.projectiles.activeCount(), total: run.skills.projectiles.totalCount() }
       : null,
@@ -205,6 +216,7 @@ function bossState(run: GameScene): TestState['boss'] {
     y: alive ? enemies.boss.y : 0,
     spawns: enemies.bossSpawns,
     recycled: enemies.bossRecycledCount,
+    enrageFactor: enemies.bossAlive() ? enemies.boss.enrageFactor : enemies.bossEnrageFactor,
   };
 }
 

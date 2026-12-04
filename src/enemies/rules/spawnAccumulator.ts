@@ -6,6 +6,8 @@ export interface SpawnAccumulator {
    * RangeError for negative or non-finite deltaMs or spawnsPerSecond (credit is left unchanged).
    */
   advance(deltaMs: number, spawnsPerSecond: number): number;
+  /** Drops all credit (a new stage starts from none). */
+  reset(): void;
 }
 
 /** Creates an accumulator with no credit. */
@@ -27,6 +29,9 @@ export function createSpawnAccumulator(): SpawnAccumulator {
       }
       if (credit < 0) credit = 0;
       return due;
+    },
+    reset(): void {
+      credit = 0;
     },
   };
 }

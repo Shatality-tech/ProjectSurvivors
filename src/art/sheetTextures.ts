@@ -3,6 +3,8 @@ import {
   BUFF_ICON_ART,
   ENEMY_ART,
   GROUND_ART,
+  GROUND_RECOLORS,
+  type GroundId,
   ORBIT_BLADE_ART,
   SHEET,
   STRIKE_LOOK_ART,
@@ -13,6 +15,7 @@ import {
   BUFF_ICON_TEXTURE_KEYS,
   CHARACTER_TEXTURE_KEYS,
   ENEMY_TEXTURE_KEYS,
+  GROUND_TEXTURE_KEYS,
   TEXTURE_KEYS,
 } from '../shared/textureKeys';
 import { createCanvasTexture, cssColor, uploadAsPixelArt } from './canvasTexture';
@@ -81,7 +84,9 @@ export function createSheetTextures(
       art.tint,
     );
   }
-  drawGroundTexture(textures, sheet);
+  for (const groundId of Object.keys(GROUND_TEXTURE_KEYS) as GroundId[]) {
+    drawGroundTexture(textures, sheet, groundId);
+  }
   return sourceFrames;
 }
 
@@ -122,14 +127,15 @@ function washInColor(context: CanvasRenderingContext2D, size: number, color: num
   context.globalCompositeOperation = 'source-over';
 }
 
-/** The ground: GROUND_ART.layout drawn tile by tile, then recoloured. */
+/** One ground: GROUND_ART.layout drawn tile by tile, then recoloured with that ground's swaps. */
 function drawGroundTexture(
   textures: Phaser.Textures.TextureManager,
   sheet: Phaser.Textures.Texture,
+  groundId: GroundId,
 ): void {
   const tileSize = GROUND_ART.drawnTileSize;
   const side = GROUND_ART.layout.length * tileSize;
-  const texture = createCanvasTexture(textures, TEXTURE_KEYS.ground, side, side);
+  const texture = createCanvasTexture(textures, GROUND_TEXTURE_KEYS[groundId], side, side);
   const context = texture.getContext();
   context.imageSmoothingEnabled = false;
   for (let row = 0; row < GROUND_ART.layout.length; row++) {
@@ -138,7 +144,7 @@ function drawGroundTexture(
       drawSheetFrame(sheet, context, cells[column]!, column * tileSize, row * tileSize, tileSize);
     }
   }
-  recolorGround(context, side);
+  recolorGround(context, side, GROUND_RECOLORS[groundId]);
   uploadAsPixelArt(texture);
 }
 
@@ -156,13 +162,18 @@ function drawSheetFrame(
   context.drawImage(image, tile.cutX, tile.cutY, SHEET.tileSize, SHEET.tileSize, x, y, size, size);
 }
 
-/** Replaces exact RGB matches from GROUND_ART.recolor in place (alpha kept). */
-function recolorGround(context: CanvasRenderingContext2D, side: number): void {
+/** Replaces exact RGB matches from `swaps` in place (alpha kept). No swaps leaves the pack's colours. */
+function recolorGround(
+  context: CanvasRenderingContext2D,
+  side: number,
+  swaps: readonly { readonly from: number; readonly to: number }[],
+): void {
+  if (swaps.length === 0) return;
   const image = context.getImageData(0, 0, side, side);
   const pixels = image.data;
   for (let i = 0; i < pixels.length; i += 4) {
     const rgb = (pixels[i]! << 16) | (pixels[i + 1]! << 8) | pixels[i + 2]!;
-    for (const { from, to } of GROUND_ART.recolor) {
+    for (const { from, to } of swaps) {
       if (rgb !== from) continue;
       pixels[i] = (to >> 16) & 0xff;
       pixels[i + 1] = (to >> 8) & 0xff;

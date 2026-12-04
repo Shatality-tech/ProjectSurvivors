@@ -8,7 +8,15 @@ import {
   spawn,
   step,
 } from './helpers/runHooks';
-import { bossDistance, bossOf, openWave, quietRun, setSpawning, state } from './helpers/waves';
+import {
+  bossDistance,
+  bossOf,
+  openWave,
+  quietRun,
+  setSpawning,
+  setStage,
+  state,
+} from './helpers/waves';
 
 // Slice 06 AC-3 (boss) and AC-4 (killing the boss wins).
 
@@ -131,9 +139,11 @@ test('AC-3: the boss is never recycled with fresh HP (kiting keeps the damage de
   expect(await bossDistance(page)).toBeLessThanOrEqual(902);
 });
 
-test('AC-4: Bolt L5 kills the boss and wins before time runs out', async ({ page }) => {
+test('AC-4: Bolt L5 kills the boss and wins the last stage', async ({ page }) => {
   test.setTimeout(300_000);
   await openWave(page);
+  // Slice 15: a stage 1 boss kill loads stage 2; the last stage's boss kill wins.
+  await setStage(page, 2);
   await setSpawning(page, false);
   await setPickup(page, false);
   await bringFireBoltToLevel5(page);
@@ -161,6 +171,7 @@ test('AC-4: killing a hook-spawned boss early also wins, with no gem and one kil
 }) => {
   const errors = collectErrors(page);
   await openWave(page);
+  await setStage(page, 2); // slice 15: only the last stage's boss kill wins
   await setSpawning(page, false);
   await setPickup(page, false);
   await bringFireBoltToLevel5(page);

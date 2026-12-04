@@ -23,15 +23,31 @@ export interface BossState {
   y: number;
   spawns: number;
   recycled: number;
+  /** Slice 15: 1, or 1.3 once the stage is enraged. */
+  enrageFactor: number;
 }
 export interface RunSummaryState {
-  outcome: 'won' | 'died' | 'timeUp';
+  outcome: 'won' | 'died';
   timeMs: number;
   kills: number;
   level: number;
 }
+/** Slice 15: `state().stage`. */
+export interface StageState {
+  index: number;
+  id: string;
+  name: string;
+  stageMs: number;
+  enraged: boolean;
+  transition: 'clear' | 'name' | null;
+}
 export type WaveState = Omit<ProgressionState, 'gameOver'> & {
+  stage: StageState;
+  stageBanner: string | null;
+  hud: { stage: string } | null;
   enemyTypes: EnemyTypeCounts | null;
+  enemyList: { type: string; x: number; y: number; hp: number }[];
+  player: { x: number; y: number; hp: number; maxHp: number; speed: number } | null;
   boss: BossState | null;
   gameOver: RunSummaryState | null;
 };
@@ -76,3 +92,17 @@ export async function bossDistance(page: Page): Promise<number> {
   expect(s.boss!.alive).toBe(true);
   return Math.hypot(s.boss!.x - s.player!.x, s.boss!.y - s.player!.y);
 }
+
+/**
+ * Slice 15: jumps the running run to stage `n` in place (clock keeps running, field emptied).
+ * Boss-kill win tests call this with 2 first, because killing the stage 1 boss now loads stage 2.
+ */
+export const setStage = (page: Page, n: number) =>
+  page.evaluate(
+    (value) => (window.__test as unknown as { setStage(n: number): void }).setStage(value),
+    n,
+  );
+
+/** Steps exactly `frames` run-clock frames (one frame is 1000/60 ms). */
+export const stepFrames = (page: Page, frames: number) =>
+  page.evaluate((count) => window.__test!.step((count * 1000) / 60), frames);

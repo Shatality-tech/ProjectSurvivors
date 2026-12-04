@@ -113,6 +113,22 @@ export class GemSystem {
     return xp;
   }
 
+  /**
+   * Releases every active gem and returns their total XP. Ignores the pickup switch: the stage
+   * clear credits every gem on the field.
+   */
+  releaseAll(): number {
+    const members = this.members();
+    let xp = 0;
+    for (let i = 0; i < members.length; i++) {
+      const gem = members[i]!;
+      if (!gem.active) continue;
+      xp += gem.xp;
+      gem.release();
+    }
+    return xp;
+  }
+
   /** Distance in px within which gems start flying to the player. */
   get pickupRadius(): number {
     return this.radius;

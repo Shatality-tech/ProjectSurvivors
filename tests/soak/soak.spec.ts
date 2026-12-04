@@ -10,7 +10,7 @@ import {
 import { loadoutState, takeUpgrade } from '../e2e/helpers/loadout';
 import { openClass } from '../e2e/helpers/bash';
 
-// Slice 08 AC-4: a full 5:00 run with invincibility on, spawning on, Orbit owned (Wizard).
+// Slice 08 AC-4 (slice 15: stops at 5:00, no time-up): a full 5:00 run with invincibility on, spawning on, Orbit owned (Wizard).
 // Slice 17 AC-6: the same bounds for a Knight with Magnum Break, Provoke and Endure owned.
 
 const CHUNK_MS = 1000;
@@ -32,6 +32,7 @@ interface SoakState {
   orbitBlades: unknown[];
   pools: { name: string; active: number; total: number }[];
   boss: { alive: boolean } | null;
+  stage: { index: number };
   gameOver: { outcome: string; timeMs: number } | null;
   skills: { id: string }[];
 }
@@ -62,7 +63,7 @@ async function runSoak(
   let chunks = 0;
   let current = await soakState(page);
 
-  while (chunks < MAX_CHUNKS && current.gameOver === null) {
+  while (chunks < MAX_CHUNKS && current.gameOver === null && current.elapsedMs < RUN_LENGTH_MS) {
     const before = current.elapsedMs;
     await step(page, CHUNK_MS);
     chunks++;
@@ -93,7 +94,12 @@ async function runSoak(
 
     if (current.elapsedMs >= BOSS_FROM_MS) {
       const won = current.gameOver?.outcome === 'won';
-      expect(current.boss!.alive || won, `chunk ${chunks}: boss active or won`).toBe(true);
+      // Slice 15: killing the stage 1 boss loads stage 2, so the boss may be gone (stage index 2).
+      const clearedStage = current.stage.index > 1;
+      expect(
+        current.boss!.alive || won || clearedStage,
+        `chunk ${chunks}: boss active, won or stage cleared`,
+      ).toBe(true);
     }
 
     // Answer level-ups (also chained ones) with card 0 of the full catalog.
@@ -109,9 +115,12 @@ async function runSoak(
   );
   console.log(`soak wall time: ${wallSeconds.toFixed(1)} s`);
 
-  expect(current.gameOver, 'run ended within 600 chunks').not.toBeNull();
-  expect(['won', 'timeUp']).toContain(current.gameOver!.outcome);
-  expect(current.elapsedMs).toBeLessThanOrEqual(RUN_LENGTH_MS);
+  // Slice 15: there is no time-up; the soak stops at 5:00 and accepts a run that is still going.
+  expect(chunks, 'stopped within 600 chunks').toBeLessThanOrEqual(MAX_CHUNKS);
+  if (current.gameOver !== null) expect(current.gameOver.outcome).toBe('won');
+  else
+    expect(current.elapsedMs, 'still running at the limit').toBeGreaterThanOrEqual(RUN_LENGTH_MS);
+  expect(current.elapsedMs).toBeLessThanOrEqual(RUN_LENGTH_MS + CHUNK_MS);
   const ids = current.skills.map((w) => w.id);
   expect(ids).toEqual(expect.arrayContaining(expectedIds));
   expect(errors).toEqual([]);

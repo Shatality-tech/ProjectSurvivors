@@ -11,8 +11,17 @@ import { preview } from 'vite';
 
 const PORT = 4175;
 const DEFAULT_CHUNK_MS = 100;
-/** Run length plus a 30 s margin; the step limit is this divided by the chunk size. */
-const MAX_RUN_MS = 330000;
+/**
+ * Run time at which the probe stops (default 5:00 enrage time plus 1 s; env BALANCE_MAX_RUN_MS
+ * overrides). There is no time-up: a run still going at the limit is a normal result
+ * (`outcome` undefined); only death or the last stage's boss kill ends a run. The step limit is
+ * this divided by the chunk size.
+ */
+const MAX_RUN_MS = Number(process.env.BALANCE_MAX_RUN_MS ?? 301000);
+if (!Number.isFinite(MAX_RUN_MS) || MAX_RUN_MS <= 0) {
+  console.error(`Invalid BALANCE_MAX_RUN_MS: ${process.env.BALANCE_MAX_RUN_MS}`);
+  process.exit(1);
+}
 const USAGE =
   'Usage: npm run balance -- <circle|roam|kite|idle> <integer seed> [smart|first] [inv] [--chunk <ms>] [--class <id>] [--stats <order>]';
 const MAX_PLAYER_HP = 100;
@@ -208,14 +217,25 @@ async function playRun(page, options) {
   let lastLevel = 1;
   let minHp = MAX_PLAYER_HP;
   let elapsedMs = 0;
-  let state = await readState(page);
+  /** @type {Awaited<ReturnType<typeof readState>>} */
+  let state;
   /** Next position in `options.statOrder`; kept across overlays so the order continues. */
   let statCursor = 0;
 
-  const maxSteps = Math.ceil(MAX_RUN_MS / options.chunkMs);
-  for (let step = 0; step < maxSteps; step++) {
+  // Loops until the run clock reaches the limit or the run ends. The cap (3x the nominal step
+  // count) and the no-progress counter only catch a stuck run; they are not the normal exit.
+  const stepCap = 3 * Math.ceil(MAX_RUN_MS / options.chunkMs);
+  const STUCK_STEPS = 50;
+  let stuck = false;
+  let stepsWithoutProgress = 0;
+  let lastClockMs = -1;
+  for (let step = 0; ; step++) {
     state = await page.evaluate(applyPolicy, { policy: options.policy, elapsedMs });
-    if (state.gameOver) break;
+    if (state.gameOver || state.elapsedMs >= MAX_RUN_MS) break;
+    if (step >= stepCap) {
+      stuck = true;
+      break;
+    }
     if (state.player) minHp = Math.min(minHp, state.player.hp);
     while (state.overlay === 'levelUp') {
       statCursor = await spendStatPoints(page, options.statOrder, statCursor);
@@ -237,8 +257,18 @@ async function playRun(page, options) {
     }
     await page.evaluate((ms) => window.__test?.step(ms), options.chunkMs);
     elapsedMs += options.chunkMs;
+    // Overlays are answered above, so a clock that does not move for many steps is stuck.
+    const clockNowMs = await page.evaluate(() => window.__test?.state().elapsedMs ?? 0);
+    stepsWithoutProgress = clockNowMs === lastClockMs ? stepsWithoutProgress + 1 : 0;
+    lastClockMs = clockNowMs;
+    if (stepsWithoutProgress >= STUCK_STEPS) {
+      stuck = true;
+      break;
+    }
   }
-  return { state, levelTimesMs, picks, minHp };
+  // The last chunk may have ended the run (death or win): read it so the summary reports it.
+  state = await readState(page);
+  return { state, levelTimesMs, picks, minHp, stuck };
 }
 
 /**
@@ -296,6 +326,12 @@ function summarize(options, run) {
     statValues: state.stats?.values ?? undefined,
     class: state.character,
     outcome: end.outcome,
+    // Stage reached (1-based) and stage bosses killed: every stage left behind, plus the last one on a win.
+    stage: state.stage?.index,
+    stageBossKills:
+      (state.stage?.index ?? 1) -
+      1 +
+      (state.stage?.transition === 'clear' || end.outcome === 'won' ? 1 : 0),
     timeS: Math.round((end.timeMs ?? state.elapsedMs) / 1000),
     kills: end.kills ?? state.kills,
     level: end.level ?? state.level,
@@ -345,8 +381,9 @@ try {
     if (options.invincible) await page.evaluate(() => window.__test?.setInvincible(true));
     const run = await playRun(page, options);
     console.log(JSON.stringify(summarize(options, run)));
-    if (!run.state.gameOver) {
-      console.error('warning: step limit reached without game over');
+    // The step cap or the no-progress check fired: the run is stuck, not a normal result.
+    if (run.stuck) {
+      console.error(`error: the run is stuck at ${run.state.elapsedMs} ms`);
       failed = true;
     }
     if (errors.length > 0) {

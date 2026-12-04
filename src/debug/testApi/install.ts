@@ -50,6 +50,10 @@ export function installTestHooks(game: Phaser.Game, options: TestHookOptions): v
     setSkills: (on, id) => commands.setSkills(on, id),
     setUpgradePool: (ids) => commands.setUpgradePoolChecked(ids),
     setPickup: (on) => setPickupEnabled(on),
+    setStage(index: number): void {
+      requireReady('setStage');
+      commands.setStage(gameScene(), index);
+    },
     grantXp(amount: number): void {
       requireReady('grantXp');
       commands.grantXp(gameScene(), amount);

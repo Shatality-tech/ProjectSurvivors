@@ -36,6 +36,12 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
    */
   passesThrough = false;
 
+  /**
+   * Speed and contact damage multiplier of an enraged stage boss (1 for everything else). Set by
+   * `EnemySystem.spawnAt`, reset on every spawn.
+   */
+  enrageFactor = 1;
+
   /** Status timers of this pool slot; cleared on every spawn. */
   readonly statuses = new EnemyStatuses(STATUS_TUNING);
 
@@ -52,6 +58,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.flashDurationMs = FEEL.flashMs;
     this.flashIsStatus = false;
     this.passesThrough = false;
+    this.enrageFactor = 1;
     this.statuses.clear();
     this.clearTint();
     this.setTexture(ENEMY_TEXTURE_KEYS[def.id]);

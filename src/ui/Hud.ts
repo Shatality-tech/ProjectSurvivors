@@ -49,6 +49,8 @@ export interface HudValues {
   xp: number;
   xpToNext: number;
   kills: number;
+  /** Name of the stage being played. */
+  stageName: string;
 }
 
 /** What the HUD currently shows; read by `state().hud`. */
@@ -58,6 +60,8 @@ export interface HudSnapshot {
   hpFraction: number;
   level: string;
   kills: string;
+  /** Stage name line, under the kills. */
+  stage: string;
   /** Skill rows, in slot order (no header). */
   skills: string[];
   /** Passive rows, in catalog order (no header). */
@@ -67,7 +71,7 @@ export interface HudSnapshot {
 }
 
 /**
- * HUD: HP bar and text (top-left), XP bar and "Lv N" (top-centre), timer and kills (top-right),
+ * HUD: HP bar and text (top-left), XP bar and "Lv N" (top-centre), timer, kills and stage name (top-right),
  * the skills and passives list (bottom-left). A plain class owned by GameScene (not a scene); its objects
  * live in the Game scene and are rebuilt on every restart. Texts are rewritten only when their
  * input changed, so most frames build no strings.
@@ -80,6 +84,7 @@ export class Hud {
     hpFraction: -1,
     level: '',
     kills: '',
+    stage: '',
     skills: [],
     passives: [],
     activeSlots: { used: 0, cap: 0 },
@@ -92,6 +97,7 @@ export class Hud {
   private readonly levelText: Phaser.GameObjects.Text;
   private readonly timeText: Phaser.GameObjects.Text;
   private readonly killsText: Phaser.GameObjects.Text;
+  private readonly stageText: Phaser.GameObjects.Text;
   private readonly skillsText: Phaser.GameObjects.Text;
   private readonly passivesText: Phaser.GameObjects.Text;
   // Remembered inputs; sentinels differ from every real value so the first update writes all.
@@ -149,11 +155,12 @@ export class Hud {
     this.levelText = text(xpLeft - 10, BAR_TOP - 2, 1);
     this.timeText = text(scene.scale.width - EDGE, 8, 1);
     this.killsText = text(scene.scale.width - EDGE, 28, 1);
+    this.stageText = text(scene.scale.width - EDGE, 48, 1);
     this.skillsText = listColumn(EDGE);
     this.passivesText = listColumn(EDGE + HUD_LIST.passivesColumnOffsetPx);
   }
 
-  /** Per frame. Touches a game object only when its input changed (whole second, ceil(hp), level, kills). */
+  /** Per frame. Touches a game object only when its input changed (whole second, ceil(hp), level, kills, stage name). */
   update(values: Readonly<HudValues>): void {
     const second = Math.floor(values.elapsedMs / 1000);
     if (second !== this.shownSecond) {
@@ -183,6 +190,10 @@ export class Hud {
       this.shownLevel = values.level;
       this.shown.level = `Lv ${values.level}`;
       this.levelText.setText(this.shown.level);
+    }
+    if (values.stageName !== this.shown.stage) {
+      this.shown.stage = values.stageName;
+      this.stageText.setText(values.stageName);
     }
     if (values.kills !== this.shownKills) {
       this.shownKills = values.kills;

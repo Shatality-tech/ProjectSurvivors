@@ -7,6 +7,7 @@ import { REGISTRY_KEYS } from '../../../shared/registryKeys';
 import {
   CHARACTER_TEXTURE_KEYS,
   ENEMY_TEXTURE_KEYS,
+  GROUND_TEXTURE_KEYS,
   PROJECTILE_TEXTURE_KEYS,
   TEXTURE_KEYS,
 } from '../../../shared/textureKeys';
@@ -18,7 +19,7 @@ const ART_TEXTURE_KEYS = [
   ...Object.values(ENEMY_TEXTURE_KEYS),
   TEXTURE_KEYS.orbitBlade,
   PROJECTILE_TEXTURE_KEYS.fireBolt,
-  TEXTURE_KEYS.ground,
+  ...Object.values(GROUND_TEXTURE_KEYS),
   TEXTURE_KEYS.gem,
 ];
 
@@ -38,9 +39,9 @@ function allArtTexturesNearest(game: Phaser.Game): boolean {
   return true;
 }
 
-/** RGB int of the ground canvas texture's pixel (0, 0). */
-function readGroundSample(game: Phaser.Game): number {
-  const texture = game.textures.get(TEXTURE_KEYS.ground) as Phaser.Textures.CanvasTexture;
+/** RGB int of pixel (0, 0) of the ground texture the run shows now (it follows the stage). */
+function readGroundSample(game: Phaser.Game, scene: GameScene): number {
+  const texture = game.textures.get(scene.ground.textureKey) as Phaser.Textures.CanvasTexture;
   const [red, green, blue] = texture.getContext().getImageData(0, 0, 1, 1).data;
   return (red! << 16) | (green! << 8) | blue!;
 }
@@ -99,7 +100,7 @@ export function buildArtState(game: Phaser.Game, scene: GameScene): ArtState {
     sheetFrames: game.textures.get(SHEET.key).frameTotal - 1,
     nearest: allArtTexturesNearest(game),
     cameraRoundPixels: scene.cameras.main.roundPixels,
-    groundSample: readGroundSample(game),
+    groundSample: readGroundSample(game, scene),
     projectiles: projectileArt(scene),
     sprites,
     bodies,

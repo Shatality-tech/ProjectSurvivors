@@ -31,6 +31,10 @@ export const ENEMY_ART: Readonly<Record<EnemyId, SpriteArt>> = {
   swarmer: { frame: 121, size: 24, facesRight: false },
   brute: { frame: 109, size: 48, facesRight: true },
   boss: { frame: 110, size: 80, facesRight: true },
+  // Prontera Culvert (temporary looks until phase 40): the rat, the spider, a bigger spider.
+  tarou: { frame: 123, size: 32, facesRight: false },
+  thiefBug: { frame: 122, size: 24, facesRight: false },
+  thiefBugMale: { frame: 122, size: 48, facesRight: false },
 };
 
 /** Orbit blade art (sword). The tile points up; each blade is rotated to point away from the player. */
@@ -80,8 +84,8 @@ export const BUFF_ICON_ART: Readonly<
 export const GROUND_ART = {
   tileFrames: [0, 12, 24],
   /**
-   * Exact RGB swaps applied to the drawn ground at boot: the pack's brown floor, rock outline and
-   * rock highlight become a dark forest green. Greys stay.
+   * Exact RGB swaps of the field ground (`GROUND_RECOLORS.field`): the pack's brown floor, rock
+   * outline and rock highlight become a dark forest green. Greys stay.
    */
   recolor: [
     { from: 0x763b36, to: 0x2c4a34 },
@@ -108,6 +112,17 @@ export const GROUND_ART = {
     [12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   ],
 } as const;
+
+/** The grounds a stage can use; one texture each. */
+export type GroundId = 'culvert' | 'field';
+
+/** RGB swaps applied to each ground at boot. The culvert keeps the pack's own brown-grey floor. */
+export const GROUND_RECOLORS: Readonly<
+  Record<GroundId, readonly { readonly from: number; readonly to: number }[]>
+> = {
+  culvert: [],
+  field: GROUND_ART.recolor,
+};
 
 /**
  * The Fire Bolt (skill id 'fireBolt'): a generated pixel sprite pointing right (+x), 8 x 6 pixels drawn

@@ -12,13 +12,12 @@ describe('AC-3: end screen text', () => {
     expect(RESTART_HINT).toBe('Press Enter, Space or click to restart');
   });
 
-  it("AC-3: outcome titles are Victory / Time's up / Game Over", () => {
+  it('AC-3: outcome titles are Victory / Game Over', () => {
     expect(OUTCOME_TITLES.won).toBe('Victory');
-    expect(OUTCOME_TITLES.timeUp).toBe("Time's up");
     expect(OUTCOME_TITLES.died).toBe('Game Over');
   });
 
-  it('AC-3: outcome titles cover exactly the three outcomes', () => {
-    expect(Object.keys(OUTCOME_TITLES).sort()).toEqual(['died', 'timeUp', 'won']);
+  it('AC-3: outcome titles cover exactly the two outcomes (no time-up any more)', () => {
+    expect(Object.keys(OUTCOME_TITLES).sort()).toEqual(['died', 'won']);
   });
 });

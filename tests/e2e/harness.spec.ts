@@ -228,19 +228,19 @@ test('AC-1: step() rejects ms above 600000', async ({ page }) => {
   await page.evaluate(() => window.__test!.setInvincible(true));
   // Slice 05: gems collected by the idle player would level up and pause the run.
   await setPickupOff(page);
-  // Slice 06: spawning off, and the run now ends at 5:00 (time up), so the clock stops at
-  // 18000 frames instead of 36000.
+  // Slice 06: spawning off. Slice 15: there is no time-up any more, so the clock runs on past 5:00
+  // (the full 36000 frames) and the stage is enraged.
   await page.evaluate(() =>
     (window.__test as unknown as { setSpawning(on: boolean): void }).setSpawning(false),
   );
-  // Slice 09: the boss spawns at 4:00 and idle Bolt L1 would kill it (a win); skills off keeps timeUp.
+  // Slice 09: the boss spawns at 4:00 and idle Bolt L1 would kill it (stage 1: a clear); skills off keeps it alive.
   await page.evaluate(() =>
     (window.__test as unknown as { setSkills(on: boolean): void }).setSkills(false),
   );
   await step(page, 600000);
   const after = await state(page);
-  expect(after.frames).toBe(18000);
-  expect((after.gameOver as unknown as { outcome: string } | null)?.outcome).toBe('timeUp');
+  expect(after.frames).toBe(36000);
+  expect(after.gameOver).toBeNull();
 });
 
 test('AC-1: state() before ready does not throw', async ({ page }) => {

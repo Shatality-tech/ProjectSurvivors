@@ -1,18 +1,12 @@
-/** How a run ended. */
-export type RunOutcome = 'won' | 'died' | 'timeUp';
+/** How a run ended. There is no time-up: only death loses, only the last stage's boss wins. */
+export type RunOutcome = 'won' | 'died';
 
 /**
- * Priority: playerDead gives 'died'; bossKilled gives 'won'; elapsedMs >= runLengthMs gives
- * 'timeUp'; otherwise null (the run goes on). Positional arguments so the per-frame call allocates nothing.
+ * Priority: playerDead gives 'died'; finalBossKilled (the last stage's boss) gives 'won';
+ * otherwise null (the run goes on). Positional arguments so the per-frame call allocates nothing.
  */
-export function decideOutcome(
-  playerDead: boolean,
-  bossKilled: boolean,
-  elapsedMs: number,
-  runLengthMs: number,
-): RunOutcome | null {
+export function decideOutcome(playerDead: boolean, finalBossKilled: boolean): RunOutcome | null {
   if (playerDead) return 'died';
-  if (bossKilled) return 'won';
-  if (elapsedMs >= runLengthMs) return 'timeUp';
+  if (finalBossKilled) return 'won';
   return null;
 }

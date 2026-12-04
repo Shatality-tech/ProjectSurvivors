@@ -1,4 +1,5 @@
 import { isEnemyId } from '../../data/enemies';
+import { STAGES } from '../../data/stages';
 import { STATUS_TUNING } from '../../data/statuses';
 import type { Enemy } from '../../enemies/Enemy';
 import { isStatusId, type StatusApplication, type StatusId } from '../../enemies/rules/statusTypes';
@@ -66,6 +67,18 @@ export function setUpgradePoolChecked(ids: string[] | null): void {
     throw new TypeError(`Invalid upgrade pool: ${String(ids)}`);
   }
   setUpgradePool(ids);
+}
+
+/**
+ * Jumps the running run to stage `index` in place (see `StageSystem.jumpTo`). RangeError unless an
+ * integer in 1..STAGES.length. Allowed mid-run and during a transition.
+ */
+export function setStage(run: GameScene, index: number): void {
+  requireRunNotEnded(run, 'setStage');
+  if (!Number.isInteger(index) || index < 1 || index > STAGES.length) {
+    throw new RangeError(`Invalid stage: ${String(index)} (1..${STAGES.length})`);
+  }
+  run.jumpToStage(index);
 }
 
 /** Grants XP as if collected. RangeError unless a non-negative integer. */

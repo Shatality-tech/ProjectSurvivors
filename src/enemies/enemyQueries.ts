@@ -59,7 +59,7 @@ export function enemyArtList(enemies: EnemySystem): EnemyArtInfo[] {
   return list;
 }
 
-/** Regular enemies alive by type. */
+/** Regular enemies alive by role (a stage's tarou counts as walker, thiefBug as swarmer). */
 export function countEnemiesByType(enemies: EnemySystem): {
   walker: number;
   swarmer: number;
@@ -70,8 +70,8 @@ export function countEnemiesByType(enemies: EnemySystem): {
   for (let i = 0; i < enemies.totalCount(); i++) {
     const enemy = members[i]!;
     if (!enemy.active) continue;
-    const id = enemy.def.id;
-    if (id === 'walker' || id === 'swarmer' || id === 'brute') counts[id]++;
+    const role = enemy.def.role;
+    if (role !== 'boss') counts[role]++;
   }
   return counts;
 }

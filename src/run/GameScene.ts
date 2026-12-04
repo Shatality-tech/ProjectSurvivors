@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { getAudio } from '../audio/AudioDirector';
 import { RunAudioCues } from '../audio/RunAudioCues';
 import { CHARACTERS } from '../data/characters';
-import { RUN_LENGTH_MS } from '../data/waves';
+import { STAGES } from '../data/stages';
 import { WORLD } from '../data/world';
 import type { Enemy } from '../enemies/Enemy';
 import { EnemySystem } from '../enemies/EnemySystem';
@@ -31,6 +31,7 @@ import { passiveEntries } from '../ui/rules/hudText';
 import { totalXpToReach } from '../progression/rules/xpCurve';
 import { SCENE_KEYS } from '../shared/sceneKeys';
 import { Hud, type HudValues } from '../ui/Hud';
+import { StageBanner } from '../ui/StageBanner';
 import { PassiveLooks } from '../skills/PassiveLooks';
 import { SkillSystem } from '../skills/SkillSystem';
 import { CombatSystem } from './CombatSystem';
@@ -42,6 +43,7 @@ import { createRunClock, FRAME_MS, type RunClock } from './rules/runClock';
 import { decideOutcome, type RunOutcome } from './rules/runOutcome';
 import type { RunSummary } from './rules/runSummary';
 import { ScrollingGround } from './ScrollingGround';
+import { StageSystem } from './StageSystem';
 
 /**
  * One run, from the first frame to the GameOver overlay. Builds every part of the run in a fixed
@@ -74,9 +76,14 @@ export class GameScene extends Phaser.Scene {
 
   /** Hit resolution; read by `debug/` for the crit and scaled status records. */
   combat!: CombatSystem;
+  /** The stage engine: current stage, its boss and enrage, the transition to the next. */
+  stages!: StageSystem;
+  /** The "Stage clear" / stage name banner. */
+  stageBanner!: StageBanner;
+  /** The scrolling floor; read by `debug/` for the ground texture. */
+  ground!: ScrollingGround;
   private controller!: PlayerController;
   private spawner!: Spawner;
-  private ground!: ScrollingGround;
   private audioCues!: RunAudioCues;
   /** Reused every frame by refreshHud (no allocation in update). */
   private readonly hudValues: HudValues = {
@@ -87,6 +94,7 @@ export class GameScene extends Phaser.Scene {
     xp: 0,
     xpToNext: 1,
     kills: 0,
+    stageName: '',
   };
   /** The first update() runs in the same step as create(); it is skipped so frame 1 is a full frame. */
   private skipNextUpdate = true;
@@ -107,10 +115,10 @@ export class GameScene extends Phaser.Scene {
     this.runEnded = false;
     const audio = getAudio();
     audio.resetRun();
-    audio.playMusic('battle');
+    audio.playMusic(STAGES[0]!.music);
 
     const camera = this.cameras.main;
-    this.ground = new ScrollingGround(this, camera);
+    this.ground = new ScrollingGround(this, camera, STAGES[0]!.ground);
     this.player = new Player(this, 0, 0, CHARACTERS[chosenCharacter()]).setDepth(1);
     this.controller = new PlayerController(this, this.player);
     this.controller.update();
@@ -310,7 +318,7 @@ export class GameScene extends Phaser.Scene {
 
   /**
    * One frame of the run, after physics. Order: clock → outcome → skills → regeneration → status
-   * ticks → effects → spawns → sounds → gems/XP → HUD. Each `runEnded` check stops the frame at the point the run ended.
+   * ticks → stages → effects → spawns → sounds → gems/XP → HUD. Each `runEnded` check stops the frame at the point the run ended.
    */
   override update(_time: number, delta: number): void {
     if (this.skipNextUpdate) {
@@ -320,27 +328,43 @@ export class GameScene extends Phaser.Scene {
     if (this.runEnded) return;
     const tickedFrames = this.clock.advance(delta);
     this.checkOutcome();
-    // No spawns or pickups on the frame the run ended (time-up keeps elapsedMs at the limit).
+    // No spawns or pickups on the frame the run ended.
     if (this.runEnded) return;
     this.skills.updateAfterPhysics(tickedFrames, this.clock.elapsedMs);
-    // A boss kill by an orbit or nova skill ends the run.
+    // A boss kill by an orbit or nova skill ends the run (last stage) or clears the stage.
     if (this.runEnded) return;
     this.player.regenerate(tickedFrames * FRAME_MS, this.clock.elapsedMs);
     this.combat.tickStatuses(this.clock.elapsedMs);
     // A poison or burn tick can kill the boss.
     if (this.runEnded) return;
+    // After the status ticks, so a boss kill by any source this frame clears the stage this frame.
+    this.stages.update(this.clock.frames);
     this.feel.update(this.clock.elapsedMs);
     this.damageNumbers.update(this.clock.elapsedMs);
-    this.spawner.update(tickedFrames, this.clock.frames, this.clock.elapsedMs);
+    this.spawner.update(tickedFrames, this.clock.frames, this.stages);
     this.audioCues.update(this.clock.elapsedMs);
     // After physics and the runEnded check: a death in the same frame wins over a level-up.
     this.gems.update(tickedFrames);
     const collectedXp = this.gems.collect();
     if (collectedXp > 0) {
-      getAudio().playSfx('pickup', this.clock.elapsedMs);
-      // INT's bonus applies to gem XP only (grantXp and the start level are not boosted).
-      this.grantXp(this.stats.xpGain.apply(collectedXp));
+      this.creditGemXp(collectedXp);
     }
+    this.refreshHud();
+  }
+
+  /** Picks up gem XP: the pickup sound, INT's bonus (gem XP only), then `grantXp`. */
+  private creditGemXp(xp: number): void {
+    getAudio().playSfx('pickup', this.clock.elapsedMs);
+    // INT's bonus applies to gem XP only (grantXp and the start level are not boosted).
+    this.grantXp(this.stats.xpGain.apply(xp));
+  }
+
+  /**
+   * Puts the run in stage `index` right now (`__test.setStage`). RangeError unless 1..STAGES.length.
+   * Refreshes the HUD, because the run may be asleep between steps.
+   */
+  jumpToStage(index: number): void {
+    this.stages.jumpTo(index);
     this.refreshHud();
   }
 
@@ -366,6 +390,17 @@ export class GameScene extends Phaser.Scene {
       }),
     );
     this.gems = new GemSystem(this, this.player, WORLD.gemPoolSize);
+    // No pool and no RNG, so creating the stage parts here leaves everything else's order as is.
+    this.stageBanner = new StageBanner(this);
+    this.stages = new StageSystem({
+      clock: this.clock,
+      enemies: this.enemies,
+      gems: this.gems,
+      spawner: this.spawner,
+      ground: this.ground,
+      banner: this.stageBanner,
+      creditGemXp: (xp) => this.creditGemXp(xp),
+    });
     this.passiveLooks = new PassiveLooks(this, this.player);
     // After every other pool, so the registry order (and the overlay and state listing) is unchanged.
     this.skills.registerPools();
@@ -378,6 +413,10 @@ export class GameScene extends Phaser.Scene {
       damageNumbers: this.damageNumbers,
       isRunEnded: () => this.runEnded,
       checkOutcome: () => this.checkOutcome(),
+      onBossKilled: () => {
+        this.stages.onBossKilled();
+        this.checkOutcome();
+      },
       contactDamage: (baseDamage, nowMs) =>
         contactHitDamage(
           baseDamage,
@@ -498,15 +537,10 @@ export class GameScene extends Phaser.Scene {
     this.scene.pause();
   }
 
-  /** Ends the run if the player died, the boss was killed or time ran out (priority in decideOutcome). */
+  /** Ends the run if the player died or the last stage's boss was killed (priority in decideOutcome). */
   private checkOutcome(): void {
     if (this.runEnded) return;
-    const outcome = decideOutcome(
-      this.player.health.dead,
-      this.combat.bossKilled,
-      this.clock.elapsedMs,
-      RUN_LENGTH_MS,
-    );
+    const outcome = decideOutcome(this.player.health.dead, this.stages.finalBossKilled);
     if (outcome !== null) this.endRun(outcome);
   }
 
@@ -551,6 +585,7 @@ export class GameScene extends Phaser.Scene {
     values.xp = xp;
     values.xpToNext = xpToNext;
     values.kills = this.kills;
+    values.stageName = this.stages.def.name;
     this.hud.update(values);
   }
 }

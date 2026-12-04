@@ -16,6 +16,7 @@ import {
   type SfxKeyName,
 } from './helpers/audio';
 import { choiceIndex, grantXp, pickUpgrade, setPickup, setUpgradePool } from './helpers/runHooks';
+import { setStage } from './helpers/waves';
 
 // Slice 12 AC-3 (sounds load) and AC-4 (game events play SFX). `state().audio.played` counts the
 // sounds that passed the gate and were handed to Phaser, so it does not depend on real output.
@@ -224,6 +225,7 @@ test('AC-4: spawning the boss plays bossSpawn after the next step', async ({ pag
 test('AC-4: killing the boss plays win and not lose', async ({ page }) => {
   test.setTimeout(120000);
   await openRun(page);
+  await setStage(page, 2); // slice 15: only the last stage's boss kill wins
   expect(await spawn(page, 'boss', 1, { x: 100, y: 0 })).toBe(1);
   for (let i = 0; i < 1200; i += 1) {
     await step(page, 500);
@@ -246,16 +248,25 @@ test('AC-4: dying plays lose and not win', async ({ page }) => {
   expect(counts.hurt).toBeGreaterThanOrEqual(1);
 });
 
-test('AC-4: reaching 5:00 with spawning and skills off plays lose (timeUp)', async ({ page }) => {
+test('AC-4: reaching 5:00 plays neither lose nor win (no time-up); dying afterwards plays lose', async ({
+  page,
+}) => {
   test.setTimeout(120000);
   await openRun(page);
   await setFireBoltOn(page, false);
   for (let i = 0; i < 5; i += 1) await step(page, 60000);
   await step(page, 100);
-  const s = await fullState(page);
-  expect(s.scene).toBe('GameOver');
-  expect(s.gameOver!.outcome).toBe('timeUp');
-  const counts = await played(page);
+  let s = await fullState(page);
+  expect(s.scene).toBe('Game');
+  expect(s.gameOver).toBeNull();
+  let counts = await played(page);
+  expect(counts.lose).toBe(0);
+  expect(counts.win).toBe(0);
+
+  await dieByBrute(page);
+  s = await fullState(page);
+  expect(s.gameOver!.outcome).toBe('died');
+  counts = await played(page);
   expect(counts.lose).toBe(1);
   expect(counts.win).toBe(0);
 });

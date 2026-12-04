@@ -3,6 +3,7 @@ import {
   ENEMY_ART,
   GEM_ART,
   GROUND_ART,
+  GROUND_RECOLORS,
   ORBIT_BLADE_ART,
   PLAYER_ART,
   SHEET,
@@ -13,6 +14,8 @@ import { PLAYER } from '../../../src/data/player';
 // Slice 11 AC-1 (docs/slices/11-art.md): art data is valid.
 
 const ENEMY_IDS: EnemyId[] = ['walker', 'swarmer', 'brute', 'boss'];
+// Slice 15 adds three stage 1 enemy ids; the creature checks below stay on the original four.
+const ALL_ENEMY_IDS: EnemyId[] = [...ENEMY_IDS, 'tarou', 'thiefBug', 'thiefBugMale'];
 const creatures: { name: string; art: { frame: number; size: number }; radius: number }[] = [
   { name: 'player', art: PLAYER_ART, radius: PLAYER.radius },
   ...ENEMY_IDS.map((id) => ({ name: id, art: ENEMY_ART[id], radius: ENEMIES[id].radius })),
@@ -24,8 +27,8 @@ describe('AC-1: art data', () => {
     expect(SHEET.tileSize).toBe(16);
   });
 
-  it('AC-1: ENEMY_ART has one entry per enemy type (all 4)', () => {
-    expect(Object.keys(ENEMY_ART).sort()).toEqual([...ENEMY_IDS].sort());
+  it('AC-1: ENEMY_ART has one entry per enemy type (all 7)', () => {
+    expect(Object.keys(ENEMY_ART).sort()).toEqual([...ALL_ENEMY_IDS].sort());
   });
 
   it('AC-1: every entry has an integer frame in 0..131 and a positive integer size', () => {
@@ -133,5 +136,12 @@ describe('AC-7: recoloured ground and gem', () => {
 
   it('AC-7: gem outline is 0x143a5a', () => {
     expect(GEM_ART.outline).toBe(0x143a5a);
+  });
+});
+
+describe('AC-1: per-ground recolours (slice 15)', () => {
+  it('AC-1: the culvert keeps the pack floor (no swaps) and the field uses the green swaps', () => {
+    expect(GROUND_RECOLORS.culvert).toEqual([]);
+    expect(GROUND_RECOLORS.field).toEqual(GROUND_ART.recolor);
   });
 });

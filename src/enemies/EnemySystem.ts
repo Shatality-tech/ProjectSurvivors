@@ -21,6 +21,11 @@ export class EnemySystem {
   bossSpawns = 0;
   /** Times the boss was moved back to the spawn ring for being beyond the recycle radius. */
   bossRecycledCount = 0;
+  /**
+   * Enrage multiplier a boss spawned now gets (1, or `STAGE_TIMING.enrageBossFactor` once the stage
+   * is enraged). StageSystem keeps it current, so a boss spawned after the enrage is enraged too.
+   */
+  bossEnrageFactor = 1;
   /** The reserved extra pool member only the boss uses (regular spawns never take it). */
   private readonly bossSlot: Enemy;
   /** Number of regular slots: pool members 0..regularPoolSize-1. */
@@ -90,6 +95,7 @@ export class EnemySystem {
     // Face the player now: a spawn after this frame's update() would otherwise draw the tile default once.
     enemy.setFlipX(faceFlipX(this.player.x - x, ENEMY_ART[id].facesRight, false));
     enemy.lifeId = this.nextLifeId++;
+    if (id === 'boss') enemy.enrageFactor = this.bossEnrageFactor;
     return enemy;
   }
 
@@ -159,7 +165,7 @@ export class EnemySystem {
         wanderVelocity(
           statuses,
           nowMs,
-          enemy.def.speed,
+          enemy.def.speed * enemy.enrageFactor,
           STATUS_TUNING.blindSpeedFactor,
           this.scratch,
         );
@@ -171,7 +177,7 @@ export class EnemySystem {
           enemy.y,
           playerX,
           playerY,
-          enemy.def.speed * statuses.speedMultiplier(nowMs),
+          enemy.def.speed * enemy.enrageFactor * statuses.speedMultiplier(nowMs),
           this.scratch,
         );
         enemy.setVelocity(this.scratch.x, this.scratch.y);
@@ -191,6 +197,18 @@ export class EnemySystem {
   /** Removes a killed enemy from play. */
   kill(enemy: Enemy): void {
     enemy.release();
+  }
+
+  /**
+   * Releases every active enemy, the boss included, without XP, gems or kill counts (the stage
+   * clear and the `setStage` hook). Not a kill: nothing is credited.
+   */
+  releaseAll(): void {
+    const members = this.group.getChildren() as Enemy[];
+    for (let i = 0; i < members.length; i++) {
+      const enemy = members[i]!;
+      if (enemy.active) this.kill(enemy);
+    }
   }
 
   /** The index-th active regular enemy in slot order (the order of `state().enemyList`), or null. */

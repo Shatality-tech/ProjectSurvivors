@@ -1,3 +1,4 @@
+import type { GroundId } from '../data/art';
 import type { CharacterId } from '../data/characters';
 import { ENEMIES, type EnemyId } from '../data/enemies';
 import { SKILLS, type SkillId } from '../data/skills';
@@ -31,7 +32,6 @@ export const TEXTURE_KEYS = {
   passiveMount: 'passive-mount',
   passiveGlow: 'passive-glow',
   gem: 'gem',
-  ground: 'ground',
   /** Canvas the damage digit glyphs are drawn on (source of the `damageFont` bitmap font). */
   damageDigits: 'damage-digits',
   /** Bitmap font key (in the bitmap font cache, not the texture manager). */
@@ -50,6 +50,12 @@ export const TEXTURE_KEYS = {
 export const CHARACTER_TEXTURE_KEYS: Readonly<Record<CharacterId, string>> = {
   wizard: 'player',
   knight: 'player-knight',
+};
+
+/** Ground texture key per ground (one TileSprite texture each, drawn at boot). */
+export const GROUND_TEXTURE_KEYS: Readonly<Record<GroundId, string>> = {
+  culvert: 'ground-culvert',
+  field: 'ground-field',
 };
 
 /** Texture key per enemy type. Precomputed so spawning never builds a string. */

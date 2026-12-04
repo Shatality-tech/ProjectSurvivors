@@ -1,10 +1,10 @@
-/** Enemy types the wave mix can spawn (the boss is scheduled separately). */
-export type SpawnableEnemyId = 'walker' | 'swarmer' | 'brute';
+/** Roster slot a wave mix fills; a stage maps each role to a concrete enemy (the boss is scheduled separately). */
+export type EnemyRole = 'walker' | 'swarmer' | 'brute';
 
 /** Weights in percent per type; a row's weights sum to 100. */
-export type EnemyMix = Readonly<Record<SpawnableEnemyId, number>>;
+export type EnemyMix = Readonly<Record<EnemyRole, number>>;
 
-/** One row of the wave table: applies from startMs (run-clock ms) until the next row starts. */
+/** One row of the wave table: applies from startMs (stage ms) until the next row starts. */
 export interface WaveRow {
   readonly startMs: number;
   readonly spawnsPerSecond: number;
@@ -39,7 +39,7 @@ export function waveAt(rows: readonly WaveRow[], elapsedMs: number): WaveRow {
  * walker covers [0, w), swarmer [w, w+s), brute the rest. Zero weights are never returned.
  * RangeError if roll is outside [0, total) or non-finite. No allocation.
  */
-export function pickWeighted(mix: EnemyMix, roll: number): SpawnableEnemyId {
+export function pickWeighted(mix: EnemyMix, roll: number): EnemyRole {
   const total = mix.walker + mix.swarmer + mix.brute;
   if (!Number.isFinite(roll) || roll < 0 || roll >= total) {
     throw new RangeError(`Roll ${roll} outside [0, ${total})`);
@@ -50,7 +50,7 @@ export function pickWeighted(mix: EnemyMix, roll: number): SpawnableEnemyId {
 }
 
 /** The only type with weight > 0, or null if several have weight > 0 (decides whether a spawn rolls its type). */
-export function soleType(mix: EnemyMix): SpawnableEnemyId | null {
+export function soleType(mix: EnemyMix): EnemyRole | null {
   const hasWalker = mix.walker > 0;
   const hasSwarmer = mix.swarmer > 0;
   const hasBrute = mix.brute > 0;

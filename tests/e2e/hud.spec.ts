@@ -14,6 +14,7 @@ interface HudState {
   passives: string[];
   activeSlots: { used: number; cap: number };
   passiveSlots: { used: number; cap: number };
+  stage: string;
 }
 
 const hudOf = (page: Page): Promise<HudState | null> =>
@@ -29,6 +30,7 @@ const FRESH_HUD: HudState = {
   passives: [],
   activeSlots: { used: 0, cap: 4 },
   passiveSlots: { used: 0, cap: 4 },
+  stage: 'Prontera Culvert',
 };
 
 test('AC-2: a fresh run shows the full HUD before any step', async ({ page }) => {

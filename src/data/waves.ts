@@ -1,6 +1,6 @@
 import type { WaveRow } from '../enemies/rules/waveSchedule';
 
-/** Wave table from design-numbers section 4, in run-clock ms. */
+/** Wave table from design-numbers section 4, in stage ms (the time since the stage started). */
 export const WAVES: readonly WaveRow[] = [
   { startMs: 0, spawnsPerSecond: 1.0, maxAlive: 20, mix: { walker: 100, swarmer: 0, brute: 0 } },
   {
@@ -35,8 +35,8 @@ export const WAVES: readonly WaveRow[] = [
   },
 ];
 
-/** The boss spawns once, at this run-clock time (4:00). */
+/** Each stage's boss spawns once, at this stage time (4:00). */
 export const BOSS_SPAWN_MS = 240000;
 
-/** The run is lost when the run clock reaches this time unless the boss was killed. */
-export const RUN_LENGTH_MS = 300000;
+/** The stage enrages at this stage time (5:00): the boss and the spawns speed up. The run never ends by time. */
+export const ENRAGE_AT_MS = 300000;

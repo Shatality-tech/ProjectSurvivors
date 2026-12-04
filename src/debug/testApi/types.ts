@@ -243,6 +243,8 @@ export interface TestState {
     y: number;
     spawns: number;
     recycled: number;
+    /** 1, or 1.3 once the stage is enraged: the boss's speed and contact damage multiplier. */
+    enrageFactor: number;
   } | null;
   projectiles: { active: number; total: number } | null;
   pools: { name: string; active: number; total: number }[];
@@ -310,6 +312,17 @@ export interface TestState {
     tensionRelax: PassiveLookState;
   } | null;
   camera: { centerX: number; centerY: number } | null;
+  /** The stage being played: 1-based index, id, name, stage time, enrage flag and transition; null before ready. */
+  stage: {
+    index: number;
+    id: string;
+    name: string;
+    stageMs: number;
+    enraged: boolean;
+    transition: 'clear' | 'name' | null;
+  } | null;
+  /** Text of the stage banner while it shows ("Stage clear", a stage name), else null. */
+  stageBanner: string | null;
   /** Copy of what the HUD shows; null before ready. */
   hud: HudSnapshot | null;
   /** Game-feel effects; null before ready. */
@@ -460,6 +473,13 @@ export interface TestApi {
   step(ms: number): void;
   setMove(x: number, y: number): void;
   setInvincible(on: boolean): void;
+  /**
+   * Puts the running run in stage `n` (1..2) at stage time 0: every enemy (boss too) and gem is
+   * released without XP or kills, the stage's ground and music show, no banner, not enraged, no
+   * transition. The run clock keeps running. RangeError unless an integer in range; Error after
+   * the run ended.
+   */
+  setStage(n: number): void;
   /** Turns the enemy Spawner on or off (default on; survives restarts). */
   setSpawning(on: boolean): void;
   /**

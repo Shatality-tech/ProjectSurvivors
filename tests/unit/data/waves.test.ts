@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOSS_SPAWN_MS, RUN_LENGTH_MS, WAVES } from '../../../src/data/waves';
+import { BOSS_SPAWN_MS, ENRAGE_AT_MS, WAVES } from '../../../src/data/waves';
 import { WORLD } from '../../../src/data/world';
 
 describe('wave data', () => {
@@ -28,10 +28,10 @@ describe('wave data', () => {
     }
   });
 
-  it('AC-1: boss spawn time is before the run length; both match design-numbers', () => {
+  it('AC-1: boss spawn time is before the enrage time; both match design-numbers', () => {
     expect(BOSS_SPAWN_MS).toBe(240000);
-    expect(RUN_LENGTH_MS).toBe(300000);
-    expect(BOSS_SPAWN_MS).toBeLessThan(RUN_LENGTH_MS);
+    expect(ENRAGE_AT_MS).toBe(300000);
+    expect(BOSS_SPAWN_MS).toBeLessThan(ENRAGE_AT_MS);
   });
 
   it('AC-1: the table matches design-numbers section 4 exactly', () => {

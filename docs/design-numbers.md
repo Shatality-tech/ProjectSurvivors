@@ -50,7 +50,7 @@ The spawner spawns at the given rate while fewer than *max alive* enemies are ac
 | 3:00–4:00 | 5.0 | 150 | 30 / 45 / 25 |
 | 4:00–5:00 | 5.0 | 150 | 30 / 50 / 20, plus the boss once at 4:00 (not counted in max alive; was 3:30 in slices 09–12) |
 
-5:00 with the boss alive is a loss (decisions.md, 2026-11-29).
+Since slice 15 the rows are keyed by **stage time** and each stage runs the table from 0:00; 5:00 with the boss alive is no longer a loss but enrage (§28).
 
 ## 5. World and recycling
 
@@ -456,6 +456,16 @@ Values live in `src/data/stats.ts` and `CharacterDef.baseStats` (`src/data/chara
 | Every-10 step | per full 10 of the value: STR +4 % damage, AGI +4 % speed, VIT +20 max HP, INT +4 % XP, DEX -4 % cooldown (cap kept), LUK +2 % crit |
 | Starting Knight (43b) | also +8 % knockback and +8 % melee range/area; no crit, no step |
 | Overlay row | `Points: N` at y 432, six 100 x 44 px buttons (12 px gap) centred at y 485; keys 5 6 7 8 9 0 |
+
+## 28. Stages (slice 15, 2026-12-04)
+
+| Number | Value |
+|---|---|
+| Stages (slice 15) | 1 Prontera Culvert (Tarou / Thief Bug / Thief Bug Male = walker / swarmer / brute numbers), 2 placeholder "Stage 2" (MVP enemies, green ground) until phase 17 |
+| Stage boss | MVP boss (800 HP) at stage time 4:00, until phase 16 |
+| Enrage | stage time 5:00 with the boss alive: boss speed and contact damage ×1.3, spawns/s ×1.5 (max alive unchanged); no time loss |
+| Transition | boss kill → enemies and gems released (gem XP credited through the gem path, INT applies), "Stage clear" 2000 ms, then the next stage loads (stage time 0) with its name banner for 1500 ms while spawning runs |
+| Win | the last stage's boss kill |
 
 ## Resolved questions
 

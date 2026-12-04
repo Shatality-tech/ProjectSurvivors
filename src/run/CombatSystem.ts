@@ -32,8 +32,13 @@ export interface CombatParts {
   readonly damageNumbers: DamageNumberSystem;
   /** True once the run has ended; every hit after that is ignored. */
   readonly isRunEnded: () => boolean;
-  /** Asks the run to end if the player died or the boss was killed. */
+  /** Asks the run to end if the player died. */
   readonly checkOutcome: () => void;
+  /**
+   * Called when a boss was killed (after it was released and counted). The run decides whether that
+   * clears the stage or wins the run; combat does neither.
+   */
+  readonly onBossKilled: () => void;
   /**
    * Final damage of a contact hit about to land at `nowMs`, from the enemy's `baseDamage`: the
    * class's DEF cut times the skills' cuts (Endure: 0.5 while active), then the flat stat cut.
@@ -65,8 +70,6 @@ export type DamageSource = 'hit' | 'tick';
 export class CombatSystem {
   /** Enemies killed this run. */
   kills = 0;
-  /** True once any boss has been killed this run (the win condition). */
-  bossKilled = false;
   /** Poison and burn ticks delivered this run (the bench reads it). */
   statusTicks = 0;
   /** Damage dealt this run per source (skill id, or status for ticks); one tally per run. */
@@ -117,7 +120,9 @@ export class CombatSystem {
     // Frozen, stunned and asleep enemies deal no damage and do not use up the player's hit window.
     if (enemy.statuses.blocksContact(clock.elapsedMs)) return;
     const baseDamage =
-      enemy.def.contactDamage * enemy.statuses.contactDamageMultiplier(clock.elapsedMs);
+      enemy.def.contactDamage *
+      enemy.enrageFactor *
+      enemy.statuses.contactDamageMultiplier(clock.elapsedMs);
     // A full-strength weakened enemy deals 0: no contact at all (no shake, sound or hit window).
     if (baseDamage <= 0) return;
     // A blocked hit (hit window or the test flag) changes nothing and must not start Endure.
@@ -165,7 +170,7 @@ export class CombatSystem {
   /**
    * Damages `enemy` by `amount` (every skill comes through here). Shows the damage number and the
    * hit flash; on a kill releases the enemy, counts it, and either drops its gem or, for the boss,
-   * ends the run as a win. Vulnerable raises the amount. A surviving enemy counts a skill hit
+   * tells the run (`onBossKilled`). Vulnerable raises the amount. A surviving enemy counts a skill hit
    * toward freeze and sleep (`source` 'hit'); ticks never do. Ignored after the run ended or for an
    * inactive enemy. `element` colours the damage number (poison and burn ticks pass theirs).
    * `tallyKey` is the skill id (or status id for a tick) the shown amount is credited to in `tally`.
@@ -181,7 +186,7 @@ export class CombatSystem {
     tallyKey: string,
     crit: CritMode,
   ): void => {
-    const { clock, enemies, gems, feel, damageNumbers, isRunEnded, checkOutcome } = this.parts;
+    const { clock, enemies, gems, feel, damageNumbers, isRunEnded, onBossKilled } = this.parts;
     if (isRunEnded() || !enemy.active) return;
     const nowMs = clock.elapsedMs;
     let amount = rawAmount * enemy.statuses.damageTakenMultiplier(nowMs);
@@ -214,9 +219,8 @@ export class CombatSystem {
     enemies.kill(enemy);
     this.kills++;
     if (isBoss) {
-      // The boss drops no gem and ends the run as a win (the win jingle plays when the run ends).
-      this.bossKilled = true;
-      checkOutcome();
+      // The boss drops no gem; the run clears the stage or wins (the win jingle plays when it ends).
+      onBossKilled();
     } else {
       getAudio().playSfx('kill', nowMs);
       gems.drop(deathX, deathY, xp);

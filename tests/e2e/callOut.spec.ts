@@ -449,6 +449,9 @@ test('Regression (slice 42b2 review): a proc block that kills the boss ends the 
 }) => {
   test.setTimeout(60_000);
   await openSpearRun(page, [['counterAttack', 5]]);
+  await page.evaluate(() =>
+    (window.__test as unknown as { setStage(n: number): void }).setStage(2),
+  ); // slice 15: only the last stage's boss kill wins
   await setInvincible(page, false);
   // One 40-damage Counter Attack block kills a boss with 30 hp; the boss stands on the player.
   expect(await spawnWithHp(page, 'boss', 1, { x: 0, y: 0 }, 30)).toBe(1);
