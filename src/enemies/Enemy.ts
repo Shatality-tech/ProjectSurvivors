@@ -42,7 +42,10 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
    */
   enrageFactor = 1;
 
-  /** HP this life started with (an elite's x8 included); `state().elite.maxHp` reads it. */
+  /** Merges this life took at the alive cap, 0..4; reset on spawn, kept through a recycle. */
+  fuses = 0;
+
+  /** Start HP of this life (an elite's x8 included) plus the HP added by fuses; `state().elite.maxHp` reads it. */
   maxHp = 0;
 
   /** The tint this life rests on (the elite's gold), or null for none; `restoreTint` brings it back. */
@@ -67,6 +70,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.enrageFactor = 1;
     this.statuses.clear();
     this.maxHp = hp;
+    this.fuses = 0;
     this.baseTint = null;
     this.clearTint();
     this.setScale(1);
@@ -95,6 +99,20 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.setScale(scale);
     this.def = eliteDef;
     this.setTint(tint);
+  }
+
+  /**
+   * Folds one more spawn into this enemy: `baseHp` more current and max HP (damage taken stays),
+   * `fusedDef` (the def for the new fuse count, radius scaled) and the matching sprite `scale`.
+   * Arcade rescales the circle body from the sprite scale, like `makeElite`. `StrikeLaunch`
+   * caches `def.radius` at launch, so an enemy fused mid-launch keeps its old radius for that launch.
+   */
+  fuse(fusedDef: EnemyDef, scale: number, baseHp: number): void {
+    this.hp += baseHp;
+    this.maxHp += baseHp;
+    this.fuses++;
+    this.def = fusedDef;
+    this.setScale(scale);
   }
 
   /** Back to the resting tint after a flash or status tint: the elite's gold, else none. */

@@ -21,6 +21,12 @@ export interface EnemyDef {
   readonly color: number;
 }
 
+/**
+ * Fusion of spawns due at the alive cap (docs/design-numbers.md section 4): an enemy takes at most
+ * `maxFuses` merges, each adding `scalePerFuse` to its sprite and hit-radius scale and `hpPerFuse` times the base HP.
+ */
+export const FUSION_TUNING = { maxFuses: 4, scalePerFuse: 0.08, hpPerFuse: 0.5 } as const;
+
 /** All enemy types. Which ones spawn when is set by the wave table (`waves.ts`). */
 export const ENEMIES: Readonly<Record<EnemyId, EnemyDef>> = {
   walker: {

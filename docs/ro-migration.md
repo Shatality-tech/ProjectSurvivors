@@ -75,7 +75,7 @@ Each one is a pure `rules/` module with unit tests plus a thin Phaser layer, in 
 12. **Chests, cards, pickups, elites** (`run/` + `data/cards.ts`, `data/pickups.ts`): one elite per stage drops a chest (a free upgrade or an evolution, plus a pickup); the stage boss drops the MVP chest (evolutions, then a card pick 1 of 3). Cards are run-wide modifiers that go through the same tag pipeline as passives. Pickups: Red Potion, Yggdrasil Berry, Awakening Potion. All pooled.
 13. **Break bar** (`enemies/rules/breakBar.ts`): statuses fill a boss's bar; a full bar breaks the boss (bosses.md §2).
 14. **Reroll and banish** (`progression/`): per-run counts shown on the level-up overlay, drawn from the upgrades RNG stream.
-15. **Fused spawns** (`run/rules/`): a spawn over the stage's max alive merges into an existing enemy of the same kind (+HP, bigger), up to a limit.
+15. **Fused spawns** (built in slice 15d: `enemies/rules/fusion.ts`, `enemies/EnemyFusion.ts`): a spawn over the stage's max alive merges into an existing enemy of the same kind (+HP, bigger), up to a limit.
 
 Where these ideas come from (other survivors-likes and Midgard Survivors): [genre-research.md](genre-research.md).
 

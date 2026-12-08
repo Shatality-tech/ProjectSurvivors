@@ -82,7 +82,7 @@ export class StatusLookSystem {
       }
       applyStatusTint(enemy, nowMs);
       const enemyId = enemy.def.id;
-      // The elite is drawn bigger: its overlays follow the sprite scale (1 for everything else).
+      // Overlays follow the sprite scale (the elite and fused enemies are drawn bigger; 1 for the rest).
       const scale = enemy.scaleX;
       const halfSize = (ENEMY_ART[enemyId].size / 2) * scale;
       if (enemy.statuses.isActive('freeze', nowMs)) {

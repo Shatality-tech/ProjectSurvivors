@@ -221,7 +221,17 @@ export interface TestState {
   /** The player's aim: unit vector of the last movement direction (1, 0 at run start); null before a run exists. */
   aim: { x: number; y: number } | null;
   /** Active regular enemies in slot order; empty before ready. */
-  enemyList: { type: string; x: number; y: number; hp: number }[];
+  enemyList: {
+    type: string;
+    x: number;
+    y: number;
+    hp: number;
+    maxHp: number;
+    fuses: number;
+    scale: number;
+  }[];
+  /** Fusions this run, fused regular enemies alive, and the largest fuse count alive; zeros before ready. */
+  fusions: { total: number; alive: number; maxFuses: number };
   /** Visible Orbit blades in blade order (empty when not owned or off). */
   orbitBlades: { x: number; y: number }[];
   /** Levels of the passives the run's class can be offered (4 shared, plus its class passives); null before ready. */

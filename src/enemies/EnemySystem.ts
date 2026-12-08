@@ -6,6 +6,7 @@ import { STATUS_TUNING } from '../data/statuses';
 import { WORLD } from '../data/world';
 import { registerPool } from '../shared/poolRegistry';
 import { Enemy } from './Enemy';
+import { EnemyFusion } from './EnemyFusion';
 import type { Player } from '../player/Player';
 import { faceFlipX } from '../player/rules/facing';
 import { chaseVelocity, isBeyondRadius, pointOnRing } from './rules/enemyMotion';
@@ -27,6 +28,8 @@ export class EnemySystem {
    * is enraged). StageSystem keeps it current, so a boss spawned after the enrage is enraged too.
    */
   bossEnrageFactor = 1;
+  /** Folds spawns due at the alive cap into existing enemies. */
+  readonly fusion: EnemyFusion;
   /** The reserved extra pool member only the boss uses (regular spawns never take it). */
   private readonly bossSlot: Enemy;
   /** The reserved pool member after the boss slot, only the stage elite uses it. */
@@ -74,6 +77,7 @@ export class EnemySystem {
     if (this.eliteSlotIndex !== poolSize + 1) {
       throw new Error('EnemySystem: elite slot is not the last pool member');
     }
+    this.fusion = new EnemyFusion(members, poolSize, player);
     registerPool({
       name: 'enemies',
       active: () => this.activeCount(),

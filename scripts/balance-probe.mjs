@@ -112,9 +112,15 @@ function applyPolicy({ policy, elapsedMs }) {
   let moveY = 0;
 
   /** Regular enemies plus the boss (if alive) as plain points. */
+  /** @type {{ x: number, y: number, type: string, hp: number }[]} */
   const threats = state.enemyList.slice();
   if (state.boss && state.boss.alive) {
-    threats.push({ x: state.boss.x, y: state.boss.y, type: 'boss', hp: state.boss.hp });
+    threats.push({
+      x: state.boss.x,
+      y: state.boss.y,
+      type: 'boss',
+      hp: state.boss.hp,
+    });
   }
 
   if (policy === 'kite') {
@@ -334,6 +340,7 @@ function summarize(options, run) {
       (state.stage?.transition === 'clear' || end.outcome === 'won' ? 1 : 0),
     timeS: Math.round((end.timeMs ?? state.elapsedMs) / 1000),
     kills: end.kills ?? state.kills,
+    fusions: state.fusions?.total ?? 0,
     level: end.level ?? state.level,
     levelAt: { '1:00': levelAt(60000), '2:30': levelAt(150000), '4:00': levelAt(240000) },
     bossHp: state.boss?.hp,

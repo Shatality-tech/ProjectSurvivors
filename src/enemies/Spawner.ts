@@ -31,8 +31,9 @@ export class Spawner {
   /**
    * Called from GameScene.update after the clock advanced. `totalFrames` is the clock's frame count
    * after the tick. Order matters for determinism (RNG draws): one type roll (only when the row
-   * mixes several types) and one angle roll per spawn. Spawns due while at the row's cap, or while
-   * spawning is disabled (test flag), are dropped, not queued. Nothing spawns during the clear
+   * mixes several types) and one angle roll per spawn. Spawns due while spawning is disabled (test
+   * flag) are dropped, not queued; spawns due at the row's cap fuse into an existing enemy of
+   * that type (type roll on the `fusions` stream) or are dropped when none can take a fuse. Nothing spawns during the clear
    * phase, nor on the frame a stage loaded (it has no stage time yet).
    */
   update(tickedFrames: number, totalFrames: number, stage: SpawnStageView): void {
@@ -49,7 +50,14 @@ export class Spawner {
     );
     const due = this.accumulator.advance(tickedFrames * FRAME_MS, spawnsPerSecond);
     for (let i = 0; i < due; i++) {
-      if (!isSpawningEnabled() || this.enemies.activeCount() >= row.maxAlive) continue;
+      if (!isSpawningEnabled()) continue;
+      if (this.enemies.activeCount() >= row.maxAlive) {
+        // At the cap the spawn fuses into an existing enemy; its type roll uses its own stream.
+        const fusedRole =
+          soleType(row.mix) ?? pickWeighted(row.mix, gameRng('fusions').float(0, 100));
+        this.enemies.fusion.fuseInto(stage.def.roster[fusedRole]);
+        continue;
+      }
       const role = soleType(row.mix) ?? pickWeighted(row.mix, gameRng('spawns').float(0, 100));
       this.enemies.spawnOnRing(stage.def.roster[role]);
     }

@@ -55,6 +55,8 @@ The spawner spawns at the given rate while fewer than *max alive* enemies are ac
 | 3:00–4:00 | 5.0 | 150 | 30 / 45 / 25 |
 | 4:00–5:00 | 5.0 | 150 | 30 / 50 / 20, plus the boss once at 4:00 (not counted in max alive; was 3:30 in slices 09–12) |
 
+**Fused spawns (slice 15d):** a spawn due while the row's max alive is reached (spawning on, not in the stage clear) folds into an active regular enemy of the rolled kind (role roll on stream `fusions`, index 7; none for a sole type): the one farthest from the player with fewer than **4** fuses (ties: lowest pool index). Each fuse adds **0.5 ×** the base HP to HP and max HP, **+0.08** to its scale and hit radius (×1.32 at 4), and its gem is worth **(fuses + 1) ×** the base XP (× `gemXpScale`). Speed and contact damage unchanged; boss and elite never fuse; no candidate → the spawn is dropped. A recycle restores the fused HP; the slot's next life starts unfused. `FUSION_TUNING` in `data/enemies.ts`.
+
 Since slice 15 the rows are keyed by **stage time** and each stage runs the table from 0:00; 5:00 with the boss alive is no longer a loss but enrage (§28).
 
 ## 5. World and recycling

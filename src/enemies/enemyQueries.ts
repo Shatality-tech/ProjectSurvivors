@@ -9,15 +9,33 @@ import type { EnemySystem } from './EnemySystem';
  * boss slot follows them.
  */
 
+/** One entry of `state().enemyList`. */
+export interface EnemyListEntry {
+  type: string;
+  x: number;
+  y: number;
+  hp: number;
+  maxHp: number;
+  fuses: number;
+  scale: number;
+}
+
 /** Active regular enemies in slot order (the order `EnemySystem.activeRegularAt` uses). */
-export function activeEnemyList(
-  enemies: EnemySystem,
-): { type: string; x: number; y: number; hp: number }[] {
-  const list: { type: string; x: number; y: number; hp: number }[] = [];
+export function activeEnemyList(enemies: EnemySystem): EnemyListEntry[] {
+  const list: EnemyListEntry[] = [];
   const members = enemies.members();
   for (let i = 0; i < enemies.totalCount(); i++) {
     const enemy = members[i]!;
-    if (enemy.active) list.push({ type: enemy.def.id, x: enemy.x, y: enemy.y, hp: enemy.hp });
+    if (!enemy.active) continue;
+    list.push({
+      type: enemy.def.id,
+      x: enemy.x,
+      y: enemy.y,
+      hp: enemy.hp,
+      maxHp: enemy.maxHp,
+      fuses: enemy.fuses,
+      scale: enemy.scaleX,
+    });
   }
   return list;
 }

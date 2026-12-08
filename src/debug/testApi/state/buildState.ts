@@ -95,6 +95,13 @@ export function buildState(game: Phaser.Game, ready: boolean, seed: number): Tes
     enemyTypes: (run ? countEnemiesByType(run.enemies) : undefined) ?? null,
     boss: run ? bossState(run) : null,
     elite: run ? buildEliteState(run) : EMPTY_ELITE,
+    fusions: run
+      ? {
+          total: run.enemies.fusion.total,
+          alive: run.enemies.fusion.aliveCount(),
+          maxFuses: run.enemies.fusion.maxFusesAlive(),
+        }
+      : { total: 0, alive: 0, maxFuses: 0 },
     chests: run ? run.pickups.listChests() : [],
     pickups: run ? run.pickups.listPickups() : [],
     pickupBuffs: run ? buildPickupBuffsState(run) : { awakeningMs: 0, battleManualMs: 0 },

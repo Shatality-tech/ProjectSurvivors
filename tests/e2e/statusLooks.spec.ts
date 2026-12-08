@@ -675,7 +675,8 @@ async function runPinnedScript(page: Page) {
     elapsedMs: s.elapsedMs,
     kills: s.kills,
     player: s.player,
-    enemyList: s.enemyList,
+    // Slice 15d added fuses/scale/maxHp to the entries; the pin covers the pre-slice fields only.
+    enemyList: s.enemyList.map(({ type, x, y, hp }) => ({ type, x, y, hp })),
     hp: s.player?.hp ?? null,
     statusesList: s.statuses.list,
   };
