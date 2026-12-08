@@ -341,6 +341,7 @@ function summarize(options, run) {
     timeS: Math.round((end.timeMs ?? state.elapsedMs) / 1000),
     kills: end.kills ?? state.kills,
     fusions: state.fusions?.total ?? 0,
+    charges: state.behaviours?.charges ?? 0,
     level: end.level ?? state.level,
     levelAt: { '1:00': levelAt(60000), '2:30': levelAt(150000), '4:00': levelAt(240000) },
     bossHp: state.boss?.hp,

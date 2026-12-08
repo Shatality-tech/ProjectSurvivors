@@ -10,6 +10,7 @@ import type { StatusApplication, StatusId, StatusOutcome } from '../enemies/rule
 import { Spawner } from '../enemies/Spawner';
 import { DamageNumberSystem } from '../feel/DamageNumberSystem';
 import { FeelSystem } from '../feel/FeelSystem';
+import { ChargeLookSystem } from '../feel/ChargeLookSystem';
 import { StatusLookSystem } from '../feel/StatusLookSystem';
 import { Player } from '../player/Player';
 import { PlayerController } from '../player/PlayerController';
@@ -63,6 +64,7 @@ export class GameScene extends Phaser.Scene {
   feel!: FeelSystem;
   damageNumbers!: DamageNumberSystem;
   statusLooks!: StatusLookSystem;
+  chargeLooks!: ChargeLookSystem;
   /** The temporary looks of Spear Dynamo, Dragon Training and Tension Relax on the player. */
   passiveLooks!: PassiveLooks;
   progression!: ProgressionSystem;
@@ -403,6 +405,7 @@ export class GameScene extends Phaser.Scene {
     this.feel = new FeelSystem(camera, this.enemies);
     this.damageNumbers = new DamageNumberSystem(this);
     this.statusLooks = new StatusLookSystem(this, this.enemies);
+    this.chargeLooks = new ChargeLookSystem(this, this.enemies);
     this.spawner = new Spawner(this.enemies);
     this.skills = new SkillSystem(
       this,
@@ -533,6 +536,7 @@ export class GameScene extends Phaser.Scene {
       this.pickups.destroy();
       this.damageNumbers.destroy();
       this.statusLooks.destroy();
+      this.chargeLooks.destroy();
       this.passiveLooks.destroy();
     });
   }
@@ -552,6 +556,7 @@ export class GameScene extends Phaser.Scene {
    */
   private readonly onPostUpdate = (): void => {
     this.statusLooks.update(this.clock.elapsedMs);
+    if (!this.runEnded) this.chargeLooks.update(this.clock.elapsedMs);
     // endRun can fire during physics and POST_UPDATE still runs that frame: without this guard the
     // looks would reappear after hide().
     if (!this.runEnded) this.passiveLooks.update(this.clock.elapsedMs);
@@ -613,6 +618,7 @@ export class GameScene extends Phaser.Scene {
     this.player.setVelocity(0, 0);
     this.skills.hideEffects();
     this.passiveLooks.hide();
+    this.chargeLooks.hide();
     // update() returns early on the end frame, so refresh the frozen HUD here.
     this.refreshHud();
     this.scene.launch(SCENE_KEYS.gameOver, this.runSummary);

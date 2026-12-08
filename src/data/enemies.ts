@@ -5,6 +5,9 @@ import type { TargetSize } from '../skills/rules/skillTypes';
 export type EnemyId =
   'walker' | 'swarmer' | 'brute' | 'boss' | 'tarou' | 'thiefBug' | 'thiefBugMale';
 
+/** How an enemy moves: `chase` walks at the player; `charge` adds the wind-up and dash cycle on top. */
+export type EnemyBehaviour = 'chase' | 'charge';
+
 /** Base stats of one enemy type (docs/design-numbers.md section 2). Speeds in px/s, radius in px. */
 export interface EnemyDef {
   readonly id: EnemyId;
@@ -19,7 +22,23 @@ export interface EnemyDef {
   readonly size: TargetSize;
   /** Placeholder circle fill colour (distinct from the yellow player). */
   readonly color: number;
+  /** Movement behaviour; every def states it. The boss never uses a behaviour. */
+  readonly behaviour: EnemyBehaviour;
 }
+
+/**
+ * Charge cycle of `behaviour: 'charge'` enemies (docs/design-numbers.md section 2): times in ms,
+ * distances in px, dash speed in px/s (360 px/s for 500 ms is a 180 px dash).
+ */
+export const CHARGE_TUNING = {
+  rangePx: 200,
+  minRangePx: 60,
+  windupMs: 600,
+  dashSpeed: 360,
+  dashMs: 500,
+  cooldownMs: 4000,
+  firstDelayMs: 1500,
+} as const;
 
 /**
  * Fusion of spawns due at the alive cap (docs/design-numbers.md section 4): an enemy takes at most
@@ -39,6 +58,7 @@ export const ENEMIES: Readonly<Record<EnemyId, EnemyDef>> = {
     radius: 14,
     size: 'small',
     color: 0xc0504d,
+    behaviour: 'chase',
   },
   swarmer: {
     id: 'swarmer',
@@ -50,6 +70,7 @@ export const ENEMIES: Readonly<Record<EnemyId, EnemyDef>> = {
     radius: 10,
     size: 'small',
     color: 0x9b59b6,
+    behaviour: 'chase',
   },
   brute: {
     id: 'brute',
@@ -61,6 +82,7 @@ export const ENEMIES: Readonly<Record<EnemyId, EnemyDef>> = {
     radius: 22,
     size: 'medium',
     color: 0x4f7f4f,
+    behaviour: 'chase',
   },
   boss: {
     id: 'boss',
@@ -72,6 +94,7 @@ export const ENEMIES: Readonly<Record<EnemyId, EnemyDef>> = {
     radius: 40,
     size: 'large',
     color: 0x8b1a1a,
+    behaviour: 'chase',
   },
   // Prontera Culvert roster (slice 15): the walker, swarmer and brute numbers copied exactly (colours differ: the
   // placeholder fills must be distinct), so
@@ -86,6 +109,7 @@ export const ENEMIES: Readonly<Record<EnemyId, EnemyDef>> = {
     radius: 14,
     size: 'small',
     color: 0xb8734a,
+    behaviour: 'chase',
   },
   thiefBug: {
     id: 'thiefBug',
@@ -97,6 +121,7 @@ export const ENEMIES: Readonly<Record<EnemyId, EnemyDef>> = {
     radius: 10,
     size: 'small',
     color: 0x7d5a3c,
+    behaviour: 'chase',
   },
   thiefBugMale: {
     id: 'thiefBugMale',
@@ -108,6 +133,7 @@ export const ENEMIES: Readonly<Record<EnemyId, EnemyDef>> = {
     radius: 22,
     size: 'medium',
     color: 0x5a4630,
+    behaviour: 'charge',
   },
 };
 

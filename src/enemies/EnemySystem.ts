@@ -2,19 +2,18 @@ import Phaser from 'phaser';
 import { ENEMY_ART } from '../data/art';
 import { ENEMIES, type EnemyDef, type EnemyId } from '../data/enemies';
 import { ELITE_TUNING } from '../data/pickups';
-import { STATUS_TUNING } from '../data/statuses';
 import { WORLD } from '../data/world';
 import { registerPool } from '../shared/poolRegistry';
 import { Enemy } from './Enemy';
 import { EnemyFusion } from './EnemyFusion';
+import { EnemyMotion } from './EnemyMotion';
 import type { Player } from '../player/Player';
 import { faceFlipX } from '../player/rules/facing';
-import { chaseVelocity, isBeyondRadius, pointOnRing } from './rules/enemyMotion';
-import { motionMode, wanderVelocity } from './rules/statusMotion';
+import { isBeyondRadius, pointOnRing } from './rules/enemyMotion';
 import type { Vec2 } from '../shared/vec2';
 import { gameRng } from '../shared/rng';
 
-/** Owns the enemy pool: spawning, chasing the player and recycling enemies that fall too far behind. */
+/** Owns the enemy pool: spawning, moving enemies (chase, or the charge cycle, via `EnemyMotion`) and recycling enemies that fall too far behind. */
 export class EnemySystem {
   readonly group: Phaser.Physics.Arcade.Group;
   /** Enemies moved back to the spawn ring for being beyond the recycle radius this run. */
@@ -30,6 +29,8 @@ export class EnemySystem {
   bossEnrageFactor = 1;
   /** Folds spawns due at the alive cap into existing enemies. */
   readonly fusion: EnemyFusion;
+  /** Sets enemy velocities (status motion, chase, charge) and counts charges. */
+  readonly motion: EnemyMotion;
   /** The reserved extra pool member only the boss uses (regular spawns never take it). */
   private readonly bossSlot: Enemy;
   /** The reserved pool member after the boss slot, only the stage elite uses it. */
@@ -52,6 +53,7 @@ export class EnemySystem {
     poolSize: number,
   ) {
     this.regularPoolSize = poolSize;
+    this.motion = new EnemyMotion(player);
     const eliteDefs = {} as Record<EnemyId, EnemyDef>;
     for (const id of Object.keys(ENEMIES) as EnemyId[]) {
       eliteDefs[id] = { ...ENEMIES[id], radius: ENEMIES[id].radius * ELITE_TUNING.scale };
@@ -168,7 +170,7 @@ export class EnemySystem {
   /**
    * Runs on PRE_UPDATE (Arcade integrates velocity right after). For each active enemy: beyond the
    * recycle radius moves it onto the ring first (and loses its statuses), then sets its velocity
-   * from its status motion: pushed, held, wandering or chasing the player. `nowMs` is the run clock
+   * from its status motion (pushed, held, wandering) or its behaviour (chasing the player, or the charge cycle via `EnemyMotion`). `nowMs` is the run clock
    * as the previous frame left it (the clock advances in `GameScene.update`, after physics).
    */
   update(nowMs: number): void {
@@ -184,6 +186,7 @@ export class EnemySystem {
         const point = pointOnRing(playerX, playerY, WORLD.spawnRingRadius, angle, this.scratch);
         enemy.body!.reset(point.x, point.y);
         enemy.statuses.clear();
+        enemy.charge.reset();
         enemy.passesThrough = false;
         if (enemy === this.bossSlot) {
           this.bossRecycledCount++; // the boss keeps its HP, or kiting would reset the fight
@@ -193,7 +196,7 @@ export class EnemySystem {
           this.recycledCount++;
         }
       }
-      this.setStatusVelocity(enemy, playerX, playerY, nowMs);
+      this.motion.setVelocity(enemy, nowMs);
       // A launched enemy stops passing through the others once its push is over.
       if (enemy.passesThrough && !enemy.statuses.isPushed(nowMs)) enemy.passesThrough = false;
       // Immobile enemies are obstacles. Arcade's separateCircle still shoves a body that is only
@@ -202,41 +205,9 @@ export class EnemySystem {
       const body = enemy.body as Phaser.Physics.Arcade.Body;
       body.immovable = holds;
       body.pushable = !holds;
-      enemy.setFlipX(faceFlipX(playerX - enemy.x, ENEMY_ART[enemy.def.id].facesRight, enemy.flipX));
-    }
-  }
-
-  /** Sets the enemy's velocity for this frame from its status motion mode. */
-  private setStatusVelocity(enemy: Enemy, playerX: number, playerY: number, nowMs: number): void {
-    const statuses = enemy.statuses;
-    switch (motionMode(statuses, nowMs)) {
-      case 'pushed':
-        enemy.setVelocity(statuses.pushVelocityX, statuses.pushVelocityY);
-        break;
-      case 'held':
-        enemy.setVelocity(0, 0);
-        break;
-      case 'wander':
-        wanderVelocity(
-          statuses,
-          nowMs,
-          enemy.def.speed * enemy.enrageFactor,
-          STATUS_TUNING.blindSpeedFactor,
-          this.scratch,
-        );
-        enemy.setVelocity(this.scratch.x, this.scratch.y);
-        break;
-      case 'chase':
-        chaseVelocity(
-          enemy.x,
-          enemy.y,
-          playerX,
-          playerY,
-          enemy.def.speed * enemy.enrageFactor * statuses.speedMultiplier(nowMs),
-          this.scratch,
-        );
-        enemy.setVelocity(this.scratch.x, this.scratch.y);
-        break;
+      // A winding-up or dashing enemy faces its locked direction; everyone else faces the player.
+      const faceDx = enemy.charge.phase !== 'chase' ? enemy.charge.dirX : playerX - enemy.x;
+      enemy.setFlipX(faceFlipX(faceDx, ENEMY_ART[enemy.def.id].facesRight, enemy.flipX));
     }
   }
 

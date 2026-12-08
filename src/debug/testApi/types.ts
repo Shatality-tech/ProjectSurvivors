@@ -229,7 +229,14 @@ export interface TestState {
     maxHp: number;
     fuses: number;
     scale: number;
+    /** Charge cycle phase; chasers are always 'chase'. */
+    phase: 'chase' | 'windup' | 'dash';
+    /** Body velocity in px/s. */
+    vx: number;
+    vy: number;
   }[];
+  /** Charges this run: dashes started, wind-ups and dashes cancelled by a status, enemies in wind-up and in dash now. */
+  behaviours: { charges: number; cancels: number; winding: number; dashing: number };
   /** Fusions this run, fused regular enemies alive, and the largest fuse count alive; zeros before ready. */
   fusions: { total: number; alive: number; maxFuses: number };
   /** Visible Orbit blades in blade order (empty when not owned or off). */
@@ -270,6 +277,8 @@ export interface TestState {
     x: number;
     y: number;
     radius: number;
+    /** Charge cycle phase; 'chase' while it is not alive. */
+    phase: 'chase' | 'windup' | 'dash';
   };
   /** Treasure chests on the floor, in pool order. */
   chests: { x: number; y: number }[];

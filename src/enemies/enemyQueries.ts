@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import type { EnemyId } from '../data/enemies';
 import type { Enemy } from './Enemy';
+import type { ChargePhase } from './rules/chargeBehaviour';
 import type { EnemySystem } from './EnemySystem';
 
 /**
@@ -18,6 +19,11 @@ export interface EnemyListEntry {
   maxHp: number;
   fuses: number;
   scale: number;
+  /** Charge cycle phase; chasers are always `chase`. */
+  phase: ChargePhase;
+  /** Body velocity in px/s. */
+  vx: number;
+  vy: number;
 }
 
 /** Active regular enemies in slot order (the order `EnemySystem.activeRegularAt` uses). */
@@ -27,6 +33,7 @@ export function activeEnemyList(enemies: EnemySystem): EnemyListEntry[] {
   for (let i = 0; i < enemies.totalCount(); i++) {
     const enemy = members[i]!;
     if (!enemy.active) continue;
+    const body = enemy.body as Phaser.Physics.Arcade.Body;
     list.push({
       type: enemy.def.id,
       x: enemy.x,
@@ -35,6 +42,9 @@ export function activeEnemyList(enemies: EnemySystem): EnemyListEntry[] {
       maxHp: enemy.maxHp,
       fuses: enemy.fuses,
       scale: enemy.scaleX,
+      phase: enemy.charge.phase,
+      vx: body.velocity.x,
+      vy: body.velocity.y,
     });
   }
   return list;

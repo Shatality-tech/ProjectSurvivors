@@ -17,6 +17,8 @@ Balance numbers that slice specs and `src/data/` take their values from. **Statu
 
 ## 2. Enemies
 
+All enemies chase the player in a straight line, except the Thief Bug Male (slice 44), whose `behaviour` is `charge`: when ready (1500 ms after spawn, then 4000 ms after each dash or cancelled charge) and 60-200 px from the player it stops for a 600 ms wind-up (direction locked), then dashes 500 ms at 360 px/s (180 px), then chases again. Pushes, holds and blind cancel it. The boss and every other enemy chase. (`CHARGE_TUNING` in `data/enemies.ts`.)
+
 All enemies chase the player in a straight line. Contact damage is dealt once on touch, then the player's 500 ms invulnerability applies. No HP scaling over time: difficulty comes from density and mix (§4).
 
 | Id | Role | HP | Speed px/s | Contact dmg | XP | Radius px |

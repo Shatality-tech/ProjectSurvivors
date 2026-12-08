@@ -19,3 +19,13 @@ export const FEEL = {
   hurtShakeMs: 200,
   hurtShakeIntensity: 0.006,
 } as const;
+
+/** Temporary look of the charge wind-up: a ground line along the locked dash and a pulsing tint on the enemy. */
+export const CHARGE_LOOK = {
+  lineColor: 0xff5a2a,
+  lineAlpha: 0.7,
+  lineWidthPx: 4,
+  pulseColor: 0xff7040,
+  /** The tint is on during the first half of each period. */
+  pulsePeriodMs: 200,
+} as const;

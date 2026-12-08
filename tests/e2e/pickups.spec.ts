@@ -48,7 +48,7 @@ test.describe('AC-3: collecting', () => {
 
   test('AC-3: Red Potion is capped at max HP', async ({ page }) => {
     await openQuiet(page);
-    await wound(page, 1); // one Thief Bug Male hit, far less than 30
+    await wound(page, 1); // one Tarou hit, far less than 30
     const s0 = await read(page);
     expect(s0.player!.maxHp - s0.player!.hp).toBeLessThan(30);
     await collect(page, 'redPotion');

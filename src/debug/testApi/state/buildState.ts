@@ -41,6 +41,7 @@ const EMPTY_ELITE: TestState['elite'] = {
   x: 0,
   y: 0,
   radius: 0,
+  phase: 'chase',
 };
 
 /** XP needed for level 2; what `state().xpToNext` reports before the first run exists. */
@@ -95,6 +96,14 @@ export function buildState(game: Phaser.Game, ready: boolean, seed: number): Tes
     enemyTypes: (run ? countEnemiesByType(run.enemies) : undefined) ?? null,
     boss: run ? bossState(run) : null,
     elite: run ? buildEliteState(run) : EMPTY_ELITE,
+    behaviours: run
+      ? {
+          charges: run.enemies.motion.charges,
+          cancels: run.enemies.motion.cancels,
+          winding: run.enemies.motion.windingCount(run.enemies.members()),
+          dashing: run.enemies.motion.dashingCount(run.enemies.members()),
+        }
+      : { charges: 0, cancels: 0, winding: 0, dashing: 0 },
     fusions: run
       ? {
           total: run.enemies.fusion.total,

@@ -5,6 +5,7 @@ import { FEEL } from '../data/feel';
 import { STATUS_TUNING } from '../data/statuses';
 import { applyDamage } from '../skills/rules/skillMath';
 import { ENEMY_TEXTURE_KEYS } from '../shared/textureKeys';
+import { ChargeState } from './rules/chargeBehaviour';
 import { EnemyStatuses } from './rules/EnemyStatuses';
 
 /**
@@ -54,6 +55,9 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   /** Status timers of this pool slot; cleared on every spawn. */
   readonly statuses = new EnemyStatuses(STATUS_TUNING);
 
+  /** Charge cycle state; only enemies whose def has `behaviour === 'charge'` step it. Reset on spawn and recycle. */
+  readonly charge = new ChargeState();
+
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, 'enemy-walker');
   }
@@ -69,6 +73,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.passesThrough = false;
     this.enrageFactor = 1;
     this.statuses.clear();
+    this.charge.reset();
     this.maxHp = hp;
     this.fuses = 0;
     this.baseTint = null;

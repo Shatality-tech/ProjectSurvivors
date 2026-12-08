@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ENEMIES, isEnemyId, type EnemyId } from '../../../src/data/enemies';
+import { CHARGE_TUNING, ENEMIES, isEnemyId, type EnemyId } from '../../../src/data/enemies';
+import { STAGES } from '../../../src/data/stages';
 import { WAVES } from '../../../src/data/waves';
 import { WORLD } from '../../../src/data/world';
 import { PLAYER } from '../../../src/data/player';
@@ -63,5 +64,44 @@ describe('world and wave data', () => {
 
   it('AC-2: player invulnerability window is 500 ms', () => {
     expect(PLAYER.invulnerabilityMs).toBe(500);
+  });
+});
+
+describe('slice 44: enemy behaviour data', () => {
+  it('AC-3: every stage except the placeholder has a roster enemy that is not a chaser', () => {
+    for (const stage of STAGES) {
+      if (stage.id === 'placeholderField') continue;
+      const behaviours = Object.values(stage.roster).map((id) => ENEMIES[id].behaviour);
+      expect(
+        behaviours.some((behaviour) => behaviour !== 'chase'),
+        stage.id,
+      ).toBe(true);
+    }
+  });
+
+  it('AC-3: the boss def has no behaviour (chase); thiefBugMale charges; the others chase', () => {
+    expect(ENEMIES.boss.behaviour).toBe('chase');
+    expect(ENEMIES.thiefBugMale.behaviour).toBe('charge');
+    for (const id of ['walker', 'swarmer', 'brute', 'tarou', 'thiefBug'] as const) {
+      expect(ENEMIES[id].behaviour, id).toBe('chase');
+    }
+  });
+
+  it('AC-3: every def states a known behaviour', () => {
+    for (const enemy of Object.values(ENEMIES)) {
+      expect(['chase', 'charge']).toContain(enemy.behaviour);
+    }
+  });
+
+  it('AC-1: CHARGE_TUNING matches design-numbers section 2', () => {
+    expect(CHARGE_TUNING).toEqual({
+      rangePx: 200,
+      minRangePx: 60,
+      windupMs: 600,
+      dashSpeed: 360,
+      dashMs: 500,
+      cooldownMs: 4000,
+      firstDelayMs: 1500,
+    });
   });
 });

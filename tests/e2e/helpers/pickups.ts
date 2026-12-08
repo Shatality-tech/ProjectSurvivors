@@ -145,13 +145,15 @@ export async function collect(page: Page, kind: string, at = { x: 0, y: 0 }): Pr
 }
 
 /**
- * Hurts the Knight: a Thief Bug Male hit lands on the idle player until at least `minLoss` HP are
- * gone, then invincibility is back on and `setStage(1)` removes the enemy. Returns the HP left.
+ * Hurts the Knight: a Tarou hit lands on the idle player until at least `minLoss` HP are gone,
+ * then invincibility is back on and `setStage(1)` removes the enemy. Returns the HP left. A
+ * chaser, not a Thief Bug Male: that one charges (slice 44), which would make the hit timing depend
+ * on the charge cycle. The 100000 HP keeps it alive on the player (Tarou contact damage 8).
  */
 export async function wound(page: Page, minLoss: number): Promise<number> {
   await setInvincible(page, false);
-  expect(await spawnEnemy(page, 'thiefBugMale', 1, { x: 0, y: 0 }, 100000)).toBe(1);
-  for (let i = 0; i < 100; i++) {
+  expect(await spawnEnemy(page, 'tarou', 1, { x: 0, y: 0 }, 100000)).toBe(1);
+  for (let i = 0; i < 200; i++) {
     await step(page, 50);
     const s = await read(page);
     if (s.player!.maxHp - s.player!.hp >= minLoss) break;

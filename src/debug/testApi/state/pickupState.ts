@@ -14,6 +14,7 @@ export function buildEliteState(run: GameScene): TestState['elite'] {
     x: alive ? elite.x : 0,
     y: alive ? elite.y : 0,
     radius: alive ? elite.def.radius : 0,
+    phase: alive ? elite.charge.phase : 'chase',
   };
 }
 
