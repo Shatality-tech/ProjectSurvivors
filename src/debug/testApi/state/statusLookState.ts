@@ -24,12 +24,12 @@ const UNTINTED = 0xffffff;
 
 /** `state().statuses.looks` before any run exists. */
 export function emptyLooksState(): LooksState {
-  return { tints: [], bossTint: null, overlays: zeroOverlays(), list: [], boss: null };
+  return { tints: [], bossTint: null, overlays: zeroOverlays(), list: [], boss: null, elite: null };
 }
 
 /**
  * `state().statuses.looks`: what the look images and enemy sprites actually show, read off the
- * game objects (never from bookkeeping). `list` and `tints` follow `enemyList` order. Allocates:
+ * game objects (never from bookkeeping). `list` and `tints` follow `enemyList` order (regular slots only; the boss and the elite have their own entries). Allocates:
  * tests only.
  */
 export function buildLooksState(run: GameScene): LooksState {
@@ -41,18 +41,25 @@ export function buildLooksState(run: GameScene): LooksState {
   for (let slot = 0; slot < members.length; slot++) {
     countOverlays(looks, slot, overlays);
     const enemy = members[slot]!;
-    if (!enemy.active || slot === run.enemies.bossIndex) continue;
+    if (!enemy.active || slot >= run.enemies.totalCount()) continue;
     tints.push(readTint(enemy));
     list.push(lookEntry(looks, slot, enemy));
   }
   const bossIndex = run.enemies.bossIndex;
   const bossAlive = run.enemies.bossAlive();
+  const eliteAlive = run.enemies.eliteAlive();
   return {
     tints,
     bossTint: bossAlive ? readTint(run.enemies.boss) : null,
     overlays,
     list,
     boss: bossAlive ? lookEntry(looks, bossIndex, run.enemies.boss) : null,
+    elite: eliteAlive
+      ? {
+          ...lookEntry(looks, run.enemies.eliteIndex, run.enemies.elite),
+          tint: readTint(run.enemies.elite),
+        }
+      : null,
   };
 }
 

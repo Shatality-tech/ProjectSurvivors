@@ -13,7 +13,7 @@ export interface Rng {
  * own stream, so new random rolls (procs, crits, boss choices) don't shift the spawn or upgrade
  * sequences that seeded tests depend on.
  */
-export type RngStream = 'spawns' | 'upgrades' | 'combat' | 'procs' | 'crits';
+export type RngStream = 'spawns' | 'upgrades' | 'combat' | 'procs' | 'crits' | 'pickups' | 'elites';
 
 /**
  * Fixed index per stream, part of seeded determinism. Never reorder or reuse an index: a new
@@ -25,6 +25,10 @@ const STREAM_INDEX: Readonly<Record<RngStream, number>> = {
   combat: 2,
   procs: 3,
   crits: 4,
+  /** Kill-drop roll and the dropped kind (pickups, chest). */
+  pickups: 5,
+  /** The stage elite's ring angle and its recycle angle (keeps `spawns` untouched by the elite). */
+  elites: 6,
 };
 
 const STREAM_NAMES = Object.keys(STREAM_INDEX) as RngStream[];

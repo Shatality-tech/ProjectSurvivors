@@ -42,6 +42,12 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
    */
   enrageFactor = 1;
 
+  /** HP this life started with (an elite's x8 included); `state().elite.maxHp` reads it. */
+  maxHp = 0;
+
+  /** The tint this life rests on (the elite's gold), or null for none; `restoreTint` brings it back. */
+  baseTint: number | null = null;
+
   /** Status timers of this pool slot; cleared on every spawn. */
   readonly statuses = new EnemyStatuses(STATUS_TUNING);
 
@@ -60,7 +66,10 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.passesThrough = false;
     this.enrageFactor = 1;
     this.statuses.clear();
+    this.maxHp = hp;
+    this.baseTint = null;
     this.clearTint();
+    this.setScale(1);
     this.setTexture(ENEMY_TEXTURE_KEYS[def.id]);
     this.setFlipX(false);
     this.enableBody(true, x, y, true, true);
@@ -72,6 +81,26 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     const body = this.body as Phaser.Physics.Arcade.Body;
     body.immovable = false;
     body.pushable = true;
+  }
+
+  /**
+   * Turns this freshly spawned enemy into the stage elite: scaled up, tinted and given `eliteDef`,
+   * a copy of its def with the radius scaled too (built once by EnemySystem, so nothing allocates here). Every hit check reads `def.radius`, so the scaled copy makes skills
+   * reach the bigger body without touching each of them. Arcade rescales the circle body from the
+   * sprite scale (its offset scales as well), so the body is not rebuilt here. Call right after
+   * `spawn`; the next `spawn` resets all of it.
+   */
+  makeElite(eliteDef: EnemyDef, scale: number, tint: number): void {
+    this.baseTint = tint;
+    this.setScale(scale);
+    this.def = eliteDef;
+    this.setTint(tint);
+  }
+
+  /** Back to the resting tint after a flash or status tint: the elite's gold, else none. */
+  restoreTint(): void {
+    if (this.baseTint === null) this.clearTint();
+    else this.setTint(this.baseTint);
   }
 
   /** Applies damage; returns true if this hit took HP to 0. */

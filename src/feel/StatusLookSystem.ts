@@ -82,15 +82,19 @@ export class StatusLookSystem {
       }
       applyStatusTint(enemy, nowMs);
       const enemyId = enemy.def.id;
-      const halfSize = ENEMY_ART[enemyId].size / 2;
+      // The elite is drawn bigger: its overlays follow the sprite scale (1 for everything else).
+      const scale = enemy.scaleX;
+      const halfSize = (ENEMY_ART[enemyId].size / 2) * scale;
       if (enemy.statuses.isActive('freeze', nowMs)) {
         showImage(body, ICE_BLOCK_TEXTURE_KEYS[enemyId], enemy.x, enemy.y);
+        body.setScale(scale);
       } else if (body.visible) {
         body.setVisible(false);
       }
       if (enemy.statuses.isActive('root', nowMs)) {
         const snareY = enemy.y + halfSize - STATUS_LOOKS.snareRaisePx;
         showImage(foot, SNARE_TEXTURE_KEYS[enemyId], enemy.x, snareY);
+        foot.setScale(scale);
       } else if (foot.visible) {
         foot.setVisible(false);
       }
@@ -171,6 +175,6 @@ function showImage(
 function applyStatusTint(enemy: Enemy, nowMs: number): void {
   if (enemy.flashStartMs >= 0) return;
   const tint = statusTintFor(enemy.statuses, nowMs, STATUS_LOOKS.tints);
-  if (tint === NO_STATUS_TINT) enemy.clearTint();
+  if (tint === NO_STATUS_TINT) enemy.restoreTint();
   else enemy.setTint(tint);
 }

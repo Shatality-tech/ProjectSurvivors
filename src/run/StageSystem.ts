@@ -1,14 +1,17 @@
 import { getAudio } from '../audio/AudioDirector';
+import { ELITE_TUNING } from '../data/pickups';
 import { STAGE_TIMING, STAGES, type StageDef } from '../data/stages';
 import type { EnemySystem } from '../enemies/EnemySystem';
 import type { SpawnStageView, Spawner } from '../enemies/Spawner';
 import type { GemSystem } from '../progression/GemSystem';
 import type { StageBanner } from '../ui/StageBanner';
 import type { RunClock } from './rules/runClock';
+import { isSpawningEnabled } from './runOverrides';
 import {
   advanceTransition,
   createStageProgress,
   isBossDue,
+  isEliteDue,
   isEnrageDue,
   jumpTo,
   stageAt,
@@ -53,8 +56,8 @@ export class StageSystem implements SpawnStageView {
 
   /**
    * Once per run frame, after the clock advanced and the skills and status ticks ran, before the
-   * spawner. Order: start a pending clear, advance the transition, spawn the boss if due, enrage
-   * if due.
+   * spawner. Order: start a pending clear, advance the transition, spawn the boss if due, spawn
+   * the elite if due, enrage if due.
    */
   update(frames: number): void {
     if (this.clearPending) {
@@ -71,6 +74,11 @@ export class StageSystem implements SpawnStageView {
       this.progress.bossSpawned = true;
       // The boss is the way out of the stage, so it ignores the spawning flag.
       this.parts.enemies.spawnOnRing(def.bossId);
+    }
+    if (isEliteDue(this.progress, stageMs, ELITE_TUNING.atStageMs, isSpawningEnabled())) {
+      this.progress.eliteSpawned = true;
+      // Unlike the boss the elite respects the spawning switch, but not the regular alive cap.
+      this.parts.enemies.spawnElite(def.roster.brute, ELITE_TUNING.hpFactor, ELITE_TUNING.tint);
     }
     if (isEnrageDue(this.progress, stageMs, def.enrageAtMs)) this.enrage();
   }
@@ -118,6 +126,11 @@ export class StageSystem implements SpawnStageView {
   /** Stage time in ms (rounded like the run clock). */
   get stageMs(): number {
     return stageElapsedMs(this.progress, this.parts.clock.frames);
+  }
+
+  /** True once this stage's elite has spawned. */
+  get eliteSpawned(): boolean {
+    return this.progress.eliteSpawned;
   }
 
   /** True once this stage enraged. */

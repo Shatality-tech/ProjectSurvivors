@@ -56,3 +56,19 @@ export function passiveEntries(
     return { name: passive.name, level: levels[passive.id] ?? 0, evolved: false };
   });
 }
+
+/** Whole seconds left for `ms` run-clock milliseconds, rounded up (a sliver left still reads 1s); never below 0. */
+export function secondsLeft(ms: number): number {
+  return Math.max(0, Math.ceil(ms / 1000));
+}
+
+/**
+ * The pickup timer line, e.g. 'Awakening 7s, Manual 24s' joined by a middle dot. A timer at 0 seconds leaves its part out;
+ * '' when both are off (the HUD hides the line).
+ */
+export function pickupTimersText(awakeningSeconds: number, battleManualSeconds: number): string {
+  const parts: string[] = [];
+  if (awakeningSeconds > 0) parts.push(`Awakening ${awakeningSeconds}s`);
+  if (battleManualSeconds > 0) parts.push(`Manual ${battleManualSeconds}s`);
+  return parts.join(' · ');
+}

@@ -46,7 +46,7 @@ export class FeelSystem {
       const enemy = members[i]!;
       if (!enemy.active || enemy.flashStartMs < 0) continue;
       if (!isEffectActive(enemy.flashStartMs, enemy.flashDurationMs, nowMs)) {
-        enemy.clearTint();
+        enemy.restoreTint();
         enemy.flashStartMs = -1;
         enemy.flashIsStatus = false;
       }

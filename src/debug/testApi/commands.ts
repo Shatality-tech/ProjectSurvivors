@@ -5,6 +5,8 @@ import type { Enemy } from '../../enemies/Enemy';
 import { isStatusId, type StatusApplication, type StatusId } from '../../enemies/rules/statusTypes';
 import { isUpgradeId } from '../../data/upgrades';
 import { isSkillId } from '../../data/skills';
+import { PICKUPS } from '../../data/pickups';
+import type { FloorItemKind } from '../../progression/Pickup';
 import type { GameScene } from '../../run/GameScene';
 import {
   setStatsOverride,
@@ -127,6 +129,21 @@ export function dropGem(run: GameScene, x: number, y: number, xp: number): void 
   if (!Number.isInteger(xp) || xp <= 0) throw new RangeError(`Invalid gem XP: ${xp}`);
   requireRunNotEnded(run, 'dropGem');
   run.gems.drop(x, y, xp);
+}
+
+/** Drops a pickup or a chest through the real drop path. RangeError for an unknown kind, TypeError for a bad position. */
+export function dropPickup(run: GameScene, kind: string, x: number, y: number): void {
+  if (!isFloorItemKind(kind)) throw new RangeError(`Unknown pickup kind: ${String(kind)}`);
+  if (!(Number.isFinite(x) && Number.isFinite(y))) {
+    throw new TypeError(`Invalid pickup position: ${String(x)}, ${String(y)}`);
+  }
+  requireRunNotEnded(run, 'dropPickup');
+  run.pickups.drop(kind, x, y);
+}
+
+/** True for a pickup kind or 'chest'. */
+function isFloorItemKind(kind: unknown): kind is FloorItemKind {
+  return kind === 'chest' || (typeof kind === 'string' && Object.hasOwn(PICKUPS, kind));
 }
 
 /**

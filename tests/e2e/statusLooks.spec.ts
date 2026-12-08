@@ -583,13 +583,13 @@ test('AC-5: a skill hit on the boss is yellow 0xffd84a', async ({ page }) => {
 
 const looksPool = (s: LooksRunState) => s.pools.find((pool) => pool.name === 'statusLooks');
 
-test('AC-6: the statusLooks pool has 453 images (3 per slot, 151 slots incl. the boss), none visible at rest', async ({
+test('AC-6: the statusLooks pool has 456 images (3 per slot, 152 slots incl. the boss and the elite), none visible at rest', async ({
   page,
 }) => {
   await openForStatuses(page);
   await step(page, 100);
   const pool = looksPool(await looksState(page));
-  expect(pool).toEqual({ name: 'statusLooks', active: 0, total: 453 });
+  expect(pool).toEqual({ name: 'statusLooks', active: 0, total: 456 });
 });
 
 test('AC-6: applying statuses to many enemies never changes the pool total; active matches the visible overlays', async ({
@@ -618,7 +618,7 @@ test('AC-6: applying statuses to many enemies never changes the pool total; acti
   expect(overlays.iceBlock).toBe(12);
   expect(overlays.snare).toBe(12);
   expect(overlays.stunStars).toBe(0); // stuns on 0..3 ended after 1000 ms, the boss stun after 500 ms
-  expect(looksPool(s)).toEqual({ name: 'statusLooks', active: visible, total: 453 });
+  expect(looksPool(s)).toEqual({ name: 'statusLooks', active: visible, total: 456 });
 });
 
 /**

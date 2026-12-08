@@ -12,7 +12,7 @@ import type { ClassEvolutionRecipe } from '../data/characters';
 import { describeEvolutionCard, type EvolutionCardText } from './rules/evolutionCard';
 import { EVOLUTION_INDEX, LevelUpCards, NORMAL_CARD_COUNT } from './LevelUpCards';
 import { LevelUpControlsBar, type ControlsBarSnapshot } from './LevelUpControlsBar';
-import { BANISH_HEADING } from './rules/levelUpControlsText';
+import { BANISH_HEADING, CHEST_HEADING } from './rules/levelUpControlsText';
 import { StatRow, type StatRowState } from './StatRow';
 
 /** Display sizes of the card texts, for `state()` (px). */
@@ -168,12 +168,10 @@ export class LevelUpScene extends Phaser.Scene {
     this.statRow?.refresh();
     const game = this.gameScene();
     const choices = game.progression.choices;
-    // The level being resolved: with several pending level-ups, game.level is already the final one.
-    this.heading.setText(
-      this.banishArmed
-        ? BANISH_HEADING
-        : `Level ${game.level - game.progression.pendingLevelUps + 1}`,
-    );
+    const isChestPick = game.progression.isChestPick;
+    // A chest pick grants no stat point, so its overlay has no stat row.
+    this.statRow?.setVisible(!isChestPick);
+    this.heading.setText(this.headingText(game, isChestPick));
     this.cards.setBanishMarked(this.banishArmed);
     const { controls } = game.progression;
     this.bar.update(controls.rerollsLeft, controls.banishesLeft, this.banishArmed);
@@ -188,6 +186,14 @@ export class LevelUpScene extends Phaser.Scene {
     if (evolutionCard !== null)
       this.cards.setText(EVOLUTION_INDEX, evolutionCard.title, evolutionCard.effect);
   };
+
+  /** Banish wins over the chest title; a level-up reads its level (the one being resolved). */
+  private headingText(game: GameScene, isChestPick: boolean): string {
+    if (this.banishArmed) return BANISH_HEADING;
+    if (isChestPick) return CHEST_HEADING;
+    // With several pending level-ups, game.level is already the final one.
+    return `Level ${game.level - game.progression.pendingLevelUps + 1}`;
+  }
 
   // Holding a key auto-repeats keydown; a repeat must not spend the next level-up's pick.
   private readonly pickFirst = (event: KeyboardEvent): void => {

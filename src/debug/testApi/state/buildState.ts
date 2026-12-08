@@ -17,6 +17,7 @@ import { buildArtState } from './artState';
 import { buildAudioState, isAudioLocked } from './audioState';
 import { buildCallOutState, buildCastCircleState } from './castLookState';
 import { buildMenuState } from './menuState';
+import { buildEliteState, buildPickupBuffsState } from './pickupState';
 import {
   buildBuffsState,
   buildNovasState,
@@ -30,6 +31,17 @@ import {
   levelUpStatsState,
 } from './statsState';
 import { buildStatusState, emptyStatusState } from './statusState';
+
+/** `state().elite` before any run exists. */
+const EMPTY_ELITE: TestState['elite'] = {
+  spawned: false,
+  alive: false,
+  hp: 0,
+  maxHp: 0,
+  x: 0,
+  y: 0,
+  radius: 0,
+};
 
 /** XP needed for level 2; what `state().xpToNext` reports before the first run exists. */
 const XP_TO_LEVEL_2 = 5;
@@ -82,6 +94,11 @@ export function buildState(game: Phaser.Game, ready: boolean, seed: number): Tes
     regenPerSecond: run ? run.player.regenPerSecondAt(run.clock.elapsedMs) : 0,
     enemyTypes: (run ? countEnemiesByType(run.enemies) : undefined) ?? null,
     boss: run ? bossState(run) : null,
+    elite: run ? buildEliteState(run) : EMPTY_ELITE,
+    chests: run ? run.pickups.listChests() : [],
+    pickups: run ? run.pickups.listPickups() : [],
+    pickupBuffs: run ? buildPickupBuffsState(run) : { awakeningMs: 0, battleManualMs: 0 },
+    pickupCooldownScale: run?.skills.loadout.pickupCooldownScale ?? 1,
     stage: run
       ? {
           index: run.stages.index,
@@ -112,6 +129,7 @@ export function buildState(game: Phaser.Game, ready: boolean, seed: number): Tes
         ? {
             choices: [...run.progression.choices],
             evolution: run.progression.evolutionChoice?.evolvesInto ?? null,
+            chest: run.progression.isChestPick,
             layout: levelUpLayout(game),
             rerolls: run.progression.controls.rerollsLeft,
             banishes: run.progression.controls.banishesLeft,

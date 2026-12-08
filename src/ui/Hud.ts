@@ -6,6 +6,7 @@ import {
   formatLoadoutRows,
   formatSlotHeader,
   hpFraction,
+  pickupTimersText,
   type LoadoutEntry,
 } from './rules/hudText';
 import { formatRunTime } from '../run/rules/runSummary';
@@ -51,6 +52,10 @@ export interface HudValues {
   kills: number;
   /** Name of the stage being played. */
   stageName: string;
+  /** Whole seconds left on the Awakening Potion (0 = off). */
+  awakeningSeconds: number;
+  /** Whole seconds left on the Battle Manual (0 = off). */
+  battleManualSeconds: number;
 }
 
 /** What the HUD currently shows; read by `state().hud`. */
@@ -98,6 +103,7 @@ export class Hud {
   private readonly timeText: Phaser.GameObjects.Text;
   private readonly killsText: Phaser.GameObjects.Text;
   private readonly stageText: Phaser.GameObjects.Text;
+  private readonly pickupTimersLine: Phaser.GameObjects.Text;
   private readonly skillsText: Phaser.GameObjects.Text;
   private readonly passivesText: Phaser.GameObjects.Text;
   // Remembered inputs; sentinels differ from every real value so the first update writes all.
@@ -108,6 +114,8 @@ export class Hud {
   private shownLevel = -1;
   private shownXpFraction = -1;
   private shownKills = -1;
+  private shownAwakeningSeconds = -1;
+  private shownBattleManualSeconds = -1;
 
   constructor(scene: Phaser.Scene) {
     const xpLeft = (scene.scale.width - XP_BAR_WIDTH) / 2;
@@ -156,11 +164,12 @@ export class Hud {
     this.timeText = text(scene.scale.width - EDGE, 8, 1);
     this.killsText = text(scene.scale.width - EDGE, 28, 1);
     this.stageText = text(scene.scale.width - EDGE, 48, 1);
+    this.pickupTimersLine = text(scene.scale.width - EDGE, 68, 1);
     this.skillsText = listColumn(EDGE);
     this.passivesText = listColumn(EDGE + HUD_LIST.passivesColumnOffsetPx);
   }
 
-  /** Per frame. Touches a game object only when its input changed (whole second, ceil(hp), level, kills, stage name). */
+  /** Per frame. Touches a game object only when its input changed (whole second, ceil(hp), level, kills, stage name, pickup timer seconds). */
   update(values: Readonly<HudValues>): void {
     const second = Math.floor(values.elapsedMs / 1000);
     if (second !== this.shownSecond) {
@@ -194,6 +203,16 @@ export class Hud {
     if (values.stageName !== this.shown.stage) {
       this.shown.stage = values.stageName;
       this.stageText.setText(values.stageName);
+    }
+    if (
+      values.awakeningSeconds !== this.shownAwakeningSeconds ||
+      values.battleManualSeconds !== this.shownBattleManualSeconds
+    ) {
+      this.shownAwakeningSeconds = values.awakeningSeconds;
+      this.shownBattleManualSeconds = values.battleManualSeconds;
+      this.pickupTimersLine.setText(
+        pickupTimersText(values.awakeningSeconds, values.battleManualSeconds),
+      );
     }
     if (values.kills !== this.shownKills) {
       this.shownKills = values.kills;

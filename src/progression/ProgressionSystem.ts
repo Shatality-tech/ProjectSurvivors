@@ -46,6 +46,8 @@ export class ProgressionSystem {
   readonly progression = createProgression();
   /** Level-ups gained but not yet resolved by a pick. */
   pendingLevelUps = 0;
+  /** Treasure-chest picks opened but not yet resolved; they come after the pending level-ups. */
+  pendingChestPicks = 0;
   /** The cards of the open level-up; empty when none is pending. */
   choices: readonly UpgradeChoice[] = [];
   /** The recipe offered as the extra 4th card of the open level-up, or null. */
@@ -77,12 +79,27 @@ export class ProgressionSystem {
   }
 
   /**
+   * Queues a treasure-chest pick: the same 3 cards (plus a ready evolution) as a level-up, but no
+   * level, XP or stat point. Rolls the cards if none are showing; a pick already open keeps its
+   * cards and the chest pick follows it.
+   */
+  queueChestPick(): void {
+    this.pendingChestPicks++;
+    if (this.choices.length === 0) this.roll();
+  }
+
+  /** True while the open pick is a chest pick (no level-up is pending, a chest pick is). */
+  get isChestPick(): boolean {
+    return this.pendingLevelUps === 0 && this.pendingChestPicks > 0;
+  }
+
+  /**
    * Applies card `index`; index 3 is the evolution card, valid only while one is offered.
-   * RangeError unless an integer within the current cards; Error if no level-up is pending.
-   * Returns true if another level-up is still pending (new cards are rolled).
+   * RangeError unless an integer within the current cards; Error if no pick is pending.
+   * Returns true if another pick (level-up, then chest pick) is still pending (new cards are rolled).
    */
   choose(index: number): boolean {
-    if (this.pendingLevelUps <= 0) throw new Error('No level-up is pending');
+    if (!this.isPickOpen()) throw new Error('No level-up is pending');
     if (index === EVOLUTION_CARD_INDEX && this.evolutionChoice !== null) {
       this.applyEvolution(this.evolutionChoice);
     } else {
@@ -98,8 +115,10 @@ export class ProgressionSystem {
       // Passing on a ready evolution makes the next offer show the next ready recipe.
       if (this.evolutionChoice !== null) this.evolutions.skip(this.evolutionChoice);
     }
-    this.pendingLevelUps--;
-    if (this.pendingLevelUps > 0) {
+    // Level-ups first, then chest picks (a chest opened mid-sequence waits its turn).
+    if (this.pendingLevelUps > 0) this.pendingLevelUps--;
+    else this.pendingChestPicks--;
+    if (this.isPickOpen()) {
       this.roll();
       return true;
     }
@@ -193,10 +212,10 @@ export class ProgressionSystem {
   /**
    * Redraws the 3 normal cards with the level-up roll's rules (one draw on the `upgrades` stream).
    * The evolution card stays and is not counted as skipped. False, with no draw, when no reroll is
-   * left. Error if no level-up is pending.
+   * left. Error if no pick is pending (a chest pick counts).
    */
   reroll(): boolean {
-    if (this.pendingLevelUps <= 0) throw new Error('No level-up is pending');
+    if (!this.isPickOpen()) throw new Error('No level-up is pending');
     if (!this.controls.spendReroll()) return false;
     this.choices = rerollChoices(
       this.offerCatalog(),
@@ -214,7 +233,7 @@ export class ProgressionSystem {
    * level-up is pending. Owned levels are untouched.
    */
   banish(index: number): boolean {
-    if (this.pendingLevelUps <= 0) throw new Error('No level-up is pending');
+    if (!this.isPickOpen()) throw new Error('No level-up is pending');
     if (!Number.isInteger(index) || index < 0 || index >= CHOICES_PER_LEVEL_UP) return false;
     const banished = this.choices[index];
     if (banished === undefined || banished.id === HEAL_ID) return false;
@@ -233,6 +252,11 @@ export class ProgressionSystem {
       cardIndex === index ? replacement : choice,
     );
     return true;
+  }
+
+  /** True while a level-up or a chest pick waits for a card. */
+  isPickOpen(): boolean {
+    return this.pendingLevelUps + this.pendingChestPicks > 0;
   }
 
   /** Slots in use: active (owned skills minus the free one) and passive (incl. passive evolutions). Allocates: level-up and pick time only. */

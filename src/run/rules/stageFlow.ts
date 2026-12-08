@@ -18,6 +18,8 @@ export interface StageProgress {
   startFrame: number;
   /** True once this stage's boss has spawned. */
   bossSpawned: boolean;
+  /** True once this stage's elite has spawned (one per stage). */
+  eliteSpawned: boolean;
   /** True once this stage enraged (latches until the next stage). */
   enraged: boolean;
   /** The running transition, or null. */
@@ -40,6 +42,7 @@ export function createStageProgress(index: number, startFrame: number): StagePro
     index,
     startFrame,
     bossSpawned: false,
+    eliteSpawned: false,
     enraged: false,
     transition: null,
     transitionStartFrame: startFrame,
@@ -72,6 +75,25 @@ export function isBossDue(
   bossAtMs: number,
 ): boolean {
   return !progress.bossSpawned && progress.transition !== 'clear' && stageMs >= bossAtMs;
+}
+
+/**
+ * True when the stage's elite should spawn now: not yet spawned, spawning enabled, not clearing,
+ * and the time came. Unlike the boss, the elite respects the spawning switch (it only ignores the
+ * alive cap), so a run with spawning off never meets it.
+ */
+export function isEliteDue(
+  progress: Readonly<StageProgress>,
+  stageMs: number,
+  eliteAtMs: number,
+  spawningEnabled: boolean,
+): boolean {
+  return (
+    !progress.eliteSpawned &&
+    spawningEnabled &&
+    progress.transition !== 'clear' &&
+    stageMs >= eliteAtMs
+  );
 }
 
 /** True when the stage should enrage now: not yet enraged, not clearing, and the time came. */
@@ -108,6 +130,7 @@ export function advanceTransition(
     progress.index++;
     progress.startFrame = frames;
     progress.bossSpawned = false;
+    progress.eliteSpawned = false;
     progress.enraged = false;
     progress.transition = 'name';
     progress.transitionStartFrame = frames;
@@ -125,6 +148,7 @@ export function jumpTo(progress: StageProgress, index: number, frames: number): 
   progress.index = index;
   progress.startFrame = frames;
   progress.bossSpawned = false;
+  progress.eliteSpawned = false;
   progress.enraged = false;
   progress.transition = null;
   progress.transitionStartFrame = frames;

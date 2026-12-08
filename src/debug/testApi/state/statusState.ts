@@ -5,12 +5,12 @@ import { buildLooksState, emptyLooksState } from './statusLookState';
 
 /** `state().statuses` before any run exists. */
 export function emptyStatusState(): TestState['statuses'] {
-  return { list: [], boss: [], counts: zeroCounts(), looks: emptyLooksState() };
+  return { list: [], boss: [], elite: [], counts: zeroCounts(), looks: emptyLooksState() };
 }
 
 /**
  * `state().statuses`: active status ids per entry of `enemyList` (same order), the boss's, and how
- * many enemies (regular + boss) carry each status. Allocates: tests only.
+ * many enemies (regular, boss and elite) carry each status. Allocates: tests only.
  */
 export function buildStatusState(run: GameScene): TestState['statuses'] {
   const nowMs = run.clock.elapsedMs;
@@ -19,7 +19,7 @@ export function buildStatusState(run: GameScene): TestState['statuses'] {
   const members = run.enemies.members();
   for (let i = 0; i < members.length; i++) {
     const enemy = members[i]!;
-    if (!enemy.active || i === run.enemies.bossIndex) continue;
+    if (!enemy.active || i >= run.enemies.totalCount()) continue;
     const ids: StatusId[] = [];
     enemy.statuses.appendActiveIds(nowMs, ids);
     for (const id of ids) counts[id]++;
@@ -30,7 +30,12 @@ export function buildStatusState(run: GameScene): TestState['statuses'] {
     run.enemies.boss.statuses.appendActiveIds(nowMs, boss);
     for (const id of boss) counts[id]++;
   }
-  return { list, boss, counts, looks: buildLooksState(run) };
+  const elite: StatusId[] = [];
+  if (run.enemies.eliteAlive()) {
+    run.enemies.elite.statuses.appendActiveIds(nowMs, elite);
+    for (const id of elite) counts[id]++;
+  }
+  return { list, boss, elite, counts, looks: buildLooksState(run) };
 }
 
 function zeroCounts(): Record<StatusId, number> {

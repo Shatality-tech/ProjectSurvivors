@@ -93,6 +93,17 @@ export class GemSystem {
     }
   }
 
+  /**
+   * Makes every active gem fly to the player as if it were inside the pickup radius (the gem
+   * vacuum). They are collected by `collect` like any attracted gem, so with pickup off they wait.
+   */
+  attractAll(): void {
+    const members = this.members();
+    for (let i = 0; i < members.length; i++) {
+      if (members[i]!.active) members[i]!.attracted = true;
+    }
+  }
+
   /** Releases every gem touching the player and returns their total XP. Call after physics. */
   collect(): number {
     if (!isPickupEnabled()) return 0;

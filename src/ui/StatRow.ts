@@ -45,9 +45,12 @@ const ROW_WIDTH = STAT_IDS.length * STAT_ROW.buttonWidth + (STAT_IDS.length - 1)
  * `stats-changed` event; the game decides what a spend does (`GameScene.spendStat`).
  */
 export class StatRow {
+  private readonly band: Phaser.GameObjects.Rectangle;
   private readonly pointsText: Phaser.GameObjects.Text;
   private readonly buttons: StatButton[] = [];
   private shownPoints = 0;
+  /** True while the row is hidden (a chest pick): `snapshot` then reports every button disabled. */
+  private hidden = false;
   private readonly left: number;
   /** `timeStamp` of the last key event that spent, per stat: a replayed event spends only once. */
   private readonly lastSpentStamp: number[] = STAT_IDS.map(() => -1);
@@ -59,7 +62,7 @@ export class StatRow {
     const centerX = scene.scale.width / 2;
     this.left = centerX - ROW_WIDTH / 2;
     const bandTop = STAT_ROW.pointsY - STAT_ROW.bandMarginAbovePx;
-    scene.add
+    this.band = scene.add
       .rectangle(
         0,
         bandTop,
@@ -108,6 +111,21 @@ export class StatRow {
     });
     this.bindKeys(scene);
     this.refresh();
+  }
+
+  /**
+   * Shows or hides the whole row (hidden during a treasure-chest pick, which grants no stat
+   * point). Invisible objects take no clicks; the keys are refused by `GameScene.spendStat`.
+   */
+  setVisible(visible: boolean): void {
+    this.hidden = !visible;
+    this.band.setVisible(visible);
+    this.pointsText.setVisible(visible);
+    for (const button of this.buttons) {
+      button.panel.setVisible(visible);
+      button.label.setVisible(visible);
+      button.cost.setVisible(visible);
+    }
   }
 
   /** Redraws from the game's stats (called when points or values change). */
@@ -174,7 +192,7 @@ export class StatRow {
     const buttons = this.buttons.map((button, index) => ({
       id: button.id,
       label: button.label.text,
-      enabled: button.enabled,
+      enabled: button.enabled && !this.hidden,
       x: this.left + index * (STAT_ROW.buttonWidth + STAT_ROW.gapPx),
       y: top,
       width: STAT_ROW.buttonWidth,

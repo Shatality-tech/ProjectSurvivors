@@ -83,6 +83,10 @@ export function installTestHooks(game: Phaser.Game, options: TestHookOptions): v
       requireReady('dropGem');
       commands.dropGem(gameScene(), x, y, xp);
     },
+    dropPickup(kind: string, x: number, y: number): void {
+      requireReady('dropPickup');
+      commands.dropPickup(gameScene(), kind, x, y);
+    },
     spawn(
       type: string,
       count: number,

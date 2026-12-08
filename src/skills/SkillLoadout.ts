@@ -84,6 +84,8 @@ export class SkillLoadout {
   private boosted = false;
   /** True while the active bonus is on (Frenzy's). */
   private buffed = false;
+  /** Factor on every cooldown skill's next gate from the Awakening Potion; 1 when it is off. */
+  private pickupScale = 1;
 
   /**
    * `onSkillAdded` runs after a skill is taken (e.g. to reset the orbit blades);
@@ -103,6 +105,11 @@ export class SkillLoadout {
   /** True while the active bonus is on (Frenzy's). */
   get activeBonusOn(): boolean {
     return this.buffed;
+  }
+
+  /** The Awakening Potion's cooldown factor now in force (1 when off). */
+  get pickupCooldownScale(): number {
+    return this.pickupScale;
   }
 
   /** Owned skills in the order taken. Read-only view, no allocation (safe per frame). */
@@ -227,6 +234,20 @@ export class SkillLoadout {
       this.pointStats(skill);
       this.applyGateScale(skill);
     }
+  }
+
+  /**
+   * Sets the Awakening Potion's factor on the **next** cooldown of every skill that has one (a
+   * proc skill's minimum gate is left alone), with the same next-fire semantics as Frenzy: a fire
+   * inside the window gets a shorter gate, a gate already running keeps its length. New skills
+   * use it too. Multiplies with Frenzy's. No allocation. RangeError unless finite and in (0, 1].
+   */
+  setPickupCooldownScale(scale: number): void {
+    if (!Number.isFinite(scale) || scale <= 0 || scale > 1) {
+      throw new RangeError(`Invalid pickup cooldown scale: ${scale}`);
+    }
+    this.pickupScale = scale;
+    for (let i = 0; i < this.owned.length; i++) this.applyGateScale(this.owned[i]!);
   }
 
   /**
@@ -433,10 +454,11 @@ export class SkillLoadout {
     }
   }
 
-  /** Sets the gate's next-fire scale from the plain and buffed cooldowns. */
+  /** Sets the gate's next-fire scale from the plain and buffed cooldowns and the Awakening factor. */
   private applyGateScale(skill: OwnedSkill): void {
+    const awakeningScale = skill.plainStats.cooldownMs > 0 ? this.pickupScale : 1;
     skill.cooldown.setNextFireScale(
-      nextFireScale(skill.plainStats, skill.buffedStats, this.buffed),
+      nextFireScale(skill.plainStats, skill.buffedStats, this.buffed) * awakeningScale,
     );
   }
 }

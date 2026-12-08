@@ -32,6 +32,13 @@ export const TEXTURE_KEYS = {
   passiveMount: 'passive-mount',
   passiveGlow: 'passive-glow',
   gem: 'gem',
+  /** Temporary generated looks of the floor pickups and the treasure chest (real item art: phase 40). */
+  pickupRedPotion: 'pickup-red-potion',
+  pickupYggdrasilBerry: 'pickup-yggdrasil-berry',
+  pickupAwakeningPotion: 'pickup-awakening-potion',
+  pickupBattleManual: 'pickup-battle-manual',
+  pickupGemVacuum: 'pickup-gem-vacuum',
+  chest: 'chest',
   /** Canvas the damage digit glyphs are drawn on (source of the `damageFont` bitmap font). */
   damageDigits: 'damage-digits',
   /** Bitmap font key (in the bitmap font cache, not the texture manager). */

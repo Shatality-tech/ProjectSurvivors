@@ -60,6 +60,10 @@ export interface CombatParts {
   readonly critChance: () => number;
   /** Current stage's multiplier on a regular enemy's gem XP. Read lazily at every kill. */
   readonly gemXpScale: () => number;
+  /** Called when the stage elite died at (x, y), after it was released and counted: its chest lands there. */
+  readonly onEliteKilled: (x: number, y: number) => void;
+  /** Called when a regular enemy died at (x, y), after its gem dropped: the pickup drop roll. */
+  readonly onRegularKilled: (x: number, y: number) => void;
 }
 
 /** Where damage comes from: a skill hit (counts toward freeze and sleep) or a poison / burn tick (never does). */
@@ -171,8 +175,8 @@ export class CombatSystem {
 
   /**
    * Damages `enemy` by `amount` (every skill comes through here). Shows the damage number and the
-   * hit flash; on a kill releases the enemy, counts it, and either drops its gem or, for the boss,
-   * tells the run (`onBossKilled`). Vulnerable raises the amount. A surviving enemy counts a skill hit
+   * hit flash; on a kill releases the enemy, counts it, and either drops its gem (and rolls a
+   * pickup drop) or, for the boss, tells the run (`onBossKilled`) or, for the elite, leaves a chest. Vulnerable raises the amount. A surviving enemy counts a skill hit
    * toward freeze and sleep (`source` 'hit'); ticks never do. Ignored after the run ended or for an
    * inactive enemy. `element` colours the damage number (poison and burn ticks pass theirs).
    * `tallyKey` is the skill id (or status id for a tick) the shown amount is credited to in `tally`.
@@ -189,6 +193,7 @@ export class CombatSystem {
     crit: CritMode,
   ): void => {
     const { clock, enemies, gems, feel, damageNumbers, isRunEnded, onBossKilled } = this.parts;
+    const { onEliteKilled, onRegularKilled } = this.parts;
     if (isRunEnded() || !enemy.active) return;
     const nowMs = clock.elapsedMs;
     let amount = rawAmount * enemy.statuses.damageTakenMultiplier(nowMs);
@@ -223,9 +228,14 @@ export class CombatSystem {
     if (isBoss) {
       // The boss drops no gem; the run clears the stage or wins (the win jingle plays when it ends).
       onBossKilled();
+    } else if (enemy === enemies.elite) {
+      // The elite drops no gem and no pickup roll: it leaves a treasure chest.
+      getAudio().playSfx('kill', nowMs);
+      onEliteKilled(deathX, deathY);
     } else {
       getAudio().playSfx('kill', nowMs);
       gems.drop(deathX, deathY, xp * this.parts.gemXpScale());
+      onRegularKilled(deathX, deathY);
     }
   };
 

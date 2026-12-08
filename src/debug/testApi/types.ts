@@ -8,6 +8,7 @@ import type { NewestDamageNumber } from '../../feel/DamageNumberSystem';
 import type { HeadIcon } from '../../feel/rules/statusLooks';
 import type { StatusId } from '../../enemies/rules/statusTypes';
 import type { UpgradeChoice } from '../../progression/rules/upgradePicks';
+import type { PickupKind } from '../../data/pickups';
 import type { RunSummary } from '../../run/rules/runSummary';
 import type { PassiveLookState } from '../../skills/PassiveLooks';
 import type { HudSnapshot } from '../../ui/Hud';
@@ -246,6 +247,28 @@ export interface TestState {
     /** 1, or 1.3 once the stage is enraged: the boss's speed and contact damage multiplier. */
     enrageFactor: number;
   } | null;
+  /**
+   * The stage elite (reserved slot, not counted in `enemies` or `enemyList`): `spawned` latches
+   * for the stage, `alive` while it lives. hp, x, y and radius (its hit radius, scale included)
+   * are 0 while it is not alive (hp 0 after its death), maxHp stays that of its last life.
+   */
+  elite: {
+    spawned: boolean;
+    alive: boolean;
+    hp: number;
+    maxHp: number;
+    x: number;
+    y: number;
+    radius: number;
+  };
+  /** Treasure chests on the floor, in pool order. */
+  chests: { x: number; y: number }[];
+  /** Pickups on the floor, in pool order (drop order while none was collected between). */
+  pickups: { kind: PickupKind; x: number; y: number }[];
+  /** Ms left on the Awakening Potion and the Battle Manual (0 when off). */
+  pickupBuffs: { awakeningMs: number; battleManualMs: number };
+  /** The Awakening Potion's cooldown factor in force: 0.75 while it lasts, else 1. */
+  pickupCooldownScale: number;
   projectiles: { active: number; total: number } | null;
   pools: { name: string; active: number; total: number }[];
   kills: number;
@@ -270,6 +293,8 @@ export interface TestState {
     banishes: number;
     /** Entries banished this run, in banish order. */
     banished: string[];
+    /** True while the open pick is a treasure-chest pick (title "Treasure chest", no stat row). */
+    chest: boolean;
     /** True while the overlay waits for the card to banish. */
     banishArmed: boolean;
     /** Button labels and enabled flags; null until the LevelUp scene is active. */
@@ -349,6 +374,8 @@ export interface TestState {
   statuses: {
     list: StatusId[][];
     boss: StatusId[];
+    /** The elite's active status ids; empty while it is not alive. */
+    elite: StatusId[];
     counts: Record<StatusId, number>;
     /** What the status looks show, read off the sprites and look images. */
     looks: StatusLooksState;
@@ -398,6 +425,8 @@ export interface StatusLooksState {
   };
   list: StatusLookEntry[];
   boss: StatusLookEntry | null;
+  /** The elite's looks and its tint (gold at rest, 'flash' under the hit flash); null while it is not alive. */
+  elite: (StatusLookEntry & { tint: number | 'flash' | null }) | null;
 }
 
 /** `state().audio`: the director's snapshot plus the sound button (frame 3 = muted). */
@@ -537,6 +566,13 @@ export interface TestApi {
    * after the run ended; TypeError unless x and y are finite; RangeError unless xp is a positive integer.
    */
   dropGem(x: number, y: number, xp: number): void;
+  /**
+   * Drops a floor pickup (`redPotion`, `yggdrasilBerry`, `awakeningPotion`, `battleManual`,
+   * `gemVacuum`) or a treasure chest (`chest`) at (x, y), through the same path as a real drop (a
+   * full pool skips it). Error before ready or after the run ended; TypeError unless x and y are
+   * finite; RangeError for an unknown kind.
+   */
+  dropPickup(kind: string, x: number, y: number): void;
   /**
    * Spawns `count` enemies of `type` at `at`, or on the ring (seeded angles) without `at`. `options.hp` sets their starting HP (default: the type's).
    * Returns how many spawned (the pool may be full; a second boss while one lives returns 0, and a hook-spawned boss counts in `boss.spawns` and wins when killed). TypeError on an unknown type, RangeError unless

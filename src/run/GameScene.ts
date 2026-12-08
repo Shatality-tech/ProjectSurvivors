@@ -15,6 +15,8 @@ import { Player } from '../player/Player';
 import { PlayerController } from '../player/PlayerController';
 import { contactDamageFactor, contactHitDamage } from '../player/rules/defense';
 import { GemSystem } from '../progression/GemSystem';
+import { PickupEffects } from '../progression/PickupEffects';
+import { PickupSystem } from '../progression/PickupSystem';
 import { EvolutionTracker } from '../progression/EvolutionTracker';
 import { PassiveSystem } from '../progression/PassiveSystem';
 import { ProgressionSystem } from '../progression/ProgressionSystem';
@@ -27,7 +29,7 @@ import { getStartLevel } from '../shared/startLevel';
 import { EVOLUTIONS } from '../data/evolutions';
 import { END_SCREEN_DAMAGE } from '../data/ui';
 import { SLOT_CAPS, UPGRADES } from '../data/upgrades';
-import { passiveEntries } from '../ui/rules/hudText';
+import { passiveEntries, secondsLeft } from '../ui/rules/hudText';
 import { totalXpToReach } from '../progression/rules/xpCurve';
 import { SCENE_KEYS } from '../shared/sceneKeys';
 import { Hud, type HudValues } from '../ui/Hud';
@@ -65,6 +67,10 @@ export class GameScene extends Phaser.Scene {
   passiveLooks!: PassiveLooks;
   progression!: ProgressionSystem;
   passives!: PassiveSystem;
+  /** Floor pickups and treasure chests (pools, drops, collection). */
+  pickups!: PickupSystem;
+  /** What collected pickups do, and the Awakening Potion and Battle Manual timers. */
+  pickupEffects!: PickupEffects;
   /** Stat points, values and effects (disabled for a class without stats). */
   stats!: StatSystem;
   evolutions!: EvolutionTracker;
@@ -95,6 +101,8 @@ export class GameScene extends Phaser.Scene {
     xpToNext: 1,
     kills: 0,
     stageName: '',
+    awakeningSeconds: 0,
+    battleManualSeconds: 0,
   };
   /** The first update() runs in the same step as create(); it is skipped so frame 1 is a full frame. */
   private skipNextUpdate = true;
@@ -198,13 +206,13 @@ export class GameScene extends Phaser.Scene {
     if (!this.pauseState.resume(reason)) return;
     this.scene.stop(reason === 'levelUp' ? SCENE_KEYS.levelUp : SCENE_KEYS.pause);
     this.scene.resume();
-    if (this.progression.pendingLevelUps > 0) this.pauseRun('levelUp');
+    if (this.progression.isPickOpen()) this.pauseRun('levelUp');
   }
 
   /**
    * Applies level-up card `index` (from the LevelUp scene or `__test.pickUpgrade`). Error unless a
-   * level-up is open; RangeError for a bad index. More pending level-ups keep the overlay open with
-   * new cards; otherwise the run resumes.
+   * level-up (or chest pick) is open; RangeError for a bad index. More pending picks keep the
+   * overlay open with new cards; otherwise the run resumes.
    */
   chooseUpgrade(index: number): void {
     if (this.pauseState.reason !== 'levelUp') throw new Error('No level-up is open');
@@ -237,12 +245,15 @@ export class GameScene extends Phaser.Scene {
 
   /**
    * Spends a stat point on `id` (overlay button, keys 5-0 or `__test.spendStat`). Error unless a
-   * level-up is open. False, changing nothing, when unaffordable or the class has no stats.
+   * level-up is open. False, changing nothing, when unaffordable, during a chest pick or when the
+   * class has no stats.
    * A raise refreshes the HUD (VIT can change HP) and tells the overlay; one that reaches a
    * stat step (10, 20, ...) calls it out over the player.
    */
   spendStat(id: StatId): boolean {
     if (this.pauseState.reason !== 'levelUp') throw new Error('No level-up is open');
+    // A treasure chest gives no stat point and hides the stat row.
+    if (this.progression.isChestPick) return false;
     const stepsBefore = this.stats.effects.steps[id];
     if (!this.stats.raise(id)) return false;
     // Reaching a multiple of 10 shows the step over the player (`STR 10!`).
@@ -327,6 +338,8 @@ export class GameScene extends Phaser.Scene {
     }
     if (this.runEnded) return;
     const tickedFrames = this.clock.advance(delta);
+    // Right after the clock: an Awakening or Manual that ended must be off before skills fire and gems are credited.
+    this.pickupEffects.update();
     this.checkOutcome();
     // No spawns or pickups on the frame the run ended.
     if (this.runEnded) return;
@@ -349,22 +362,37 @@ export class GameScene extends Phaser.Scene {
     if (collectedXp > 0) {
       this.creditGemXp(collectedXp);
     }
+    // After the gems: a vacuum collected this frame starts them flying from the next frame on.
+    this.pickups.collect();
     this.refreshHud();
   }
 
-  /** Picks up gem XP: the pickup sound, INT's bonus (gem XP only), then `grantXp`. */
+  /** Picks up gem XP: the pickup sound, INT's bonus, then the Battle Manual's (both gem XP only), then `grantXp`. */
   private creditGemXp(xp: number): void {
     getAudio().playSfx('pickup', this.clock.elapsedMs);
-    // INT's bonus applies to gem XP only (grantXp and the start level are not boosted).
-    this.grantXp(this.stats.xpGain.apply(xp));
+    // The bonuses apply to gem XP only (grantXp and the start level are not boosted).
+    this.grantXp(this.pickupEffects.boostGemXp(this.stats.xpGain.apply(xp)));
   }
 
   /**
-   * Puts the run in stage `index` right now (`__test.setStage`). RangeError unless 1..STAGES.length.
-   * Refreshes the HUD, because the run may be asleep between steps.
+   * A treasure chest opened: queues its pick (after any pending level-ups) and opens the level-up
+   * overlay, or refreshes it when it is already open.
+   */
+  private openChest(): void {
+    this.progression.queueChestPick();
+    if (this.pauseState.reason === 'levelUp') this.events.emit('choices-changed');
+    else this.pauseRun('levelUp');
+  }
+
+  /**
+   * Puts the run in stage `index` right now (`__test.setStage`): a clean jump, so every pickup and
+   * chest goes and the pickup timers end (a stage clear keeps them). RangeError unless
+   * 1..STAGES.length. Refreshes the HUD, because the run may be asleep between steps.
    */
   jumpToStage(index: number): void {
     this.stages.jumpTo(index);
+    this.pickups.releaseAll();
+    this.pickupEffects.reset();
     this.refreshHud();
   }
 
@@ -402,8 +430,20 @@ export class GameScene extends Phaser.Scene {
       creditGemXp: (xp) => this.creditGemXp(xp),
     });
     this.passiveLooks = new PassiveLooks(this, this.player);
+    // Before the skills' own pools: those stay the last two entries of the pool registry.
+    this.pickups = new PickupSystem(this, this.player, {
+      applyPickup: (kind) => this.pickupEffects.apply(kind),
+      openChest: () => this.openChest(),
+    });
     // After every other pool, so the registry order (and the overlay and state listing) is unchanged.
     this.skills.registerPools();
+    this.pickupEffects = new PickupEffects({
+      clock: this.clock,
+      player: this.player,
+      gems: this.gems,
+      loadout: this.skills.loadout,
+      castLooks: this.skills.castLooks,
+    });
     this.combat = new CombatSystem({
       clock: this.clock,
       player: this.player,
@@ -430,6 +470,8 @@ export class GameScene extends Phaser.Scene {
       onContactLanded: (rawDamage, nowMs) => this.skills.onContactLanded(rawDamage, nowMs),
       critChance: () => this.stats.effects.critChance,
       gemXpScale: () => this.stages.def.gemXpScale,
+      onEliteKilled: (x, y) => this.pickups.drop('chest', x, y),
+      onRegularKilled: (x, y) => this.pickups.rollKillDrop(x, y),
     });
     this.evolutions = new EvolutionTracker(this.player.character.evolutions);
     // No pool and no RNG, so creating it here leaves the creation order of everything else as is.
@@ -488,6 +530,7 @@ export class GameScene extends Phaser.Scene {
       this.enemies.destroy();
       this.skills.destroy();
       this.gems.destroy();
+      this.pickups.destroy();
       this.damageNumbers.destroy();
       this.statusLooks.destroy();
       this.passiveLooks.destroy();
@@ -587,6 +630,8 @@ export class GameScene extends Phaser.Scene {
     values.xpToNext = xpToNext;
     values.kills = this.kills;
     values.stageName = this.stages.def.name;
+    values.awakeningSeconds = secondsLeft(this.pickupEffects.awakeningMs);
+    values.battleManualSeconds = secondsLeft(this.pickupEffects.battleManualMs);
     this.hud.update(values);
   }
 }

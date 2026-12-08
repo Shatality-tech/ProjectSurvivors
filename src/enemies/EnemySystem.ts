@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { ENEMY_ART } from '../data/art';
-import { ENEMIES, type EnemyId } from '../data/enemies';
+import { ENEMIES, type EnemyDef, type EnemyId } from '../data/enemies';
+import { ELITE_TUNING } from '../data/pickups';
 import { STATUS_TUNING } from '../data/statuses';
 import { WORLD } from '../data/world';
 import { registerPool } from '../shared/poolRegistry';
@@ -28,10 +29,16 @@ export class EnemySystem {
   bossEnrageFactor = 1;
   /** The reserved extra pool member only the boss uses (regular spawns never take it). */
   private readonly bossSlot: Enemy;
+  /** The reserved pool member after the boss slot, only the stage elite uses it. */
+  private readonly eliteSlot: Enemy;
   /** Number of regular slots: pool members 0..regularPoolSize-1. */
   private readonly regularPoolSize: number;
   /** Index of the boss slot in `members()`, computed and verified once in the constructor. */
   private readonly bossSlotIndex: number;
+  /** Index of the elite slot in `members()` (right after the boss slot), verified once. */
+  private readonly eliteSlotIndex: number;
+  /** Per enemy type, its def with the radius scaled for the elite; built once so spawning allocates nothing. */
+  private readonly eliteDefs: Record<EnemyId, EnemyDef>;
   /** Life id given to the next spawn (starts at 1; 0 means never spawned). */
   private nextLifeId = 1;
   private readonly scratch: Vec2 = { x: 0, y: 0 };
@@ -42,20 +49,30 @@ export class EnemySystem {
     poolSize: number,
   ) {
     this.regularPoolSize = poolSize;
-    // One extra member after the regular slots is reserved for the boss, so the boss is never
-    // limited by (nor takes a slot from) the regular enemy cap.
-    this.group = scene.physics.add.group({ classType: Enemy, maxSize: poolSize + 1 });
+    const eliteDefs = {} as Record<EnemyId, EnemyDef>;
+    for (const id of Object.keys(ENEMIES) as EnemyId[]) {
+      eliteDefs[id] = { ...ENEMIES[id], radius: ENEMIES[id].radius * ELITE_TUNING.scale };
+    }
+    this.eliteDefs = eliteDefs;
+    // Two extra members after the regular slots are reserved: the boss, then the stage elite, so
+    // neither is limited by (nor takes a slot from) the regular enemy cap.
+    this.group = scene.physics.add.group({ classType: Enemy, maxSize: poolSize + 2 });
     // Two loops on purpose: a get-then-release loop would hand back the same member every time.
-    for (let i = 0; i < poolSize + 1; i++) {
+    for (let i = 0; i < poolSize + 2; i++) {
       this.group.create(0, 0, 'enemy-walker', undefined, false, false);
     }
     const members = this.group.getChildren() as Enemy[];
     for (let i = 0; i < members.length; i++) members[i]!.release();
     this.bossSlot = members[poolSize]!;
     this.bossSlotIndex = members.indexOf(this.bossSlot);
+    this.eliteSlot = members[poolSize + 1]!;
+    this.eliteSlotIndex = members.indexOf(this.eliteSlot);
     // Catch a reordering of the group's children here, once, instead of silently targeting a walker.
     if (members[this.bossSlotIndex] !== this.bossSlot || this.bossSlotIndex !== poolSize) {
-      throw new Error('EnemySystem: boss slot is not the last pool member');
+      throw new Error('EnemySystem: boss slot is not the first reserved pool member');
+    }
+    if (this.eliteSlotIndex !== poolSize + 1) {
+      throw new Error('EnemySystem: elite slot is not the last pool member');
     }
     registerPool({
       name: 'enemies',
@@ -65,6 +82,11 @@ export class EnemySystem {
     registerPool({
       name: 'boss',
       active: () => (this.bossAlive() ? 1 : 0),
+      total: () => 1,
+    });
+    registerPool({
+      name: 'elite',
+      active: () => (this.eliteAlive() ? 1 : 0),
       total: () => 1,
     });
   }
@@ -91,12 +113,39 @@ export class EnemySystem {
       }
     }
     if (enemy === null) return null;
+    this.place(enemy, id, x, y, hp);
+    if (id === 'boss') enemy.enrageFactor = this.bossEnrageFactor;
+    return enemy;
+  }
+
+  /**
+   * Spawns the stage elite on the spawn ring at a seeded angle from the `elites` stream (so the
+   * `spawns` sequence is untouched): the roster brute `id` with its HP times `hpFactor`, scaled by
+   * `ELITE_TUNING.scale` and tinted `tint`. It uses its reserved slot, so it ignores the regular cap, and
+   * returns null while the elite lives.
+   */
+  spawnElite(id: EnemyId, hpFactor: number, tint: number): Enemy | null {
+    if (this.eliteSlot.active) return null;
+    const angle = gameRng('elites').float(0, Math.PI * 2);
+    const point = pointOnRing(
+      this.player.x,
+      this.player.y,
+      WORLD.spawnRingRadius,
+      angle,
+      this.scratch,
+    );
+    const enemy = this.eliteSlot;
+    this.place(enemy, id, point.x, point.y, ENEMIES[id].hp * hpFactor);
+    enemy.makeElite(this.eliteDefs[id], ELITE_TUNING.scale, tint);
+    return enemy;
+  }
+
+  /** Spawns `enemy` as type `id` at (x, y), faces it to the player and gives it a new life id. */
+  private place(enemy: Enemy, id: EnemyId, x: number, y: number, hp?: number): void {
     enemy.spawn(ENEMIES[id], x, y, hp);
     // Face the player now: a spawn after this frame's update() would otherwise draw the tile default once.
     enemy.setFlipX(faceFlipX(this.player.x - x, ENEMY_ART[id].facesRight, false));
     enemy.lifeId = this.nextLifeId++;
-    if (id === 'boss') enemy.enrageFactor = this.bossEnrageFactor;
-    return enemy;
   }
 
   /** spawnAt on the spawn ring around the player, at a seeded random angle. `hp` overrides the start HP. */
@@ -126,14 +175,16 @@ export class EnemySystem {
       const enemy = members[i]!;
       if (!enemy.active) continue;
       if (isBeyondRadius(enemy.x, enemy.y, playerX, playerY, WORLD.recycleRadius)) {
-        const angle = gameRng('spawns').float(0, Math.PI * 2);
+        // The elite draws from its own stream, so its recycle never shifts the spawn sequence.
+        const angle = gameRng(enemy === this.eliteSlot ? 'elites' : 'spawns').float(0, Math.PI * 2);
         const point = pointOnRing(playerX, playerY, WORLD.spawnRingRadius, angle, this.scratch);
         enemy.body!.reset(point.x, point.y);
         enemy.statuses.clear();
         enemy.passesThrough = false;
         if (enemy === this.bossSlot) {
           this.bossRecycledCount++; // the boss keeps its HP, or kiting would reset the fight
-        } else {
+        } else if (enemy !== this.eliteSlot) {
+          // (The elite keeps its HP like the boss and is not a regular recycle.)
           enemy.hp = enemy.def.hp; // a recycled enemy comes back with full HP
           this.recycledCount++;
         }
@@ -200,7 +251,7 @@ export class EnemySystem {
   }
 
   /**
-   * Releases every active enemy, the boss included, without XP, gems or kill counts (the stage
+   * Releases every active enemy, the boss and the elite included, without XP, gems or kill counts (the stage
    * clear and the `setStage` hook). Not a kill: nothing is credited.
    */
   releaseAll(): void {
@@ -247,6 +298,21 @@ export class EnemySystem {
   /** True while the boss is alive. */
   bossAlive(): boolean {
     return this.bossSlot.active;
+  }
+
+  /** True while the stage elite is alive. */
+  eliteAlive(): boolean {
+    return this.eliteSlot.active;
+  }
+
+  /** The elite's reserved pool member (inactive until it spawns). */
+  get elite(): Enemy {
+    return this.eliteSlot;
+  }
+
+  /** Index of the elite slot in `members()`: the regular pool size plus one (the last member). */
+  get eliteIndex(): number {
+    return this.eliteSlotIndex;
   }
 
   /** The boss's reserved pool member (inactive until it spawns). */

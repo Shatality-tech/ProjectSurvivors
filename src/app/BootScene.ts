@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { createCritBurstTexture } from '../art/critBurstTexture';
 import { createDamageDigitFonts } from '../art/damageFont';
 import { createGemTexture, createSkillTextures } from '../art/generatedTextures';
+import { createPickupTextures } from '../art/pickupTextures';
 import { createSheetTextures } from '../art/sheetTextures';
 import { createSoundIcons } from '../art/soundIcons';
 import { createStatusLookTextures } from '../art/statusLookTextures';
@@ -35,6 +36,7 @@ export class BootScene extends Phaser.Scene {
     createSkillTextures(this);
     createStatusLookTextures(this);
     createGemTexture(this.textures);
+    createPickupTextures(this.textures);
     const damageFonts = createDamageDigitFonts(this);
     this.registry.set(REGISTRY_KEYS.damageLetterSpacing, damageFonts.normalLetterSpacing);
     this.registry.set(REGISTRY_KEYS.damageCritLetterSpacing, damageFonts.critLetterSpacing);

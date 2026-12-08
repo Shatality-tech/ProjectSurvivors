@@ -114,6 +114,16 @@ export class CastLooks {
     this.statCallOutUntilMs = nowMs + CAST_LOOK.callOutDurationMs;
   }
 
+  /**
+   * Shows a pickup's name as the call-out at `nowMs`. Counted in `shownCount`, but it sets no
+   * stat-step lock, so skill call-outs may replace it right away.
+   */
+  showPickupText(text: string, nowMs: number): void {
+    this.callOut.setText(text);
+    this.callOutStartMs = nowMs;
+    this.callOutsShown++;
+  }
+
   /** Places, scales and fades both looks for run-clock time `nowMs`; hides one once over. No allocation. */
   update(nowMs: number): void {
     this.updateCircle(nowMs);
