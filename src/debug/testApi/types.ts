@@ -234,9 +234,30 @@ export interface TestState {
     /** Body velocity in px/s. */
     vx: number;
     vy: number;
+    /** True for a crossing swarm member. */
+    crossing: boolean;
+    /** True for a wave event member (outside the spawner's alive cap). */
+    fromEvent: boolean;
   }[];
   /** Charges this run: dashes started, wind-ups and dashes cancelled by a status, enemies in wind-up and in dash now. */
   behaviours: { charges: number; cancels: number; winding: number; dashing: number };
+  /**
+   * Wave events: run totals (`fired`, `rings`, `swarms`, event enemies `spawned` / `skipped` for
+   * lack of a free slot, crossing members that `left`), crossing members alive now, the stage's
+   * schedule cursor and the last event's kind and stage ms (null / -1 before any).
+   */
+  waveEvents: {
+    fired: number;
+    rings: number;
+    swarms: number;
+    spawned: number;
+    skipped: number;
+    left: number;
+    crossing: number;
+    nextIndex: number;
+    lastKind: 'ring' | 'swarm' | null;
+    lastAtMs: number;
+  };
   /** Fusions this run, fused regular enemies alive, and the largest fuse count alive; zeros before ready. */
   fusions: { total: number; alive: number; maxFuses: number };
   /** Visible Orbit blades in blade order (empty when not owned or off). */
@@ -533,6 +554,12 @@ export interface TestApi {
    * the run ended.
    */
   setStage(n: number): void;
+  /**
+   * Fires event `index` of the current stage's wave schedule now, ignoring the spawning switch and
+   * leaving the schedule cursor alone. RangeError unless an integer inside the schedule; Error
+   * while a stage banner is showing or after the run ended.
+   */
+  startWaveEvent(index: number): void;
   /** Turns the enemy Spawner on or off (default on; survives restarts). */
   setSpawning(on: boolean): void;
   /**

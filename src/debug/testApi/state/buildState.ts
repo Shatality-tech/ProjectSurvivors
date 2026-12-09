@@ -111,6 +111,31 @@ export function buildState(game: Phaser.Game, ready: boolean, seed: number): Tes
           maxFuses: run.enemies.fusion.maxFusesAlive(),
         }
       : { total: 0, alive: 0, maxFuses: 0 },
+    waveEvents: run
+      ? {
+          fired: run.waveEvents.fired,
+          rings: run.waveEvents.rings,
+          swarms: run.waveEvents.swarms,
+          spawned: run.waveEvents.spawned,
+          skipped: run.waveEvents.skipped,
+          left: run.enemies.crossedOutCount,
+          crossing: run.enemies.crossingCount(),
+          nextIndex: run.waveEvents.nextIndex,
+          lastKind: run.waveEvents.lastKind,
+          lastAtMs: run.waveEvents.lastAtMs,
+        }
+      : {
+          fired: 0,
+          rings: 0,
+          swarms: 0,
+          spawned: 0,
+          skipped: 0,
+          left: 0,
+          crossing: 0,
+          nextIndex: 0,
+          lastKind: null,
+          lastAtMs: -1,
+        },
     chests: run ? run.pickups.listChests() : [],
     pickups: run ? run.pickups.listPickups() : [],
     pickupBuffs: run ? buildPickupBuffsState(run) : { awakeningMs: 0, battleManualMs: 0 },

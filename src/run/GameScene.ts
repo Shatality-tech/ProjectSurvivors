@@ -46,6 +46,7 @@ import { createRunClock, FRAME_MS, type RunClock } from './rules/runClock';
 import { decideOutcome, type RunOutcome } from './rules/runOutcome';
 import type { RunSummary } from './rules/runSummary';
 import { ScrollingGround } from './ScrollingGround';
+import { WaveEventSystem } from '../enemies/WaveEventSystem';
 import { StageSystem } from './StageSystem';
 
 /**
@@ -86,6 +87,8 @@ export class GameScene extends Phaser.Scene {
   combat!: CombatSystem;
   /** The stage engine: current stage, its boss and enrage, the transition to the next. */
   stages!: StageSystem;
+  /** Runs the stage's scripted wave events (closing ring, crossing swarm). */
+  waveEvents!: WaveEventSystem;
   /** The "Stage clear" / stage name banner. */
   stageBanner!: StageBanner;
   /** The scrolling floor; read by `debug/` for the ground texture. */
@@ -423,11 +426,13 @@ export class GameScene extends Phaser.Scene {
     this.gems = new GemSystem(this, this.player, WORLD.gemPoolSize);
     // No pool and no RNG, so creating the stage parts here leaves everything else's order as is.
     this.stageBanner = new StageBanner(this);
+    this.waveEvents = new WaveEventSystem(this.enemies, this.player, this.stageBanner);
     this.stages = new StageSystem({
       clock: this.clock,
       enemies: this.enemies,
       gems: this.gems,
       spawner: this.spawner,
+      waveEvents: this.waveEvents,
       ground: this.ground,
       banner: this.stageBanner,
       creditGemXp: (xp) => this.creditGemXp(xp),

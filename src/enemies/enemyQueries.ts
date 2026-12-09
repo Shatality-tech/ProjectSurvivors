@@ -24,6 +24,10 @@ export interface EnemyListEntry {
   /** Body velocity in px/s. */
   vx: number;
   vy: number;
+  /** True for a crossing swarm member. */
+  crossing: boolean;
+  /** True for a wave event member. */
+  fromEvent: boolean;
 }
 
 /** Active regular enemies in slot order (the order `EnemySystem.activeRegularAt` uses). */
@@ -45,6 +49,8 @@ export function activeEnemyList(enemies: EnemySystem): EnemyListEntry[] {
       phase: enemy.charge.phase,
       vx: body.velocity.x,
       vy: body.velocity.y,
+      crossing: enemy.crossing,
+      fromEvent: enemy.fromEvent,
     });
   }
   return list;

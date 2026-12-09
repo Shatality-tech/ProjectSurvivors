@@ -4,6 +4,12 @@ import type { Vec2 } from '../shared/vec2';
 import type { StatusApplication, StatusId } from '../enemies/rules/statusTypes';
 import type { GameScene } from '../run/GameScene';
 import { setUpBenchBuild, type BenchBuild } from './benchBuilds';
+import {
+  BENCH_EVENT_MIN_WARMUP_FRAMES,
+  BENCH_EVENT_RESERVED_SLOTS,
+  BENCH_SECOND_SWARM_FRAME,
+  fireBenchEvents,
+} from './benchEvents';
 import { benchFormationPoint, putWalkersBack, walkerPoint } from './benchFormation';
 import { getLaunchOptions } from '../shared/launchOptions';
 import {
@@ -37,6 +43,12 @@ export interface BenchOptions {
    * in reach every 60 frames.
    */
   build?: BenchBuild;
+  /**
+   * Fill 256 regular slots instead of the whole pool, then fire a ring of 24 and a swarm of 20 at
+   * the start of the timed frames and the swarm again once the first has left (frame 420). Event
+   * enemies get the bench HP (default false).
+   */
+  events?: boolean;
 }
 
 /** Step-time percentiles of one benchmark run, in milliseconds. */
@@ -75,6 +87,10 @@ export interface BenchResult {
   provokeMarksMax: number;
   /** Skill call-outs shown during warm-up and timed frames. */
   callOuts: number;
+  /** Event enemies spawned during warm-up and timed frames (0 without `events`). */
+  eventSpawned: number;
+  /** Crossing swarm members that left during warm-up and timed frames (0 without `events`). */
+  eventLeft: number;
   p50Ms: number;
   p95Ms: number;
   maxMs: number;
@@ -219,7 +235,12 @@ export function runBench(
   options: BenchOptions,
 ): BenchResult {
   const frames = options.frames ?? DEFAULT_FRAMES;
-  const warmup = options.warmup ?? DEFAULT_WARMUP;
+  const withEvents = options.events ?? false;
+  // Events fire only once the stage name banner is gone, so the event banner never replaces it.
+  const warmup = Math.max(
+    options.warmup ?? DEFAULT_WARMUP,
+    withEvents ? BENCH_EVENT_MIN_WARMUP_FRAMES : 0,
+  );
   checkCount('frames', frames, 1);
   checkCount('warmup', warmup, 0);
   const withStatuses = options.statuses ?? false;
@@ -251,7 +272,8 @@ export function runBench(
   const centre: Vec2 = { x: centreX, y: centreY };
   const point: Vec2 = { x: 0, y: 0 };
   const poolSize = scene.enemies.totalCount();
-  for (let slot = 0; slot < poolSize; slot++) {
+  const formationSize = withEvents ? poolSize - BENCH_EVENT_RESERVED_SLOTS : poolSize;
+  for (let slot = 0; slot < formationSize; slot++) {
     walkerPoint(slot, build, point);
     point.x += centreX;
     point.y += centreY;
@@ -270,6 +292,8 @@ export function runBench(
   const novasBefore = scene.skills.nova.firedCount;
   const orbitHitsBefore = scene.skills.orbit.hitCount;
   const ticksBefore = scene.statusTicks;
+  const eventSpawnedBefore = scene.waveEvents.spawned;
+  const eventLeftBefore = scene.enemies.crossedOutCount;
   const application: StatusApplication = {
     durationMs: STATUS_DURATION_MS,
     strength: 0,
@@ -280,6 +304,7 @@ export function runBench(
 
   const timings: number[] = new Array<number>(frames);
   let nextSlot = 0;
+  let secondSwarmFired = false;
   let minProjectiles = Infinity;
   let minGems = Infinity;
   let minBlades = Infinity;
@@ -302,6 +327,11 @@ export function runBench(
       stepFrame();
     }
     for (let i = 0; i < frames; i++) {
+      if (withEvents && i === 0) fireBenchEvents(scene, true, BENCH_ENEMY_HP);
+      if (withEvents && !secondSwarmFired && i >= BENCH_SECOND_SWARM_FRAME) {
+        secondSwarmFired = true;
+        fireBenchEvents(scene, false, BENCH_ENEMY_HP);
+      }
       nextSlot = topUpProjectiles(scene, point, nextSlot);
       if (withStatuses) applyDueStatuses(scene, application, frame);
       if (buildRun.keepsWalkersInReach && frame % WALKER_RESET_FRAMES === 0) {
@@ -339,6 +369,8 @@ export function runBench(
     overlayMin,
     statusTicks: scene.statusTicks - ticksBefore,
     build,
+    eventSpawned: scene.waveEvents.spawned - eventSpawnedBefore,
+    eventLeft: scene.enemies.crossedOutCount - eventLeftBefore,
     ...buildRun.report(),
     p50Ms: percentile(timings, 50),
     p95Ms: percentile(timings, 95),

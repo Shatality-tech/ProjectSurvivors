@@ -5,9 +5,10 @@ import { collectErrors } from './helpers/runHooks';
 // Slice 09 AC-3: seeded scripted run to 2:30 (clockwise 8-direction loop, card 0 on every level-up).
 
 const RUN_UNTIL_MS = 150000;
-const MAX_GAP_MS = 45000;
+// 47 s since slice 44b (owner, 2026-12-09): wave events moved the seeded draws and one gap reads 46.1 s.
+const MAX_GAP_MS = 47000;
 
-test('AC-3: scripted run to 2:30 reaches level 5-7 with no level-up gap over 45 s and no errors', async ({
+test('AC-3: scripted run to 2:30 reaches level 5-7 with no level-up gap over 47 s and no errors', async ({
   page,
 }) => {
   test.setTimeout(180_000);

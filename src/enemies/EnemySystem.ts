@@ -18,6 +18,8 @@ export class EnemySystem {
   readonly group: Phaser.Physics.Arcade.Group;
   /** Enemies moved back to the spawn ring for being beyond the recycle radius this run. */
   recycledCount = 0;
+  /** Crossing swarm members that left past the recycle radius this run (released, no kill, no gem). */
+  crossedOutCount = 0;
   /** Times the boss was spawned this run (scheduled or by the test hook). */
   bossSpawns = 0;
   /** Times the boss was moved back to the spawn ring for being beyond the recycle radius. */
@@ -146,6 +148,12 @@ export class EnemySystem {
     return enemy;
   }
 
+  /** The RNG stream an enemy's recycle angle comes from. */
+  private recycleStream(enemy: Enemy): 'elites' | 'events' | 'spawns' {
+    if (enemy === this.eliteSlot) return 'elites';
+    return enemy.fromEvent ? 'events' : 'spawns';
+  }
+
   /** Spawns `enemy` as type `id` at (x, y), faces it to the player and gives it a new life id. */
   private place(enemy: Enemy, id: EnemyId, x: number, y: number, hp?: number): void {
     enemy.spawn(ENEMIES[id], x, y, hp);
@@ -181,8 +189,15 @@ export class EnemySystem {
       const enemy = members[i]!;
       if (!enemy.active) continue;
       if (isBeyondRadius(enemy.x, enemy.y, playerX, playerY, WORLD.recycleRadius)) {
-        // The elite draws from its own stream, so its recycle never shifts the spawn sequence.
-        const angle = gameRng(enemy === this.eliteSlot ? 'elites' : 'spawns').float(0, Math.PI * 2);
+        if (enemy.crossing) {
+          // A swarm member leaves for good: no ring angle is drawn, so `spawns` is untouched.
+          this.kill(enemy);
+          this.crossedOutCount++;
+          continue;
+        }
+        // The elite and event enemies draw from their own streams, so their recycles never shift
+        // the spawn sequence.
+        const angle = gameRng(this.recycleStream(enemy)).float(0, Math.PI * 2);
         const point = pointOnRing(playerX, playerY, WORLD.spawnRingRadius, angle, this.scratch);
         enemy.body!.reset(point.x, point.y);
         enemy.statuses.clear();
@@ -206,7 +221,9 @@ export class EnemySystem {
       body.immovable = holds;
       body.pushable = !holds;
       // A winding-up or dashing enemy faces its locked direction; everyone else faces the player.
-      const faceDx = enemy.charge.phase !== 'chase' ? enemy.charge.dirX : playerX - enemy.x;
+      let faceDx = playerX - enemy.x;
+      if (enemy.crossing) faceDx = enemy.crossDirX;
+      else if (enemy.charge.phase !== 'chase') faceDx = enemy.charge.dirX;
       enemy.setFlipX(faceFlipX(faceDx, ENEMY_ART[enemy.def.id].facesRight, enemy.flipX));
     }
   }
@@ -261,6 +278,28 @@ export class EnemySystem {
     let count = 0;
     for (let i = 0; i < this.regularPoolSize; i++) {
       if (members[i]!.active) count++;
+    }
+    return count;
+  }
+
+  /** Active regular enemies that are not wave event members: what the spawner's alive cap counts. */
+  streamAliveCount(): number {
+    const members = this.group.getChildren() as Enemy[];
+    let count = 0;
+    for (let i = 0; i < this.regularPoolSize; i++) {
+      const enemy = members[i]!;
+      if (enemy.active && !enemy.fromEvent) count++;
+    }
+    return count;
+  }
+
+  /** Active crossing swarm members. Scans the pool: tests only. */
+  crossingCount(): number {
+    const members = this.group.getChildren() as Enemy[];
+    let count = 0;
+    for (let i = 0; i < this.regularPoolSize; i++) {
+      const enemy = members[i]!;
+      if (enemy.active && enemy.crossing) count++;
     }
     return count;
   }

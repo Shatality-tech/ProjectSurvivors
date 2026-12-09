@@ -83,6 +83,12 @@ export function setStage(run: GameScene, index: number): void {
   run.jumpToStage(index);
 }
 
+/** Fires wave event `index` of the current stage now (see `StageSystem.fireWaveEvent`). */
+export function startWaveEvent(run: GameScene, index: number): void {
+  requireRunNotEnded(run, 'startWaveEvent');
+  run.stages.fireWaveEvent(index);
+}
+
 /** Grants XP as if collected. RangeError unless a non-negative integer. */
 export function grantXp(run: GameScene, amount: number): void {
   if (!Number.isInteger(amount) || amount < 0) throw new RangeError(`Invalid XP: ${amount}`);

@@ -37,10 +37,13 @@ test('AC-2: the schedule grows to 35 at 41 s (swarmers appear) and 100 at 130 s 
   await step(page, 89000); // 130 000 ms total
   s = await state(page);
   expect(s.elapsedMs).toBe(130000);
-  expect(s.enemies!.active).toBe(100);
+  // Slice 44b: the 1:45 ring (20 walkers) is alive and outside the stream cap, so count stream enemies only.
+  const list = (s as unknown as { enemyList: { fromEvent: boolean }[] }).enemyList;
+  const eventCount = list.filter((e) => e.fromEvent).length;
+  expect(list.length - eventCount).toBe(100);
   expect(s.enemyTypes!.brute).toBeGreaterThanOrEqual(1);
   const types = s.enemyTypes!;
-  expect(types.walker + types.swarmer + types.brute).toBe(100);
+  expect(types.walker + types.swarmer + types.brute - eventCount).toBe(100);
 });
 
 test('AC-2: two fresh pages with seed 1 have identical enemyTypes and count after step(41000)', async ({

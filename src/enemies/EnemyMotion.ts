@@ -1,4 +1,5 @@
 import { CHARGE_TUNING } from '../data/enemies';
+import { WAVE_EVENT_TUNING } from '../data/waveEvents';
 import { STATUS_TUNING } from '../data/statuses';
 import type { Player } from '../player/Player';
 import type { Vec2 } from '../shared/vec2';
@@ -25,7 +26,13 @@ export class EnemyMotion {
   setVelocity(enemy: Enemy, nowMs: number): void {
     const statuses = enemy.statuses;
     const mode = motionMode(statuses, nowMs);
-    const charges = enemy.def.behaviour === 'charge';
+    if (enemy.crossing && mode === 'chase') {
+      // A swarm member keeps its direction whatever the player does; statuses above still win.
+      const crossSpeed = WAVE_EVENT_TUNING.swarmSpeedPxPerS * statuses.speedMultiplier(nowMs);
+      enemy.setVelocity(enemy.crossDirX * crossSpeed, enemy.crossDirY * crossSpeed);
+      return;
+    }
+    const charges = enemy.def.behaviour === 'charge' && !enemy.crossing;
     if (charges) startChargeClock(enemy.charge, nowMs, CHARGE_TUNING);
     if (charges && mode !== 'chase') {
       if (cancelCharge(enemy.charge, nowMs, CHARGE_TUNING) === 'cancel') this.cancels++;

@@ -55,6 +55,10 @@ export function installTestHooks(game: Phaser.Game, options: TestHookOptions): v
       requireReady('setStage');
       commands.setStage(gameScene(), index);
     },
+    startWaveEvent(index: number): void {
+      requireReady('startWaveEvent');
+      commands.startWaveEvent(gameScene(), index);
+    },
     grantXp(amount: number): void {
       requireReady('grantXp');
       commands.grantXp(gameScene(), amount);

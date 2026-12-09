@@ -8,6 +8,12 @@ import { preview } from 'vite';
 const PORT = 4174;
 const FRAMES = 600;
 const EXPECTED_ENEMIES = 300;
+const EVENT_FORMATION_ENEMIES = 256;
+/**
+ * Ring 24 + first swarm 20. The second swarm (timed frame 420) spawns only into slots the first
+ * left: with arcade separation the crowd slows the band, so it may find none.
+ */
+const MIN_EVENT_SPAWNED = 44;
 const MIN_PROJECTILES = 180;
 const EXPECTED_GEMS = 200;
 const EXPECTED_BLADES = 3;
@@ -26,12 +32,14 @@ const MIN_KNIGHT_LANDING_BLASTS = 13;
  * the Knight build (its own class and skills, walkers kept in reach), and the same Knight build
  * with LUK 31 (36 % crit: crit rolls, crit numbers and bursts active).
  */
-/** @type {{ name: string, statuses: boolean, build: 'wizard' | 'knight', luk?: number }[]} */
+/** @type {{ name: string, statuses: boolean, build: 'wizard' | 'knight', luk?: number, events?: boolean }[]} */
 const SCENARIOS = [
   { name: 'standard', statuses: false, build: 'wizard' },
   { name: 'statuses', statuses: true, build: 'wizard' },
   { name: 'knight', statuses: false, build: 'knight' },
   { name: 'knightCrit', statuses: false, build: 'knight', luk: 31 },
+  // 256 regular enemies plus a ring of 24 and a swarm of 20 fired inside the timed part.
+  { name: 'events', statuses: false, build: 'wizard', events: true },
 ];
 
 /** Every scenario with every separation, in print order. */
@@ -93,7 +101,7 @@ async function readRenderer(page) {
 /**
  * @param {import('@playwright/test').Browser} browser
  * @param {string} separation
- * @param {{ statuses: boolean, build: 'wizard' | 'knight', luk?: number }} scenario
+ * @param {{ statuses: boolean, build: 'wizard' | 'knight', luk?: number, events?: boolean }} scenario
  */
 async function runOne(browser, separation, scenario) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
@@ -117,11 +125,16 @@ async function runOne(browser, separation, scenario) {
     }, scenario.luk);
   }
   const result = await page.evaluate(
-    ({ frames, statuses, build }) => {
+    ({ frames, statuses, build, events }) => {
       if (!window.__test) throw new Error('__test hooks missing');
-      return window.__test.bench({ frames, statuses, build });
+      return window.__test.bench({ frames, statuses, build, events });
     },
-    { frames: FRAMES, statuses: scenario.statuses, build: scenario.build },
+    {
+      frames: FRAMES,
+      statuses: scenario.statuses,
+      build: scenario.build,
+      events: scenario.events ?? false,
+    },
   );
   await page.close();
   return { result, errors, renderer };
@@ -141,7 +154,7 @@ try {
   const commit = execSync('git rev-parse --short HEAD').toString().trim();
   console.log(`commit ${commit}, ${FRAMES} timed frames, pool ${EXPECTED_ENEMIES}`);
   console.log(
-    'scenario  separation  enemies  projectiles  gems  blades  numbers  novas  orbitHits  strikes  lines  cones  blasts  throws  marks  callouts  statusTicks  ice  stars  zzz  mark  snare  p50(ms)  p95(ms)  max(ms)',
+    'scenario  separation  enemies  projectiles  gems  blades  numbers  novas  orbitHits  strikes  lines  cones  blasts  throws  marks  callouts  statusTicks  evts  left  ice  stars  zzz  mark  snare  p50(ms)  p95(ms)  max(ms)',
   );
   let renderer = 'unknown';
   for (const { scenario, separation } of runs()) {
@@ -167,6 +180,8 @@ try {
         String(result.provokeMarksMax).padEnd(6),
         String(result.callOuts).padEnd(9),
         String(result.statusTicks).padEnd(12),
+        String(result.eventSpawned).padEnd(5),
+        String(result.eventLeft).padEnd(5),
         String(result.overlayMin.iceBlock).padEnd(5),
         String(result.overlayMin.stunStars).padEnd(7),
         String(result.overlayMin.sleepZ).padEnd(5),
@@ -181,7 +196,18 @@ try {
       console.error(`console errors (sep=${separation}):`, run.errors);
       failed = true;
     }
-    if (result.enemies !== EXPECTED_ENEMIES) {
+    if (scenario.events) {
+      if (
+        result.enemies < EVENT_FORMATION_ENEMIES ||
+        result.eventSpawned < MIN_EVENT_SPAWNED ||
+        result.eventLeft < 1
+      ) {
+        console.error(
+          `expected at least ${EVENT_FORMATION_ENEMIES} enemies and ${MIN_EVENT_SPAWNED} event enemies (some leaving), got ${result.enemies}, ${result.eventSpawned} and ${result.eventLeft} left`,
+        );
+        failed = true;
+      }
+    } else if (result.enemies !== EXPECTED_ENEMIES) {
       console.error(`expected ${EXPECTED_ENEMIES} enemies, got ${result.enemies}`);
       failed = true;
     }

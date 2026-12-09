@@ -59,6 +59,20 @@ The spawner spawns at the given rate while fewer than *max alive* enemies are ac
 
 **Fused spawns (slice 15d):** a spawn due while the row's max alive is reached (spawning on, not in the stage clear) folds into an active regular enemy of the rolled kind (role roll on stream `fusions`, index 7; none for a sole type): the one farthest from the player with fewer than **4** fuses (ties: lowest pool index). Each fuse adds **0.5 ×** the base HP to HP and max HP, **+0.08** to its scale and hit radius (×1.32 at 4), and its gem is worth **(fuses + 1) ×** the base XP (× `gemXpScale`). Speed and contact damage unchanged; boss and elite never fuse; no candidate → the spawn is dropped. A recycle restores the fused HP; the slot's next life starts unfused. `FUSION_TUNING` in `data/enemies.ts`.
 
+**Wave events (slice 44b):** each stage has a schedule (`StageDef.events`, `data/waveEvents.ts`); an event fires when the after-tick stage time reaches its time, is dropped (not queued) while spawning is off, never fires during the stage clear. Prontera Culvert (stage 2 reuses it):
+
+| Stage time | Event | Role | Count | Layout |
+|---|---|---|---|---|
+| 1:00 | swarm | swarmer | 12 | 2 rows × 6 |
+| 1:45 | ring | walker | 20 | circle |
+| 2:45 | swarm | swarmer | 20 | 2 rows × 10 |
+| 3:30 | ring | walker | 24 | circle |
+
+- **Closing ring:** evenly on the 600 px spawn ring around the player (first at angle 0), then plain chasers. No RNG.
+- **Crossing swarm:** one angle on stream `events` (index 8); band front 600 px out at that angle, moving through the player's spot at **240 px/s** (× slow), no steering; rows perpendicular to the direction, **32 px** apart both ways. Statuses win, then the direction resumes. Beyond the recycle radius (900 px) a member leaves: released, no kill, gem or XP. Swarm roles must be chasers.
+- **Cap:** event enemies (`fromEvent`) take free regular slots but are outside the stream's max alive; with a full pool a due stream spawn fuses instead. Event enemies are never fusion targets; a recycled ring member draws its angle from `events`. Missing slots are `skipped`.
+- **Warning:** the stage banner shows "Surrounded!" / "Swarm!" for **1500 ms**.
+
 Since slice 15 the rows are keyed by **stage time** and each stage runs the table from 0:00; 5:00 with the boss alive is no longer a loss but enrage (§28).
 
 ## 5. World and recycling

@@ -13,6 +13,10 @@ export interface FuseQuery {
 export interface FuseCandidate {
   readonly active: boolean;
   readonly fuses: number;
+  /** True for a crossing swarm member: it is never fused into. */
+  readonly crossing: boolean;
+  /** True for any wave event member: never fused into either. */
+  readonly fromEvent: boolean;
   readonly x: number;
   readonly y: number;
   readonly def: { readonly id: string };
@@ -55,7 +59,7 @@ export function buildFusedTable<T extends { hp: number; xp: number; radius: numb
 
 /**
  * Index of the candidate a fuse goes into: among the first `count` slots, the active one of type
- * `query.enemyId` with fewer than `query.maxFuses` fuses that is farthest from the query point
+ * `query.enemyId` with fewer than `query.maxFuses` fuses, not crossing, that is farthest from the query point
  * (ties: lowest index). Returns -1 when none qualifies. Allocation free.
  */
 export function pickFuseTarget(
@@ -69,6 +73,7 @@ export function pickFuseTarget(
     const candidate = candidates[i]!;
     if (!candidate.active) continue;
     if (candidate.def.id !== query.enemyId) continue;
+    if (candidate.crossing || candidate.fromEvent) continue;
     if (candidate.fuses >= query.maxFuses) continue;
     const dx = candidate.x - query.fromX;
     const dy = candidate.y - query.fromY;

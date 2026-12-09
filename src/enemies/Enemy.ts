@@ -52,6 +52,16 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   /** The tint this life rests on (the elite's gold), or null for none; `restoreTint` brings it back. */
   baseTint: number | null = null;
 
+  /** True for a wave event member; stays for the life (a recycle or fuse keeps it). The spawner's cap ignores these. */
+  fromEvent = false;
+
+  /** True for a crossing swarm member: it runs along (`crossDirX`, `crossDirY`) and leaves past the recycle radius. */
+  crossing = false;
+
+  /** Unit crossing direction; only read while `crossing`. */
+  crossDirX = 0;
+  crossDirY = 0;
+
   /** Status timers of this pool slot; cleared on every spawn. */
   readonly statuses = new EnemyStatuses(STATUS_TUNING);
 
@@ -77,6 +87,10 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.maxHp = hp;
     this.fuses = 0;
     this.baseTint = null;
+    this.fromEvent = false;
+    this.crossing = false;
+    this.crossDirX = 0;
+    this.crossDirY = 0;
     this.clearTint();
     this.setScale(1);
     this.setTexture(ENEMY_TEXTURE_KEYS[def.id]);
@@ -118,6 +132,18 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.fuses++;
     this.def = fusedDef;
     this.setScale(scale);
+  }
+
+  /** Marks this freshly spawned enemy as a wave event member. */
+  markFromEvent(): void {
+    this.fromEvent = true;
+  }
+
+  /** Makes this freshly spawned enemy cross along the unit direction (`dirX`, `dirY`). */
+  startCrossing(dirX: number, dirY: number): void {
+    this.crossing = true;
+    this.crossDirX = dirX;
+    this.crossDirY = dirY;
   }
 
   /** Back to the resting tint after a flash or status tint: the elite's gold, else none. */

@@ -2,6 +2,8 @@ import type { EnemyRole, WaveRow } from '../enemies/rules/waveSchedule';
 import type { GroundId } from './art';
 import type { MusicTrack } from './audio';
 import type { EnemyId } from './enemies';
+import type { WaveEventDef } from '../enemies/rules/waveEvents';
+import { WAVE_EVENTS } from './waveEvents';
 import { BOSS_SPAWN_MS, ENRAGE_AT_MS, WAVES } from './waves';
 
 /** Identifier of a stage. */
@@ -23,6 +25,8 @@ export interface StageDef {
   readonly enrageAtMs: number;
   /** Integer multiplier on a regular enemy's gem XP in this stage (the boss drops no gem). */
   readonly gemXpScale: number;
+  /** Scripted wave events, sorted by `atMs`, all before `bossAtMs`. */
+  readonly events: readonly WaveEventDef[];
 }
 
 /**
@@ -41,6 +45,7 @@ export const STAGES: readonly StageDef[] = [
     bossAtMs: BOSS_SPAWN_MS,
     enrageAtMs: ENRAGE_AT_MS,
     gemXpScale: 1,
+    events: WAVE_EVENTS,
   },
   {
     id: 'placeholderField',
@@ -53,6 +58,7 @@ export const STAGES: readonly StageDef[] = [
     bossAtMs: BOSS_SPAWN_MS,
     enrageAtMs: ENRAGE_AT_MS,
     gemXpScale: 3,
+    events: WAVE_EVENTS,
   },
 ];
 

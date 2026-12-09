@@ -14,7 +14,15 @@ export interface Rng {
  * sequences that seeded tests depend on.
  */
 export type RngStream =
-  'spawns' | 'upgrades' | 'combat' | 'procs' | 'crits' | 'pickups' | 'elites' | 'fusions';
+  | 'spawns'
+  | 'upgrades'
+  | 'combat'
+  | 'procs'
+  | 'crits'
+  | 'pickups'
+  | 'elites'
+  | 'fusions'
+  | 'events';
 
 /**
  * Fixed index per stream, part of seeded determinism. Never reorder or reuse an index: a new
@@ -32,6 +40,8 @@ const STREAM_INDEX: Readonly<Record<RngStream, number>> = {
   elites: 6,
   /** Type roll of a spawn that fuses at the alive cap (keeps `spawns` untouched by fusions). */
   fusions: 7,
+  /** Swarm direction angle and the recycle angle of ring members (keeps `spawns` untouched by wave events). */
+  events: 8,
 };
 
 const STREAM_NAMES = Object.keys(STREAM_INDEX) as RngStream[];

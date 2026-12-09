@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ENEMIES, type EnemyId } from '../../../src/data/enemies';
 import { STAGES, STAGE_TIMING } from '../../../src/data/stages';
+import { WORLD } from '../../../src/data/world';
+import { eventCount } from '../../../src/enemies/rules/waveEvents';
 import { BOSS_SPAWN_MS, ENRAGE_AT_MS, WAVES } from '../../../src/data/waves';
 import { stageAt } from '../../../src/run/rules/stageFlow';
 
@@ -151,5 +153,63 @@ describe('Slice 15b AC-2: StageDef.gemXpScale', () => {
     const stage = stageAt(STAGES, 2);
     expect(ENEMIES[stage.roster.walker].xp * stage.gemXpScale).toBe(3);
     expect(ENEMIES[stage.roster.brute].xp * stage.gemXpScale).toBe(12);
+  });
+});
+
+describe('Slice 44b AC-1: StageDef.events (wave events)', () => {
+  it('AC-1: stage 1 events are the culvert table (swarm 12, ring 20, swarm 20, ring 24)', () => {
+    const events = STAGES[0]!.events;
+    expect(events).toHaveLength(4);
+    expect(events[0]).toMatchObject({
+      atMs: 60000,
+      kind: 'swarm',
+      role: 'swarmer',
+      rows: 2,
+      perRow: 6,
+    });
+    expect(events[1]).toMatchObject({ atMs: 105000, kind: 'ring', role: 'walker', count: 20 });
+    expect(events[2]).toMatchObject({
+      atMs: 165000,
+      kind: 'swarm',
+      role: 'swarmer',
+      rows: 2,
+      perRow: 10,
+    });
+    expect(events[3]).toMatchObject({ atMs: 210000, kind: 'ring', role: 'walker', count: 24 });
+    expect(events.map((event) => eventCount(event))).toEqual([12, 20, 20, 24]);
+  });
+
+  it('AC-1: every stage has events sorted by atMs, each in (0, bossAtMs)', () => {
+    for (const stage of STAGES) {
+      expect(stage.events.length, stage.id).toBeGreaterThan(0);
+      for (let i = 0; i < stage.events.length; i++) {
+        const event = stage.events[i]!;
+        expect(event.atMs, `${stage.id}[${i}]`).toBeGreaterThan(0);
+        expect(event.atMs, `${stage.id}[${i}]`).toBeLessThan(stage.bossAtMs);
+        if (i > 0)
+          expect(event.atMs, `${stage.id}[${i}]`).toBeGreaterThanOrEqual(stage.events[i - 1]!.atMs);
+      }
+    }
+  });
+
+  it('AC-1: every event count is >= 1 and <= the pool size', () => {
+    for (const stage of STAGES) {
+      for (const event of stage.events) {
+        const count = eventCount(event);
+        expect(count, stage.id).toBeGreaterThanOrEqual(1);
+        expect(count, stage.id).toBeLessThanOrEqual(WORLD.enemyPoolSize);
+      }
+    }
+  });
+
+  it('AC-1: every swarm role resolves to a roster enemy that is a chaser, on every stage', () => {
+    for (const stage of STAGES) {
+      for (const event of stage.events) {
+        const id = stage.roster[event.role];
+        expect(ENEMIES[id], stage.id).toBeDefined();
+        if (event.kind === 'swarm')
+          expect(ENEMIES[id].behaviour, `${stage.id} ${id}`).toBe('chase');
+      }
+    }
   });
 });

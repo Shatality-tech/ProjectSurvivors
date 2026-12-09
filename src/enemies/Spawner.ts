@@ -49,9 +49,11 @@ export class Spawner {
       STAGE_TIMING.enrageSpawnFactor,
     );
     const due = this.accumulator.advance(tickedFrames * FRAME_MS, spawnsPerSecond);
+    // Wave event enemies are extra pressure: the cap counts only the stream's own enemies.
+    let streamAlive = due > 0 ? this.enemies.streamAliveCount() : 0;
     for (let i = 0; i < due; i++) {
       if (!isSpawningEnabled()) continue;
-      if (this.enemies.activeCount() >= row.maxAlive) {
+      if (streamAlive >= row.maxAlive) {
         // At the cap the spawn fuses into an existing enemy; its type roll uses its own stream.
         const fusedRole =
           soleType(row.mix) ?? pickWeighted(row.mix, gameRng('fusions').float(0, 100));
@@ -59,7 +61,13 @@ export class Spawner {
         continue;
       }
       const role = soleType(row.mix) ?? pickWeighted(row.mix, gameRng('spawns').float(0, 100));
-      this.enemies.spawnOnRing(stage.def.roster[role]);
+      if (this.enemies.spawnOnRing(stage.def.roster[role]) !== null) {
+        streamAlive++;
+      } else {
+        // The pool is full of event enemies while the stream is under its cap: fuse instead of
+        // losing the spawn (same role, no extra draw).
+        this.enemies.fusion.fuseInto(stage.def.roster[role]);
+      }
     }
   }
 

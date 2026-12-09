@@ -15,11 +15,19 @@ const BASE = { id: 'tarou', hp: 10, xp: 1, radius: 14, speed: 70, contactDamage:
 function candidate(
   x: number,
   y: number,
-  options: { fuses?: number; active?: boolean; id?: string } = {},
+  options: {
+    fuses?: number;
+    active?: boolean;
+    id?: string;
+    crossing?: boolean;
+    fromEvent?: boolean;
+  } = {},
 ): FuseCandidate {
   return {
     active: options.active ?? true,
     fuses: options.fuses ?? 0,
+    crossing: options.crossing ?? false,
+    fromEvent: options.fromEvent ?? false,
     x,
     y,
     def: { id: options.id ?? 'tarou' },
@@ -130,6 +138,18 @@ describe('pickFuseTarget', () => {
     const list = [candidate(10, 0), candidate(20, 0), candidate(9000, 0), candidate(8000, 0)];
     expect(pickFuseTarget(list, 2, query())).toBe(1);
     expect(pickFuseTarget(list, 0, query())).toBe(-1);
+  });
+
+  it('Slice 44b AC-3: skips crossing candidates (swarm members are never fusion targets)', () => {
+    const list = [candidate(100, 0), candidate(900, 0, { crossing: true })];
+    expect(pickFuseTarget(list, 2, query())).toBe(0);
+    expect(pickFuseTarget([candidate(900, 0, { crossing: true })], 1, query())).toBe(-1);
+  });
+
+  it('Slice 44b review: skips fromEvent candidates (ring and swarm members are never fusion targets)', () => {
+    const list = [candidate(100, 0), candidate(900, 0, { fromEvent: true })];
+    expect(pickFuseTarget(list, 2, query())).toBe(0);
+    expect(pickFuseTarget([candidate(900, 0, { fromEvent: true })], 1, query())).toBe(-1);
   });
 
   it('AC-3: is pure: the same input gives the same output and nothing is mutated', () => {

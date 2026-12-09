@@ -3,6 +3,7 @@ import { ELITE_TUNING } from '../data/pickups';
 import { STAGE_TIMING, STAGES, type StageDef } from '../data/stages';
 import type { EnemySystem } from '../enemies/EnemySystem';
 import type { SpawnStageView, Spawner } from '../enemies/Spawner';
+import type { WaveEventSystem } from '../enemies/WaveEventSystem';
 import type { GemSystem } from '../progression/GemSystem';
 import type { StageBanner } from '../ui/StageBanner';
 import type { RunClock } from './rules/runClock';
@@ -28,6 +29,7 @@ export interface StageSystemParts {
   readonly enemies: EnemySystem;
   readonly gems: GemSystem;
   readonly spawner: Spawner;
+  readonly waveEvents: WaveEventSystem;
   readonly ground: ScrollingGround;
   readonly banner: StageBanner;
   /** Credits the XP of gems the clear collected, exactly like a gem the player picked up. */
@@ -80,7 +82,26 @@ export class StageSystem implements SpawnStageView {
       // Unlike the boss the elite respects the spawning switch, but not the regular alive cap.
       this.parts.enemies.spawnElite(def.roster.brute, ELITE_TUNING.hpFactor, ELITE_TUNING.tint);
     }
+    if (this.progress.transition !== 'clear') {
+      this.parts.waveEvents.update(stageMs, def, isSpawningEnabled());
+    }
     if (isEnrageDue(this.progress, stageMs, def.enrageAtMs)) this.enrage();
+  }
+
+  /**
+   * Fires event `index` of this stage's schedule now (the `startWaveEvent` hook): ignores the
+   * spawning switch and leaves the schedule cursor alone. RangeError unless `index` is an integer
+   * inside the schedule; Error while a stage banner is up, so an event banner never replaces it.
+   */
+  fireWaveEvent(index: number): void {
+    const events = this.def.events;
+    if (!Number.isInteger(index) || index < 0 || index >= events.length) {
+      throw new RangeError(`Wave event index out of range: ${index}`);
+    }
+    if (this.progress.transition !== null || this.stageMs < STAGE_TIMING.nameBannerMs) {
+      throw new Error('Wave event refused while a stage banner is showing');
+    }
+    this.parts.waveEvents.fire(events[index]!, this.def.roster, this.stageMs);
   }
 
   /**
@@ -108,6 +129,7 @@ export class StageSystem implements SpawnStageView {
     this.parts.gems.releaseAll();
     this.parts.enemies.bossEnrageFactor = 1;
     jumpTo(this.progress, index, this.parts.clock.frames);
+    this.parts.waveEvents.resetForStage();
     this.parts.banner.hide();
     this.showStageLook();
     this.parts.spawner.resetForStage();
@@ -152,6 +174,7 @@ export class StageSystem implements SpawnStageView {
   private beginClear(frames: number): void {
     this.parts.enemies.releaseAll();
     const xp = this.parts.gems.releaseAll();
+    this.parts.waveEvents.resetForStage();
     startClear(this.progress, frames);
     this.parts.banner.show(CLEAR_BANNER_TEXT);
     // Last: it may open a level-up, which pauses the run but never the clock.
@@ -161,6 +184,7 @@ export class StageSystem implements SpawnStageView {
   /** The stage after the clear phase: new ground, music, roster and wave table, name banner. */
   private loadStage(): void {
     this.parts.enemies.bossEnrageFactor = 1;
+    this.parts.waveEvents.resetForStage();
     this.showStageLook();
     this.parts.banner.show(this.def.name);
     this.parts.spawner.resetForStage();

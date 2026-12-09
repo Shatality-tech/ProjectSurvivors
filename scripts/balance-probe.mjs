@@ -342,6 +342,11 @@ function summarize(options, run) {
     kills: end.kills ?? state.kills,
     fusions: state.fusions?.total ?? 0,
     charges: state.behaviours?.charges ?? 0,
+    waveEvents: {
+      spawned: state.waveEvents?.spawned ?? 0,
+      skipped: state.waveEvents?.skipped ?? 0,
+      left: state.waveEvents?.left ?? 0,
+    },
     level: end.level ?? state.level,
     levelAt: { '1:00': levelAt(60000), '2:30': levelAt(150000), '4:00': levelAt(240000) },
     bossHp: state.boss?.hp,
