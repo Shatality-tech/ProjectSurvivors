@@ -4,11 +4,13 @@ import { STATUS_TUNING } from '../../data/statuses';
 import type { Enemy } from '../../enemies/Enemy';
 import { isStatusId, type StatusApplication, type StatusId } from '../../enemies/rules/statusTypes';
 import { isUpgradeId } from '../../data/upgrades';
+import { BOSSES } from '../../data/bosses';
 import { isSkillId } from '../../data/skills';
 import { PICKUPS } from '../../data/pickups';
 import type { FloorItemKind } from '../../progression/Pickup';
 import type { GameScene } from '../../run/GameScene';
 import {
+  setBossSkillIds,
   setStatsOverride,
   setUpgradePool,
   setSkillEnabled,
@@ -69,6 +71,26 @@ export function setUpgradePoolChecked(ids: string[] | null): void {
     throw new TypeError(`Invalid upgrade pool: ${String(ids)}`);
   }
   setUpgradePool(ids);
+}
+
+/** Every skill id of every boss, built once. */
+const KNOWN_BOSS_SKILL_IDS: ReadonlySet<string> = new Set(
+  Object.values(BOSSES).flatMap((def) =>
+    def === undefined ? [] : def.skills.map((skill) => skill.id),
+  ),
+);
+
+/** Restricts which boss skills may be chosen; null = all, [] = none. TypeError unless null or strings. */
+export function setBossSkillsChecked(ids: string[] | null): void {
+  if (ids !== null && (!Array.isArray(ids) || !ids.every((id) => typeof id === 'string'))) {
+    throw new TypeError(`Invalid boss skill ids: ${String(ids)}`);
+  }
+  if (ids !== null) {
+    for (const id of ids) {
+      if (!KNOWN_BOSS_SKILL_IDS.has(id)) throw new TypeError(`Unknown boss skill id: ${id}`);
+    }
+  }
+  setBossSkillIds(ids === null ? null : [...ids]);
 }
 
 /**

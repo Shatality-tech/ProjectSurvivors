@@ -17,6 +17,7 @@ import { buildArtState } from './artState';
 import { buildAudioState, isAudioLocked } from './audioState';
 import { buildCallOutState, buildCastCircleState } from './castLookState';
 import { buildMenuState } from './menuState';
+import { buildBossSkillFields, buildBossSummonsState, buildTelegraphsState } from './bossState';
 import { buildEliteState, buildPickupBuffsState } from './pickupState';
 import {
   buildBuffsState,
@@ -140,6 +141,8 @@ export function buildState(game: Phaser.Game, ready: boolean, seed: number): Tes
     pickups: run ? run.pickups.listPickups() : [],
     pickupBuffs: run ? buildPickupBuffsState(run) : { awakeningMs: 0, battleManualMs: 0 },
     pickupCooldownScale: run?.skills.loadout.pickupCooldownScale ?? 1,
+    telegraphs: run ? buildTelegraphsState(run) : [],
+    bossSummons: run ? buildBossSummonsState(run) : { alive: 0, spawned: 0, skipped: 0 },
     stage: run
       ? {
           index: run.stages.index,
@@ -148,6 +151,7 @@ export function buildState(game: Phaser.Game, ready: boolean, seed: number): Tes
           stageMs: run.stages.stageMs,
           enraged: run.stages.enraged,
           transition: run.stages.transition,
+          maxAlive: run.stages.currentMaxAlive(1),
         }
       : null,
     stageBanner: run?.stageBanner.text ?? null,
@@ -276,6 +280,7 @@ function bossState(run: GameScene): TestState['boss'] {
     spawns: enemies.bossSpawns,
     recycled: enemies.bossRecycledCount,
     enrageFactor: enemies.bossAlive() ? enemies.boss.enrageFactor : enemies.bossEnrageFactor,
+    ...buildBossSkillFields(run),
   };
 }
 

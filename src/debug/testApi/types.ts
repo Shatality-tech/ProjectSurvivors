@@ -284,7 +284,37 @@ export interface TestState {
     recycled: number;
     /** 1, or 1.3 once the stage is enraged: the boss's speed and contact damage multiplier. */
     enrageFactor: number;
+    /** Enemy id of the live boss, or null while none is alive. */
+    type: string | null;
+    /** Skill machine state: 'chase' for a boss without skills. */
+    state: 'chase' | 'telegraph' | 'act' | 'recover';
+    /** Id of the running skill, or null in chase. */
+    skill: string | null;
+    /** True while the Golden Shell is up. */
+    shell: boolean;
+    /** Boss phase: 2 once HP fell to half. */
+    phase: 1 | 2;
+    /** Walking speed in px/s: the def's speed times Power Up's factor (no enrage or status), 0 while not alive. */
+    speed: number;
+    /** Run ms the skill machine was reset at (the boss spawn). */
+    startedAtMs: number;
+    /** Run ms the last skill act started. */
+    actStartedAtMs: number;
+    /** Run ms each skill is ready again, by skill id; empty for a boss without skills. */
+    readyAtMs: Record<string, number>;
   } | null;
+  /** The ground telegraphs shown now (boss skill warnings); empty before ready. */
+  telegraphs: {
+    shape: 'line';
+    x: number;
+    y: number;
+    angle: number;
+    length: number;
+    width: number;
+    radius: number;
+  }[];
+  /** Thief Bugs summoned by boss skills: alive now, spawned this run, skipped for lack of room. */
+  bossSummons: { alive: number; spawned: number; skipped: number };
   /**
    * The stage elite (reserved slot, not counted in `enemies` or `enemyList`): `spawned` latches
    * for the stage, `alive` while it lives. hp, x, y and radius (its hit radius, scale included)
@@ -385,6 +415,8 @@ export interface TestState {
     stageMs: number;
     enraged: boolean;
     transition: 'clear' | 'name' | null;
+    /** Max alive of the current wave row (what the spawner caps the stream at). */
+    maxAlive: number;
   } | null;
   /** Text of the stage banner while it shows ("Stage clear", a stage name), else null. */
   stageBanner: string | null;
@@ -574,6 +606,11 @@ export interface TestApi {
    * an array of catalog ids.
    */
   setUpgradePool(ids: string[] | null): void;
+  /**
+   * Restricts which boss skills may be chosen, from the next choice (survives restarts): only the
+   * listed skill ids. null = every skill, [] = none. TypeError unless null or an array of strings.
+   */
+  setBossSkills(ids: string[] | null): void;
   /**
    * Spends a stat point on `id` as the level-up overlay button does. Error before ready or when no
    * level-up is open; RangeError for an unknown id; false when unaffordable or the class has no stats.

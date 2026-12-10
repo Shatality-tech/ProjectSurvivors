@@ -3,7 +3,14 @@ import type { TargetSize } from '../skills/rules/skillTypes';
 
 /** Identifier of an enemy type; also the key in `ENEMIES`. */
 export type EnemyId =
-  'walker' | 'swarmer' | 'brute' | 'boss' | 'tarou' | 'thiefBug' | 'thiefBugMale';
+  | 'walker'
+  | 'swarmer'
+  | 'brute'
+  | 'boss'
+  | 'tarou'
+  | 'thiefBug'
+  | 'thiefBugMale'
+  | 'goldenThiefBug';
 
 /** How an enemy moves: `chase` walks at the player; `charge` adds the wind-up and dash cycle on top. */
 export type EnemyBehaviour = 'chase' | 'charge';
@@ -134,6 +141,19 @@ export const ENEMIES: Readonly<Record<EnemyId, EnemyDef>> = {
     size: 'medium',
     color: 0x5a4630,
     behaviour: 'charge',
+  },
+  // Stage 1 boss (slice 16): today's boss numbers; its skills live in `data/bosses.ts`.
+  goldenThiefBug: {
+    id: 'goldenThiefBug',
+    role: 'boss',
+    hp: 800,
+    speed: 75,
+    contactDamage: 30,
+    xp: 0,
+    radius: 40,
+    size: 'large',
+    color: 0xe0b030,
+    behaviour: 'chase',
   },
 };
 

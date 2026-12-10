@@ -17,6 +17,8 @@ export interface FuseCandidate {
   readonly crossing: boolean;
   /** True for any wave event member: never fused into either. */
   readonly fromEvent: boolean;
+  /** True for a boss skill's summon: never fused into either. */
+  readonly summoned?: boolean;
   readonly x: number;
   readonly y: number;
   readonly def: { readonly id: string };
@@ -73,7 +75,7 @@ export function pickFuseTarget(
     const candidate = candidates[i]!;
     if (!candidate.active) continue;
     if (candidate.def.id !== query.enemyId) continue;
-    if (candidate.crossing || candidate.fromEvent) continue;
+    if (candidate.crossing || candidate.fromEvent || candidate.summoned) continue;
     if (candidate.fuses >= query.maxFuses) continue;
     const dx = candidate.x - query.fromX;
     const dy = candidate.y - query.fromY;

@@ -4,6 +4,7 @@ import { STAGE_TIMING, STAGES, type StageDef } from '../data/stages';
 import type { EnemySystem } from '../enemies/EnemySystem';
 import type { SpawnStageView, Spawner } from '../enemies/Spawner';
 import type { WaveEventSystem } from '../enemies/WaveEventSystem';
+import { waveAt } from '../enemies/rules/waveSchedule';
 import type { GemSystem } from '../progression/GemSystem';
 import type { StageBanner } from '../ui/StageBanner';
 import type { RunClock } from './rules/runClock';
@@ -168,6 +169,16 @@ export class StageSystem implements SpawnStageView {
   /** Exact stage ms at the start of the ticked frames, or -1 (see `stageFrameStartMs`). */
   frameStartMs(totalFrames: number, tickedFrames: number): number {
     return stageFrameStartMs(this.progress, totalFrames, tickedFrames);
+  }
+
+  /**
+   * Max alive of the wave row the spawner uses for the frames just ticked (`tickedFrames` ending at
+   * the clock's frame count): the same row and time as `Spawner.update`, so the two never disagree
+   * on a row boundary. Use 1 when no tick is at hand.
+   */
+  currentMaxAlive(tickedFrames: number): number {
+    const frameStartMs = this.frameStartMs(this.parts.clock.frames, tickedFrames);
+    return waveAt(this.def.waves, Math.max(0, frameStartMs)).maxAlive;
   }
 
   /** Clears the field (the boss is already dead), credits the gems' XP and starts the clear phase. */

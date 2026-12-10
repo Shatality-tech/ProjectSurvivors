@@ -49,6 +49,12 @@ export interface BenchOptions {
    * enemies get the bench HP (default false).
    */
   events?: boolean;
+  /**
+   * Spawn the Golden Thief Bug (bench HP, so a kill never clears the stage) 300 px east of the player at the start of the timed frames, so its
+   * skill machine, telegraph and dash run on the standard field (default false). The full pool
+   * leaves its brood no room.
+   */
+  boss?: boolean;
 }
 
 /** Step-time percentiles of one benchmark run, in milliseconds. */
@@ -96,6 +102,9 @@ export interface BenchResult {
   maxMs: number;
   separation: Separation;
 }
+
+/** How far from the player the bench's boss spawns, px. */
+const BENCH_BOSS_DISTANCE_PX = 300;
 
 const DEFAULT_FRAMES = 600;
 const DEFAULT_WARMUP = 60;
@@ -328,6 +337,14 @@ export function runBench(
     }
     for (let i = 0; i < frames; i++) {
       if (withEvents && i === 0) fireBenchEvents(scene, true, BENCH_ENEMY_HP);
+      if (options.boss === true && i === 0) {
+        scene.enemies.spawnAt(
+          'goldenThiefBug',
+          centreX + BENCH_BOSS_DISTANCE_PX,
+          centreY,
+          BENCH_ENEMY_HP,
+        );
+      }
       if (withEvents && !secondSwarmFired && i >= BENCH_SECOND_SWARM_FRAME) {
         secondSwarmFired = true;
         fireBenchEvents(scene, false, BENCH_ENEMY_HP);

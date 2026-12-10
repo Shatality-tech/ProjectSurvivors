@@ -32,7 +32,7 @@ const MIN_KNIGHT_LANDING_BLASTS = 13;
  * the Knight build (its own class and skills, walkers kept in reach), and the same Knight build
  * with LUK 31 (36 % crit: crit rolls, crit numbers and bursts active).
  */
-/** @type {{ name: string, statuses: boolean, build: 'wizard' | 'knight', luk?: number, events?: boolean }[]} */
+/** @type {{ name: string, statuses: boolean, build: 'wizard' | 'knight', luk?: number, events?: boolean, boss?: boolean }[]} */
 const SCENARIOS = [
   { name: 'standard', statuses: false, build: 'wizard' },
   { name: 'statuses', statuses: true, build: 'wizard' },
@@ -40,6 +40,8 @@ const SCENARIOS = [
   { name: 'knightCrit', statuses: false, build: 'knight', luk: 31 },
   // 256 regular enemies plus a ring of 24 and a swarm of 20 fired inside the timed part.
   { name: 'events', statuses: false, build: 'wizard', events: true },
+  // The standard field plus the Golden Thief Bug at 300 px (its brood finds no room on a full pool).
+  { name: 'goldenThiefBug', statuses: false, build: 'wizard', boss: true },
 ];
 
 /** Every scenario with every separation, in print order. */
@@ -101,7 +103,7 @@ async function readRenderer(page) {
 /**
  * @param {import('@playwright/test').Browser} browser
  * @param {string} separation
- * @param {{ statuses: boolean, build: 'wizard' | 'knight', luk?: number, events?: boolean }} scenario
+ * @param {{ statuses: boolean, build: 'wizard' | 'knight', luk?: number, events?: boolean, boss?: boolean }} scenario
  */
 async function runOne(browser, separation, scenario) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
@@ -125,15 +127,16 @@ async function runOne(browser, separation, scenario) {
     }, scenario.luk);
   }
   const result = await page.evaluate(
-    ({ frames, statuses, build, events }) => {
+    ({ frames, statuses, build, events, boss }) => {
       if (!window.__test) throw new Error('__test hooks missing');
-      return window.__test.bench({ frames, statuses, build, events });
+      return window.__test.bench({ frames, statuses, build, events, boss });
     },
     {
       frames: FRAMES,
       statuses: scenario.statuses,
       build: scenario.build,
       events: scenario.events ?? false,
+      boss: scenario.boss ?? false,
     },
   );
   await page.close();

@@ -64,9 +64,9 @@ describe('AC-1: stage table', () => {
     for (const stage of STAGES) expect(stage.waves).toEqual(WAVES);
   });
 
-  it('AC-2: each stage boss is the MVP boss, due at 240000 ms and enraged at 300000 ms', () => {
+  it('AC-2: stage 1 boss is the Golden Thief Bug, stage 2 keeps the MVP boss; both due at 240000 ms and enraged at 300000 ms', () => {
+    expect(STAGES.map((stage) => stage.bossId)).toEqual(['goldenThiefBug', 'boss']);
     for (const stage of STAGES) {
-      expect(stage.bossId, stage.id).toBe('boss');
       expect(ENEMIES[stage.bossId].role, stage.id).toBe('boss');
       expect(stage.bossAtMs, stage.id).toBe(240000);
       expect(stage.enrageAtMs, stage.id).toBe(300000);
@@ -103,6 +103,7 @@ describe('AC-1: EnemyDef.role', () => {
     tarou: 'walker',
     thiefBug: 'swarmer',
     thiefBugMale: 'brute',
+    goldenThiefBug: 'boss',
   };
 
   it('AC-1: every enemy has the expected role', () => {
@@ -111,7 +112,7 @@ describe('AC-1: EnemyDef.role', () => {
     }
   });
 
-  it('AC-1: ENEMIES has exactly the 7 ids', () => {
+  it('AC-1: ENEMIES has exactly the 8 ids', () => {
     expect(Object.keys(ENEMIES).sort()).toEqual(Object.keys(expected).sort());
   });
 

@@ -37,6 +37,7 @@ const skillEnabledById: Record<SkillId, boolean> = {
 let pickupEnabled = true;
 let upgradePool: ReadonlySet<string> | null = null;
 let statsOverride: StatValues | null = null;
+let bossSkillIds: readonly string[] | null = null;
 const moveOverride: Vec2 = { x: 0, y: 0 };
 
 /** While on, the player takes no damage. Off by default. */
@@ -114,6 +115,19 @@ export function setStatsOverride(values: StatValues | null): void {
 /** The stat values that replace the class base stats, or null. */
 export function getStatsOverride(): StatValues | null {
   return statsOverride;
+}
+
+/**
+ * Restricts which boss skills may be chosen, from the next choice: only the listed skill ids. null =
+ * every skill; an empty list = none. Kept across restarts.
+ */
+export function setBossSkillIds(ids: readonly string[] | null): void {
+  bossSkillIds = ids;
+}
+
+/** The allowed boss skill ids, or null for all. The same array object until the next set (callers compare by reference). */
+export function getBossSkillIds(): readonly string[] | null {
+  return bossSkillIds;
 }
 
 /** Overrides keyboard movement with direction (x, y); (0, 0) clears it. TypeError unless finite. */

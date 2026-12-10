@@ -19,8 +19,8 @@ export interface StageDef {
   /** Which enemy fills each role of the wave mix. */
   readonly roster: Readonly<Record<EnemyRole, EnemyId>>;
   readonly waves: readonly WaveRow[];
-  /** Always 'boss' until phase 16: the engine reserves the boss pool slot for that id only. */
-  readonly bossId: 'boss';
+  /** The stage boss: must be a role-`boss` enemy (it takes the reserved boss pool slot). */
+  readonly bossId: EnemyId;
   readonly bossAtMs: number;
   readonly enrageAtMs: number;
   /** Integer multiplier on a regular enemy's gem XP in this stage (the boss drops no gem). */
@@ -41,7 +41,7 @@ export const STAGES: readonly StageDef[] = [
     music: 'battle',
     roster: { walker: 'tarou', swarmer: 'thiefBug', brute: 'thiefBugMale' },
     waves: WAVES,
-    bossId: 'boss',
+    bossId: 'goldenThiefBug',
     bossAtMs: BOSS_SPAWN_MS,
     enrageAtMs: ENRAGE_AT_MS,
     gemXpScale: 1,

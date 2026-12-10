@@ -12,6 +12,15 @@ import {
 import { fullState, waitLoaded } from './helpers/audio';
 import { openWave, quietRun, setSpawning, setStage, state, stepFrames } from './helpers/waves';
 
+const setBossSkills = (page: Page, ids: string[] | null) =>
+  page.evaluate(
+    (value) =>
+      (window.__test as unknown as { setBossSkills(ids: string[] | null): void }).setBossSkills(
+        value,
+      ),
+    ids,
+  );
+
 // Slice 15 (docs/slices/15-stage-engine-prontera-culvert.md): the stage engine and Prontera Culvert.
 // One run-clock frame is 1000/60 ms; the clear phase is 120 frames (2000 ms), the name banner 90 (1500 ms).
 
@@ -85,6 +94,7 @@ test.describe('AC-1: stage table and clock', () => {
       stageMs: 0,
       enraged: false,
       transition: null,
+      maxAlive: 20,
     });
     expect(s.stageBanner).toBeNull();
   });
@@ -238,6 +248,7 @@ test.describe('AC-3: enrage, no time loss', () => {
     test.setTimeout(120_000);
     await openWave(page);
     await quietRun(page);
+    await setBossSkills(page, []); // the stage 1 boss is the GTB: its rushes would disturb the speed reading
     await stepFrames(page, ENRAGE_FRAMES - 120);
     // The boss has reached the idle player; the player now runs away in a straight line and the
     // boss follows at its own speed. Speed = distance moved by the boss / time, before and after.
@@ -346,6 +357,7 @@ test.describe('AC-4: transition', () => {
       stageMs: 0,
       enraged: false,
       transition: 'name',
+      maxAlive: 20,
     });
     expect(s.stageBanner).toBe('Stage 2');
     expect(s.hud!.stage).toBe('Stage 2');
@@ -501,6 +513,7 @@ test.describe('AC-6: setStage hook and HUD', () => {
       stageMs: 0,
       enraged: false,
       transition: null,
+      maxAlive: 20,
     });
     expect(s.stageBanner).toBeNull();
     expect(s.hud!.stage).toBe('Stage 2');

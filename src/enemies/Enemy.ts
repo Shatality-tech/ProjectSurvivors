@@ -5,6 +5,7 @@ import { FEEL } from '../data/feel';
 import { STATUS_TUNING } from '../data/statuses';
 import { applyDamage } from '../skills/rules/skillMath';
 import { ENEMY_TEXTURE_KEYS } from '../shared/textureKeys';
+import { BossBrain } from './rules/bossMachine';
 import { ChargeState } from './rules/chargeBehaviour';
 import { EnemyStatuses } from './rules/EnemyStatuses';
 
@@ -49,7 +50,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   /** Start HP of this life (an elite's x8 included) plus the HP added by fuses; `state().elite.maxHp` reads it. */
   maxHp = 0;
 
-  /** The tint this life rests on (the elite's gold), or null for none; `restoreTint` brings it back. */
+  /** The tint this life rests on (a per-type tint from `ENEMY_ART`, like the Golden Thief Bug's gold, or the elite's gold), or null for none; `restoreTint` brings it back. */
   baseTint: number | null = null;
 
   /** True for a wave event member; stays for the life (a recycle or fuse keeps it). The spawner's cap ignores these. */
@@ -61,6 +62,12 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   /** Unit crossing direction; only read while `crossing`. */
   crossDirX = 0;
   crossDirY = 0;
+
+  /** True for a boss skill's summon: it never fuses and counts toward the skill's alive cap. Reset on spawn, kept through a recycle. */
+  summoned = false;
+
+  /** Skill machine state; only the boss slot has one (set by EnemySystem), every other enemy has null. */
+  brain: BossBrain | null = null;
 
   /** Status timers of this pool slot; cleared on every spawn. */
   readonly statuses = new EnemyStatuses(STATUS_TUNING);
@@ -88,10 +95,16 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.fuses = 0;
     this.baseTint = null;
     this.fromEvent = false;
+    this.summoned = false;
     this.crossing = false;
     this.crossDirX = 0;
     this.crossDirY = 0;
     this.clearTint();
+    const restingTint = ENEMY_ART[def.id].tint;
+    if (restingTint !== undefined) {
+      this.baseTint = restingTint;
+      this.setTint(restingTint);
+    }
     this.setScale(1);
     this.setTexture(ENEMY_TEXTURE_KEYS[def.id]);
     this.setFlipX(false);
@@ -146,7 +159,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.crossDirY = dirY;
   }
 
-  /** Back to the resting tint after a flash or status tint: the elite's gold, else none. */
+  /** Back to the resting tint after a flash or status tint: the type's or elite's gold, else none. */
   restoreTint(): void {
     if (this.baseTint === null) this.clearTint();
     else this.setTint(this.baseTint);

@@ -1,11 +1,13 @@
 import type Phaser from 'phaser';
 import { CRIT } from '../data/stats';
 import { TICK_ELEMENTS } from '../data/statuses';
+import { MAGIC_SKILL_IDS } from '../data/skills';
 import { gameRng } from '../shared/rng';
 import type { Element } from '../skills/rules/skillTypes';
 import { getAudio } from '../audio/AudioDirector';
 import type { Enemy } from '../enemies/Enemy';
 import type { EnemySystem } from '../enemies/EnemySystem';
+import { bossDamageTakenFactor, isDashing } from '../enemies/rules/bossMachine';
 import type {
   StatusApplication,
   StatusId,
@@ -111,6 +113,37 @@ export class CombatSystem {
     _playerObject,
     enemyObject,
   ): void => {
+    const { clock, isRunEnded } = this.parts;
+    if (isRunEnded()) return;
+    const enemy = enemyObject as unknown as Enemy;
+    // A rushing boss hurts through its rush hit only (`bossSkillHit`), never by touching.
+    if (enemy.brain !== null && isDashing(enemy.brain)) return;
+    // Frozen, stunned and asleep enemies deal no damage and do not use up the player's hit window.
+    if (enemy.statuses.blocksContact(clock.elapsedMs)) return;
+    const baseDamage =
+      enemy.def.contactDamage *
+      enemy.enrageFactor *
+      enemy.statuses.contactDamageMultiplier(clock.elapsedMs);
+    // A full-strength weakened enemy deals 0: no contact at all (no shake, sound or hit window).
+    if (baseDamage <= 0) return;
+    this.landContactHit(enemy, baseDamage);
+  };
+
+  /**
+   * A boss skill's hit of `baseDamage` (before the player's cuts) on the player, through the same
+   * path as touching: hit window, Counter Attack, DEF and VIT cuts, shake, sound, outcome, reflect.
+   * A weakened boss deals less. Ignored after the run ended.
+   */
+  bossSkillHit(enemy: Enemy, baseDamage: number): void {
+    if (this.parts.isRunEnded()) return;
+    const weakened =
+      baseDamage * enemy.statuses.contactDamageMultiplier(this.parts.clock.elapsedMs);
+    if (weakened <= 0) return;
+    this.landContactHit(enemy, weakened);
+  }
+
+  /** The shared tail of a contact hit: everything after the damage amount is known. */
+  private landContactHit(enemy: Enemy, baseDamage: number): void {
     const {
       player,
       clock,
@@ -121,16 +154,6 @@ export class CombatSystem {
       tryCounter,
       onContactLanded,
     } = this.parts;
-    if (isRunEnded()) return;
-    const enemy = enemyObject as unknown as Enemy;
-    // Frozen, stunned and asleep enemies deal no damage and do not use up the player's hit window.
-    if (enemy.statuses.blocksContact(clock.elapsedMs)) return;
-    const baseDamage =
-      enemy.def.contactDamage *
-      enemy.enrageFactor *
-      enemy.statuses.contactDamageMultiplier(clock.elapsedMs);
-    // A full-strength weakened enemy deals 0: no contact at all (no shake, sound or hit window).
-    if (baseDamage <= 0) return;
     // A blocked hit (hit window or the test flag) changes nothing and must not start Endure.
     if (!player.canTakeHit(clock.elapsedMs)) return;
     // A block takes no damage and starts no Endure, but the hit window still runs, so the same
@@ -149,7 +172,7 @@ export class CombatSystem {
     checkOutcome();
     // A lethal hit reflects nothing: no kills, gems or numbers on the death frame.
     if (landed && !isRunEnded()) onContactLanded(baseDamage, clock.elapsedMs);
-  };
+  }
 
   /**
    * Projectile–enemy overlap callback. Phaser's collideGroupVsGroup passes the first group's child,
@@ -197,6 +220,10 @@ export class CombatSystem {
     if (isRunEnded() || !enemy.active) return;
     const nowMs = clock.elapsedMs;
     let amount = rawAmount * enemy.statuses.damageTakenMultiplier(nowMs);
+    // The Golden Shell cuts magic skills only: a tick is keyed by its status id, never a skill id.
+    if (enemy.brain !== null) {
+      amount *= bossDamageTakenFactor(enemy.brain, nowMs, MAGIC_SKILL_IDS.has(tallyKey));
+    }
     const isCrit = this.rollCrit(crit);
     if (isCrit) {
       amount = critAmount(amount, CRIT.multiplier);

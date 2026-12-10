@@ -1163,3 +1163,13 @@ export const PASSIVE_LOOKS = {
   glowPeriodMs: 800,
   glowDepth: 1.06,
 } as const;
+
+/**
+ * Ids of every skill with `damageType: 'magic'`, built once at load. A boss shell checks a hit's
+ * damage source against it (status ticks are keyed by status id, so they never match).
+ */
+export const MAGIC_SKILL_IDS: ReadonlySet<string> = new Set(
+  Object.values(SKILLS)
+    .filter((skill) => skill.tags.damageType === 'magic')
+    .map((skill) => skill.id),
+);

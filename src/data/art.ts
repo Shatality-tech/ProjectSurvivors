@@ -17,6 +17,8 @@ export interface SpriteArt {
   readonly size: number;
   /** True if the unflipped tile faces right. */
   readonly facesRight: boolean;
+  /** Resting tint of this sprite (a boss's gold), or absent for none. */
+  readonly tint?: number;
 }
 
 /** Player art (wizard). */
@@ -35,6 +37,7 @@ export const ENEMY_ART: Readonly<Record<EnemyId, SpriteArt>> = {
   tarou: { frame: 123, size: 32, facesRight: false },
   thiefBug: { frame: 122, size: 24, facesRight: false },
   thiefBugMale: { frame: 122, size: 48, facesRight: false },
+  goldenThiefBug: { frame: 122, size: 80, facesRight: false, tint: 0xe0b030 },
 };
 
 /** Orbit blade art (sword). The tile points up; each blade is rotated to point away from the player. */

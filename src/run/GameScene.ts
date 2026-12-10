@@ -46,7 +46,10 @@ import { createRunClock, FRAME_MS, type RunClock } from './rules/runClock';
 import { decideOutcome, type RunOutcome } from './rules/runOutcome';
 import type { RunSummary } from './rules/runSummary';
 import { ScrollingGround } from './ScrollingGround';
+import { BossSkillSystem } from '../enemies/BossSkillSystem';
 import { WaveEventSystem } from '../enemies/WaveEventSystem';
+import { BossLooks } from '../feel/BossLooks';
+import { TelegraphSystem } from '../feel/TelegraphSystem';
 import { StageSystem } from './StageSystem';
 
 /**
@@ -66,6 +69,12 @@ export class GameScene extends Phaser.Scene {
   damageNumbers!: DamageNumberSystem;
   statusLooks!: StatusLookSystem;
   chargeLooks!: ChargeLookSystem;
+  /** Pooled ground markers of boss skills. */
+  telegraphs!: TelegraphSystem;
+  /** Runs the boss's skill machine and applies its effects. */
+  bossSkills!: BossSkillSystem;
+  /** The boss's glow (shell, Power Up). */
+  bossLooks!: BossLooks;
   /** The temporary looks of Spear Dynamo, Dragon Training and Tension Relax on the player. */
   passiveLooks!: PassiveLooks;
   progression!: ProgressionSystem;
@@ -355,6 +364,9 @@ export class GameScene extends Phaser.Scene {
     this.combat.tickStatuses(this.clock.elapsedMs);
     // A poison or burn tick can kill the boss.
     if (this.runEnded) return;
+    // After the status ticks (a stun this frame cancels before it hits), before the stage flow.
+    this.bossSkills.update(this.clock.elapsedMs, tickedFrames);
+    if (this.runEnded) return;
     // After the status ticks, so a boss kill by any source this frame clears the stage this frame.
     this.stages.update(this.clock.frames);
     this.feel.update(this.clock.elapsedMs);
@@ -396,6 +408,8 @@ export class GameScene extends Phaser.Scene {
    */
   jumpToStage(index: number): void {
     this.stages.jumpTo(index);
+    this.bossSkills.reset();
+    this.bossLooks.hide();
     this.pickups.releaseAll();
     this.pickupEffects.reset();
     this.refreshHud();
@@ -404,11 +418,14 @@ export class GameScene extends Phaser.Scene {
   /** Builds the run's systems. The order fixes pool registration and RNG use; keep it. */
   private createSystems(camera: Phaser.Cameras.Scene2D.Camera): void {
     const options = getLaunchOptions();
-    this.enemies = new EnemySystem(this, this.player, options.enemyPoolSize);
+    this.enemies = new EnemySystem(this, this.player, options.enemyPoolSize, this.clock);
     this.feel = new FeelSystem(camera, this.enemies);
     this.damageNumbers = new DamageNumberSystem(this);
     this.statusLooks = new StatusLookSystem(this, this.enemies);
     this.chargeLooks = new ChargeLookSystem(this, this.enemies);
+    // Before the skills' pools: the cast circle and call-out stay the last two registry entries.
+    this.telegraphs = new TelegraphSystem(this);
+    this.bossLooks = new BossLooks(this, this.enemies);
     this.spawner = new Spawner(this.enemies);
     this.skills = new SkillSystem(
       this,
@@ -436,6 +453,14 @@ export class GameScene extends Phaser.Scene {
       ground: this.ground,
       banner: this.stageBanner,
       creditGemXp: (xp) => this.creditGemXp(xp),
+    });
+    this.bossSkills = new BossSkillSystem({
+      enemies: this.enemies,
+      player: this.player,
+      telegraphs: this.telegraphs,
+      currentMaxAlive: (tickedFrames) => this.stages.currentMaxAlive(tickedFrames),
+      hitPlayer: (boss, damage) => this.combat.bossSkillHit(boss, damage),
+      isRunEnded: () => this.runEnded,
     });
     this.passiveLooks = new PassiveLooks(this, this.player);
     // Before the skills' own pools: those stay the last two entries of the pool registry.
@@ -542,6 +567,8 @@ export class GameScene extends Phaser.Scene {
       this.damageNumbers.destroy();
       this.statusLooks.destroy();
       this.chargeLooks.destroy();
+      this.telegraphs.destroy();
+      this.bossLooks.destroy();
       this.passiveLooks.destroy();
     });
   }
@@ -562,6 +589,7 @@ export class GameScene extends Phaser.Scene {
   private readonly onPostUpdate = (): void => {
     this.statusLooks.update(this.clock.elapsedMs);
     if (!this.runEnded) this.chargeLooks.update(this.clock.elapsedMs);
+    if (!this.runEnded) this.bossLooks.update(this.clock.elapsedMs);
     // endRun can fire during physics and POST_UPDATE still runs that frame: without this guard the
     // looks would reappear after hide().
     if (!this.runEnded) this.passiveLooks.update(this.clock.elapsedMs);
@@ -624,6 +652,8 @@ export class GameScene extends Phaser.Scene {
     this.skills.hideEffects();
     this.passiveLooks.hide();
     this.chargeLooks.hide();
+    this.telegraphs.hideAll();
+    this.bossLooks.hide();
     // update() returns early on the end frame, so refresh the frozen HUD here.
     this.refreshHud();
     this.scene.launch(SCENE_KEYS.gameOver, this.runSummary);

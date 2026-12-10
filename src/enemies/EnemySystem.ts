@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { ENEMY_ART } from '../data/art';
 import { ENEMIES, type EnemyDef, type EnemyId } from '../data/enemies';
+import { BOSSES } from '../data/bosses';
 import { ELITE_TUNING } from '../data/pickups';
 import { WORLD } from '../data/world';
 import { registerPool } from '../shared/poolRegistry';
@@ -9,6 +10,7 @@ import { EnemyFusion } from './EnemyFusion';
 import { EnemyMotion } from './EnemyMotion';
 import type { Player } from '../player/Player';
 import { faceFlipX } from '../player/rules/facing';
+import { BossBrain, cancelSkill, isArmoured, resetBrain, runningSkill } from './rules/bossMachine';
 import { isBeyondRadius, pointOnRing } from './rules/enemyMotion';
 import type { Vec2 } from '../shared/vec2';
 import { gameRng } from '../shared/rng';
@@ -53,6 +55,7 @@ export class EnemySystem {
     scene: Phaser.Scene,
     private readonly player: Player,
     poolSize: number,
+    private readonly clock: { readonly elapsedMs: number },
   ) {
     this.regularPoolSize = poolSize;
     this.motion = new EnemyMotion(player);
@@ -71,6 +74,7 @@ export class EnemySystem {
     const members = this.group.getChildren() as Enemy[];
     for (let i = 0; i < members.length; i++) members[i]!.release();
     this.bossSlot = members[poolSize]!;
+    this.bossSlot.brain = new BossBrain();
     this.bossSlotIndex = members.indexOf(this.bossSlot);
     this.eliteSlot = members[poolSize + 1]!;
     this.eliteSlotIndex = members.indexOf(this.eliteSlot);
@@ -100,13 +104,14 @@ export class EnemySystem {
   }
 
   /**
-   * Spawns an enemy of type `id` at (x, y) with `hp` (default the type's HP). The boss uses its
-   * reserved slot and returns null while it is alive; other types take the first inactive regular
+   * Spawns an enemy of type `id` at (x, y) with `hp` (default the type's HP). Any role-`boss` type uses the
+   * reserved boss slot (and starts its skill machine) and returns null while the boss is alive; other types take the first inactive regular
    * slot and return null when all are active.
    */
   spawnAt(id: EnemyId, x: number, y: number, hp?: number): Enemy | null {
     let enemy: Enemy | null = null;
-    if (id === 'boss') {
+    const isBoss = ENEMIES[id].role === 'boss';
+    if (isBoss) {
       if (this.bossSlot.active) return null;
       enemy = this.bossSlot;
       this.bossSpawns++;
@@ -122,7 +127,11 @@ export class EnemySystem {
     }
     if (enemy === null) return null;
     this.place(enemy, id, x, y, hp);
-    if (id === 'boss') enemy.enrageFactor = this.bossEnrageFactor;
+    if (isBoss) {
+      enemy.enrageFactor = this.bossEnrageFactor;
+      // Eager, so the first-use timers start at the spawn frame exactly.
+      resetBrain(this.bossSlot.brain!, BOSSES[id] ?? null, this.clock.elapsedMs);
+    }
     return enemy;
   }
 
@@ -205,6 +214,8 @@ export class EnemySystem {
         enemy.passesThrough = false;
         if (enemy === this.bossSlot) {
           this.bossRecycledCount++; // the boss keeps its HP, or kiting would reset the fight
+          // Its telegraphed area is gone with its old spot: drop the skill (no hit).
+          if (isArmoured(this.bossSlot.brain!)) cancelSkill(this.bossSlot.brain!, nowMs);
         } else if (enemy !== this.eliteSlot) {
           // (The elite keeps its HP like the boss and is not a regular recycle.)
           enemy.hp = enemy.def.hp; // a recycled enemy comes back with full HP
@@ -216,7 +227,10 @@ export class EnemySystem {
       if (enemy.passesThrough && !enemy.statuses.isPushed(nowMs)) enemy.passesThrough = false;
       // Immobile enemies are obstacles. Arcade's separateCircle still shoves a body that is only
       // not pushable; it has to be immovable too.
-      const holds = enemy.statuses.holdsPlace(nowMs) && !enemy.statuses.isPushed(nowMs);
+      // A boss mid-skill has super armour: it is no push target for separation either.
+      const armoured = enemy.brain !== null && isArmoured(enemy.brain);
+      const holds =
+        armoured || (enemy.statuses.holdsPlace(nowMs) && !enemy.statuses.isPushed(nowMs));
       const body = enemy.body as Phaser.Physics.Arcade.Body;
       body.immovable = holds;
       body.pushable = !holds;
@@ -224,6 +238,8 @@ export class EnemySystem {
       let faceDx = playerX - enemy.x;
       if (enemy.crossing) faceDx = enemy.crossDirX;
       else if (enemy.charge.phase !== 'chase') faceDx = enemy.charge.dirX;
+      else if (armoured && runningSkill(enemy.brain!)?.kind === 'charge')
+        faceDx = enemy.brain!.dirX;
       enemy.setFlipX(faceFlipX(faceDx, ENEMY_ART[enemy.def.id].facesRight, enemy.flipX));
     }
   }
@@ -240,6 +256,8 @@ export class EnemySystem {
   /** Removes a killed enemy from play. */
   kill(enemy: Enemy): void {
     enemy.release();
+    // A dead or released boss leaves no skill, phase or timers behind (`state().boss` reads chase).
+    if (enemy === this.bossSlot) resetBrain(this.bossSlot.brain!, null, this.clock.elapsedMs);
   }
 
   /**

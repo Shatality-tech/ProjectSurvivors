@@ -4,6 +4,7 @@ import { STATUS_TUNING } from '../data/statuses';
 import type { Player } from '../player/Player';
 import type { Vec2 } from '../shared/vec2';
 import type { Enemy } from './Enemy';
+import { bossSpeedFactor, runningSkill, type BossBrain } from './rules/bossMachine';
 import { cancelCharge, startChargeClock, stepCharge } from './rules/chargeBehaviour';
 import { chaseVelocity } from './rules/enemyMotion';
 import { motionMode, wanderVelocity } from './rules/statusMotion';
@@ -24,6 +25,8 @@ export class EnemyMotion {
 
   /** Writes `enemy`'s velocity for this frame. `nowMs` is the run clock. No allocation. */
   setVelocity(enemy: Enemy, nowMs: number): void {
+    const brain = enemy.brain;
+    if (brain !== null && this.setSkillVelocity(enemy, brain, nowMs)) return;
     const statuses = enemy.statuses;
     const mode = motionMode(statuses, nowMs);
     if (enemy.crossing && mode === 'chase') {
@@ -71,6 +74,28 @@ export class EnemyMotion {
     return countInPhase(members, 'dash');
   }
 
+  /**
+   * Velocity of a boss in the middle of a skill: standing still (or walking, for a skill that
+   * walks) in the telegraph, the locked dash in a charge act, still in recover. Statuses are not
+   * read here: a push is ignored (super armour) and a stun cancels the skill in `BossSkillSystem`.
+   * Returns false in chase (and for a boss without skills), where the normal motion applies.
+   */
+  private setSkillVelocity(enemy: Enemy, brain: BossBrain, nowMs: number): boolean {
+    if (brain.def === null || brain.state === 'chase') return false;
+    // Super armour is for telegraph and act only: a recovering boss is pushed and held like any enemy.
+    if (brain.state === 'recover' && motionMode(enemy.statuses, nowMs) !== 'chase') return false;
+    const skill = runningSkill(brain);
+    if (brain.state === 'act' && skill?.kind === 'charge') {
+      const dashSpeed = (skill.dashPx / skill.dashMs) * 1000;
+      enemy.setVelocity(brain.dirX * dashSpeed, brain.dirY * dashSpeed);
+    } else if (brain.state !== 'recover' && skill?.walksDuringTelegraph === true) {
+      this.setChaseVelocity(enemy, nowMs);
+    } else {
+      enemy.setVelocity(0, 0);
+    }
+    return true;
+  }
+
   private stepChargeCycle(enemy: Enemy, nowMs: number): void {
     const event = stepCharge(
       enemy.charge,
@@ -92,16 +117,21 @@ export class EnemyMotion {
         charge.dirY * CHARGE_TUNING.dashSpeed,
       );
     } else {
-      chaseVelocity(
-        enemy.x,
-        enemy.y,
-        this.player.x,
-        this.player.y,
-        enemy.def.speed * enemy.enrageFactor * enemy.statuses.speedMultiplier(nowMs),
-        this.scratch,
-      );
-      enemy.setVelocity(this.scratch.x, this.scratch.y);
+      this.setChaseVelocity(enemy, nowMs);
     }
+  }
+
+  private setChaseVelocity(enemy: Enemy, nowMs: number): void {
+    const bossFactor = enemy.brain === null ? 1 : bossSpeedFactor(enemy.brain);
+    chaseVelocity(
+      enemy.x,
+      enemy.y,
+      this.player.x,
+      this.player.y,
+      enemy.def.speed * enemy.enrageFactor * bossFactor * enemy.statuses.speedMultiplier(nowMs),
+      this.scratch,
+    );
+    enemy.setVelocity(this.scratch.x, this.scratch.y);
   }
 }
 

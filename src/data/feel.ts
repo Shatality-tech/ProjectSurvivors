@@ -29,3 +29,21 @@ export const CHARGE_LOOK = {
   /** The tint is on during the first half of each period. */
   pulsePeriodMs: 200,
 } as const;
+
+/**
+ * Temporary looks of boss skills (art replaces them in phase 40): the red ground telegraph, the
+ * gold glow of the Golden Shell and the red flash of Power Up. Pulses are on during the first half
+ * of each period (run-clock ms).
+ */
+export const BOSS_LOOK = {
+  telegraphColor: 0xff3030,
+  telegraphAlpha: 0.35,
+  /** Slots of the telegraph pool; one boss shows one at a time, later bosses may show several. */
+  telegraphPoolSize: 8,
+  glowShellColor: 0xffd23a,
+  glowPowerUpColor: 0xff3030,
+  glowAlpha: 0.7,
+  /** Glow image size around the boss, px. */
+  glowSizePx: 160,
+  glowPulsePeriodMs: 200,
+} as const;
