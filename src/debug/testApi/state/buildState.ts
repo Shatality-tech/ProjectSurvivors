@@ -17,6 +17,7 @@ import { buildArtState } from './artState';
 import { buildAudioState, isAudioLocked } from './audioState';
 import { buildCallOutState, buildCastCircleState } from './castLookState';
 import { buildMenuState } from './menuState';
+import { buildPlayerStatusList } from '../playerStatusCommands';
 import { buildBossSkillFields, buildBossSummonsState, buildTelegraphsState } from './bossState';
 import { buildEliteState, buildPickupBuffsState } from './pickupState';
 import {
@@ -142,6 +143,7 @@ export function buildState(game: Phaser.Game, ready: boolean, seed: number): Tes
     pickupBuffs: run ? buildPickupBuffsState(run) : { awakeningMs: 0, battleManualMs: 0 },
     pickupCooldownScale: run?.skills.loadout.pickupCooldownScale ?? 1,
     telegraphs: run ? buildTelegraphsState(run) : [],
+    fireWalls: run ? run.fireWalls.activeList() : [],
     bossSummons: run ? buildBossSummonsState(run) : { alive: 0, spawned: 0, skipped: 0 },
     stage: run
       ? {
@@ -255,6 +257,8 @@ function playerState(run: GameScene): TestState['player'] {
     maxHp: player.health.maxHp,
     speed: player.speed,
     invulnerable: player.isInvulnerable(run.clock.elapsedMs),
+    statuses: buildPlayerStatusList(run),
+    stunImmuneUntilMs: player.statuses.stunImmuneUntilMs,
   };
 }
 

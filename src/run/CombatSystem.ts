@@ -58,6 +58,8 @@ export interface CombatParts {
    * for hits that took HP, after the outcome was checked.
    */
   readonly onContactLanded: (rawDamage: number, nowMs: number) => void;
+  /** Multiplier on every damage the player deals at `nowMs` (the curse); 1 when not cursed. */
+  readonly damageDealtFactor: (nowMs: number) => number;
   /** Current crit chance (a fraction, from LUK). Read lazily at every rolled hit. */
   readonly critChance: () => number;
   /** Current stage's multiplier on a regular enemy's gem XP. Read lazily at every kill. */
@@ -216,10 +218,11 @@ export class CombatSystem {
     crit: CritMode,
   ): void => {
     const { clock, enemies, gems, feel, damageNumbers, isRunEnded, onBossKilled } = this.parts;
-    const { onEliteKilled, onRegularKilled } = this.parts;
+    const { onEliteKilled, onRegularKilled, damageDealtFactor } = this.parts;
     if (isRunEnded() || !enemy.active) return;
     const nowMs = clock.elapsedMs;
-    let amount = rawAmount * enemy.statuses.damageTakenMultiplier(nowMs);
+    // The curse comes first: it cuts what the player dealt, before the target's own factors.
+    let amount = rawAmount * damageDealtFactor(nowMs) * enemy.statuses.damageTakenMultiplier(nowMs);
     // The Golden Shell cuts magic skills only: a tick is keyed by its status id, never a skill id.
     if (enemy.brain !== null) {
       amount *= bossDamageTakenFactor(enemy.brain, nowMs, MAGIC_SKILL_IDS.has(tallyKey));

@@ -16,7 +16,14 @@ try {
 const cwd = process.cwd();
 const fixedCwd = /^[a-z]:/.test(cwd) ? cwd.charAt(0).toUpperCase() + cwd.slice(1) : cwd;
 
-const result = spawnSync('npx', ['vitest', 'run', ...process.argv.slice(2)], {
+// Vitest's default is one worker per core (23 here), which lags the desktop (owner, 2026-12-10).
+// Cap it at VITEST_WORKERS (default 4) unless the caller passes its own --maxWorkers.
+const args = process.argv.slice(2);
+const workerArgs = args.some((arg) => arg.startsWith('--maxWorkers'))
+  ? []
+  : [`--maxWorkers=${process.env.VITEST_WORKERS ?? 4}`];
+
+const result = spawnSync('npx', ['vitest', 'run', ...workerArgs, ...args], {
   cwd: fixedCwd,
   stdio: 'inherit',
   shell: process.platform === 'win32',

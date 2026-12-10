@@ -73,13 +73,40 @@ describe('AC-1: Golden Thief Bug data', () => {
     expect(BOSSES.boss).toBeUndefined();
   });
 
-  it('AC-1: four skills in priority order Power Up, Golden Shell, Summon Brood, Golden Rush', () => {
+  it('AC-1: five skills in priority order Power Up, Golden Shell, Fire Wall, Summon Brood, Golden Rush (slice 16b adds Fire Wall)', () => {
     expect(gtb.skills.map((entry) => entry.id)).toEqual([
       'powerUp',
       'goldenShell',
+      'fireWall',
       'summonBrood',
       'goldenRush',
     ]);
+  });
+
+  it('AC-1: Fire Wall numbers (slice 16b)', () => {
+    expect(skill('fireWall')).toMatchObject({
+      kind: 'wall',
+      telegraphMs: 900,
+      recoverMs: 300,
+      cooldownMs: 10000,
+      firstUseMs: 0,
+      minPhase: 2,
+      once: false,
+      damaging: true,
+      walksDuringTelegraph: false,
+      aheadPx: 120,
+      lengthPx: 200,
+      thicknessPx: 24,
+      lifetimeMs: 3000,
+      burnMs: 3000,
+      burnPerTick: 4,
+    });
+  });
+
+  it('AC-1: Fire Wall has a telegraph of at least 700 ms (fairness rule) and the 7000 ms phase 2 cooldown', () => {
+    const fireWall = skill('fireWall');
+    expect(fireWall.telegraphMs).toBeGreaterThanOrEqual(MIN_DAMAGING_TELEGRAPH_MS);
+    expect(Math.round(fireWall.cooldownMs * gtb.phase2CooldownFactor)).toBe(7000);
   });
 
   it('AC-1: phase 2 at 50 % HP with cooldowns x0.7', () => {

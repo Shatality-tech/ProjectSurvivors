@@ -1,3 +1,5 @@
+import { ELEMENT_PALETTE } from './elements';
+
 /** Game-feel numbers (design-numbers §9). Times are run-clock ms except the shake (see FeelSystem). */
 export const FEEL = {
   flashMs: 80,
@@ -46,4 +48,33 @@ export const BOSS_LOOK = {
   /** Glow image size around the boss, px. */
   glowSizePx: 160,
   glowPulsePeriodMs: 200,
+} as const;
+
+/** Temporary look of the Fire Wall: three flame pillars along the wall that flicker (art replaces it in phase 40). */
+export const FIRE_WALL_LOOK = {
+  /** RO's three pillars: each wall shows this many, spread over its length. */
+  pillarsPerWall: 3,
+  /** Flame colours of a pillar (fire palette). */
+  pillarColor: ELEMENT_PALETTE.fire.main,
+  pillarCoreColor: ELEMENT_PALETTE.fire.light,
+  pillarWidthPx: 28,
+  pillarHeightPx: 44,
+  /** Alpha swings between these two on a fixed period (run clock, no RNG); each pillar is offset in phase. */
+  flickerAlphaMin: 0.55,
+  flickerAlphaMax: 0.95,
+  flickerPeriodMs: 240,
+} as const;
+
+/** Temporary look of the player's statuses: an icon row above the player and a burn tint. */
+export const PLAYER_STATUS_LOOK = {
+  /** One icon per status. */
+  iconPoolSize: 4,
+  iconSpacingPx: 14,
+  /** Gap between the sprite top and the icons' bottom edge. */
+  iconGapPx: 6,
+  iconSizePx: 10,
+  burnTint: ELEMENT_PALETTE.fire.main,
+  slowColor: ELEMENT_PALETTE.water,
+  burnColor: ELEMENT_PALETTE.fire,
+  curseColor: ELEMENT_PALETTE.shadow,
 } as const;

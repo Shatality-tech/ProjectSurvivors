@@ -10,6 +10,7 @@ import {
 import { SCENE_KEYS } from '../../shared/sceneKeys';
 import { runBench, type BenchOptions, type BenchResult } from '../bench';
 import * as commands from './commands';
+import { applyPlayerStatus } from './playerStatusCommands';
 import { buildState } from './state/buildState';
 import { SyntheticStepper } from './stepping';
 import type { SpawnOptions, StatusOptions, StatusHookTarget, TestApi, TestState } from './types';
@@ -104,6 +105,10 @@ export function installTestHooks(game: Phaser.Game, options: TestHookOptions): v
     applyStatus(target: StatusHookTarget, status: string, statusOptions?: StatusOptions): number {
       requireReady('applyStatus');
       return commands.applyStatus(gameScene(), target, status, statusOptions);
+    },
+    applyPlayerStatus(id: string, durationMs?: number, strength?: number): 'applied' | 'immune' {
+      requireReady('applyPlayerStatus');
+      return applyPlayerStatus(gameScene(), id, durationMs, strength);
     },
     bench(benchOptions: BenchOptions = {}): BenchResult {
       requireReady('bench');

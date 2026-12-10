@@ -630,7 +630,16 @@ test('AC-6: applying statuses to many enemies never changes the pool total; acti
 const PINNED_AFTER_SCRIPT: unknown = {
   elapsedMs: 20000,
   kills: 8,
-  player: { x: 0, y: 0, hp: 100, maxHp: 100, speed: 160, invulnerable: false },
+  player: {
+    x: 0,
+    y: 0,
+    hp: 100,
+    maxHp: 100,
+    speed: 160,
+    invulnerable: false,
+    statuses: [],
+    stunImmuneUntilMs: 0,
+  },
   enemyList: [
     { type: 'brute', x: 203.6727521997413, y: -63.647735062420054, hp: 22 },
     { type: 'brute', x: 274.0656515343047, y: -85.64551610446856, hp: 50 },

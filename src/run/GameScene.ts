@@ -47,8 +47,11 @@ import { decideOutcome, type RunOutcome } from './rules/runOutcome';
 import type { RunSummary } from './rules/runSummary';
 import { ScrollingGround } from './ScrollingGround';
 import { BossSkillSystem } from '../enemies/BossSkillSystem';
+import { FireWallSystem } from '../enemies/FireWallSystem';
 import { WaveEventSystem } from '../enemies/WaveEventSystem';
 import { BossLooks } from '../feel/BossLooks';
+import { FireWallLooks } from '../feel/FireWallLooks';
+import { PlayerStatusLooks } from '../feel/PlayerStatusLooks';
 import { TelegraphSystem } from '../feel/TelegraphSystem';
 import { StageSystem } from './StageSystem';
 
@@ -75,6 +78,12 @@ export class GameScene extends Phaser.Scene {
   bossSkills!: BossSkillSystem;
   /** The boss's glow (shell, Power Up). */
   bossLooks!: BossLooks;
+  /** The Fire Walls on the field: placement, expiry and the burn on touch. */
+  fireWalls!: FireWallSystem;
+  /** The flame pillars of the Fire Walls. */
+  fireWallLooks!: FireWallLooks;
+  /** The icon row above the player and the burn tint. */
+  playerStatusLooks!: PlayerStatusLooks;
   /** The temporary looks of Spear Dynamo, Dragon Training and Tension Relax on the player. */
   passiveLooks!: PassiveLooks;
   progression!: ProgressionSystem;
@@ -143,7 +152,7 @@ export class GameScene extends Phaser.Scene {
     this.ground = new ScrollingGround(this, camera, STAGES[0]!.ground);
     this.player = new Player(this, 0, 0, CHARACTERS[chosenCharacter()]).setDepth(1);
     this.controller = new PlayerController(this, this.player);
-    this.controller.update();
+    this.controller.update(this.clock.elapsedMs);
     camera.startFollow(this.player, false, 1, 1);
     // NEAREST sprites at a fractional scroll shimmer against the whole-pixel ground; render only.
     camera.setRoundPixels(true);
@@ -342,8 +351,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   /**
-   * One frame of the run, after physics. Order: clock → outcome → skills → regeneration → status
-   * ticks → stages → effects → spawns → sounds → gems/XP → HUD. Each `runEnded` check stops the frame at the point the run ended.
+   * One frame of the run, after physics. Order: clock → player burn ticks → outcome → skills → regeneration → status
+   * ticks → boss skills → fire walls → stages → effects → spawns → sounds → gems/XP → HUD. Each `runEnded` check stops the frame at the point the run ended.
    */
   override update(_time: number, delta: number): void {
     if (this.skipNextUpdate) {
@@ -354,6 +363,8 @@ export class GameScene extends Phaser.Scene {
     const tickedFrames = this.clock.advance(delta);
     // Right after the clock: an Awakening or Manual that ended must be off before skills fire and gems are credited.
     this.pickupEffects.update();
+    // Burn ticks go straight to HP; a burn death ends the run this frame.
+    this.player.takeStatusTicks(this.clock.elapsedMs);
     this.checkOutcome();
     // No spawns or pickups on the frame the run ended.
     if (this.runEnded) return;
@@ -367,6 +378,8 @@ export class GameScene extends Phaser.Scene {
     // After the status ticks (a stun this frame cancels before it hits), before the stage flow.
     this.bossSkills.update(this.clock.elapsedMs, tickedFrames);
     if (this.runEnded) return;
+    // After the boss machine: a wall placed this frame burns this frame.
+    this.fireWalls.update(this.clock.elapsedMs);
     // After the status ticks, so a boss kill by any source this frame clears the stage this frame.
     this.stages.update(this.clock.frames);
     this.feel.update(this.clock.elapsedMs);
@@ -410,21 +423,34 @@ export class GameScene extends Phaser.Scene {
     this.stages.jumpTo(index);
     this.bossSkills.reset();
     this.bossLooks.hide();
+    this.clearFireWallsAndStatuses();
     this.pickups.releaseAll();
     this.pickupEffects.reset();
     this.refreshHud();
+  }
+
+  /** Removes the Fire Walls and every player status, and hides their looks (stage clear, stage jump). */
+  private clearFireWallsAndStatuses(): void {
+    this.fireWalls.releaseAll();
+    this.player.clearStatuses();
+    this.fireWallLooks.hide();
+    this.playerStatusLooks.hide();
   }
 
   /** Builds the run's systems. The order fixes pool registration and RNG use; keep it. */
   private createSystems(camera: Phaser.Cameras.Scene2D.Camera): void {
     const options = getLaunchOptions();
     this.enemies = new EnemySystem(this, this.player, options.enemyPoolSize, this.clock);
+    // No pool and no RNG, so creating it here changes nothing else's order.
+    this.fireWalls = new FireWallSystem(this.player, this.enemies);
     this.feel = new FeelSystem(camera, this.enemies);
     this.damageNumbers = new DamageNumberSystem(this);
     this.statusLooks = new StatusLookSystem(this, this.enemies);
     this.chargeLooks = new ChargeLookSystem(this, this.enemies);
     // Before the skills' pools: the cast circle and call-out stay the last two registry entries.
     this.telegraphs = new TelegraphSystem(this);
+    this.fireWallLooks = new FireWallLooks(this, this.fireWalls);
+    this.playerStatusLooks = new PlayerStatusLooks(this, this.player);
     this.bossLooks = new BossLooks(this, this.enemies);
     this.spawner = new Spawner(this.enemies);
     this.skills = new SkillSystem(
@@ -452,12 +478,14 @@ export class GameScene extends Phaser.Scene {
       waveEvents: this.waveEvents,
       ground: this.ground,
       banner: this.stageBanner,
+      onFieldCleared: () => this.clearFireWallsAndStatuses(),
       creditGemXp: (xp) => this.creditGemXp(xp),
     });
     this.bossSkills = new BossSkillSystem({
       enemies: this.enemies,
       player: this.player,
       telegraphs: this.telegraphs,
+      fireWalls: this.fireWalls,
       currentMaxAlive: (tickedFrames) => this.stages.currentMaxAlive(tickedFrames),
       hitPlayer: (boss, damage) => this.combat.bossSkillHit(boss, damage),
       isRunEnded: () => this.runEnded,
@@ -501,6 +529,7 @@ export class GameScene extends Phaser.Scene {
         ),
       tryCounter: (enemy, nowMs) => this.skills.onContactAttempt(enemy, nowMs),
       onContactLanded: (rawDamage, nowMs) => this.skills.onContactLanded(rawDamage, nowMs),
+      damageDealtFactor: (nowMs) => this.player.statuses.damageDealtFactor(nowMs),
       critChance: () => this.stats.effects.critChance,
       gemXpScale: () => this.stages.def.gemXpScale,
       onEliteKilled: (x, y) => this.pickups.drop('chest', x, y),
@@ -569,13 +598,15 @@ export class GameScene extends Phaser.Scene {
       this.chargeLooks.destroy();
       this.telegraphs.destroy();
       this.bossLooks.destroy();
+      this.fireWallLooks.destroy();
+      this.playerStatusLooks.destroy();
       this.passiveLooks.destroy();
     });
   }
 
   /** One PRE_UPDATE handler: velocities must be set before Arcade integrates in UPDATE. */
   private readonly onPreUpdate = (): void => {
-    this.controller.update();
+    this.controller.update(this.clock.elapsedMs);
     this.enemies.update(this.clock.elapsedMs);
     this.skills.update(this.clock.elapsedMs);
     this.player.setAlpha(this.player.isInvulnerable(this.clock.elapsedMs) ? 0.5 : 1);
@@ -590,6 +621,8 @@ export class GameScene extends Phaser.Scene {
     this.statusLooks.update(this.clock.elapsedMs);
     if (!this.runEnded) this.chargeLooks.update(this.clock.elapsedMs);
     if (!this.runEnded) this.bossLooks.update(this.clock.elapsedMs);
+    if (!this.runEnded) this.fireWallLooks.update(this.clock.elapsedMs);
+    if (!this.runEnded) this.playerStatusLooks.update(this.clock.elapsedMs);
     // endRun can fire during physics and POST_UPDATE still runs that frame: without this guard the
     // looks would reappear after hide().
     if (!this.runEnded) this.passiveLooks.update(this.clock.elapsedMs);
@@ -654,6 +687,8 @@ export class GameScene extends Phaser.Scene {
     this.chargeLooks.hide();
     this.telegraphs.hideAll();
     this.bossLooks.hide();
+    this.fireWallLooks.hide();
+    this.playerStatusLooks.hide();
     // update() returns early on the end frame, so refresh the frozen HUD here.
     this.refreshHud();
     this.scene.launch(SCENE_KEYS.gameOver, this.runSummary);

@@ -32,7 +32,7 @@ const MIN_KNIGHT_LANDING_BLASTS = 13;
  * the Knight build (its own class and skills, walkers kept in reach), and the same Knight build
  * with LUK 31 (36 % crit: crit rolls, crit numbers and bursts active).
  */
-/** @type {{ name: string, statuses: boolean, build: 'wizard' | 'knight', luk?: number, events?: boolean, boss?: boolean }[]} */
+/** @type {{ name: string, statuses: boolean, build: 'wizard' | 'knight', luk?: number, events?: boolean, boss?: boolean, bossPhase2?: boolean }[]} */
 const SCENARIOS = [
   { name: 'standard', statuses: false, build: 'wizard' },
   { name: 'statuses', statuses: true, build: 'wizard' },
@@ -42,6 +42,8 @@ const SCENARIOS = [
   { name: 'events', statuses: false, build: 'wizard', events: true },
   // The standard field plus the Golden Thief Bug at 300 px (its brood finds no room on a full pool).
   { name: 'goldenThiefBug', statuses: false, build: 'wizard', boss: true },
+  // The same field with the boss spawned at phase 2 HP, so Power Up and Fire Wall run.
+  { name: 'goldenThiefBugPhase2', statuses: false, build: 'wizard', boss: true, bossPhase2: true },
 ];
 
 /** Every scenario with every separation, in print order. */
@@ -103,7 +105,7 @@ async function readRenderer(page) {
 /**
  * @param {import('@playwright/test').Browser} browser
  * @param {string} separation
- * @param {{ statuses: boolean, build: 'wizard' | 'knight', luk?: number, events?: boolean, boss?: boolean }} scenario
+ * @param {{ statuses: boolean, build: 'wizard' | 'knight', luk?: number, events?: boolean, boss?: boolean, bossPhase2?: boolean }} scenario
  */
 async function runOne(browser, separation, scenario) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
@@ -127,9 +129,9 @@ async function runOne(browser, separation, scenario) {
     }, scenario.luk);
   }
   const result = await page.evaluate(
-    ({ frames, statuses, build, events, boss }) => {
+    ({ frames, statuses, build, events, boss, bossPhase2 }) => {
       if (!window.__test) throw new Error('__test hooks missing');
-      return window.__test.bench({ frames, statuses, build, events, boss });
+      return window.__test.bench({ frames, statuses, build, events, boss, bossPhase2 });
     },
     {
       frames: FRAMES,
@@ -137,6 +139,7 @@ async function runOne(browser, separation, scenario) {
       build: scenario.build,
       events: scenario.events ?? false,
       boss: scenario.boss ?? false,
+      bossPhase2: scenario.bossPhase2 ?? false,
     },
   );
   await page.close();

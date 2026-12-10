@@ -5,6 +5,7 @@ import { createGemTexture, createSkillTextures } from '../art/generatedTextures'
 import { createPickupTextures } from '../art/pickupTextures';
 import { createSheetTextures } from '../art/sheetTextures';
 import { createSoundIcons } from '../art/soundIcons';
+import { createPlayerStatusTextures } from '../art/playerStatusTextures';
 import { createStatusLookTextures } from '../art/statusLookTextures';
 import { AudioDirector, setAudio } from '../audio/AudioDirector';
 import { SHEET } from '../data/art';
@@ -35,6 +36,7 @@ export class BootScene extends Phaser.Scene {
     this.registry.set(REGISTRY_KEYS.artSourceFrames, createSheetTextures(this.textures));
     createSkillTextures(this);
     createStatusLookTextures(this);
+    createPlayerStatusTextures(this);
     createGemTexture(this.textures);
     createPickupTextures(this.textures);
     const damageFonts = createDamageDigitFonts(this);

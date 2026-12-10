@@ -1,11 +1,6 @@
-import type {
-  BossDef,
-  BossInput,
-  BossSkillDef,
-  BossView,
-  ChargeSkill,
-  SelfSkill,
-} from './bossTypes';
+import { rushHits } from './bossGeometry';
+import type { BossDef, BossInput, BossSkillDef, ChargeSkill, SelfSkill } from './bossTypes';
+import { placeWall, type WallPlacement, type WallPlacementInput } from './fireWall';
 
 /** The phase a boss skill is in. */
 export type BossState = 'chase' | 'telegraph' | 'act' | 'recover';
@@ -57,6 +52,17 @@ export class BossBrain {
   /** Boss centre when a charge telegraph started (the swept path starts here). */
   originX = 0;
   originY = 0;
+  /** Where the running Fire Wall stands, locked when its telegraph started. */
+  readonly wall: WallPlacement = { centerX: 0, centerY: 0, axisX: 0, axisY: 0 };
+  /** Scratch input for `placeWall`, reused so a telegraph allocates nothing. */
+  readonly wallInput: WallPlacementInput = {
+    playerX: 0,
+    playerY: 0,
+    aimX: 0,
+    aimY: 0,
+    bossX: 0,
+    bossY: 0,
+  };
   /** True once this rush hit (at most one hit per rush). */
   rushHitLanded = false;
   /** True for the one `stepBoss` call in which the rush hit the player. */
@@ -168,62 +174,6 @@ export function bossDamageTakenFactor(brain: BossBrain, nowMs: number, isMagic: 
   return isMagic && shellActive(brain, nowMs) ? brain.shellMagicFactor : 1;
 }
 
-/** True if a circle of `radius` at (bx, by) lies fully inside the `view` centred on (px, py). */
-export function isFullyOnScreen(
-  bx: number,
-  by: number,
-  radius: number,
-  px: number,
-  py: number,
-  view: BossView,
-): boolean {
-  return (
-    Math.abs(bx - px) + radius <= view.widthPx / 2 &&
-    Math.abs(by - py) + radius <= view.heightPx / 2
-  );
-}
-
-/**
- * True if the player centre (px, py) is within `radius` of the path the boss swept: the segment
- * from its locked origin to its current centre. A point ahead of the boss is hit only once it is
- * within `radius` of the boss itself.
- */
-export function rushHits(
-  originX: number,
-  originY: number,
-  bossX: number,
-  bossY: number,
-  px: number,
-  py: number,
-  radius: number,
-): boolean {
-  const pathX = bossX - originX;
-  const pathY = bossY - originY;
-  const pathLengthSquared = pathX * pathX + pathY * pathY;
-  let along = 0;
-  if (pathLengthSquared > 0) {
-    along = ((px - originX) * pathX + (py - originY) * pathY) / pathLengthSquared;
-    along = Math.min(1, Math.max(0, along));
-  }
-  const offsetX = px - (originX + pathX * along);
-  const offsetY = py - (originY + pathY * along);
-  return offsetX * offsetX + offsetY * offsetY <= radius * radius;
-}
-
-/** Writes point `index` of `count` evenly spaced on a circle around (cx, cy) into `out`; index 0 is at angle 0. */
-export function summonPoint(
-  cx: number,
-  cy: number,
-  count: number,
-  radius: number,
-  index: number,
-  out: { x: number; y: number },
-): void {
-  const angle = (index * 2 * Math.PI) / count;
-  out.x = cx + Math.cos(angle) * radius;
-  out.y = cy + Math.sin(angle) * radius;
-}
-
 /** Ends the running skill early: recover, with the cooldown started now if it had not started. */
 function cancelRunningSkill(brain: BossBrain, def: BossDef, nowMs: number): void {
   const skill = def.skills[brain.skillIndex];
@@ -289,7 +239,7 @@ function inChargeRange(skill: ChargeSkill, distanceSquared: number): boolean {
   );
 }
 
-/** Enters the telegraph of skill `index`; a charge locks its direction and origin here. */
+/** Enters the telegraph of skill `index`; a charge locks its direction and origin here, a wall its placement. */
 function beginTelegraph(
   brain: BossBrain,
   skill: BossSkillDef,
@@ -302,6 +252,17 @@ function beginTelegraph(
   brain.skillIndex = index;
   brain.phaseEndMs = nowMs + skill.telegraphMs;
   brain.cooldownStarted = false;
+  if (skill.kind === 'wall') {
+    const placement = brain.wallInput;
+    placement.playerX = input.bossX + input.dx;
+    placement.playerY = input.bossY + input.dy;
+    placement.aimX = input.aimX;
+    placement.aimY = input.aimY;
+    placement.bossX = input.bossX;
+    placement.bossY = input.bossY;
+    placeWall(placement, skill.aheadPx, brain.wall);
+    return;
+  }
   if (skill.kind !== 'charge') return;
   const distance = Math.sqrt(distanceSquared);
   brain.dirX = input.dx / distance;

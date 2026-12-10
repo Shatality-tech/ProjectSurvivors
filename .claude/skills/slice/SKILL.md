@@ -42,13 +42,18 @@ except a trivial one-line fix after review.
 4. **Implement.** Invoke the implementer agent with the spec path. Read its report. If it stops
    on a blocker, a plan deviation or a suspect test, decide (or ask the user), update the spec,
    and invoke it again. Never let it change test assertions.
-5. **Verify.** Run `npm run verify` yourself to confirm the implementer's result. If red, send
-   the failure back to the implementer.
+5. **Verify.** Run the full `npm run verify` yourself (in the background) to confirm the
+   implementer's result. If red, send the failure back to the implementer. **Full-suite budget
+   (owner, 2026-12-10: it lags the PC):** at most two full `verify` runs per slice, this one and
+   one before the hand-off if `src/` or `tests/` changed after it. Every other check (fix rounds,
+   re-runs) is `npm run verify:related -- <specs>` with the specs the change touches. Never run
+   bench, balance, QA or a second e2e suite at the same time as an e2e run.
 6. **QA.** Invoke the qa-playtester agent with the spec path. For each BLOCKER and MAJOR finding,
-   have test-author add a regression test, then send the findings to the implementer. Re-run
-   verify. List MINOR findings for the user.
+   have test-author add a regression test, then send the findings to the implementer (it runs
+   `verify:related`). List MINOR findings for the user.
 7. **Review.** Run `/code-review medium` on the changes (`high` for systems, see Token budget). Send real findings to the implementer (via
-   test-author first if a finding is a behaviour bug), then re-run verify.
+   test-author first if a finding is a behaviour bug); the implementer runs `verify:related`.
+   Then the second (final) full `npm run verify` if anything changed since step 5.
 8. **Docs.** Update docs/roadmap.md (check the item), docs/decisions.md (any decision made),
    docs/code-overview.md (if modules, entities or key mechanisms changed),
    CLAUDE.md (if commands/architecture changed), ASSETS.md (if assets added).

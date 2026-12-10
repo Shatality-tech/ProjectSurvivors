@@ -31,9 +31,13 @@ Rules:
   test-author). If it doesn't, report that instead of fixing silently.
 
 While iterating use `npm run typecheck`, `npm run test -- <file>` and, after `npm run build`,
-`npx playwright test <spec>` for the slice's own specs. Finish with one full `npm run verify`
-(repeat until green, or until you're stuck on the same failure twice). Send long output to a file
-and read only the summary and failures (e.g. `npm run verify > verify.log 2>&1; grep -E
+`npx playwright test <spec>` for the slice's own specs. Finish with
+`npm run verify:related -- <specs>`: the slice's own specs plus the existing specs that cover what
+you touched (grep `tests/e2e` for the systems, hooks and `state()` fields you changed). Repeat
+until green, or until you're stuck on the same failure twice. **Never run the full
+`npm run verify` or the whole e2e suite** (owner, 2026-12-10: it lags the PC); the main session
+runs it. List the specs you ran in your report. Send long output to a file and read only the
+summary and failures (e.g. `npm run verify:related -- <specs> > verify.log 2>&1; grep -E
 "passed|failed|error|✘" verify.log`), never the whole log.
 
 Final message: files changed (one line each), verify result (paste the summary lines),

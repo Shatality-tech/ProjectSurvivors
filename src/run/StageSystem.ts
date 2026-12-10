@@ -33,6 +33,8 @@ export interface StageSystemParts {
   readonly waveEvents: WaveEventSystem;
   readonly ground: ScrollingGround;
   readonly banner: StageBanner;
+  /** Called when a stage clear empties the field: player statuses, fire walls and their looks go. */
+  readonly onFieldCleared: () => void;
   /** Credits the XP of gems the clear collected, exactly like a gem the player picked up. */
   readonly creditGemXp: (xp: number) => void;
 }
@@ -184,6 +186,7 @@ export class StageSystem implements SpawnStageView {
   /** Clears the field (the boss is already dead), credits the gems' XP and starts the clear phase. */
   private beginClear(frames: number): void {
     this.parts.enemies.releaseAll();
+    this.parts.onFieldCleared();
     const xp = this.parts.gems.releaseAll();
     this.parts.waveEvents.resetForStage();
     startClear(this.progress, frames);

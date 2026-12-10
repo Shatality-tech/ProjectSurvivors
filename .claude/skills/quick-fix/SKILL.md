@@ -39,8 +39,10 @@ grep for `passed|failed|error|✘|exit`.
 4. **Implement.** Make the smallest change that makes the tests green, following
    `docs/code-rules.md` (doc comments on exports, readable names). Run `npx prettier --write` on
    the touched files, then the touched unit test files with `npm run test -- <files>`.
-5. **Verify.** Run `npm run verify` (in the background, log to the scratchpad). If red, fix and
-   re-run. If the fix changes balance or a class's pool, also run one
+5. **Verify.** While fixing, use `npm run verify:related -- <specs>` (the specs covering the
+   change). Once green, run one full `npm run verify` (in the background, log to the scratchpad;
+   owner, 2026-12-10: the full suite lags the PC, so run it once, not per attempt). If red, fix with
+   `verify:related` and run the full one again only at the end. If the fix changes balance or a class's pool, also run one
    `npm run balance -- circle 1 smart --class <id>` and compare with the old code if the result
    looks worse.
 6. **Review.** Read your own `git diff` once against `docs/code-rules.md` and the plan: leftover

@@ -34,7 +34,15 @@ export class PlayerController {
     this.body = player.body as Phaser.Physics.Arcade.Body;
   }
 
-  readonly update = (): void => {
+  /**
+   * Sets the velocity and facing for run-clock time `nowMs`. A stunned player stands still (aim and
+   * facing stay); a slowed one moves at the slowed speed.
+   */
+  readonly update = (nowMs: number): void => {
+    if (this.player.statuses.isStunned(nowMs)) {
+      this.body.setVelocity(0, 0);
+      return;
+    }
     const wasd = this.wasd;
     const arrows = this.arrows;
     const override = getMoveOverride();
@@ -48,7 +56,7 @@ export class PlayerController {
       this.direction,
     );
     this.updateAim(direction);
-    const speed = this.player.speed;
+    const speed = this.player.speed * this.player.statuses.speedFactor(nowMs);
     this.body.setVelocity(direction.x * speed, direction.y * speed);
     // Sign of x scaled to the dead zone edge: any horizontal input turns, vertical-only keeps facing.
     const facesRight = this.player.character.art.facesRight;
@@ -64,6 +72,7 @@ export class PlayerController {
   private updateAim(direction: Readonly<Vec2>): void {
     const length = Math.hypot(direction.x, direction.y);
     if (length === 0) return;
+    this.player.movedOnce = true;
     this.player.aimX = direction.x / length;
     this.player.aimY = direction.y / length;
   }

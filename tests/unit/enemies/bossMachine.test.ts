@@ -6,13 +6,11 @@ import {
   cancelSkill,
   isArmoured,
   isDashing,
-  isFullyOnScreen,
   resetBrain,
-  rushHits,
   shellActive,
   stepBoss,
-  summonPoint,
 } from '../../../src/enemies/rules/bossMachine';
+import { isFullyOnScreen, rushHits, summonPoint } from '../../../src/enemies/rules/bossGeometry';
 import type { BossDef, BossInput, BossSkillDef } from '../../../src/enemies/rules/bossTypes';
 
 // Slice 16 (docs/slices/16-boss-engine-golden-thief-bug.md) AC-1, AC-3 and AC-5 rules: the pure
@@ -118,6 +116,8 @@ function makeInput(over: Partial<BossInput> = {}): BossInput {
     bossRadius: BOSS_RADIUS,
     pushed: false,
     held: false,
+    aimX: 0,
+    aimY: 0,
     ...over,
   };
 }

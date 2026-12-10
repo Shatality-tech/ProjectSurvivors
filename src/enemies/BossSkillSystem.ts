@@ -6,15 +6,11 @@ import { getBossSkillIds } from '../run/runOverrides';
 import type { TelegraphSystem } from '../feel/TelegraphSystem';
 import type { Enemy } from './Enemy';
 import type { EnemySystem } from './EnemySystem';
-import {
-  isArmoured,
-  isFullyOnScreen,
-  runningSkill,
-  stepBoss,
-  summonPoint,
-  type BossBrain,
-} from './rules/bossMachine';
-import type { BossDef, BossInput, SummonSkill } from './rules/bossTypes';
+import { isFullyOnScreen, summonPoint } from './rules/bossGeometry';
+import { isArmoured, runningSkill, stepBoss, type BossBrain } from './rules/bossMachine';
+import type { BossDef, BossInput, SummonSkill, WallSkill } from './rules/bossTypes';
+import type { FireWallSystem } from './FireWallSystem';
+import type { WallPlacement } from './rules/fireWall';
 import type { Vec2 } from '../shared/vec2';
 
 /** What the boss skills need of the run. */
@@ -22,6 +18,8 @@ export interface BossSkillParts {
   readonly enemies: EnemySystem;
   readonly player: Player;
   readonly telegraphs: TelegraphSystem;
+  /** Places the walls of the boss's Fire Wall skill. */
+  readonly fireWalls: FireWallSystem;
   /** Max alive of the wave row the spawner uses for the frames just ticked (`StageSystem.currentMaxAlive`). */
   readonly currentMaxAlive: (tickedFrames: number) => number;
   /** Lands a skill hit of this damage (before the player's cuts) on the player (`CombatSystem.bossSkillHit`). */
@@ -54,6 +52,8 @@ export class BossSkillSystem {
     bossRadius: 0,
     pushed: false,
     held: false,
+    aimX: 0,
+    aimY: 0,
   };
   private readonly point: Vec2 = { x: 0, y: 0 };
   /** The skill id list and boss def the brain's skill mask was last built from. */
@@ -87,11 +87,13 @@ export class BossSkillSystem {
     switch (event) {
       case 'telegraph':
         if (skill?.kind === 'charge') this.showRushLine(brain, skill.dashPx, skill.widthPx);
+        if (skill?.kind === 'wall') this.showWallLine(brain.wall, skill);
         break;
       case 'act':
         this.hideTelegraph();
         if (skill?.kind === 'charge') this.rushes++;
         if (skill?.kind === 'summon') this.summon(boss, skill, tickedFrames);
+        if (skill?.kind === 'wall') this.parts.fireWalls.place(brain.wall, skill, nowMs);
         break;
       case 'cancel':
         this.hideTelegraph();
@@ -154,6 +156,21 @@ export class BossSkillSystem {
     input.hpFraction = boss.hp / boss.def.hp;
     input.pushed = boss.statuses.isPushed(nowMs);
     input.held = boss.statuses.holdsPlace(nowMs);
+    const aimed = player.movedOnce;
+    input.aimX = aimed ? player.aimX : 0;
+    input.aimY = aimed ? player.aimY : 0;
+  }
+
+  /** The red rectangle of the wall to come: x, y is its start end, so its centre is half a length along the angle. */
+  private showWallLine(wall: WallPlacement, skill: WallSkill): void {
+    const halfLength = skill.lengthPx / 2;
+    this.telegraphSlot = this.parts.telegraphs.showLine(
+      wall.centerX - wall.axisX * halfLength,
+      wall.centerY - wall.axisY * halfLength,
+      Math.atan2(wall.axisY, wall.axisX),
+      skill.lengthPx,
+      skill.thicknessPx,
+    );
   }
 
   /** The red band: from one radius behind the locked origin to one radius past the dash end. */

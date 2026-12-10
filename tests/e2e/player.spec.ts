@@ -43,6 +43,8 @@ test('AC-2: player starts at the origin with hp 100 and speed 160', async ({ pag
     maxHp: 100,
     speed: 160,
     invulnerable: false,
+    statuses: [],
+    stunImmuneUntilMs: 0,
   });
 });
 

@@ -1,4 +1,6 @@
 import type Phaser from 'phaser';
+import { BOSSES } from '../data/bosses';
+import { ENEMIES } from '../data/enemies';
 import type { Separation } from '../data/world';
 import type { Vec2 } from '../shared/vec2';
 import type { StatusApplication, StatusId } from '../enemies/rules/statusTypes';
@@ -55,6 +57,12 @@ export interface BenchOptions {
    * leaves its brood no room.
    */
   boss?: boolean;
+  /**
+   * With `boss`: spawn the boss at phase 2 HP (400, half its 800) so Power Up and Fire Wall run,
+   * and raise it to the bench HP after the first timed frame (the phase stays) so it never dies
+   * (default false).
+   */
+  bossPhase2?: boolean;
 }
 
 /** Step-time percentiles of one benchmark run, in milliseconds. */
@@ -102,6 +110,9 @@ export interface BenchResult {
   maxMs: number;
   separation: Separation;
 }
+
+/** HP the phase 2 bench boss spawns with: exactly at the phase 2 fraction of its HP. */
+const BENCH_PHASE_2_BOSS_HP = ENEMIES.goldenThiefBug.hp * BOSSES.goldenThiefBug!.phase2HpFraction;
 
 /** How far from the player the bench's boss spawns, px. */
 const BENCH_BOSS_DISTANCE_PX = 300;
@@ -342,7 +353,7 @@ export function runBench(
           'goldenThiefBug',
           centreX + BENCH_BOSS_DISTANCE_PX,
           centreY,
-          BENCH_ENEMY_HP,
+          options.bossPhase2 === true ? BENCH_PHASE_2_BOSS_HP : BENCH_ENEMY_HP,
         );
       }
       if (withEvents && !secondSwarmFired && i >= BENCH_SECOND_SWARM_FRAME) {
@@ -358,6 +369,15 @@ export function runBench(
       const startMs = performance.now();
       stepFrame();
       timings[i] = performance.now() - startMs;
+      // The first step latched phase 2 at the low HP; from now on the boss cannot be killed.
+      if (options.bossPhase2 === true && i === 0) {
+        const boss = scene.enemies.boss;
+        // The phase latches in a step, so check it took before the HP goes up.
+        if (!boss.active || boss.brain?.phase !== 2) {
+          throw new Error('Bench boss is not in phase 2 after its first step');
+        }
+        boss.hp = BENCH_ENEMY_HP;
+      }
       minProjectiles = Math.min(minProjectiles, scene.skills.projectiles.activeCount());
       minGems = Math.min(minGems, scene.gems.activeCount());
       minBlades = Math.min(minBlades, scene.skills.orbit.shownCount);

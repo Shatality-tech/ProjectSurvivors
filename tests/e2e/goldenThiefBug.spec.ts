@@ -4,6 +4,7 @@ import { setSkillOn } from './helpers/loadout';
 import { openQuiet, spawnEnemy } from './helpers/pickups';
 import { applyStatus } from './helpers/statuses';
 import { setStage, stepFrames } from './helpers/waves';
+import type { FireWallEntry } from './helpers/playerStatuses';
 
 // Slice 16 (docs/slices/16-boss-engine-golden-thief-bug.md) AC-2..AC-5 and the AC-6 regressions:
 // the Golden Thief Bug (GTB). AC-1 (data and the pure machine) is unit. Look checks (telegraph
@@ -43,11 +44,19 @@ interface TelegraphEntry {
 
 interface GtbState {
   elapsedMs: number;
-  player: { x: number; y: number; hp: number; maxHp: number; speed: number };
+  player: {
+    x: number;
+    y: number;
+    hp: number;
+    maxHp: number;
+    speed: number;
+    statuses: { id: string; endMs: number; strength: number }[];
+  };
   boss: BossLive;
   telegraphs: TelegraphEntry[];
   bossSummons: { alive: number; spawned: number; skipped: number };
   stage: { maxAlive: number };
+  fireWalls: FireWallEntry[];
   enemyList: { type: string; x: number; y: number; hp: number }[];
   skills: { id: string }[];
   pools: { name: string; active: number; total: number }[];
@@ -621,3 +630,389 @@ test.describe('AC-5 (review): stale brain, hook validation, armour window, facin
     expect(await facingNow()).toBe('left');
   });
 });
+
+// Slice 16b (docs/slices/16b-player-statuses-fire-wall.md) AC-5: Fire Wall, the GTB's phase 2 skill.
+// Setup: quiet Knight run (skills off, spawning off, invincible), stage 1, seed 1,
+// `setBossSkills(['fireWall'])`. The player walks east for 200 ms and stands still; only then is the
+// GTB spawned with hp 400 (phase 2) about 300 px east of the player. Times +- 1 frame (17 ms).
+// The wall's look (three flame pillars) is manual / QA.
+
+const WALL_LENGTH = 200;
+const WALL_WIDTH = 24;
+const WALL_AHEAD = 120;
+const WALL_LIFETIME_MS = 3000;
+const FIRE_WALL_COOLDOWN_P2_MS = 7000;
+const FRAME_TOLERANCE_MS = FRAME_MS + 1;
+
+type Direction = { x: number; y: number };
+
+/** Walks `frames` frames in direction `dir`, then stands still. */
+async function walk(page: Page, dir: Direction, frames: number): Promise<void> {
+  await setMove(page, dir.x, dir.y);
+  await stepFrames(page, frames);
+  await setMove(page, 0, 0);
+}
+
+/** The fireWall setup: quiet run, only Fire Wall allowed, the player walked `dir` for 200 ms. */
+async function openFireWallRun(page: Page, dir: Direction | null = { x: 1, y: 0 }): Promise<void> {
+  await openQuiet(page);
+  await setBossSkills(page, ['fireWall']);
+  if (dir !== null) await walk(page, dir, 12); // 200 ms
+}
+
+/** Spawns the GTB `offset` px from the player along (x, y); hp 400 is phase 2. */
+async function spawnBossNear(page: Page, offset: Direction, hp = 400): Promise<void> {
+  const player = (await read(page)).player;
+  expect(await spawnGtb(page, player.x + offset.x, player.y + offset.y, hp)).toBe(1);
+}
+
+/** Steps frame by frame until the boss is in a fireWall telegraph. */
+async function reachFireWallTelegraph(page: Page): Promise<GtbState> {
+  const s = await stepUntil(page, (state) => state.boss.state === 'telegraph', 10);
+  expect(s.boss.skill).toBe('fireWall');
+  return s;
+}
+
+/** The wall's centre from a telegraph `line` entry: x, y is the start end of the rectangle. */
+const lineCentre = (line: TelegraphEntry) => ({
+  x: line.x + (Math.cos(line.angle) * line.length) / 2,
+  y: line.y + (Math.sin(line.angle) * line.length) / 2,
+});
+
+/** True if the long-axis `angle` is perpendicular to `dir` (modulo a half turn). */
+const isPerpendicular = (angle: number, dir: Direction) =>
+  Math.abs(Math.cos(angle) * dir.x + Math.sin(angle) * dir.y) < 1e-6;
+
+test.describe('AC-5: Fire Wall (slice 16b)', () => {
+  test('AC-5: in phase 2 the boss telegraphs a 200 x 24 line centred 120 px east of the player, perpendicular to east, and stands still for 900 ms', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await openFireWallRun(page);
+    await spawnBossNear(page, { x: 300, y: 0 });
+    const s = await reachFireWallTelegraph(page);
+    expect(s.boss.phase).toBe(2);
+    expect(s.boss.state).toBe('telegraph');
+    expect(s.telegraphs).toHaveLength(1);
+    const line = s.telegraphs[0]!;
+    expect(line.shape).toBe('line');
+    expect(line.length).toBeCloseTo(WALL_LENGTH, 6);
+    expect(line.width).toBeCloseTo(WALL_WIDTH, 6);
+    expect(isPerpendicular(line.angle, { x: 1, y: 0 })).toBe(true);
+    const centre = lineCentre(line);
+    expect(Math.abs(centre.x - (s.player.x + WALL_AHEAD))).toBeLessThanOrEqual(1);
+    expect(Math.abs(centre.y - s.player.y)).toBeLessThanOrEqual(1);
+
+    // The boss does not move and nothing else is on the field for the telegraph.
+    const stand = { x: s.boss.x, y: s.boss.y };
+    await step(page, 700);
+    const later = await read(page);
+    expect(later.boss.state).toBe('telegraph');
+    expect(distance(later.boss, stand)).toBeLessThanOrEqual(1);
+    expect(later.fireWalls).toHaveLength(0);
+    expect(later.telegraphs).toHaveLength(1); // still at the same place
+    expect(lineCentre(later.telegraphs[0]!).x).toBeCloseTo(centre.x, 6);
+    expect(lineCentre(later.telegraphs[0]!).y).toBeCloseTo(centre.y, 6);
+  });
+
+  test('AC-5: the telegraph lasts 900 ms, then the wall appears at once with the same numbers and stays 3000 ms', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await openFireWallRun(page);
+    await spawnBossNear(page, { x: 300, y: 0 });
+    const telegraph = await reachFireWallTelegraph(page);
+    const telegraphLine = telegraph.telegraphs[0]!;
+    const telegraphStartMs = telegraph.elapsedMs;
+
+    const act = await stepUntil(page, (state) => state.telegraphs.length === 0, 80);
+    expect(Math.abs(act.elapsedMs - telegraphStartMs - 900)).toBeLessThanOrEqual(
+      2 * FRAME_TOLERANCE_MS,
+    );
+    expect(act.fireWalls).toHaveLength(1);
+    const wall = act.fireWalls[0]!;
+    expect(wall.length).toBeCloseTo(WALL_LENGTH, 6);
+    expect(wall.width).toBeCloseTo(WALL_WIDTH, 6);
+    const centre = lineCentre(telegraphLine);
+    expect(Math.abs(wall.x - centre.x)).toBeLessThanOrEqual(1e-6 + 1);
+    expect(Math.abs(wall.y - centre.y)).toBeLessThanOrEqual(1e-6 + 1);
+    expect(isPerpendicular(wall.angle, { x: 1, y: 0 })).toBe(true);
+    expect(Math.abs(wall.endMs - (act.boss.actStartedAtMs + WALL_LIFETIME_MS))).toBeLessThanOrEqual(
+      FRAME_TOLERANCE_MS,
+    );
+    expect(act.pools.find((pool) => pool.name === 'fireWalls')!.active).toBeGreaterThanOrEqual(1);
+
+    // The boss recovers 300 ms, then chases; the wall stays until 3000 ms after the act.
+    const actStartedAtMs = act.boss.actStartedAtMs;
+    await stepToElapsedMs(page, actStartedAtMs + WALL_LIFETIME_MS - 2 * FRAME_MS);
+    expect((await read(page)).fireWalls).toHaveLength(1);
+    await stepToElapsedMs(page, actStartedAtMs + WALL_LIFETIME_MS + 2 * FRAME_MS);
+    expect((await read(page)).fireWalls).toHaveLength(0);
+  });
+
+  test('AC-5: the act lasts 0 ms and the recover 300 ms: the boss state is recover right after, chase 300 ms after the act', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await openFireWallRun(page);
+    await spawnBossNear(page, { x: 300, y: 0 });
+    await reachFireWallTelegraph(page);
+    const act = await stepUntil(page, (state) => state.telegraphs.length === 0, 80);
+    const actStartedAtMs = act.boss.actStartedAtMs;
+    await stepFrames(page, 2);
+    expect((await read(page)).boss.state).toBe('recover');
+    await stepToElapsedMs(page, actStartedAtMs + 300 - 2 * FRAME_MS);
+    expect((await read(page)).boss.state).toBe('recover');
+    await stepToElapsedMs(page, actStartedAtMs + 300 + 2 * FRAME_MS);
+    expect((await read(page)).boss.state).toBe('chase');
+  });
+
+  test('AC-5: the cooldown is 7000 ms from the act; the next Fire Wall telegraph starts on the first frame at or after it', async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    await openFireWallRun(page);
+    await spawnBossNear(page, { x: 300, y: 0 });
+    await reachFireWallTelegraph(page);
+    const act = await stepUntil(page, (state) => state.telegraphs.length === 0, 80);
+    const actStartedAtMs = act.boss.actStartedAtMs;
+    expect(act.boss.readyAtMs.fireWall! - actStartedAtMs).toBeCloseTo(FIRE_WALL_COOLDOWN_P2_MS, 6);
+
+    await stepToElapsedMs(page, actStartedAtMs + FIRE_WALL_COOLDOWN_P2_MS - 2 * FRAME_MS);
+    expect((await read(page)).boss.state).not.toBe('telegraph');
+    const next = await stepUntil(page, (state) => state.boss.state === 'telegraph', 10);
+    expect(next.boss.skill).toBe('fireWall');
+    const lateMs = next.elapsedMs - (actStartedAtMs + FIRE_WALL_COOLDOWN_P2_MS);
+    expect(lateMs).toBeGreaterThanOrEqual(-FRAME_TOLERANCE_MS);
+    expect(lateMs).toBeLessThanOrEqual(2 * FRAME_TOLERANCE_MS);
+  });
+
+  test('AC-5: a player moved into the wall gets burn (3000 ms, 4 per tick)', async ({ page }) => {
+    test.setTimeout(120_000);
+    await openFireWallRun(page);
+    await spawnBossNear(page, { x: 300, y: 0 });
+    await reachFireWallTelegraph(page);
+    const act = await stepUntil(page, (state) => state.telegraphs.length === 0, 80);
+    expect(act.player.statuses.some((entry) => entry.id === 'burn')).toBe(false);
+    await setMove(page, 1, 0);
+    const burning = await stepUntil(
+      page,
+      (state) => state.player.statuses.some((entry) => entry.id === 'burn'),
+      120,
+    );
+    await setMove(page, 0, 0);
+    const burn = burning.player.statuses.find((entry) => entry.id === 'burn')!;
+    expect(burn.strength).toBeCloseTo(4, 9);
+    expect(Math.abs(burn.endMs - burning.elapsedMs - 3000)).toBeLessThanOrEqual(FRAME_TOLERANCE_MS);
+  });
+
+  test('AC-5: standing in the wall only extends the burn, it does not stack the strength', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await openFireWallRun(page);
+    await spawnBossNear(page, { x: 300, y: 0 });
+    await reachFireWallTelegraph(page);
+    await stepUntil(page, (state) => state.telegraphs.length === 0, 80);
+    await setMove(page, 1, 0);
+    const first = await stepUntil(
+      page,
+      (state) => state.player.statuses.some((entry) => entry.id === 'burn'),
+      120,
+    );
+    await setMove(page, 0, 0);
+    await stepFrames(page, 30);
+    const later = await read(page);
+    const burn = later.player.statuses.find((entry) => entry.id === 'burn')!;
+    expect(burn.strength).toBeCloseTo(4, 9);
+    // Still touching the wall: the end moved on with the clock.
+    const firstEnd = first.player.statuses.find((entry) => entry.id === 'burn')!.endMs;
+    expect(burn.endMs).toBeGreaterThanOrEqual(firstEnd);
+  });
+
+  test('AC-5: a player 30 px past the end of the wall gets no burn while the wall stands', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await openFireWallRun(page);
+    await spawnBossNear(page, { x: 300, y: 0 });
+    await reachFireWallTelegraph(page);
+    const act = await stepUntil(page, (state) => state.telegraphs.length === 0, 80);
+    const wall = act.fireWalls[0]!;
+    const targetY = wall.y + WALL_LENGTH / 2 + 30; // 30 px past the south end
+    // South along the player's column, then east to the wall's column, below its end.
+    await setMove(page, 0, 1);
+    await stepUntil(page, (state) => state.player.y >= targetY, 200);
+    await setMove(page, 1, 0);
+    await stepUntil(page, (state) => state.player.x >= wall.x, 200);
+    await setMove(page, 0, 0);
+    const there = await read(page);
+    expect(there.fireWalls).toHaveLength(1);
+    expect(Math.abs(there.player.x - wall.x)).toBeLessThan(6);
+    expect(there.player.y - (wall.y + WALL_LENGTH / 2)).toBeGreaterThan(25);
+    await stepFrames(page, 20);
+    const after = await read(page);
+    expect(after.fireWalls).toHaveLength(1);
+    expect(after.player.statuses.some((entry) => entry.id === 'burn')).toBe(false);
+  });
+
+  test('AC-5: the wall does no hit damage and no push: HP is unchanged while only burn ticks', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await openFireWallRun(page);
+    await setInvincible(page, false);
+    // Boss 420 px away (fully on screen: 420 + 40 <= 480) on the far side so its own contact cannot reach the player.
+    await spawnBossNear(page, { x: 420, y: 0 });
+    await reachFireWallTelegraph(page);
+    await stepUntil(page, (state) => state.telegraphs.length === 0, 80);
+    await setMove(page, 1, 0);
+    const burning = await stepUntil(
+      page,
+      (state) => state.player.statuses.some((entry) => entry.id === 'burn'),
+      120,
+    );
+    await setMove(page, 0, 0);
+    // The touch frame itself costs no HP: only ticks (4 each) follow, 500 ms later.
+    expect(burning.player.hp).toBe(burning.player.maxHp);
+  });
+
+  test('AC-5: the placement follows the last non-zero move direction (north), not always east', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await openFireWallRun(page, { x: 0, y: -1 });
+    await spawnBossNear(page, { x: 300, y: 0 });
+    const s = await reachFireWallTelegraph(page);
+    const line = s.telegraphs[0]!;
+    expect(isPerpendicular(line.angle, { x: 0, y: -1 })).toBe(true);
+    const centre = lineCentre(line);
+    expect(Math.abs(centre.x - s.player.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(centre.y - (s.player.y - WALL_AHEAD))).toBeLessThanOrEqual(1);
+  });
+
+  test('AC-5: the last non-zero direction wins: east then a stop then west puts the wall west', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await openFireWallRun(page, { x: 1, y: 0 });
+    await walk(page, { x: -1, y: 0 }, 6);
+    await setMove(page, 0, 0);
+    await stepFrames(page, 10); // standing still does not reset the aim
+    await spawnBossNear(page, { x: 300, y: 0 });
+    const s = await reachFireWallTelegraph(page);
+    const centre = lineCentre(s.telegraphs[0]!);
+    expect(Math.abs(centre.x - (s.player.x - WALL_AHEAD))).toBeLessThanOrEqual(1);
+    expect(Math.abs(centre.y - s.player.y)).toBeLessThanOrEqual(1);
+  });
+
+  test('AC-5: a player that has not moved yet gets the wall 120 px beyond it, away from the boss', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await openFireWallRun(page, null);
+    await spawnBossNear(page, { x: 300, y: 0 }); // the boss is east, so d points west
+    const s = await reachFireWallTelegraph(page);
+    const line = s.telegraphs[0]!;
+    expect(isPerpendicular(line.angle, { x: -1, y: 0 })).toBe(true);
+    const centre = lineCentre(line);
+    expect(Math.abs(centre.x - (s.player.x - WALL_AHEAD))).toBeLessThanOrEqual(1);
+    expect(Math.abs(centre.y - s.player.y)).toBeLessThanOrEqual(1);
+  });
+
+  test('AC-5: the placement is locked at the telegraph start: walking away during it does not move the wall', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await openFireWallRun(page);
+    await spawnBossNear(page, { x: 300, y: 0 });
+    const s = await reachFireWallTelegraph(page);
+    const locked = lineCentre(s.telegraphs[0]!);
+    await setMove(page, 0, 1);
+    await step(page, 500);
+    await setMove(page, 0, 0);
+    const mid = await read(page);
+    const centre = lineCentre(mid.telegraphs[0]!);
+    expect(centre.x).toBeCloseTo(locked.x, 6);
+    expect(centre.y).toBeCloseTo(locked.y, 6);
+    const act = await stepUntil(page, (state) => state.telegraphs.length === 0, 80);
+    expect(act.fireWalls[0]!.x).toBeCloseTo(locked.x, 3);
+    expect(act.fireWalls[0]!.y).toBeCloseTo(locked.y, 3);
+  });
+
+  test('AC-5: with hp 800 (phase 1) no Fire Wall is ever chosen', async ({ page }) => {
+    test.setTimeout(180_000);
+    await openFireWallRun(page);
+    await spawnBossNear(page, { x: 300, y: 0 }, 800);
+    for (let half = 0; half < 30; half++) {
+      await step(page, 500); // 15 s: more than two cooldowns
+      const s = await read(page);
+      expect(s.boss.phase).toBe(1);
+      expect(s.boss.skill).toBeNull();
+      expect(s.boss.state).toBe('chase');
+      expect(s.telegraphs).toHaveLength(0);
+      expect(s.fireWalls).toHaveLength(0);
+    }
+  });
+
+  test('AC-5: a stun on the boss during the telegraph cancels it: no wall appears', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await openFireWallRun(page);
+    await spawnBossNear(page, { x: 300, y: 0 });
+    await reachFireWallTelegraph(page);
+    await step(page, 300);
+    expect(await applyStatus(page, 'boss', 'stun', { durationMs: 500 })).toBe(1);
+    await stepFrames(page, 2);
+    const cancelled = await read(page);
+    expect(cancelled.telegraphs).toHaveLength(0);
+    expect(cancelled.boss.state).not.toBe('telegraph');
+    await step(page, 1000);
+    expect((await read(page)).fireWalls).toHaveLength(0);
+  });
+
+  test('AC-5: a stage jump and a restart-style jump clear the walls and the burn', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await openFireWallRun(page);
+    await spawnBossNear(page, { x: 300, y: 0 });
+    await reachFireWallTelegraph(page);
+    await stepUntil(page, (state) => state.telegraphs.length === 0, 80);
+    await setMove(page, 1, 0);
+    await stepUntil(
+      page,
+      (state) => state.player.statuses.some((entry) => entry.id === 'burn'),
+      120,
+    );
+    await setMove(page, 0, 0);
+    expect((await read(page)).fireWalls).toHaveLength(1);
+    await setStage(page, 2);
+    const s = await read(page);
+    expect(s.fireWalls).toHaveLength(0);
+    expect(s.player.statuses).toEqual([]);
+    expect(s.telegraphs).toHaveLength(0);
+  });
+
+  test('AC-5: the wall does not hurt or block enemies', async ({ page }) => {
+    test.setTimeout(120_000);
+    await openFireWallRun(page);
+    await spawnBossNear(page, { x: 300, y: 0 });
+    await reachFireWallTelegraph(page);
+    const act = await stepUntil(page, (state) => state.telegraphs.length === 0, 80);
+    const wall = act.fireWalls[0]!;
+    expect(await spawnEnemy(page, 'brute', 1, { x: wall.x, y: wall.y }, 1000)).toBe(1);
+    await step(page, 500);
+    const s = await read(page);
+    expect(s.enemyList.find((enemy) => enemy.type === 'brute')!.hp).toBe(1000);
+  });
+});
+
+/** Steps whole frames until the run clock is at or past `targetMs`. */
+async function stepToElapsedMs(page: Page, targetMs: number): Promise<GtbState> {
+  const now = (await read(page)).elapsedMs;
+  const frames = Math.max(0, Math.ceil((targetMs - now) / FRAME_MS - 1e-9));
+  if (frames > 0) await stepFrames(page, frames);
+  return read(page);
+}

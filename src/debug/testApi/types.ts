@@ -36,6 +36,10 @@ export interface TestState {
     speed: number;
     /** Inside the hit window (not the setInvincible flag). */
     invulnerable: boolean;
+    /** Active player statuses (slow, stun, burn, curse order) with their end run ms and strength. */
+    statuses: { id: 'slow' | 'stun' | 'burn' | 'curse'; endMs: number; strength: number }[];
+    /** Run ms until which a stun is refused (0 = never stunned). */
+    stunImmuneUntilMs: number;
   } | null;
   /** The player's current hit window in ms (base plus Endure's bonus); the base before a run exists. */
   invulnerabilityMs: number;
@@ -312,6 +316,15 @@ export interface TestState {
     length: number;
     width: number;
     radius: number;
+  }[];
+  /** The Fire Walls standing now: centre, long-axis angle (radians), sizes in px and end run ms. */
+  fireWalls: {
+    x: number;
+    y: number;
+    angle: number;
+    length: number;
+    width: number;
+    endMs: number;
   }[];
   /** Thief Bugs summoned by boss skills: alive now, spawned this run, skipped for lack of room. */
   bossSummons: { alive: number; spawned: number; skipped: number };
@@ -670,6 +683,13 @@ export interface TestApi {
    * after the run ended.
    */
   applyStatus(target: StatusHookTarget, status: string, options?: StatusOptions): number;
+  /**
+   * Puts a status ('slow', 'stun', 'burn' or 'curse') on the player; missing options take the
+   * defaults. Returns 'immune' for a stun the stun rules refuse. TypeError for an unknown id,
+   * RangeError for a duration that is not a positive finite number or a strength outside the
+   * status's range, Error before ready or after the run ended.
+   */
+  applyPlayerStatus(id: string, durationMs?: number, strength?: number): 'applied' | 'immune';
   /** Runs the benchmark with synthetic stepping (same clock as step()). Error before ready or once the run has ended. */
   bench(options?: BenchOptions): BenchResult;
   state(): TestState;

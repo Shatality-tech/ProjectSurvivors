@@ -498,6 +498,21 @@ Values live in `src/data/stats.ts` and `CharacterDef.baseStats` (`src/data/chara
 | Wizard roam 1 | stage 1 boss killed, stage 2 by 5:00, level 8, 455 kills (before: level 14, 829 kills) |
 | Slice 09 scripted run (2:30) | level 6, gaps 15.8 / 14.9 / 32.9 / 32.2 / 44.9 / 9.5 s (limit 45 s) |
 
+## 30. Player statuses and Fire Wall (slice 16b, 2026-12-10)
+
+Values live in `src/data/playerStatuses.ts` and `src/data/bosses.ts` (`fireWall`). First guesses; times are run-clock ms. Only bosses apply them (regular enemies stay simple).
+
+| Status | Effect | Hook default | Strength range |
+|---|---|---|---|
+| slow | move speed × (1 − s) | 2000 ms, 0.4 | (0, 0.9] |
+| stun | can't move, skills keep firing; capped at 500 ms; ignored while stunned and for 1 500 ms after it ends | 500 ms | – |
+| burn | s damage every 500 ms, first tick 500 ms after applying, straight to HP (no DEF / VIT / buff cut, no hit gate, shake or sound) | 3000 ms, 4 | (0, 1000] |
+| curse | damage dealt to enemies × (1 − s) | 4000 ms, 0.3 | (0, 0.9] |
+
+Reapply (slow, burn, curse): later end, larger strength, burn keeps its tick schedule. Icons: 10 px, 14 px apart, bottom edge 6 px above the sprite, order slow, stun, burn, curse; burn tints the player fire `main`.
+
+**Fire Wall** (GTB phase 2, priority after Golden Shell): telegraph 900 ms (red line = the wall), act 0 ms, recover 300 ms, cooldown 10 000 ms (7 000 in phase 2), wall 200 × 24 px centred 120 px ahead of the player's last move direction (boss → player if it never moved), lasts 3 000 ms; each frame the player's body touches it: burn 3 000 ms, 4 per tick. Pool 2 walls, 6 pillar images.
+
 ## Resolved questions
 
 1. Boss is a plain chaser in the MVP (no special attacks); revisit in 5b.

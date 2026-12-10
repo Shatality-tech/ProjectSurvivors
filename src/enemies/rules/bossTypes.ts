@@ -1,5 +1,5 @@
 /** Identifier of a boss skill; also the key of `state().boss.readyAtMs`. */
-export type BossSkillId = 'powerUp' | 'goldenShell' | 'summonBrood' | 'goldenRush';
+export type BossSkillId = 'powerUp' | 'goldenShell' | 'fireWall' | 'summonBrood' | 'goldenRush';
 
 /** Fields every boss skill has. Times in run-clock ms. */
 export interface BossSkillBase {
@@ -60,8 +60,24 @@ export interface SelfSkill extends BossSkillBase {
   readonly speedFactor: number;
 }
 
+/** A wall of fire placed ahead of the player; it burns whoever touches it. */
+export interface WallSkill extends BossSkillBase {
+  readonly kind: 'wall';
+  /** The wall's centre is this far ahead of the player along its last move direction, px. */
+  readonly aheadPx: number;
+  /** Long side, px. */
+  readonly lengthPx: number;
+  /** Short side, px. */
+  readonly thicknessPx: number;
+  /** How long the wall stands after the act, ms. */
+  readonly lifetimeMs: number;
+  /** Burn the player gets while touching it: length (ms) and damage per tick. */
+  readonly burnMs: number;
+  readonly burnPerTick: number;
+}
+
 /** Any boss skill. */
-export type BossSkillDef = ChargeSkill | SummonSkill | SelfSkill;
+export type BossSkillDef = ChargeSkill | SummonSkill | SelfSkill | WallSkill;
 
 /** A boss's skills in priority order and its phase 2 rules. */
 export interface BossDef {
@@ -96,4 +112,7 @@ export interface BossInput {
   pushed: boolean;
   /** A status holds the boss in place (stun). */
   held: boolean;
+  /** Unit vector of the player's last move; (0, 0) if it has not moved this run. */
+  aimX: number;
+  aimY: number;
 }

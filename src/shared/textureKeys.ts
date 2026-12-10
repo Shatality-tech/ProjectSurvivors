@@ -115,6 +115,16 @@ export const STATUS_ICON_KEYS = {
   provoke: 'status-provoke',
 } as const;
 
+/** The icons of the player's slow, burn and curse (stun reuses the first stun star frame). */
+export const PLAYER_STATUS_TEXTURE_KEYS = {
+  slow: 'player-status-slow',
+  burn: 'player-status-burn',
+  curse: 'player-status-curse',
+} as const;
+
+/** One flame pillar of the Fire Wall look. */
+export const FIRE_WALL_PILLAR_TEXTURE_KEY = 'fire-wall-pillar';
+
 /** Builds `{ id: prefix + id }` for every entry of a content table. */
 function keyPerId<Id extends string>(
   table: Readonly<Record<Id, unknown>>,

@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
 import type { CharacterDef } from '../data/characters';
+import { PLAYER_STATUS_TUNING } from '../data/playerStatuses';
 import { createHealth, type Health } from './rules/health';
 import { createHitGate, type HitGate } from './rules/hitGate';
+import { PlayerStatuses } from './rules/PlayerStatuses';
 import { isRestActive, regenAmount, regenPerSecond, type RestRegen } from './rules/regen';
 import { isInvincible } from '../run/runOverrides';
 import { CHARACTER_TEXTURE_KEYS } from '../shared/textureKeys';
@@ -18,6 +20,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
    */
   aimX = 1;
   aimY = 0;
+  /** True once the player has moved this run (a restart builds a new Player); Fire Wall aims by it. */
+  movedOnce = false;
+  /** Slow, stun, burn and curse put on the player by bosses. */
+  readonly statuses = new PlayerStatuses(PLAYER_STATUS_TUNING);
   private moveSpeed: number;
   private readonly hitGate: HitGate;
   /** HP restored per second of run-clock time (Increase HP Recovery); 0 = none. */
@@ -126,6 +132,30 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.health.damage(amount);
     this.lastDamagedMs = nowMs;
     return true;
+  }
+
+  /**
+   * Delivers every burn tick due at `nowMs` straight to HP: no DEF or VIT cut, no hit window, no
+   * hurt reaction. The test invincibility flag blocks it. A tick is damage, so it resets the rest
+   * regeneration timer. Returns the HP lost. No allocation.
+   */
+  takeStatusTicks(nowMs: number): number {
+    let lost = 0;
+    let tick = this.statuses.takeDueBurnTick(nowMs);
+    while (tick > 0) {
+      if (!isInvincible()) {
+        this.health.damage(tick);
+        this.lastDamagedMs = nowMs;
+        lost += tick;
+      }
+      tick = this.statuses.takeDueBurnTick(nowMs);
+    }
+    return lost;
+  }
+
+  /** Ends every status on the player (restart, stage clear, stage jump). */
+  clearStatuses(): void {
+    this.statuses.clear();
   }
 
   /**

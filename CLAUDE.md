@@ -38,7 +38,8 @@ TypeScript (strict, `noUncheckedIndexedAccess`) · Vite · **Phaser 3.90.0, exac
 npm run dev           # dev server on :5173; ?test=1&seed=N sleeps the loop at ready for __test.step() (add &menu=1 to start on the menu, &class=knight to play the Knight, &level=N (2..100; also on the dev server without test=1) to start at level N); backtick toggles the debug overlay
 npm run build
 npm run verify:fast   # typecheck + lint + unit tests + asset check (Stop hook, pre-commit)
-npm run verify        # verify:fast + build + e2e. Must be green before a slice is done. Tests run at low CPU priority, 4 e2e workers (PW_WORKERS=N to change)
+npm run verify        # verify:fast + build + all e2e. Must be green before a slice is done; at most twice per slice (heavy). Low CPU priority, 2 e2e workers (PW_WORKERS=N), 4 Vitest workers (VITEST_WORKERS=N)
+npm run verify:related -- <spec files>   # verify:fast + build + only the named e2e specs: use this while iterating and in fix rounds
 npm run test:soak     # full 5:00 soak run; at the end of each phase from Phase 5, and CI
 npm run bench         # perf benchmark in headed Chromium (300 enemies; standard, statuses, knight, knightCrit scenarios; both separations); log result in docs/perf.md
 npm run balance -- <circle|roam|kite|idle> <seed> [smart|first] [inv] [--chunk ms] [--class id] [--stats str,vit,...]   # bot plays one seeded run on dist/, prints a JSON balance summary (one run at a time: fixed port 4175)
@@ -59,7 +60,7 @@ Layout: feature folders (`app/ run/ player/ enemies/ skills/ progression/ feel/ 
 3. **Pool everything that spawns** (enemies, projectiles, gems, damage numbers). Never create or destroy per spawn or kill. Release with `disableBody(true, true)`, not just `setActive(false)`.
 4. **No allocations in `update()` hot paths:** no `new`, closures, spread/map/filter.
 5. **Seeded RNG only** (`src/shared/rng.ts`, `gameRng(stream)`: one named stream per kind of roll, new ones take the next fixed index). Never `Math.random()`, `Phaser.Math.RND`/`Between`/`FloatBetween`/`RandomXY` or `Phaser.Utils.Array.Shuffle`/`GetRandom` in game code.
-6. **Test hooks** (`window.__test`: `ready`, `step`, `seed`, `spawn` (optional starting `hp`), `grantXp`, `setInvincible`, `setSpawning`, `setSkills` (optionally per skill), `applyStatus`, `setPickup`, `dropPickup` (floor pickup or chest), `setUpgradePool`, `setBossSkills`, `setMove`, `dropGem`, `pickUpgrade`, `rerollUpgrades`, `banishUpgrade`, `spendStat`, `setStats` (stats override, survives restarts), `setStage` (jump to stage n in place), `startWaveEvent` (fire a stage wave event now), `renderedFrames`, `state`) exist only in dev or `?test=1`, never in production behaviour. No `if (test)` branches in game logic. Stepping rules: `docs/dev-plan.md` §3.1.
+6. **Test hooks** (`window.__test`: `ready`, `step`, `seed`, `spawn` (optional starting `hp`), `grantXp`, `setInvincible`, `setSpawning`, `setSkills` (optionally per skill), `applyStatus`, `applyPlayerStatus`, `setPickup`, `dropPickup` (floor pickup or chest), `setUpgradePool`, `setBossSkills`, `setMove`, `dropGem`, `pickUpgrade`, `rerollUpgrades`, `banishUpgrade`, `spendStat`, `setStats` (stats override, survives restarts), `setStage` (jump to stage n in place), `startWaveEvent` (fire a stage wave event now), `renderedFrames`, `state`) exist only in dev or `?test=1`, never in production behaviour. No `if (test)` branches in game logic. Stepping rules: `docs/dev-plan.md` §3.1.
 7. **Game time** comes from the run clock (`run/rules/runClock.ts`) (advanced by fixed frame delta), never `time.now` or wall clock. One pause mechanism for level-up, Esc and tab blur.
 8. Measure before optimizing. Performance budget: benchmark p95 step time ≤ 12 ms (dev-plan §4.2).
 

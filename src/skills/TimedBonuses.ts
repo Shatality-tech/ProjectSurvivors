@@ -5,6 +5,7 @@ import {
   type SkillDef,
   type SkillId,
 } from '../data/skills';
+import { PLAYER_STATUS_LOOK } from '../data/feel';
 import type { Player } from '../player/Player';
 import { TEXTURE_KEYS } from '../shared/textureKeys';
 import { removeSlot } from './rules/slotArrays';
@@ -158,9 +159,12 @@ export class TimedBonuses {
     return this.glows[slot]!.visible;
   }
 
-  /** True if the player sprite has any tint (read off the sprite); the bonus never sets one. */
+  /**
+   * True if the player sprite has a tint other than the burn tint (read off the sprite); the bonus
+   * never sets one.
+   */
   isPlayerTinted(): boolean {
-    return this.player.isTinted;
+    return this.player.isTinted && this.player.tintTopLeft !== PLAYER_STATUS_LOOK.burnTint;
   }
 
   /** True while the fire overlay shows on top of the player. */
