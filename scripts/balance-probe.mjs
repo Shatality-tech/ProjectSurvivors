@@ -1,10 +1,11 @@
 // Balance probe: plays one scripted run against the built dist/ and prints a JSON summary line.
-// Usage: npm run balance -- <policy: circle|roam|kite|idle> <seed> [smart|first] [inv] [--chunk <ms>] [--class <id>] [--stats <order>]
+// Usage: npm run balance -- <policy: circle|roam|kite|idle> <seed> [smart|first] [inv] [--chunk <ms>] [--class <id>] [--stats <order>] [--stage <n>] [--level <n>]
 //   smart (default) picks level-up cards by a fixed priority list, first picks card 0,
 //   inv turns on invincibility, --chunk sets the step size in ms (default 100), --class plays
 //   that character (e.g. knight; default: the game's default class), --stats spends the banked
 //   stat points at each level-up overlay, round-robin in the given order (e.g. str,vit,str,dex),
-//   stopping at the first stat it cannot afford, before the card pick (default: no spending).
+//   stopping at the first stat it cannot afford, before the card pick (default: no spending),
+//   --stage starts the run in stage n (1..2, via setStage after ready), --level starts at level n (2..100).
 // Exit code 1 if the page logged a console error. Not part of `verify`.
 import { chromium } from '@playwright/test';
 import { preview } from 'vite';
@@ -23,7 +24,7 @@ if (!Number.isFinite(MAX_RUN_MS) || MAX_RUN_MS <= 0) {
   process.exit(1);
 }
 const USAGE =
-  'Usage: npm run balance -- <circle|roam|kite|idle> <integer seed> [smart|first] [inv] [--chunk <ms>] [--class <id>] [--stats <order>]';
+  'Usage: npm run balance -- <circle|roam|kite|idle> <integer seed> [smart|first] [inv] [--chunk <ms>] [--class <id>] [--stats <order>] [--stage <n>] [--level <n>]';
 const MAX_PLAYER_HP = 100;
 const PRIORITY = [
   'sight',
@@ -39,11 +40,11 @@ const POLICIES = ['circle', 'roam', 'kite', 'idle'];
 const STAT_IDS = ['str', 'agi', 'vit', 'int', 'dex', 'luk'];
 
 /**
- * @typedef {{ policy: string, seed: number, pickMode: string, invincible: boolean, chunkMs: number, className: string | null, statOrder: string[] }} ProbeOptions
+ * @typedef {{ policy: string, seed: number, pickMode: string, invincible: boolean, chunkMs: number, className: string | null, statOrder: string[], startStage: number, startLevel: number | null }} ProbeOptions
  */
 
 /**
- * Reads the command line: positional policy, seed, pick mode, `inv`, and `--chunk <ms>`, `--class <id>` and `--stats <order>`.
+ * Reads the command line: positional policy, seed, pick mode, `inv`, and `--chunk <ms>`, `--class <id>`, `--stats <order>`, `--stage <n>` and `--level <n>`.
  * @returns {ProbeOptions}
  */
 function parseArguments() {
@@ -75,6 +76,25 @@ function parseArguments() {
     }
     args.splice(statsFlag, 2);
   }
+  let startStage = 1;
+  const stageFlag = args.indexOf('--stage');
+  if (stageFlag !== -1) {
+    startStage = Number(args[stageFlag + 1]);
+    if (!Number.isInteger(startStage) || startStage < 1 || startStage > 2) {
+      throw new Error(`--stage needs an integer 1..2. ${USAGE}`);
+    }
+    args.splice(stageFlag, 2);
+  }
+  /** @type {number | null} */
+  let startLevel = null;
+  const levelFlag = args.indexOf('--level');
+  if (levelFlag !== -1) {
+    startLevel = Number(args[levelFlag + 1]);
+    if (!Number.isInteger(startLevel) || startLevel < 2 || startLevel > 100) {
+      throw new Error(`--level needs an integer 2..100. ${USAGE}`);
+    }
+    args.splice(levelFlag, 2);
+  }
   const policy = args[0] ?? 'kite';
   if (!POLICIES.includes(policy)) {
     throw new Error(`Unknown policy "${policy}", expected one of ${POLICIES.join(', ')}`);
@@ -94,6 +114,8 @@ function parseArguments() {
     chunkMs,
     className,
     statOrder,
+    startStage,
+    startLevel,
   };
 }
 
@@ -336,14 +358,16 @@ function summarize(options, run) {
     invincible: options.invincible,
     chunkMs: options.chunkMs,
     statOrder: options.statOrder.join(','),
+    startStage: options.startStage,
+    startLevel: options.startLevel ?? 1,
     statValues: state.stats?.values ?? undefined,
     class: state.character,
     outcome: end.outcome,
     // Stage reached (1-based) and stage bosses killed: every stage left behind, plus the last one on a win.
     stage: state.stage?.index,
     stageBossKills:
-      (state.stage?.index ?? 1) -
-      1 +
+      (state.stage?.index ?? options.startStage) -
+      options.startStage +
       (state.stage?.transition === 'clear' || end.outcome === 'won' ? 1 : 0),
     timeS: Math.round((end.timeMs ?? state.elapsedMs) / 1000),
     kills: end.kills ?? state.kills,
@@ -388,7 +412,10 @@ try {
   });
   page.on('pageerror', (error) => errors.push(String(error)));
   const classQuery = options.className === null ? '' : `&class=${options.className}`;
-  await page.goto(`http://localhost:${PORT}/?test=1&seed=${options.seed}${classQuery}`);
+  const levelQuery = options.startLevel === null ? '' : `&level=${options.startLevel}`;
+  await page.goto(
+    `http://localhost:${PORT}/?test=1&seed=${options.seed}${classQuery}${levelQuery}`,
+  );
   await page.waitForFunction(() => window.__test?.ready === true);
   // The game falls back to its default class for an unknown or locked one.
   const character = await page.evaluate(() => window.__test?.state().character);
@@ -398,6 +425,9 @@ try {
     );
     failed = true;
   } else {
+    if (options.startStage > 1) {
+      await page.evaluate((stage) => window.__test?.setStage(stage), options.startStage);
+    }
     if (options.invincible) await page.evaluate(() => window.__test?.setInvincible(true));
     const run = await playRun(page, options);
     console.log(JSON.stringify(summarize(options, run)));

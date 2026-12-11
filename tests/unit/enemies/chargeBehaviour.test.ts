@@ -316,3 +316,63 @@ describe('AC-4: startChargeClock (delay counts from spawn, even while held)', ()
     expect(state.readyAtMs).toBe(6500);
   });
 });
+
+// Slice 17 (docs/slices/17-payon-forest.md) AC-3: the same cycle with the Wolf leap tuning.
+describe('AC-3: the Wolf leap tuning (40..160 px, 400 ms wind-up, 450 px/s x 300 ms, 3000 ms cooldown, first after 1000 ms)', () => {
+  const wolf: ChargeTuning = {
+    rangePx: 160,
+    minRangePx: 40,
+    windupMs: 400,
+    dashSpeed: 450,
+    dashMs: 300,
+    cooldownMs: 3000,
+    firstDelayMs: 1000,
+  };
+  const wolfStep = (state: ChargeState, nowMs: number, dx = 100, dy = 0) =>
+    stepCharge(state, nowMs, dx, dy, wolf);
+
+  it('AC-3: not ready before 1000 ms, wind-up at 1000 ms in range lasting 400 ms', () => {
+    const state = new ChargeState();
+    expect(wolfStep(state, 0)).toBe('none');
+    expect(wolfStep(state, 999)).toBe('none');
+    expect(wolfStep(state, 1000)).toBe('windup');
+    expect(state.phaseEndMs).toBe(1400);
+    expect(wolfStep(state, 1399)).toBe('none');
+    expect(wolfStep(state, 1400)).toBe('dash');
+  });
+
+  it('AC-3: the dash lasts 300 ms, then chase, and the next wind-up waits 3000 ms from the dash end', () => {
+    const state = new ChargeState();
+    wolfStep(state, 0);
+    wolfStep(state, 1000);
+    wolfStep(state, 1400);
+    expect(state.phaseEndMs).toBe(1700);
+    expect(wolfStep(state, 1699)).toBe('none');
+    expect(wolfStep(state, 1700)).toBe('end');
+    expect(state.phase).toBe('chase');
+    expect(wolfStep(state, 4699)).toBe('none');
+    expect(wolfStep(state, 4700)).toBe('windup');
+  });
+
+  it('AC-3: the range band is 40..160 px', () => {
+    const outside = (dx: number) => {
+      const state = new ChargeState();
+      wolfStep(state, 0, 1000, 0);
+      return wolfStep(state, 1000, dx, 0);
+    };
+    expect(outside(161)).toBe('none');
+    expect(outside(160)).toBe('windup');
+    expect(outside(40)).toBe('windup');
+    expect(outside(39)).toBe('none');
+  });
+
+  it('AC-3: a stun cancel restarts a 3000 ms cooldown', () => {
+    const state = new ChargeState();
+    wolfStep(state, 0);
+    wolfStep(state, 1000);
+    cancelCharge(state, 1200, wolf);
+    expect(state.phase).toBe('chase');
+    expect(wolfStep(state, 4199)).toBe('none');
+    expect(wolfStep(state, 4200)).toBe('windup');
+  });
+});

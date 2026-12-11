@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { CHARGE_TUNING, ENEMIES, isEnemyId, type EnemyId } from '../../../src/data/enemies';
+import {
+  ENEMIES,
+  THIEF_BUG_MALE_CHARGE,
+  WOLF_LEAP,
+  isEnemyId,
+  type EnemyId,
+} from '../../../src/data/enemies';
 import { STAGES } from '../../../src/data/stages';
 import { WAVES } from '../../../src/data/waves';
 import { WORLD } from '../../../src/data/world';
@@ -68,9 +74,8 @@ describe('world and wave data', () => {
 });
 
 describe('slice 44: enemy behaviour data', () => {
-  it('AC-3: every stage except the placeholder has a roster enemy that is not a chaser', () => {
+  it('AC-3: every stage has a roster enemy that is not a chaser', () => {
     for (const stage of STAGES) {
-      if (stage.id === 'placeholderField') continue;
       const behaviours = Object.values(stage.roster).map((id) => ENEMIES[id].behaviour);
       expect(
         behaviours.some((behaviour) => behaviour !== 'chase'),
@@ -79,10 +84,19 @@ describe('slice 44: enemy behaviour data', () => {
     }
   });
 
-  it('AC-3: the boss def has no behaviour (chase); thiefBugMale charges; the others chase', () => {
+  it('AC-3: the boss def has no behaviour (chase); thiefBugMale and wolf charge; the others chase', () => {
     expect(ENEMIES.boss.behaviour).toBe('chase');
     expect(ENEMIES.thiefBugMale.behaviour).toBe('charge');
-    for (const id of ['walker', 'swarmer', 'brute', 'tarou', 'thiefBug'] as const) {
+    expect(ENEMIES.wolf.behaviour).toBe('charge');
+    for (const id of [
+      'walker',
+      'swarmer',
+      'brute',
+      'tarou',
+      'thiefBug',
+      'spore',
+      'bigfoot',
+    ] as const) {
       expect(ENEMIES[id].behaviour, id).toBe('chase');
     }
   });
@@ -93,8 +107,8 @@ describe('slice 44: enemy behaviour data', () => {
     }
   });
 
-  it('AC-1: CHARGE_TUNING matches design-numbers section 2', () => {
-    expect(CHARGE_TUNING).toEqual({
+  it('AC-1: Thief Bug Male keeps the slice 44 charge numbers (design-numbers section 2)', () => {
+    expect(THIEF_BUG_MALE_CHARGE).toEqual({
       rangePx: 200,
       minRangePx: 60,
       windupMs: 600,
@@ -103,5 +117,64 @@ describe('slice 44: enemy behaviour data', () => {
       cooldownMs: 4000,
       firstDelayMs: 1500,
     });
+    expect(ENEMIES.thiefBugMale.charge).toEqual(THIEF_BUG_MALE_CHARGE);
+  });
+
+  it('AC-1: the Wolf leap is range 40..160 px, wind-up 400 ms, 450 px/s x 300 ms, cooldown 3000 ms, first after 1000 ms', () => {
+    expect(WOLF_LEAP).toEqual({
+      rangePx: 160,
+      minRangePx: 40,
+      windupMs: 400,
+      dashSpeed: 450,
+      dashMs: 300,
+      cooldownMs: 3000,
+      firstDelayMs: 1000,
+    });
+    expect(ENEMIES.wolf.charge).toEqual(WOLF_LEAP);
+    expect((WOLF_LEAP.dashSpeed * WOLF_LEAP.dashMs) / 1000).toBe(135);
+  });
+
+  it('AC-1: behaviour is charge exactly when the def has a charge tuning', () => {
+    for (const enemy of Object.values(ENEMIES)) {
+      expect(enemy.behaviour === 'charge', enemy.id).toBe(enemy.charge !== null);
+    }
+  });
+
+  it('AC-1: every charge tuning is sane (min range < range, positive times and speed)', () => {
+    for (const enemy of Object.values(ENEMIES)) {
+      if (enemy.charge === null) continue;
+      const tuning = enemy.charge;
+      expect(tuning.minRangePx, enemy.id).toBeGreaterThanOrEqual(0);
+      expect(tuning.minRangePx, enemy.id).toBeLessThan(tuning.rangePx);
+      for (const n of [tuning.windupMs, tuning.dashSpeed, tuning.dashMs, tuning.cooldownMs]) {
+        expect(n, enemy.id).toBeGreaterThan(0);
+      }
+      expect(tuning.firstDelayMs, enemy.id).toBeGreaterThanOrEqual(0);
+    }
+  });
+});
+
+describe('slice 17: Payon Forest enemies', () => {
+  it('AC-1: spore, wolf, bigfoot have the table numbers and roles', () => {
+    const pick = (id: EnemyId) => {
+      const e = ENEMIES[id];
+      return [e.hp, e.speed, e.contactDamage, e.xp, e.radius, e.role, e.size];
+    };
+    expect(pick('spore')).toEqual([24, 65, 10, 1, 14, 'walker', 'medium']);
+    expect(pick('wolf')).toEqual([14, 120, 7, 1, 11, 'swarmer', 'medium']);
+    expect(pick('bigfoot')).toEqual([110, 55, 18, 4, 24, 'brute', 'large']);
+  });
+
+  it('AC-1: spore and bigfoot chase; wolf charges', () => {
+    expect(ENEMIES.spore.behaviour).toBe('chase');
+    expect(ENEMIES.bigfoot.behaviour).toBe('chase');
+    expect(ENEMIES.wolf.behaviour).toBe('charge');
+  });
+
+  it('AC-1: the ids are known to isEnemyId and match their key', () => {
+    for (const id of ['spore', 'wolf', 'bigfoot'] as const) {
+      expect(isEnemyId(id)).toBe(true);
+      expect(ENEMIES[id].id).toBe(id);
+    }
   });
 });

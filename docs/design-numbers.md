@@ -17,7 +17,7 @@ Balance numbers that slice specs and `src/data/` take their values from. **Statu
 
 ## 2. Enemies
 
-All enemies chase the player in a straight line, except the Thief Bug Male (slice 44), whose `behaviour` is `charge`: when ready (1500 ms after spawn, then 4000 ms after each dash or cancelled charge) and 60-200 px from the player it stops for a 600 ms wind-up (direction locked), then dashes 500 ms at 360 px/s (180 px), then chases again. Pushes, holds and blind cancel it. The boss and every other enemy chase. (`CHARGE_TUNING` in `data/enemies.ts`.)
+All enemies chase the player in a straight line, except the chargers (`behaviour: 'charge'`, tuning per enemy in `EnemyDef.charge`). The Wolf (slice 17) leaps: ready 1000 ms after spawn, then 3000 ms after each leap; at 40-160 px a 400 ms wind-up, then 450 px/s × 300 ms (135 px); crossing-swarm wolves never leap. The Thief Bug Male (slice 44) charges: when ready (1500 ms after spawn, then 4000 ms after each dash or cancelled charge) and 60-200 px from the player it stops for a 600 ms wind-up (direction locked), then dashes 500 ms at 360 px/s (180 px), then chases again. Pushes, holds and blind cancel it. The boss and every other enemy chase. (`THIEF_BUG_MALE_CHARGE` and `WOLF_LEAP` in `data/enemies.ts`.)
 
 All enemies chase the player in a straight line. Contact damage is dealt once on touch, then the player's 500 ms invulnerability applies. No HP scaling over time: difficulty comes from density and mix (§4).
 
@@ -27,6 +27,9 @@ All enemies chase the player in a straight line. Contact damage is dealt once on
 | `swarmer` | fast, fragile | 6 | 115 | 5 | 1 | 10 |
 | `brute` | slow, tanky | 50 | 50 | 15 | 4 | 22 |
 | `boss` | one-off at 4:00 | 800 | 75 | 30 | 0 | 40 |
+| `spore` (stage 2 walker, slice 17) | walker | 24 | 65 | 10 | 1 | 14 |
+| `wolf` (stage 2 swarmer, leaps) | swarmer | 14 | 120 | 7 | 1 | 11 |
+| `bigfoot` (stage 2 brute; elite 880 HP) | brute | 110 | 55 | 18 | 4 | 24 |
 
 - Walker and swarmer die to one L1 Bolt hit (10 dmg); brute takes five.
 - Boss: a plain chaser in the MVP (no special attacks). The first bolt of every shot aims at the boss while it is alive and within range; the other bolts take regular enemies. A bolt aimed at the boss passes through regular enemies and hits only the boss (slice 09). Never recycled; if it is beyond R it is moved onto the spawn ring instead. Killing it wins the run, so it drops no XP.
@@ -484,7 +487,7 @@ Values live in `src/data/stats.ts` and `CharacterDef.baseStats` (`src/data/chara
 
 | Number | Value |
 |---|---|
-| Stages (slice 15) | 1 Prontera Culvert (Tarou / Thief Bug / Thief Bug Male = walker / swarmer / brute numbers), 2 placeholder "Stage 2" (MVP enemies, green ground) until phase 17 |
+| Stages (slice 15, 17) | 1 Prontera Culvert (Tarou / Thief Bug / Thief Bug Male = walker / swarmer / brute numbers), 2 Payon Forest (slice 17: Spore / Wolf / Bigfoot, §2; forest ground, `forest` music, stage 1 waves and events, gem XP ×3, placeholder MVP boss until phase 18) |
 | Stage boss | MVP boss (800 HP) at stage time 4:00, until phase 16 |
 | Enrage | stage time 5:00 with the boss alive: boss speed and contact damage ×1.3, spawns/s ×1.5 (max alive unchanged); no time loss |
 | Transition | boss kill → enemies and gems released (gem XP credited through the gem path, INT applies), "Stage clear" 2000 ms, then the next stage loads (stage time 0) with its name banner for 1500 ms while spawning runs |

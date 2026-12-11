@@ -47,8 +47,8 @@ export const SFX: Readonly<Record<SfxKey, SfxDef>> = {
   lose: { path: sfxPath('lose'), volume: 0.5, minGapMs: 0, voices: 1 },
 };
 
-/** The three music tracks. */
-export const MUSIC_TRACKS = ['menu', 'battle', 'boss'] as const;
+/** The music tracks. */
+export const MUSIC_TRACKS = ['menu', 'battle', 'boss', 'forest'] as const;
 
 /** Name of a music track (also its Phaser audio cache key). */
 export type MusicTrack = (typeof MUSIC_TRACKS)[number];
@@ -64,7 +64,7 @@ export interface MusicDef {
   loop: boolean;
 }
 
-/** Music table: town on the menu, battle during the run, battle 2 once the boss appears. */
+/** Music table: town on the menu, battle during the run, battle 2 once the boss appears, the shrine track in Payon Forest. */
 export const MUSIC: Readonly<Record<MusicTrack, MusicDef>> = {
   menu: { key: 'menu', path: 'assets/audio/music/rpgchip03_town.ogg', volume: 0.35, loop: true },
   battle: {
@@ -79,13 +79,19 @@ export const MUSIC: Readonly<Record<MusicTrack, MusicDef>> = {
     volume: 0.35,
     loop: true,
   },
+  forest: {
+    key: 'forest',
+    path: 'assets/audio/music/rpgchip07_the_shrine_of_mysteries.ogg',
+    volume: 0.35,
+    loop: true,
+  },
 };
 
 /** Music fade durations in ms. */
 export const MUSIC_FADES = {
   /** Silence to town when the menu opens. */
   menuInMs: 1500,
-  /** Crossfade to battle when the run starts. */
+  /** Crossfade to a stage track (battle, forest) when the run or a stage starts. */
   toBattleMs: 2500,
   /** Crossfade from battle to boss when the boss spawns. */
   toBossMs: 4000,

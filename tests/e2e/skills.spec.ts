@@ -5,7 +5,7 @@ import { expect, test } from './helpers/test';
 const waitMusicLoaded = (p: Page) =>
   p.waitForFunction(() => {
     const loaded = window.__test?.state().audio?.loaded ?? [];
-    return ['menu', 'battle', 'boss'].every((key) => loaded.includes(key));
+    return ['menu', 'battle', 'boss', 'forest'].every((key) => loaded.includes(key));
   });
 
 // Local shapes of the slice 04 hook API and state additions (see docs/slices/04-skills.md).

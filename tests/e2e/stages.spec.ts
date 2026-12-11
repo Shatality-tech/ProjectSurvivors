@@ -31,9 +31,9 @@ const NAME_FRAMES = 90;
 const BOSS_FRAMES = 14400; // 240000 ms
 const ENRAGE_FRAMES = 18000; // 300000 ms
 const CULVERT_GROUND = 0x763b36;
-const FIELD_GROUND = 0x2c4a34;
+const FOREST_GROUND = 0x2c4a34;
 const STAGE_1_IDS = ['tarou', 'thiefBug', 'thiefBugMale'];
-const STAGE_2_IDS = ['walker', 'swarmer', 'brute'];
+const STAGE_2_IDS = ['spore', 'wolf', 'bigfoot'];
 
 /** Spawns a boss with 1 HP; it dies to the first Fire Bolt hit. Returns the spawn count. */
 const spawnWeakBoss = (page: Page, x = 250, y = 0) =>
@@ -358,24 +358,24 @@ test.describe('AC-4: transition', () => {
     s = await state(page);
     expect(s.stage).toEqual({
       index: 2,
-      id: 'placeholderField',
-      name: 'Stage 2',
+      id: 'payonForest',
+      name: 'Payon Forest',
       stageMs: 0,
       enraged: false,
       transition: 'name',
       maxAlive: 20,
     });
-    expect(s.stageBanner).toBe('Stage 2');
-    expect(s.hud!.stage).toBe('Stage 2');
+    expect(s.stageBanner).toBe('Payon Forest');
+    expect(s.hud!.stage).toBe('Payon Forest');
     const art = (await page.evaluate(() => window.__test!.state())) as unknown as {
       art: { groundSample: number };
     };
-    expect(art.art.groundSample).toBe(FIELD_GROUND);
+    expect(art.art.groundSample).toBe(FOREST_GROUND);
 
     await stepFrames(page, NAME_FRAMES - 1);
     s = await state(page);
     expect(s.stage.transition).toBe('name');
-    expect(s.stageBanner).toBe('Stage 2');
+    expect(s.stageBanner).toBe('Payon Forest');
     await stepFrames(page, 1);
     s = await state(page);
     expect(s.stage.transition).toBeNull();
@@ -386,13 +386,13 @@ test.describe('AC-4: transition', () => {
 
   test('AC-4: the stage music plays after the transition', async ({ page }) => {
     await setupBossKill(page, 1);
-    await waitLoaded(page, ['battle', 'boss']);
+    await waitLoaded(page, ['battle', 'boss', 'forest']);
     await stepUntilClear(page);
     await setSkills(page, false);
     await stepFrames(page, CLEAR_FRAMES);
     await pickMvpCard(page); // slice 16d
     await stepFrames(page, 1);
-    expect((await fullState(page)).audio!.music.current).toBe('battle');
+    expect((await fullState(page)).audio!.music.current).toBe('forest');
   });
 
   test('AC-4: the run clock never pauses for the transition', async ({ page }) => {
@@ -521,19 +521,19 @@ test.describe('AC-6: setStage hook and HUD', () => {
     const s = await state(page);
     expect(s.stage).toEqual({
       index: 2,
-      id: 'placeholderField',
-      name: 'Stage 2',
+      id: 'payonForest',
+      name: 'Payon Forest',
       stageMs: 0,
       enraged: false,
       transition: null,
       maxAlive: 20,
     });
     expect(s.stageBanner).toBeNull();
-    expect(s.hud!.stage).toBe('Stage 2');
+    expect(s.hud!.stage).toBe('Payon Forest');
     const art = (await page.evaluate(() => window.__test!.state())) as unknown as {
       art: { groundSample: number };
     };
-    expect(art.art.groundSample).toBe(FIELD_GROUND);
+    expect(art.art.groundSample).toBe(FOREST_GROUND);
   });
 
   test('AC-6: setStage(1) goes back to the culvert ground', async ({ page }) => {

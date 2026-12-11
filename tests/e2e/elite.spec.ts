@@ -17,6 +17,7 @@ import {
 // tests turn spawning on for one frame at the due time. Stage 1 elite: Thief Bug Male, 50 x 8 HP.
 
 const ELITE_HP = 400;
+const STAGE_2_ELITE_HP = 880; // Bigfoot 110 x 8
 const GOLD = 0xffc83c;
 const SPAWN_RING = 600;
 
@@ -181,8 +182,8 @@ test.describe('AC-1: elite', () => {
     await pulseSpawning(page);
     s = await read(page);
     expect(s.elite).toMatchObject({ spawned: true, alive: true });
-    // Stage 2's brute is the placeholder `brute` (HP 50 x 8).
-    expect(s.elite.maxHp).toBe(ELITE_HP);
+    // Stage 2's brute is the Bigfoot (HP 110 x 8 = 880).
+    expect(s.elite.maxHp).toBe(STAGE_2_ELITE_HP);
   });
 
   test('AC-1: a stage clear loads the next stage with a fresh elite flag', async ({ page }) => {

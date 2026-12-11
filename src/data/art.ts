@@ -38,6 +38,10 @@ export const ENEMY_ART: Readonly<Record<EnemyId, SpriteArt>> = {
   thiefBug: { frame: 122, size: 24, facesRight: false },
   thiefBugMale: { frame: 122, size: 48, facesRight: false },
   goldenThiefBug: { frame: 122, size: 80, facesRight: false, tint: 0xe0b030 },
+  // Payon Forest (temporary looks until phase 40): the tinted slime, the grey beast, the furry brute.
+  spore: { frame: 108, size: 32, facesRight: false, tint: 0xc8783c },
+  wolf: { frame: 124, size: 24, facesRight: false },
+  bigfoot: { frame: 111, size: 48, facesRight: false },
 };
 
 /** Orbit blade art (sword). The tile points up; each blade is rotated to point away from the player. */
@@ -87,7 +91,7 @@ export const BUFF_ICON_ART: Readonly<
 export const GROUND_ART = {
   tileFrames: [0, 12, 24],
   /**
-   * Exact RGB swaps of the field ground (`GROUND_RECOLORS.field`): the pack's brown floor, rock
+   * Exact RGB swaps of the forest ground (`GROUND_RECOLORS.forest`): the pack's brown floor, rock
    * outline and rock highlight become a dark forest green. Greys stay.
    */
   recolor: [
@@ -117,14 +121,14 @@ export const GROUND_ART = {
 } as const;
 
 /** The grounds a stage can use; one texture each. */
-export type GroundId = 'culvert' | 'field';
+export type GroundId = 'culvert' | 'forest';
 
 /** RGB swaps applied to each ground at boot. The culvert keeps the pack's own brown-grey floor. */
 export const GROUND_RECOLORS: Readonly<
   Record<GroundId, readonly { readonly from: number; readonly to: number }[]>
 > = {
   culvert: [],
-  field: GROUND_ART.recolor,
+  forest: GROUND_ART.recolor,
 };
 
 /**

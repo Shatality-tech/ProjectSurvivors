@@ -68,13 +68,20 @@ describe('audio data (slice 12)', () => {
     }
   });
 
-  it('AC-1: the three music tracks have a path, volume 0.35 and loop true', () => {
-    expect([...MUSIC_TRACKS]).toEqual(['menu', 'battle', 'boss']);
+  it('AC-1: the four music tracks have a path, volume 0.35 and loop true', () => {
+    expect([...MUSIC_TRACKS]).toEqual(['menu', 'battle', 'boss', 'forest']);
     for (const track of MUSIC_TRACKS) {
       expect(MUSIC[track].path.startsWith('assets/audio/')).toBe(true);
       expect(MUSIC[track].volume).toBe(0.35);
       expect(MUSIC[track].loop).toBe(true);
     }
+  });
+
+  it('AC-1: the forest track is the shrine of mysteries chiptune, looped at 0.35 (slice 17)', () => {
+    expect(MUSIC.forest.key).toBe('forest');
+    expect(MUSIC.forest.path).toBe('assets/audio/music/rpgchip07_the_shrine_of_mysteries.ogg');
+    expect(MUSIC.forest.volume).toBe(0.35);
+    expect(MUSIC.forest.loop).toBe(true);
   });
 
   it('AC-1: the four fade durations are 1500 / 2500 / 4000 / 1500 ms', () => {

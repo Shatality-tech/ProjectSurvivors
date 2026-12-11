@@ -1,11 +1,15 @@
-import { CHARGE_TUNING } from '../data/enemies';
 import { WAVE_EVENT_TUNING } from '../data/waveEvents';
 import { STATUS_TUNING } from '../data/statuses';
 import type { Player } from '../player/Player';
 import type { Vec2 } from '../shared/vec2';
 import type { Enemy } from './Enemy';
 import { bossSpeedFactor, runningSkill, type BossBrain } from './rules/bossMachine';
-import { cancelCharge, startChargeClock, stepCharge } from './rules/chargeBehaviour';
+import {
+  cancelCharge,
+  startChargeClock,
+  stepCharge,
+  type ChargeTuning,
+} from './rules/chargeBehaviour';
 import { chaseVelocity } from './rules/enemyMotion';
 import { motionMode, wanderVelocity } from './rules/statusMotion';
 
@@ -35,10 +39,11 @@ export class EnemyMotion {
       enemy.setVelocity(enemy.crossDirX * crossSpeed, enemy.crossDirY * crossSpeed);
       return;
     }
-    const charges = enemy.def.behaviour === 'charge' && !enemy.crossing;
-    if (charges) startChargeClock(enemy.charge, nowMs, CHARGE_TUNING);
+    const tuning = enemy.def.charge;
+    const charges = tuning !== null && !enemy.crossing;
+    if (charges) startChargeClock(enemy.charge, nowMs, tuning);
     if (charges && mode !== 'chase') {
-      if (cancelCharge(enemy.charge, nowMs, CHARGE_TUNING) === 'cancel') this.cancels++;
+      if (cancelCharge(enemy.charge, nowMs, tuning) === 'cancel') this.cancels++;
     }
     switch (mode) {
       case 'pushed':
@@ -58,7 +63,7 @@ export class EnemyMotion {
         enemy.setVelocity(this.scratch.x, this.scratch.y);
         return;
       case 'chase':
-        if (charges) this.stepChargeCycle(enemy, nowMs);
+        if (charges) this.stepChargeCycle(enemy, nowMs, tuning);
         this.setChargeOrChaseVelocity(enemy, nowMs);
         return;
     }
@@ -96,13 +101,13 @@ export class EnemyMotion {
     return true;
   }
 
-  private stepChargeCycle(enemy: Enemy, nowMs: number): void {
+  private stepChargeCycle(enemy: Enemy, nowMs: number, tuning: ChargeTuning): void {
     const event = stepCharge(
       enemy.charge,
       nowMs,
       this.player.x - enemy.x,
       this.player.y - enemy.y,
-      CHARGE_TUNING,
+      tuning,
     );
     if (event === 'dash') this.charges++;
   }
@@ -112,10 +117,9 @@ export class EnemyMotion {
     if (charge.phase === 'windup') {
       enemy.setVelocity(0, 0);
     } else if (charge.phase === 'dash') {
-      enemy.setVelocity(
-        charge.dirX * CHARGE_TUNING.dashSpeed,
-        charge.dirY * CHARGE_TUNING.dashSpeed,
-      );
+      // A dash only starts for an enemy with a tuning, and a def never changes while pooled.
+      const dashSpeed = enemy.def.charge?.dashSpeed ?? 0;
+      enemy.setVelocity(charge.dirX * dashSpeed, charge.dirY * dashSpeed);
     } else {
       this.setChaseVelocity(enemy, nowMs);
     }

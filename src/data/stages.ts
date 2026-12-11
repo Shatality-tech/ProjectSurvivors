@@ -8,7 +8,7 @@ import { WAVE_EVENTS } from './waveEvents';
 import { BOSS_SPAWN_MS, ENRAGE_AT_MS, WAVES } from './waves';
 
 /** Identifier of a stage. */
-export type StageId = 'pronteraCulvert' | 'placeholderField';
+export type StageId = 'pronteraCulvert' | 'payonForest';
 
 /** One stage of a run: its look, sound, roster, wave table and boss timing (times are stage ms). */
 export interface StageDef {
@@ -33,8 +33,8 @@ export interface StageDef {
 }
 
 /**
- * The stages in order; the last one's boss wins the run. Stage 2 is a placeholder (the MVP
- * enemies on the green field) until phase 17 replaces it with Payon Forest.
+ * The stages in order; the last one's boss wins the run. Stage 2 is Payon Forest; its boss is still
+ * the placeholder boss until phase 18 (Eddga).
  */
 export const STAGES: readonly StageDef[] = [
   {
@@ -52,11 +52,11 @@ export const STAGES: readonly StageDef[] = [
     mvpCard: 'goldenThiefBugCard',
   },
   {
-    id: 'placeholderField',
-    name: 'Stage 2',
-    ground: 'field',
-    music: 'battle',
-    roster: { walker: 'walker', swarmer: 'swarmer', brute: 'brute' },
+    id: 'payonForest',
+    name: 'Payon Forest',
+    ground: 'forest',
+    music: 'forest',
+    roster: { walker: 'spore', swarmer: 'wolf', brute: 'bigfoot' },
     waves: WAVES,
     bossId: 'boss',
     bossAtMs: BOSS_SPAWN_MS,

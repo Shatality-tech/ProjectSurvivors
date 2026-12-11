@@ -135,7 +135,7 @@ test.describe('AC-2: the chest opens after the clear', () => {
     const s = await state(page);
     expect(s.stage.index).toBe(2);
     expect(s.stage.transition).toBe('name');
-    expect(s.stageBanner).toBe('Stage 2');
+    expect(s.stageBanner).toBe('Payon Forest');
     expect(s.overlay).toBeNull();
     expect(s.paused).toBe(false);
     expect((await mvpState(page)).levelUp).toBeNull();

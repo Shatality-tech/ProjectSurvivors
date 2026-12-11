@@ -267,8 +267,9 @@ const SFX_INDEX = Object.fromEntries(SFX_KEYS.map((key, index) => [key, index]))
 
 function fadeMsFor(track: MusicTrack): number {
   if (track === 'menu') return MUSIC_FADES.menuInMs;
-  if (track === 'battle') return MUSIC_FADES.toBattleMs;
-  return MUSIC_FADES.toBossMs;
+  if (track === 'boss') return MUSIC_FADES.toBossMs;
+  // Every stage track (battle, forest, ...) fades in like the battle track.
+  return MUSIC_FADES.toBattleMs;
 }
 
 let instance: AudioDirector | null = null;

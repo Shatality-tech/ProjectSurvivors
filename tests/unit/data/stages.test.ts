@@ -4,6 +4,7 @@ import { STAGES, STAGE_TIMING } from '../../../src/data/stages';
 import { WORLD } from '../../../src/data/world';
 import { eventCount } from '../../../src/enemies/rules/waveEvents';
 import { BOSS_SPAWN_MS, ENRAGE_AT_MS, WAVES } from '../../../src/data/waves';
+import { WAVE_EVENTS } from '../../../src/data/waveEvents';
 import { stageAt } from '../../../src/run/rules/stageFlow';
 
 // Slice 15 (docs/slices/15-stage-engine-prontera-culvert.md) AC-1: the stage table.
@@ -13,7 +14,7 @@ const ROLES = ['walker', 'swarmer', 'brute'] as const;
 describe('AC-1: stage table', () => {
   it('AC-1: has 2 stages, ids unique and in order', () => {
     expect(STAGES).toHaveLength(2);
-    expect(STAGES.map((stage) => stage.id)).toEqual(['pronteraCulvert', 'placeholderField']);
+    expect(STAGES.map((stage) => stage.id)).toEqual(['pronteraCulvert', 'payonForest']);
     expect(new Set(STAGES.map((stage) => stage.id)).size).toBe(STAGES.length);
   });
 
@@ -32,10 +33,18 @@ describe('AC-1: stage table', () => {
     });
   });
 
-  it('AC-1: stage 2 is the placeholder: the MVP walker, swarmer, brute on the field ground', () => {
+  it('AC-1: stage 2 is Payon Forest: Spore, Wolf, Bigfoot on the forest ground with the forest music', () => {
     const stage = stageAt(STAGES, 2);
-    expect(stage.roster).toEqual({ walker: 'walker', swarmer: 'swarmer', brute: 'brute' });
-    expect(stage.ground).toBe('field');
+    expect(stage.id).toBe('payonForest');
+    expect(stage.name).toBe('Payon Forest');
+    expect(stage.roster).toEqual({ walker: 'spore', swarmer: 'wolf', brute: 'bigfoot' });
+    expect(stage.ground).toBe('forest');
+    expect(stage.music).toBe('forest');
+    expect(stage.bossId).toBe('boss');
+    expect(stage.gemXpScale).toBe(3);
+    expect(stage.mvpCard).toBeNull();
+    expect(stage.waves).toBe(WAVES);
+    expect(stage.events).toBe(WAVE_EVENTS);
   });
 
   it('AC-1: every roster id exists in ENEMIES and has the role of its roster slot', () => {
@@ -77,7 +86,7 @@ describe('AC-1: stage table', () => {
   });
 
   it('AC-5: the last stage exists and is stage 2', () => {
-    expect(stageAt(STAGES, STAGES.length).id).toBe('placeholderField');
+    expect(stageAt(STAGES, STAGES.length).id).toBe('payonForest');
     expect(() => stageAt(STAGES, STAGES.length + 1)).toThrow(RangeError);
   });
 });
@@ -104,6 +113,9 @@ describe('AC-1: EnemyDef.role', () => {
     thiefBug: 'swarmer',
     thiefBugMale: 'brute',
     goldenThiefBug: 'boss',
+    spore: 'walker',
+    wolf: 'swarmer',
+    bigfoot: 'brute',
   };
 
   it('AC-1: every enemy has the expected role', () => {
@@ -112,7 +124,7 @@ describe('AC-1: EnemyDef.role', () => {
     }
   });
 
-  it('AC-1: ENEMIES has exactly the 8 ids', () => {
+  it('AC-1: ENEMIES has exactly the 11 ids', () => {
     expect(Object.keys(ENEMIES).sort()).toEqual(Object.keys(expected).sort());
   });
 
@@ -145,12 +157,12 @@ describe('Slice 15b AC-2: StageDef.gemXpScale', () => {
     }
   });
 
-  it('AC-2: Prontera Culvert pays 1x and the placeholder stage 2 pays 3x', () => {
+  it('AC-2: Prontera Culvert pays 1x and Payon Forest pays 3x', () => {
     expect(stageAt(STAGES, 1).gemXpScale).toBe(1);
     expect(stageAt(STAGES, 2).gemXpScale).toBe(3);
   });
 
-  it('AC-2: scaled gem values are integers (walker 3, brute 12 on stage 2)', () => {
+  it('AC-2: scaled gem values are integers (spore 3, bigfoot 12 on stage 2)', () => {
     const stage = stageAt(STAGES, 2);
     expect(ENEMIES[stage.roster.walker].xp * stage.gemXpScale).toBe(3);
     expect(ENEMIES[stage.roster.brute].xp * stage.gemXpScale).toBe(12);
@@ -203,13 +215,17 @@ describe('Slice 44b AC-1: StageDef.events (wave events)', () => {
     }
   });
 
-  it('AC-1: every swarm role resolves to a roster enemy that is a chaser, on every stage', () => {
+  // Slice 17: stage 2's swarmer is the Wolf, which leaps (behaviour 'charge'). Crossing swarm
+  // members never charge (EnemyMotion skips the charge for them; payonForest.spec AC-4 checks it).
+  it('AC-1: every swarm role resolves to a roster enemy that is a chaser or has a charge tuning (crossing members never charge), on every stage', () => {
     for (const stage of STAGES) {
       for (const event of stage.events) {
         const id = stage.roster[event.role];
         expect(ENEMIES[id], stage.id).toBeDefined();
-        if (event.kind === 'swarm')
-          expect(ENEMIES[id].behaviour, `${stage.id} ${id}`).toBe('chase');
+        if (event.kind === 'swarm') {
+          const def = ENEMIES[id];
+          expect(def.behaviour === 'chase' || def.charge !== null, `${stage.id} ${id}`).toBe(true);
+        }
       }
     }
   });

@@ -21,6 +21,9 @@ const ALL_ENEMY_IDS: EnemyId[] = [
   'thiefBug',
   'thiefBugMale',
   'goldenThiefBug', // slice 16: the stage 1 boss
+  'spore', // slice 17: Payon Forest
+  'wolf',
+  'bigfoot',
 ];
 const creatures: { name: string; art: { frame: number; size: number }; radius: number }[] = [
   { name: 'player', art: PLAYER_ART, radius: PLAYER.radius },
@@ -33,7 +36,7 @@ describe('AC-1: art data', () => {
     expect(SHEET.tileSize).toBe(16);
   });
 
-  it('AC-1: ENEMY_ART has one entry per enemy type (all 8)', () => {
+  it('AC-1: ENEMY_ART has one entry per enemy type (all 11)', () => {
     expect(Object.keys(ENEMY_ART).sort()).toEqual([...ALL_ENEMY_IDS].sort());
   });
 
@@ -67,6 +70,13 @@ describe('AC-1: art data', () => {
     expect([ENEMY_ART.brute.frame, ENEMY_ART.brute.size]).toEqual([109, 48]);
     expect([ENEMY_ART.boss.frame, ENEMY_ART.boss.size]).toEqual([110, 80]);
     expect([ORBIT_BLADE_ART.frame, ORBIT_BLADE_ART.size]).toEqual([104, 28]);
+  });
+
+  it('AC-1: Payon Forest art (slice 17): spore 108 at 32 tinted 0xc8783c, wolf 124 at 24, bigfoot 111 at 48', () => {
+    expect([ENEMY_ART.spore.frame, ENEMY_ART.spore.size]).toEqual([108, 32]);
+    expect(ENEMY_ART.spore.tint).toBe(0xc8783c);
+    expect([ENEMY_ART.wolf.frame, ENEMY_ART.wolf.size]).toEqual([124, 24]);
+    expect([ENEMY_ART.bigfoot.frame, ENEMY_ART.bigfoot.size]).toEqual([111, 48]);
   });
 
   it('AC-1: facesRight per the plan (wizard, slime, ghost left; cyclops, demon right)', () => {
@@ -146,8 +156,8 @@ describe('AC-7: recoloured ground and gem', () => {
 });
 
 describe('AC-1: per-ground recolours (slice 15)', () => {
-  it('AC-1: the culvert keeps the pack floor (no swaps) and the field uses the green swaps', () => {
+  it('AC-1: the culvert keeps the pack floor (no swaps) and the forest uses the green swaps', () => {
     expect(GROUND_RECOLORS.culvert).toEqual([]);
-    expect(GROUND_RECOLORS.field).toEqual(GROUND_ART.recolor);
+    expect(GROUND_RECOLORS.forest).toEqual(GROUND_ART.recolor);
   });
 });

@@ -1,3 +1,4 @@
+import type { ChargeTuning } from '../enemies/rules/chargeBehaviour';
 import type { EnemyRole } from '../enemies/rules/waveSchedule';
 import type { TargetSize } from '../skills/rules/skillTypes';
 
@@ -10,7 +11,10 @@ export type EnemyId =
   | 'tarou'
   | 'thiefBug'
   | 'thiefBugMale'
-  | 'goldenThiefBug';
+  | 'goldenThiefBug'
+  | 'spore'
+  | 'wolf'
+  | 'bigfoot';
 
 /** How an enemy moves: `chase` walks at the player; `charge` adds the wind-up and dash cycle on top. */
 export type EnemyBehaviour = 'chase' | 'charge';
@@ -31,13 +35,15 @@ export interface EnemyDef {
   readonly color: number;
   /** Movement behaviour; every def states it. The boss never uses a behaviour. */
   readonly behaviour: EnemyBehaviour;
+  /** Charge cycle numbers: present exactly when `behaviour` is `'charge'`, null otherwise. */
+  readonly charge: ChargeTuning | null;
 }
 
 /**
- * Charge cycle of `behaviour: 'charge'` enemies (docs/design-numbers.md section 2): times in ms,
- * distances in px, dash speed in px/s (360 px/s for 500 ms is a 180 px dash).
+ * Thief Bug Male's charge cycle (docs/design-numbers.md section 2): times in ms, distances in px,
+ * dash speed in px/s (360 px/s for 500 ms is a 180 px dash).
  */
-export const CHARGE_TUNING = {
+export const THIEF_BUG_MALE_CHARGE: ChargeTuning = {
   rangePx: 200,
   minRangePx: 60,
   windupMs: 600,
@@ -45,7 +51,18 @@ export const CHARGE_TUNING = {
   dashMs: 500,
   cooldownMs: 4000,
   firstDelayMs: 1500,
-} as const;
+};
+
+/** The Wolf's leap: a shorter crouch and a quicker, shorter pounce (135 px) than the Thief Bug Male. */
+export const WOLF_LEAP: ChargeTuning = {
+  rangePx: 160,
+  minRangePx: 40,
+  windupMs: 400,
+  dashSpeed: 450,
+  dashMs: 300,
+  cooldownMs: 3000,
+  firstDelayMs: 1000,
+};
 
 /**
  * Fusion of spawns due at the alive cap (docs/design-numbers.md section 4): an enemy takes at most
@@ -66,6 +83,7 @@ export const ENEMIES: Readonly<Record<EnemyId, EnemyDef>> = {
     size: 'small',
     color: 0xc0504d,
     behaviour: 'chase',
+    charge: null,
   },
   swarmer: {
     id: 'swarmer',
@@ -78,6 +96,7 @@ export const ENEMIES: Readonly<Record<EnemyId, EnemyDef>> = {
     size: 'small',
     color: 0x9b59b6,
     behaviour: 'chase',
+    charge: null,
   },
   brute: {
     id: 'brute',
@@ -90,6 +109,7 @@ export const ENEMIES: Readonly<Record<EnemyId, EnemyDef>> = {
     size: 'medium',
     color: 0x4f7f4f,
     behaviour: 'chase',
+    charge: null,
   },
   boss: {
     id: 'boss',
@@ -102,6 +122,7 @@ export const ENEMIES: Readonly<Record<EnemyId, EnemyDef>> = {
     size: 'large',
     color: 0x8b1a1a,
     behaviour: 'chase',
+    charge: null,
   },
   // Prontera Culvert roster (slice 15): the walker, swarmer and brute numbers copied exactly (colours differ: the
   // placeholder fills must be distinct), so
@@ -117,6 +138,7 @@ export const ENEMIES: Readonly<Record<EnemyId, EnemyDef>> = {
     size: 'small',
     color: 0xb8734a,
     behaviour: 'chase',
+    charge: null,
   },
   thiefBug: {
     id: 'thiefBug',
@@ -129,6 +151,7 @@ export const ENEMIES: Readonly<Record<EnemyId, EnemyDef>> = {
     size: 'small',
     color: 0x7d5a3c,
     behaviour: 'chase',
+    charge: null,
   },
   thiefBugMale: {
     id: 'thiefBugMale',
@@ -141,6 +164,7 @@ export const ENEMIES: Readonly<Record<EnemyId, EnemyDef>> = {
     size: 'medium',
     color: 0x5a4630,
     behaviour: 'charge',
+    charge: THIEF_BUG_MALE_CHARGE,
   },
   // Stage 1 boss (slice 16): today's boss numbers; its skills live in `data/bosses.ts`.
   goldenThiefBug: {
@@ -154,6 +178,47 @@ export const ENEMIES: Readonly<Record<EnemyId, EnemyDef>> = {
     size: 'large',
     color: 0xe0b030,
     behaviour: 'chase',
+    charge: null,
+  },
+  // Payon Forest roster (slice 17): about 2.2x the culvert's HP.
+  spore: {
+    id: 'spore',
+    role: 'walker',
+    hp: 24,
+    speed: 65,
+    contactDamage: 10,
+    xp: 1,
+    radius: 14,
+    size: 'medium',
+    color: 0xc8783c,
+    behaviour: 'chase',
+    charge: null,
+  },
+  wolf: {
+    id: 'wolf',
+    role: 'swarmer',
+    hp: 14,
+    speed: 120,
+    contactDamage: 7,
+    xp: 1,
+    radius: 11,
+    size: 'medium',
+    color: 0x8a8f99,
+    behaviour: 'charge',
+    charge: WOLF_LEAP,
+  },
+  bigfoot: {
+    id: 'bigfoot',
+    role: 'brute',
+    hp: 110,
+    speed: 55,
+    contactDamage: 18,
+    xp: 4,
+    radius: 24,
+    size: 'large',
+    color: 0x6b4a2e,
+    behaviour: 'chase',
+    charge: null,
   },
 };
 

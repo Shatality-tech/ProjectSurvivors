@@ -1,5 +1,4 @@
 import type Phaser from 'phaser';
-import { CHARGE_TUNING } from '../data/enemies';
 import { CHARGE_LOOK } from '../data/feel';
 import { STATUS_LOOKS } from '../data/statusLooks';
 import type { EnemySystem } from '../enemies/EnemySystem';
@@ -9,9 +8,6 @@ import { NO_STATUS_TINT, statusTintFor } from './rules/statusLooks';
 
 /** Above the enemies (0) so the line reads in a crowd, below the ice blocks (0.7), the player (1) and the damage numbers. */
 const LINE_DEPTH = 0.5;
-
-/** Length of the dash in px: the ground line is drawn this long. */
-const DASH_LENGTH_PX = (CHARGE_TUNING.dashSpeed * CHARGE_TUNING.dashMs) / 1000;
 
 /**
  * Temporary look of the charge wind-up: a red-orange tint pulse on the enemy and a thin ground line
@@ -54,7 +50,8 @@ export class ChargeLookSystem {
     for (let slot = 0; slot < members.length; slot++) {
       const enemy = members[slot]!;
       const line = this.lines[slot]!;
-      if (!enemy.active || enemy.charge.phase !== 'windup') {
+      const tuning = enemy.def.charge;
+      if (!enemy.active || enemy.charge.phase !== 'windup' || tuning === null) {
         if (line.visible) line.setVisible(false);
         continue;
       }
@@ -68,7 +65,8 @@ export class ChargeLookSystem {
       }
       line.setPosition(enemy.x, enemy.y);
       line.setRotation(Math.atan2(enemy.charge.dirY, enemy.charge.dirX));
-      line.setDisplaySize(DASH_LENGTH_PX, CHARGE_LOOK.lineWidthPx);
+      // The ground line is as long as this enemy's dash.
+      line.setDisplaySize((tuning.dashSpeed * tuning.dashMs) / 1000, CHARGE_LOOK.lineWidthPx);
       if (!line.visible) line.setVisible(true);
     }
   }

@@ -9,6 +9,7 @@ Every file under `public/assets/` needs one row here. `npm run check:assets` fai
 | public/assets/audio/music/rpgchip03_town.ogg | https://opengameart.org/content/15-melodic-rpg-chiptunes | Aureolus_Omicron | CC0 1.0 | 2026-11-30 | none (from 15_melodic_rpg_chiptunes_ogg.zip; license per the OpenGameArt page, confirmed by the owner) |
 | public/assets/audio/music/rpgchip13_battle_1.ogg | https://opengameart.org/content/15-melodic-rpg-chiptunes | Aureolus_Omicron | CC0 1.0 | 2026-11-30 | none (from 15_melodic_rpg_chiptunes_ogg.zip; license per the OpenGameArt page, confirmed by the owner) |
 | public/assets/audio/music/rpgchip14_battle_2.ogg | https://opengameart.org/content/15-melodic-rpg-chiptunes | Aureolus_Omicron | CC0 1.0 | 2026-11-30 | none (from 15_melodic_rpg_chiptunes_ogg.zip; license per the OpenGameArt page, confirmed by the owner) |
+| public/assets/audio/music/rpgchip07_the_shrine_of_mysteries.ogg | https://opengameart.org/content/15-melodic-rpg-chiptunes | Aureolus_Omicron | CC0 1.0 | 2026-12-11 | none (from 15_melodic_rpg_chiptunes_ogg.zip; license per the OpenGameArt page, confirmed by the owner) |
 | public/assets/audio/sfx/shoot.wav | scripts/gen-sfx.mjs (this repo) | Project Survivors (generated) | CC0 1.0 | 2026-11-30 | generated |
 | public/assets/audio/sfx/hit.wav | scripts/gen-sfx.mjs (this repo) | Project Survivors (generated) | CC0 1.0 | 2026-11-30 | generated |
 | public/assets/audio/sfx/kill.wav | scripts/gen-sfx.mjs (this repo) | Project Survivors (generated) | CC0 1.0 | 2026-11-30 | generated |

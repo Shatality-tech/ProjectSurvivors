@@ -62,7 +62,7 @@ export const CHARACTER_TEXTURE_KEYS: Readonly<Record<CharacterId, string>> = {
 /** Ground texture key per ground (one TileSprite texture each, drawn at boot). */
 export const GROUND_TEXTURE_KEYS: Readonly<Record<GroundId, string>> = {
   culvert: 'ground-culvert',
-  field: 'ground-field',
+  forest: 'ground-forest',
 };
 
 /** Texture key per enemy type. Precomputed so spawning never builds a string. */

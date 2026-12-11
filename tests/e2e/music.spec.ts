@@ -14,6 +14,7 @@ import {
   type MusicName,
 } from './helpers/audio';
 import { grantXp, setInvincible } from './helpers/runHooks';
+import { setStage } from './helpers/waves';
 
 // Slice 12 AC-5: music flow. Fades run on game steps (FRAME_MS under step()), so timings are exact
 // up to one frame. Real-time waits only: before ready (menu) and for background loading.
@@ -142,6 +143,31 @@ test('AC-5: boss: the switch happens on the next frame, crossfades over 4 s with
   m = await music(page);
   expect(m.tracks.boss.volume).toBeCloseTo(MUSIC_VOLUME, 2);
   expect(m.tracks.battle.playing).toBe(false);
+});
+
+test('AC-2 (review): the forest track crossfades in over the battle fade, not the boss fade', async ({
+  page,
+}) => {
+  // Slice 17: a stage track (not menu, not boss) fades with MUSIC_FADES.toBattleMs (2.5 s).
+  await openFullBattle(page);
+  await waitLoaded(page, ['forest']);
+  await setStage(page, 2);
+  await step(page, 17);
+  let m = await music(page);
+  expect(m.current).toBe('forest');
+  expect(m.tracks.forest.playing).toBe(true);
+
+  await step(page, 1250);
+  m = await music(page);
+  expect(m.tracks.battle.volume).toBeGreaterThan(0.05);
+  expect(m.tracks.forest.volume).toBeGreaterThan(0.05);
+  expectEqualPower(m.tracks.battle.volume, m.tracks.forest.volume);
+
+  await step(page, 1267);
+  m = await music(page);
+  expect(m.tracks.forest.volume).toBeCloseTo(MUSIC_VOLUME, 2);
+  expect(m.tracks.battle.playing).toBe(false);
+  expect(m.fading).toBe(false);
 });
 
 test('AC-5: the fade continues during level-up (volumes move with the overlay open)', async ({

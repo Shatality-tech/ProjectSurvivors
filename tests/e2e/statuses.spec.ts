@@ -19,7 +19,7 @@ import { applyStatus, openForStatuses, statusState } from './helpers/statuses';
 const waitMusicLoaded = (p: Page) =>
   p.waitForFunction(() => {
     const loaded = window.__test?.state().audio?.loaded ?? [];
-    return ['menu', 'battle', 'boss'].every((key) => loaded.includes(key));
+    return ['menu', 'battle', 'boss', 'forest'].every((key) => loaded.includes(key));
   });
 
 const distance = (a: { x: number; y: number }, b: { x: number; y: number }) =>

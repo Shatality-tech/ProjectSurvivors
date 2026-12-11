@@ -18,7 +18,7 @@ export const SFX_KEYS = [
   'lose',
 ] as const;
 export type SfxKeyName = (typeof SFX_KEYS)[number];
-export const MUSIC_NAMES = ['menu', 'battle', 'boss'] as const;
+export const MUSIC_NAMES = ['menu', 'battle', 'boss', 'forest'] as const;
 export type MusicName = (typeof MUSIC_NAMES)[number];
 
 export const MUSIC_VOLUME = 0.35;

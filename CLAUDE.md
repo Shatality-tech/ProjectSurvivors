@@ -42,7 +42,7 @@ npm run verify        # verify:fast + build + all e2e. Must be green before a sl
 npm run verify:related -- <spec files>   # verify:fast + build + only the named e2e specs: use this while iterating and in fix rounds
 npm run test:soak     # full 5:00 soak runs + the 2:30 balance check; at the end of each phase from Phase 5, and CI
 npm run bench         # perf benchmark in headed Chromium (300 enemies; standard, statuses, knight, knightCrit scenarios; both separations); log result in docs/perf.md
-npm run balance -- <circle|roam|kite|idle> <seed> [smart|first] [inv] [--chunk ms] [--class id] [--stats str,vit,...]   # bot plays one seeded run on dist/, prints a JSON balance summary (one run at a time: fixed port 4175)
+npm run balance -- <circle|roam|kite|idle> <seed> [smart|first] [inv] [--chunk ms] [--class id] [--stats str,vit,...] [--stage n] [--level n]   # bot plays one seeded run on dist/, prints a JSON balance summary (one run at a time: fixed port 4175)
 npm run format        # Prettier write (lint runs prettier --check)
 npm run gen:sfx       # regenerate public/assets/audio/sfx/*.wav from scripts/gen-sfx.mjs (commit the result; a unit test compares)
 npm run test -- <file>          # single unit test file (use this, not bare `npx vitest`: see below)
