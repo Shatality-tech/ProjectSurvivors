@@ -120,12 +120,16 @@ export function grantXp(run: GameScene, amount: number): void {
 
 /**
  * Picks a level-up card. Error unless a level-up is open; RangeError unless 0..2, or 3 while an
- * evolution card is offered.
+ * evolution card is offered (on an MVP pick: unless an index of one of its monster cards).
  */
 export function pickUpgrade(run: GameScene, index: number): void {
   if (run.pauseState.reason !== 'levelUp') throw new Error('No level-up is open');
+  // On an MVP pick the progression system validates the index against the monster cards.
   const highestIndex = run.progression.evolutionChoice === null ? 2 : 3;
-  if (!Number.isInteger(index) || index < 0 || index > highestIndex) {
+  if (
+    !run.progression.isMvpPick &&
+    (!Number.isInteger(index) || index < 0 || index > highestIndex)
+  ) {
     throw new RangeError(`Invalid choice index: ${index}`);
   }
   run.chooseUpgrade(index);

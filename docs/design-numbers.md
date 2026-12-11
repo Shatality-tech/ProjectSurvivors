@@ -530,6 +530,19 @@ Values live in `src/data/breakBar.ts` (rules: `enemies/rules/breakBar.ts`). Firs
 - Punish skills (`PUNISH_SKILL_IDS`, derived): skills that hit (buffs excluded) and whose definition can apply no status at any level (no `statusOnHit`, `knockbackPx` 0, no launch, no finisher push, no `pullToPx`, no taunt, no buff pulse). Knight: Pierce, Spear Boomerang, Counter Attack, Hundred Spears, Death Bound; Wizard: Fire Bolt, Sight.
 - HUD: XP bar 160 × 8 at top 48 under the HP text, "Lv N" right of it; boss bar at the top centre while a stage boss is alive: HP bar 300 × 12 (top 10, red), break bar 300 × 5 (top 24, yellow; white and draining over the 3 s while broken), name under them (`BOSS_NAMES`). "Break!" text above the boss for 1 000 ms and stun stars while broken.
 
+## 32. MVP reward and cards (slice 16d, 2026-12-11)
+
+Values live in `src/data/cards.ts` (rules: `progression/rules/cards.ts`, `cardOffer.ts`). First guesses (owner approved).
+
+| Card | Effect (added to the passive bonuses) |
+|---|---|
+| Golden Thief Bug Card (stage 1 MVP card) | Magic damage taken × 0.5 (today: burn ticks 4 → 2) |
+| Thief Bug Card | +10 % move speed (of base speed) |
+| Tarou Card | −8 % cooldowns (all skills, inside the cooldown cap) |
+| Thief Bug Male Card | +10 % damage (all skills) |
+
+- MVP chest: opens when the 2 000 ms "MVP!" clear phase ends, on every stage but the last; applies up to 2 ready evolutions in data order, then offers 3 cards: the stage's `mvpCard` first, 2 drawn uniformly from the unowned rest on stream `cards` (index 9). An owned card is never offered; an empty offer resolves the pick at once.
+
 ## Resolved questions
 
 1. Boss is a plain chaser in the MVP (no special attacks); revisit in 5b.

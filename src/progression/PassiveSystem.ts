@@ -10,6 +10,7 @@ import {
 import type { GemSystem } from './GemSystem';
 import type { SkillLoadout } from '../skills/SkillLoadout';
 import type { EvolutionTracker } from './EvolutionTracker';
+import { NO_CARD_EFFECTS, cardSkillModifiers, type CardEffects } from './rules/cards';
 import { NO_STAT_EFFECTS, statSkillModifiers, type StatEffects } from './rules/stats';
 
 /**
@@ -31,6 +32,9 @@ export class PassiveSystem {
 
   /** Effects of the stat points (STR, AGI, VIT, DEX, LUK); none for a class without stats. */
   private statEffects: StatEffects = NO_STAT_EFFECTS;
+
+  /** Effects of the owned MVP cards. */
+  private cardEffects: CardEffects = NO_CARD_EFFECTS;
 
   constructor(
     private readonly player: Player,
@@ -71,6 +75,12 @@ export class PassiveSystem {
     this.apply();
   }
 
+  /** Stores the card effects and re-applies every modifier (called when a card is taken). */
+  setCardEffects(effects: CardEffects): void {
+    this.cardEffects = effects;
+    this.apply();
+  }
+
   private apply(): void {
     const effects = this.evolutions.passiveEffects(this.statEffects.intPoints);
     // An evolved passive reads 0 but its evolution keeps the Lv 5 effect.
@@ -86,12 +96,14 @@ export class PassiveSystem {
     // multiplier sum): base x (1 + 0.015) is a float off 152.25, base x 1 + base x 0.015 is exact.
     this.player.setMoveSpeed(
       stats.speed * (modifiers.moveSpeedMultiplier + effects.moveSpeedBonus) +
-        stats.speed * this.statEffects.moveSpeedBonus,
+        stats.speed * this.statEffects.moveSpeedBonus +
+        stats.speed * this.cardEffects.moveSpeedBonus,
     );
     this.loadout.setModifiers([
       ...passiveSkillModifiers(modifiers),
       ...effects.skillModifiers,
       ...statSkillModifiers(this.statEffects),
+      ...cardSkillModifiers(this.cardEffects),
     ]);
     this.gems.setPickupRadius(
       stats.gemPickupRadius *
@@ -100,5 +112,6 @@ export class PassiveSystem {
     this.player.setHpRegen(modifiers.hpRegenPerSecond + this.statEffects.hpRegenAdd);
     this.player.setMaxHp(stats.maxHp + this.statEffects.maxHpAdd);
     this.player.setRestRegen(this.evolutions.restRegen());
+    this.player.setMagicDamageTaken(this.cardEffects.magicDamageTakenFactor);
   }
 }

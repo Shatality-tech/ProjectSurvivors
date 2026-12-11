@@ -2,6 +2,7 @@ import { type Page } from '@playwright/test';
 import { expect, test } from './helpers/test';
 import { setMove, setPickup, setSkills, step } from './helpers/runHooks';
 import { setSpawning, setStage, stepFrames } from './helpers/waves';
+import { pickMvpCard } from './helpers/mvp';
 import {
   collect,
   dropPickup,
@@ -154,8 +155,11 @@ test.describe('AC-5: transition and hooks', () => {
     expect(s.pickups).toEqual([{ kind: 'redPotion', x: 400, y: 300 }]);
     expect(s.chests).toEqual([{ x: -400, y: 300 }]);
     expect(s.pickupBuffs.battleManualMs).toBeGreaterThan(0);
-    // Through the whole transition into stage 2 (2000 + 1500 ms) they are still there.
-    await stepFrames(page, 130);
+    // Through the whole transition into stage 2 (2000 ms clear, the MVP chest pick of slice 16d,
+    // 1500 ms name banner) they are still there.
+    await stepFrames(page, 120);
+    await pickMvpCard(page);
+    await stepFrames(page, 10);
     s = await read(page);
     expect(s.stage.index).toBe(2);
     expect(s.pickups).toEqual([{ kind: 'redPotion', x: 400, y: 300 }]);
@@ -170,7 +174,11 @@ test.describe('AC-5: transition and hooks', () => {
     await collect(page, 'battleManual');
     await setSkills(page, true);
     expect(await spawnEnemy(page, 'boss', 1, { x: 100, y: 0 }, 1)).toBe(1);
-    await stepFrames(page, 400);
+    // Slice 16d: the run pauses on the MVP chest after the 120 clear frames; the pick frames do not
+    // count, so 140 + 1 + 270 steps still run about 400 frames of the run clock.
+    await stepFrames(page, 140);
+    await pickMvpCard(page);
+    await stepFrames(page, 270);
     const s = await read(page);
     expect(s.stage.index).toBe(2);
     // About 400 frames (6.7 s) have run since the pickup.

@@ -1,5 +1,14 @@
 import Phaser from 'phaser';
 
+/** Banner looks: the white default and the gold MVP banner. */
+export type BannerStyle = 'default' | 'mvp';
+
+/** Text colour and size per banner style. */
+const BANNER_STYLES: Readonly<Record<BannerStyle, { color: string; fontSizePx: number }>> = {
+  default: { color: '#ffffff', fontSizePx: 32 },
+  mvp: { color: '#ffd54a', fontSizePx: 48 },
+};
+
 /** Centred banner text, above the HUD. */
 const BANNER = { fontSizePx: 32, depth: 110, centreYFraction: 0.35 };
 
@@ -26,9 +35,10 @@ export class StageBanner {
       .setVisible(false);
   }
 
-  /** Shows `text` until `hide`. */
-  show(text: string): void {
-    this.label.setText(text).setVisible(true);
+  /** Shows `text` in `style` until `hide` (one Text object, restyled in place). */
+  show(text: string, style: BannerStyle = 'default'): void {
+    const look = BANNER_STYLES[style];
+    this.label.setColor(look.color).setFontSize(look.fontSizePx).setText(text).setVisible(true);
   }
 
   /** Hides the banner. */

@@ -1,4 +1,5 @@
 import type { AudioSnapshot } from '../../audio/AudioDirector';
+import type { CardId } from '../../data/cards';
 import type { CharacterId } from '../../data/characters';
 import type { EnemyId } from '../../data/enemies';
 import type { SkillId, SkillLook } from '../../data/skills';
@@ -270,6 +271,8 @@ export interface TestState {
   passives: Partial<Record<PassiveId, number>> | null;
   /** Evolutions owned this run, in the order taken (empty before ready). */
   evolutions: EvolutionId[];
+  /** Monster cards owned this run (MVP chest picks), in pick order. */
+  cards: { owned: CardId[] };
   /** Current HP regeneration per second, rest bonus included; 0 with no regeneration or before ready. */
   regenPerSecond: number;
   /** Active regular enemies by type; null before ready. */
@@ -382,6 +385,12 @@ export interface TestState {
     banished: string[];
     /** True while the open pick is a treasure-chest pick (title "Treasure chest", no stat row). */
     chest: boolean;
+    /** True while the open pick is an MVP chest's monster card pick (`choices` is then empty, `stats` and `controls` null). */
+    mvp: boolean;
+    /** The monster card ids of the open MVP pick, in display order; empty otherwise. */
+    cards: CardId[];
+    /** Evolution ids the open MVP pick applied when it opened; empty otherwise. */
+    mvpEvolved: EvolutionId[];
     /** True while the overlay waits for the card to banish. */
     banishArmed: boolean;
     /** Button labels and enabled flags; null until the LevelUp scene is active. */
@@ -647,7 +656,9 @@ export interface TestApi {
   grantXp(amount: number): void;
   /**
    * Picks card `index` of the open level-up. Error before ready or when no level-up is open;
-   * RangeError unless an integer in 0..2, or 3 for the evolution card while one is offered.
+   * RangeError unless an integer in 0..2, or 3 for the evolution card while one is offered; on an
+   * MVP chest pick (`levelUp.mvp`) it takes monster card `index` of `levelUp.cards` and
+   * RangeError is thrown for an index outside them.
    */
   pickUpgrade(index: number): void;
   /**

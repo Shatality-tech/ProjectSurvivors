@@ -22,7 +22,8 @@ export type RngStream =
   | 'pickups'
   | 'elites'
   | 'fusions'
-  | 'events';
+  | 'events'
+  | 'cards';
 
 /**
  * Fixed index per stream, part of seeded determinism. Never reorder or reuse an index: a new
@@ -42,6 +43,8 @@ const STREAM_INDEX: Readonly<Record<RngStream, number>> = {
   fusions: 7,
   /** Swarm direction angle and the recycle angle of ring members (keeps `spawns` untouched by wave events). */
   events: 8,
+  /** The MVP chest's card draw (keeps every other stream untouched by cards). */
+  cards: 9,
 };
 
 const STREAM_NAMES = Object.keys(STREAM_INDEX) as RngStream[];

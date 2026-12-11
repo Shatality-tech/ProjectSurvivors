@@ -2,6 +2,7 @@ import { type Page } from '@playwright/test';
 import { expect, test } from './helpers/test';
 import { setMove, setSkills } from './helpers/runHooks';
 import { setSpawning, setStage, stepFrames } from './helpers/waves';
+import { mvpState, pickMvpCard } from './helpers/mvp';
 import {
   openQuiet,
   pulseSpawning,
@@ -199,8 +200,10 @@ test.describe('AC-1: elite', () => {
       ).spawn('boss', 1, { x: 100, y: 0 }, { hp: 1 }),
     );
     await setSkills(page, true);
-    for (let i = 0; i < 100 && (await read(page)).stage.index === 1; i++)
+    // Slice 16d: the clear ends in the MVP chest; stage 2 loads when a card is picked.
+    for (let i = 0; i < 100 && !(await mvpState(page)).levelUp?.mvp; i++)
       await stepFrames(page, 10);
+    await pickMvpCard(page);
     const s = await read(page);
     expect(s.stage.index).toBe(2);
     expect(s.elite).toMatchObject({ spawned: false, alive: false });

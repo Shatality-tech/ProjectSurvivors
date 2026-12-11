@@ -1,4 +1,5 @@
 import { getAudio } from '../audio/AudioDirector';
+import type { CardId } from '../data/cards';
 import { ELITE_TUNING } from '../data/pickups';
 import { STAGE_TIMING, STAGES, type StageDef } from '../data/stages';
 import type { EnemySystem } from '../enemies/EnemySystem';
@@ -20,6 +21,7 @@ import {
   stageElapsedMs,
   stageFrameStartMs,
   startClear,
+  type MvpHold,
   type StageTransition,
 } from './rules/stageFlow';
 import type { ScrollingGround } from './ScrollingGround';
@@ -37,10 +39,17 @@ export interface StageSystemParts {
   readonly onFieldCleared: () => void;
   /** Credits the XP of gems the clear collected, exactly like a gem the player picked up. */
   readonly creditGemXp: (xp: number) => void;
+  /** Opens the MVP chest with the stage boss's card (pauses the run until a card is picked). */
+  readonly openMvpChest: (bossCard: CardId) => void;
+  /** True while an MVP chest pick waits for a card (the clear phase is held until it is picked). */
+  readonly isMvpPickPending: () => boolean;
+  /** Drops a pending MVP pick (a stage jump). */
+  readonly dropMvpPick: () => void;
 }
 
-/** Banner text of the clear phase. */
+/** Banner text of the clear phase: plain for a stage without an MVP chest, "MVP!" with one. */
 const CLEAR_BANNER_TEXT = 'Stage clear';
+const MVP_BANNER_TEXT = 'MVP!';
 
 /**
  * The stage engine of one run: which stage is playing, its clock, its boss and enrage, and the
@@ -56,6 +65,8 @@ export class StageSystem implements SpawnStageView {
   private readonly clearFrames = framesFor(STAGE_TIMING.clearBannerMs);
   private readonly nameFrames = framesFor(STAGE_TIMING.nameBannerMs);
   private clearPending = false;
+  /** Reused every frame for `advanceTransition` (no allocation). */
+  private readonly mvpHold: MvpHold = { withMvpChest: false, mvpPickPending: false };
 
   constructor(private readonly parts: StageSystemParts) {}
 
@@ -69,8 +80,21 @@ export class StageSystem implements SpawnStageView {
       this.clearPending = false;
       this.beginClear(frames);
     }
-    const step = advanceTransition(this.progress, frames, this.clearFrames, this.nameFrames);
-    if (step === 'loadNext') this.loadStage();
+    const mvpCard = this.def.mvpCard;
+    this.mvpHold.withMvpChest = mvpCard !== null;
+    this.mvpHold.mvpPickPending = this.parts.isMvpPickPending();
+    const step = advanceTransition(
+      this.progress,
+      frames,
+      this.clearFrames,
+      this.nameFrames,
+      this.mvpHold,
+    );
+    if (step === 'openMvpChest') {
+      // The "MVP!" banner would peek out behind the overlay.
+      this.parts.banner.hide();
+      this.parts.openMvpChest(mvpCard!);
+    } else if (step === 'loadNext') this.loadStage();
     else if (step === 'nameDone') this.parts.banner.hide();
 
     const stageMs = stageElapsedMs(this.progress, frames);
@@ -128,6 +152,7 @@ export class StageSystem implements SpawnStageView {
   jumpTo(index: number): void {
     stageAt(STAGES, index);
     this.clearPending = false;
+    this.parts.dropMvpPick();
     this.parts.enemies.releaseAll();
     this.parts.gems.releaseAll();
     this.parts.enemies.bossEnrageFactor = 1;
@@ -190,7 +215,8 @@ export class StageSystem implements SpawnStageView {
     const xp = this.parts.gems.releaseAll();
     this.parts.waveEvents.resetForStage();
     startClear(this.progress, frames);
-    this.parts.banner.show(CLEAR_BANNER_TEXT);
+    if (this.def.mvpCard === null) this.parts.banner.show(CLEAR_BANNER_TEXT);
+    else this.parts.banner.show(MVP_BANNER_TEXT, 'mvp');
     // Last: it may open a level-up, which pauses the run but never the clock.
     if (xp > 0) this.parts.creditGemXp(xp);
   }

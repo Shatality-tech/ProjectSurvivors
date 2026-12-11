@@ -4,11 +4,19 @@
  * (the caller converts ms once). No Phaser, no `data/` import: the numbers come in as arguments.
  */
 
-/** The transition phase between stages: the "Stage clear" banner, then the new stage's name banner. */
+/** The transition phase between stages: the "Stage clear" (or "MVP!") banner, then the new stage's name banner. */
 export type StageTransition = 'clear' | 'name';
 
+/** The MVP chest inputs of `advanceTransition` (omit it for a stage without a chest). */
+export interface MvpHold {
+  /** True if this stage's boss opens an MVP chest after the clear. */
+  withMvpChest: boolean;
+  /** True while its card pick is open. */
+  mvpPickPending: boolean;
+}
+
 /** What `advanceTransition` did this frame. */
-export type TransitionStep = 'none' | 'loadNext' | 'nameDone';
+export type TransitionStep = 'none' | 'openMvpChest' | 'loadNext' | 'nameDone';
 
 /** Mutable state of the stage a run is in. One object per run, reused for every stage. */
 export interface StageProgress {
@@ -26,6 +34,8 @@ export interface StageProgress {
   transition: StageTransition | null;
   /** Run-clock frame count at which the current transition (or its current phase) started. */
   transitionStartFrame: number;
+  /** True once this clear opened its MVP chest (reset by `startClear` and `jumpTo`). */
+  mvpChestOpened: boolean;
 }
 
 /** The entry `index` (1-based) of a stage table. RangeError unless an integer in 1..length. */
@@ -46,6 +56,7 @@ export function createStageProgress(index: number, startFrame: number): StagePro
     enraged: false,
     transition: null,
     transitionStartFrame: startFrame,
+    mvpChestOpened: false,
   };
 }
 
@@ -112,6 +123,7 @@ export function startClear(progress: StageProgress, frames: number): void {
   }
   progress.transition = 'clear';
   progress.transitionStartFrame = frames;
+  progress.mvpChestOpened = false;
 }
 
 /**
@@ -119,14 +131,27 @@ export function startClear(progress: StageProgress, frames: number): void {
  * next stage (progress reset for `index + 1`, clock starting now, name phase begins) and returns
  * 'loadNext'; after `nameFrames` of name it ends the transition and returns 'nameDone'. 'none'
  * otherwise, also when no transition runs.
+ *
+ * With `mvp.withMvpChest` the clear is held open instead: when its time is up the first call returns
+ * 'openMvpChest' once (and stays in clear); while `mvp.mvpPickPending` it returns 'none'; the first
+ * call after the pick closed loads the next stage. (The run is paused during the pick, so no
+ * frames run while it is open.)
  */
 export function advanceTransition(
   progress: StageProgress,
   frames: number,
   clearFrames: number,
   nameFrames: number,
+  mvp?: Readonly<MvpHold>,
 ): TransitionStep {
   if (progress.transition === 'clear' && frames - progress.transitionStartFrame >= clearFrames) {
+    if (mvp?.withMvpChest) {
+      if (!progress.mvpChestOpened) {
+        progress.mvpChestOpened = true;
+        return 'openMvpChest';
+      }
+      if (mvp.mvpPickPending) return 'none';
+    }
     progress.index++;
     progress.startFrame = frames;
     progress.bossSpawned = false;
@@ -134,6 +159,7 @@ export function advanceTransition(
     progress.enraged = false;
     progress.transition = 'name';
     progress.transitionStartFrame = frames;
+    progress.mvpChestOpened = false;
     return 'loadNext';
   }
   if (progress.transition === 'name' && frames - progress.transitionStartFrame >= nameFrames) {
@@ -152,6 +178,7 @@ export function jumpTo(progress: StageProgress, index: number, frames: number): 
   progress.enraged = false;
   progress.transition = null;
   progress.transitionStartFrame = frames;
+  progress.mvpChestOpened = false;
 }
 
 /** Spawns per second of the current wave row, boosted by `enrageSpawnFactor` while enraged. */

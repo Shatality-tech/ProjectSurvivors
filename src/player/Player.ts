@@ -25,6 +25,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   /** Slow, stun, burn and curse put on the player by bosses. */
   readonly statuses = new PlayerStatuses(PLAYER_STATUS_TUNING);
   private moveSpeed: number;
+  /** Multiplier on magic damage taken (burn ticks today); a card lowers it, 1 = unchanged. */
+  private magicDamageTaken = 1;
   private readonly hitGate: HitGate;
   /** HP restored per second of run-clock time (Increase HP Recovery); 0 = none. */
   private hpRegenPerSecond = 0;
@@ -62,6 +64,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       throw new RangeError(`Invalid move speed: ${pixelsPerSecond}`);
     }
     this.moveSpeed = pixelsPerSecond;
+  }
+
+  /** Sets the multiplier on the magic damage taken. RangeError unless finite and >= 0. */
+  setMagicDamageTaken(factor: number): void {
+    if (!Number.isFinite(factor) || factor < 0) {
+      throw new RangeError(`Invalid magic damage factor: ${factor}`);
+    }
+    this.magicDamageTaken = factor;
   }
 
   /** Sets the maximum HP (see `Health.setMaxHp`: a raise also heals by the difference). RangeError unless finite and > 0. */
@@ -144,9 +154,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     let tick = this.statuses.takeDueBurnTick(nowMs);
     while (tick > 0) {
       if (!isInvincible()) {
-        this.health.damage(tick);
+        // Burn is the Fire Wall's fire: magic damage, so the card factor applies.
+        const damage = tick * this.magicDamageTaken;
+        this.health.damage(damage);
         this.lastDamagedMs = nowMs;
-        lost += tick;
+        lost += damage;
       }
       tick = this.statuses.takeDueBurnTick(nowMs);
     }

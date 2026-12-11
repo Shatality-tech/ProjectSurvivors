@@ -11,6 +11,7 @@ import {
   step,
 } from './helpers/runHooks';
 import { fullState, waitLoaded } from './helpers/audio';
+import { pickMvpCard } from './helpers/mvp';
 import { openWave, quietRun, setSpawning, setStage, state, stepFrames } from './helpers/waves';
 
 const setBossSkills = (page: Page, ids: string[] | null) =>
@@ -193,6 +194,7 @@ test.describe('AC-2: boss per stage', () => {
     await setSkills(page, false);
     await setSpawning(page, false);
     await stepFrames(page, CLEAR_FRAMES);
+    await pickMvpCard(page); // slice 16d: the MVP chest holds the clear until a card is picked
     let s = await state(page);
     expect(s.stage.index).toBe(2);
     expect(s.boss!.alive).toBe(false);
@@ -320,7 +322,7 @@ test.describe('AC-4: transition', () => {
     expect(s.kills).toBe(1); // the boss only: released enemies give no kill
     expect(s.xp).toBe(3); // the three gems, credited at once
     expect(s.level).toBe(1);
-    expect(s.stageBanner).toBe('Stage clear');
+    expect(s.stageBanner).toBe('MVP!'); // slice 16d: was 'Stage clear'
     expect(s.gameOver).toBeNull();
     expect(errors).toEqual([]);
   });
@@ -335,7 +337,7 @@ test.describe('AC-4: transition', () => {
     expect(s.stage.transition).toBe('clear');
   });
 
-  test('AC-4: the Stage clear banner lasts 2000 ms, then stage 2 loads with its name banner for 1500 ms', async ({
+  test('AC-4: the MVP! banner lasts 2000 ms, then the MVP chest, then stage 2 loads with its name banner for 1500 ms', async ({
     page,
   }) => {
     await setupBossKill(page, 1);
@@ -347,9 +349,12 @@ test.describe('AC-4: transition', () => {
     expect(s.frames).toBe(clearFrame + CLEAR_FRAMES - 1);
     expect(s.stage.index).toBe(1);
     expect(s.stage.transition).toBe('clear');
-    expect(s.stageBanner).toBe('Stage clear');
+    expect(s.stageBanner).toBe('MVP!'); // slice 16d: was 'Stage clear'
 
-    await stepFrames(page, 1);
+    await stepFrames(page, 1); // the clear time is up: the MVP chest opens, the stage is still 1
+    s = await state(page);
+    expect(s.stage.index).toBe(1);
+    await pickMvpCard(page); // slice 16d: picking loads stage 2
     s = await state(page);
     expect(s.stage).toEqual({
       index: 2,
@@ -384,7 +389,9 @@ test.describe('AC-4: transition', () => {
     await waitLoaded(page, ['battle', 'boss']);
     await stepUntilClear(page);
     await setSkills(page, false);
-    await stepFrames(page, CLEAR_FRAMES + 2);
+    await stepFrames(page, CLEAR_FRAMES);
+    await pickMvpCard(page); // slice 16d
+    await stepFrames(page, 1);
     expect((await fullState(page)).audio!.music.current).toBe('battle');
   });
 
@@ -393,11 +400,14 @@ test.describe('AC-4: transition', () => {
     const clearFrame = await stepUntilClear(page);
     const clearMs = (await state(page)).elapsedMs;
     await setSkills(page, false);
-    await stepFrames(page, CLEAR_FRAMES);
+    // Slice 16d: the clear phase still runs on the run clock; the MVP chest then pauses for the pick.
+    await stepFrames(page, CLEAR_FRAMES - 1);
     const s = await state(page);
     expect(s.paused).toBe(false);
-    expect(s.frames).toBe(clearFrame + CLEAR_FRAMES);
-    expect(Math.abs(s.elapsedMs - clearMs - 2000)).toBeLessThanOrEqual(1);
+    expect(s.frames).toBe(clearFrame + CLEAR_FRAMES - 1);
+    expect(Math.abs(s.elapsedMs - clearMs - (CLEAR_FRAMES - 1) * (1000 / 60))).toBeLessThanOrEqual(
+      1,
+    );
   });
 
   test('AC-4: spawning stops during the clear phase and restarts with the stage 2 roster', async ({
@@ -414,6 +424,7 @@ test.describe('AC-4: transition', () => {
     expect(s.enemies!.active).toBe(0);
 
     await stepFrames(page, 1);
+    await pickMvpCard(page); // slice 16d
     expect((await state(page)).stage.index).toBe(2);
     await step(page, 20000);
     s = await state(page);
@@ -448,6 +459,7 @@ test.describe('AC-4: transition', () => {
     expect(s.gameOver).toBeNull();
     await setSkills(page, false);
     await stepFrames(page, CLEAR_FRAMES);
+    await pickMvpCard(page); // slice 16d
     s = await state(page);
     expect(s.stage.index).toBe(2);
     expect(s.gameOver).toBeNull();

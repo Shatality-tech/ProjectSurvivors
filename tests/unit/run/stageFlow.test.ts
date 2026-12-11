@@ -258,3 +258,106 @@ describe('AC-3: stageSpawnRate', () => {
     expect(stageSpawnRate(1, true, 1.5)).toBe(1.5);
   });
 });
+
+// Slice 16d (docs/slices/16d-mvp-reward.md) AC-2: the MVP chest holds the clear phase open.
+// advanceTransition(progress, frames, clearFrames, nameFrames, mvp?: { withMvpChest, mvpPickPending }).
+
+describe('AC-2: the MVP chest hold', () => {
+  const advance = (
+    progress: ReturnType<typeof createStageProgress>,
+    frames: number,
+    pending = false,
+  ) =>
+    advanceTransition(progress, frames, CLEAR_FRAMES, NAME_FRAMES, {
+      withMvpChest: true,
+      mvpPickPending: pending,
+    });
+
+  it('AC-2: a new progress and startClear have the chest not yet opened', () => {
+    const progress = createStageProgress(1, 0);
+    expect(progress.mvpChestOpened).toBe(false);
+    progress.mvpChestOpened = true;
+    startClear(progress, 10);
+    expect(progress.mvpChestOpened).toBe(false);
+  });
+
+  it('AC-2: before the clear time is up nothing happens, with or without the chest', () => {
+    const progress = createStageProgress(1, 0);
+    startClear(progress, 5000);
+    expect(advance(progress, 5000 + CLEAR_FRAMES - 1)).toBe('none');
+    expect(progress.mvpChestOpened).toBe(false);
+  });
+
+  it('AC-2: when the clear time is up it returns openMvpChest and stays in clear on the same stage', () => {
+    const progress = createStageProgress(1, 0);
+    startClear(progress, 5000);
+    expect(advance(progress, 5000 + CLEAR_FRAMES)).toBe('openMvpChest');
+    expect(progress.transition).toBe('clear');
+    expect(progress.index).toBe(1);
+    expect(progress.mvpChestOpened).toBe(true);
+  });
+
+  it('AC-2: openMvpChest comes once; while a pick is pending the clear holds, however long', () => {
+    const progress = createStageProgress(1, 0);
+    startClear(progress, 0);
+    expect(advance(progress, CLEAR_FRAMES)).toBe('openMvpChest');
+    for (const frames of [CLEAR_FRAMES, CLEAR_FRAMES + 1, CLEAR_FRAMES + 600]) {
+      expect(advance(progress, frames, true)).toBe('none');
+    }
+    expect(progress.transition).toBe('clear');
+    expect(progress.index).toBe(1);
+  });
+
+  it('AC-2: the first call after the pick closed loads the next stage (name phase, flag reset)', () => {
+    const progress = createStageProgress(1, 0);
+    progress.bossSpawned = true;
+    startClear(progress, 0);
+    advance(progress, CLEAR_FRAMES);
+    advance(progress, CLEAR_FRAMES + 5, true);
+    const frames = CLEAR_FRAMES + 6;
+    expect(advance(progress, frames, false)).toBe('loadNext');
+    expect(progress.index).toBe(2);
+    expect(progress.startFrame).toBe(frames);
+    expect(progress.bossSpawned).toBe(false);
+    expect(progress.transition).toBe('name');
+    expect(progress.mvpChestOpened).toBe(false);
+    expect(advance(progress, frames + NAME_FRAMES)).toBe('nameDone');
+    expect(progress.transition).toBeNull();
+  });
+
+  it('AC-2: a pick resolved on the very next frame loads at once (no extra wait)', () => {
+    const progress = createStageProgress(1, 0);
+    startClear(progress, 0);
+    expect(advance(progress, CLEAR_FRAMES)).toBe('openMvpChest');
+    expect(advance(progress, CLEAR_FRAMES + 1, false)).toBe('loadNext');
+  });
+
+  it('AC-2: without the chest (the last stage, or the default) the clear still loads directly', () => {
+    const progress = createStageProgress(1, 0);
+    startClear(progress, 0);
+    expect(
+      advanceTransition(progress, CLEAR_FRAMES, CLEAR_FRAMES, NAME_FRAMES, {
+        withMvpChest: false,
+        mvpPickPending: false,
+      }),
+    ).toBe('loadNext');
+    expect(progress.index).toBe(2);
+  });
+
+  it('AC-2: jumpTo resets the chest flag', () => {
+    const progress = createStageProgress(1, 0);
+    startClear(progress, 0);
+    advance(progress, CLEAR_FRAMES);
+    jumpTo(progress, 1, 200);
+    expect(progress.mvpChestOpened).toBe(false);
+    expect(progress.transition).toBeNull();
+  });
+
+  it('AC-2: the name phase is not held by the chest', () => {
+    const progress = createStageProgress(1, 0);
+    startClear(progress, 0);
+    advance(progress, CLEAR_FRAMES);
+    advance(progress, CLEAR_FRAMES + 1);
+    expect(advance(progress, CLEAR_FRAMES + 1 + NAME_FRAMES, true)).toBe('nameDone');
+  });
+});

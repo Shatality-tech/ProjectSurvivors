@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { CARDS } from '../data/cards';
 import { EVOLUTIONS } from '../data/evolutions';
 import { PASSIVES } from '../data/passives';
 import { LEVEL_UP_CARDS } from '../data/ui';
@@ -12,7 +13,7 @@ import type { ClassEvolutionRecipe } from '../data/characters';
 import { describeEvolutionCard, type EvolutionCardText } from './rules/evolutionCard';
 import { EVOLUTION_INDEX, LevelUpCards, NORMAL_CARD_COUNT } from './LevelUpCards';
 import { LevelUpControlsBar, type ControlsBarSnapshot } from './LevelUpControlsBar';
-import { BANISH_HEADING, CHEST_HEADING } from './rules/levelUpControlsText';
+import { BANISH_HEADING, CHEST_HEADING, MVP_HEADING } from './rules/levelUpControlsText';
 import { StatRow, type StatRowState } from './StatRow';
 
 /** Display sizes of the card texts, for `state()` (px). */
@@ -82,6 +83,8 @@ function entryName(id: string): string {
 export class LevelUpScene extends Phaser.Scene {
   private cards!: LevelUpCards;
   private heading!: Phaser.GameObjects.Text;
+  /** The "Evolved: ..." line under the heading of an MVP chest pick. */
+  private subtitle!: Phaser.GameObjects.Text;
   private bar!: LevelUpControlsBar;
   /** The stat row; null for a class without stats. */
   private statRow: StatRow | null = null;
@@ -106,6 +109,14 @@ export class LevelUpScene extends Phaser.Scene {
         fontFamily: 'monospace',
         fontSize: '40px',
         color: '#ffffff',
+      })
+      .setOrigin(0.5);
+
+    this.subtitle = this.add
+      .text(centerX, centerY - 112, '', {
+        fontFamily: 'monospace',
+        fontSize: '18px',
+        color: '#ffd34d',
       })
       .setOrigin(0.5);
 
@@ -169,8 +180,17 @@ export class LevelUpScene extends Phaser.Scene {
     const game = this.gameScene();
     const choices = game.progression.choices;
     const isChestPick = game.progression.isChestPick;
-    // A chest pick grants no stat point, so its overlay has no stat row.
-    this.statRow?.setVisible(!isChestPick);
+    const isMvpPick = game.progression.isMvpPick;
+    // A chest pick grants no stat point, so its overlay has no stat row; an MVP pick has neither
+    // the stat row nor the reroll / banish bar.
+    this.statRow?.setVisible(!isChestPick && !isMvpPick);
+    this.bar.setVisible(!isMvpPick);
+    if (isMvpPick) {
+      this.banishArmed = false;
+      this.redrawMvpPick(game);
+      return;
+    }
+    this.subtitle.setText('');
     this.heading.setText(this.headingText(game, isChestPick));
     this.cards.setBanishMarked(this.banishArmed);
     const { controls } = game.progression;
@@ -186,6 +206,23 @@ export class LevelUpScene extends Phaser.Scene {
     if (evolutionCard !== null)
       this.cards.setText(EVOLUTION_INDEX, evolutionCard.title, evolutionCard.effect);
   };
+
+  /** The MVP chest: its heading, the evolutions it applied and the monster cards. */
+  private redrawMvpPick(game: GameScene): void {
+    const { cardChoices, mvpEvolved } = game.progression;
+    this.heading.setText(MVP_HEADING);
+    this.subtitle.setText(
+      mvpEvolved.length === 0
+        ? ''
+        : `Evolved: ${mvpEvolved.map((id) => EVOLUTIONS[id].name).join(', ')}`,
+    );
+    this.cards.setBanishMarked(false);
+    this.cards.show(cardChoices.length);
+    cardChoices.forEach((id, index) => {
+      const card = CARDS[id];
+      this.cards.setText(index, card.name, card.description);
+    });
+  }
 
   /** Banish wins over the chest title; a level-up reads its level (the one being resolved). */
   private headingText(game: GameScene, isChestPick: boolean): string {
@@ -220,6 +257,7 @@ export class LevelUpScene extends Phaser.Scene {
   private reroll(): void {
     const game = this.gameScene();
     if (game.pauseState.reason !== 'levelUp') return;
+    if (game.progression.isMvpPick) return;
     if (this.actedThisFrame) return;
     if (game.progression.controls.rerollsLeft <= 0) return;
     this.actedThisFrame = true;
@@ -236,6 +274,7 @@ export class LevelUpScene extends Phaser.Scene {
   private toggleBanish(): void {
     const game = this.gameScene();
     if (game.pauseState.reason !== 'levelUp') return;
+    if (game.progression.isMvpPick) return;
     if (!this.banishArmed && !this.canArmBanish(game)) return;
     this.banishArmed = !this.banishArmed;
     this.redraw();

@@ -1,6 +1,7 @@
 import type { EnemyRole, WaveRow } from '../enemies/rules/waveSchedule';
 import type { GroundId } from './art';
 import type { MusicTrack } from './audio';
+import type { CardId } from './cards';
 import type { EnemyId } from './enemies';
 import type { WaveEventDef } from '../enemies/rules/waveEvents';
 import { WAVE_EVENTS } from './waveEvents';
@@ -27,6 +28,8 @@ export interface StageDef {
   readonly gemXpScale: number;
   /** Scripted wave events, sorted by `atMs`, all before `bossAtMs`. */
   readonly events: readonly WaveEventDef[];
+  /** The card this stage's boss always offers in the MVP chest, or null (the last stage: its kill wins, no chest). */
+  readonly mvpCard: CardId | null;
 }
 
 /**
@@ -46,6 +49,7 @@ export const STAGES: readonly StageDef[] = [
     enrageAtMs: ENRAGE_AT_MS,
     gemXpScale: 1,
     events: WAVE_EVENTS,
+    mvpCard: 'goldenThiefBugCard',
   },
   {
     id: 'placeholderField',
@@ -59,6 +63,7 @@ export const STAGES: readonly StageDef[] = [
     enrageAtMs: ENRAGE_AT_MS,
     gemXpScale: 3,
     events: WAVE_EVENTS,
+    mvpCard: null,
   },
 ];
 

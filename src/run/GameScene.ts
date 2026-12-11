@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { getAudio } from '../audio/AudioDirector';
 import { RunAudioCues } from '../audio/RunAudioCues';
 import { BOSS_NAMES } from '../data/bosses';
+import type { CardId } from '../data/cards';
 import { CHARACTERS } from '../data/characters';
 import { STAGES } from '../data/stages';
 import { WORLD } from '../data/world';
@@ -243,8 +244,11 @@ export class GameScene extends Phaser.Scene {
     if (this.pauseState.reason !== 'levelUp') throw new Error('No level-up is open');
     const moreToPick = this.progression.choose(index);
     getAudio().playSfx('select', this.clock.elapsedMs);
-    if (moreToPick) this.events.emit('choices-changed');
-    else this.resumeRun('levelUp');
+    if (moreToPick) {
+      this.events.emit('choices-changed');
+      // The overlay switched to an MVP chest pick: same cue as opening a level-up.
+      if (this.progression.isMvpPick) getAudio().playSfx('levelUp', this.clock.elapsedMs);
+    } else this.resumeRun('levelUp');
     // Game is paused, so its update() will not refresh the HUD.
     this.refreshLoadout();
     this.refreshHud();
@@ -277,8 +281,8 @@ export class GameScene extends Phaser.Scene {
    */
   spendStat(id: StatId): boolean {
     if (this.pauseState.reason !== 'levelUp') throw new Error('No level-up is open');
-    // A treasure chest gives no stat point and hides the stat row.
-    if (this.progression.isChestPick) return false;
+    // A treasure chest and an MVP chest give no stat point and hide the stat row.
+    if (this.progression.isChestPick || this.progression.isMvpPick) return false;
     const stepsBefore = this.stats.effects.steps[id];
     if (!this.stats.raise(id)) return false;
     // Reaching a multiple of 10 shows the step over the player (`STR 10!`).
@@ -431,6 +435,29 @@ export class GameScene extends Phaser.Scene {
     this.refreshHud();
   }
 
+  /**
+   * The MVP chest of a stage boss opens (the clear phase ended): queues its card pick and opens
+   * the level-up overlay, or refreshes it when it is already open.
+   */
+  private openMvpChest(bossCard: CardId): void {
+    this.progression.openMvpChest(bossCard);
+    // The chest may have applied evolutions, so the loadout and HUD change while paused.
+    this.refreshLoadout();
+    this.refreshHud();
+    // An empty offer (every card owned) resolves at once and opens nothing.
+    if (!this.progression.isPickOpen()) return;
+    if (this.pauseState.reason === 'levelUp') this.events.emit('choices-changed');
+    else this.pauseRun('levelUp');
+  }
+
+  /** Drops a pending MVP pick (a stage jump): closes the overlay and resumes if nothing else is pending. */
+  private dropMvpPick(): void {
+    this.progression.dropMvpPicks();
+    if (this.pauseState.reason !== 'levelUp') return;
+    if (this.progression.isPickOpen()) this.events.emit('choices-changed');
+    else this.resumeRun('levelUp');
+  }
+
   /** Removes the Fire Walls and every player status, and hides their looks (stage clear, stage jump). */
   private clearFireWallsAndStatuses(): void {
     this.fireWalls.releaseAll();
@@ -482,6 +509,9 @@ export class GameScene extends Phaser.Scene {
       banner: this.stageBanner,
       onFieldCleared: () => this.clearFireWallsAndStatuses(),
       creditGemXp: (xp) => this.creditGemXp(xp),
+      openMvpChest: (bossCard) => this.openMvpChest(bossCard),
+      isMvpPickPending: () => this.progression.pendingMvpPicks > 0,
+      dropMvpPick: () => this.dropMvpPick(),
     });
     this.bossSkills = new BossSkillSystem({
       enemies: this.enemies,

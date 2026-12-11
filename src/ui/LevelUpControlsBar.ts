@@ -51,6 +51,12 @@ export class LevelUpControlsBar {
     this.banishButton.setX(left + this.rerollButton.width + LEVEL_UP_CONTROLS_BAR.gapPx);
   }
 
+  /** Shows or hides both buttons (hidden on an MVP chest pick, which has no reroll or banish). */
+  setVisible(visible: boolean): void {
+    this.rerollButton.setVisible(visible);
+    this.banishButton.setVisible(visible);
+  }
+
   /** Labels and enabled flags, for `state()`. Allocates: `state()` only. */
   snapshot(): ControlsBarSnapshot {
     return {

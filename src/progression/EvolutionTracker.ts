@@ -65,6 +65,19 @@ export class EvolutionTracker {
     );
   }
 
+  /**
+   * Like `ready`, but always the first ready recipe in plain data order: it ignores (and leaves
+   * alone) the skip memory. The MVP chest uses it, so passing on a card never changes what it applies. (Taking an
+   * evolution, `take`, does clear the skip memory: that is kept.)
+   */
+  readyInDataOrder(
+    levels: Readonly<Record<string, number>>,
+    maxLevelOf: (id: string) => number,
+    canApply?: (recipe: ClassEvolutionRecipe) => boolean,
+  ): ClassEvolutionRecipe | null {
+    return readyEvolution(this.recipes, levels, maxLevelOf, this.ownedEvolutions, canApply);
+  }
+
   /** Remembers that the player passed on `recipe`'s card, so the next offer rotates to the next ready recipe. */
   skip(recipe: ClassEvolutionRecipe): void {
     this.skippedIndex = this.recipes.indexOf(recipe);

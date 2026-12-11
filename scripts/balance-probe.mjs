@@ -246,11 +246,18 @@ async function playRun(page, options) {
     while (state.overlay === 'levelUp') {
       statCursor = await spendStatPoints(page, options.statOrder, statCursor);
       state = await readState(page);
-      const choices = state.levelUp?.choices ?? [];
-      const index = chooseCard(choices, options.pickMode);
-      const card = choices[index];
-      if (!card) throw new Error('level-up overlay is open but has no choices');
-      picks.push(`${(state.elapsedMs / 1000).toFixed(0)}s:${card.id}${card.level}`);
+      let index;
+      if (state.levelUp?.mvp) {
+        // MVP chest: monster cards, no upgrade choices; take the first (the boss's card).
+        index = 0;
+        picks.push(`${(state.elapsedMs / 1000).toFixed(0)}s:${state.levelUp.cards[0]}`);
+      } else {
+        const choices = state.levelUp?.choices ?? [];
+        index = chooseCard(choices, options.pickMode);
+        const card = choices[index];
+        if (!card) throw new Error('level-up overlay is open but has no choices');
+        picks.push(`${(state.elapsedMs / 1000).toFixed(0)}s:${card.id}${card.level}`);
+      }
       await page.evaluate((cardIndex) => window.__test?.pickUpgrade(cardIndex), index);
       state = await readState(page);
     }
