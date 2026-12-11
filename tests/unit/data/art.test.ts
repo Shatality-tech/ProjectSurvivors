@@ -4,6 +4,7 @@ import {
   GEM_ART,
   GROUND_ART,
   GROUND_RECOLORS,
+  KNIGHT_ART,
   ORBIT_BLADE_ART,
   PLAYER_ART,
   SHEET,
@@ -79,12 +80,17 @@ describe('AC-1: art data', () => {
     expect([ENEMY_ART.bigfoot.frame, ENEMY_ART.bigfoot.size]).toEqual([111, 48]);
   });
 
-  it('AC-1: facesRight per the plan (wizard, slime, ghost left; cyclops, demon right)', () => {
-    expect(PLAYER_ART.facesRight).toBe(false);
+  // Owner, 2026-12-11: the wizard tile looks right (it was read as left in slice 11).
+  it('AC-1: facesRight per the plan (wizard, cyclops, demon right; slime, ghost left)', () => {
+    expect(PLAYER_ART.facesRight).toBe(true);
     expect(ENEMY_ART.walker.facesRight).toBe(false);
     expect(ENEMY_ART.swarmer.facesRight).toBe(false);
     expect(ENEMY_ART.brute.facesRight).toBe(true);
     expect(ENEMY_ART.boss.facesRight).toBe(true);
+  });
+
+  it('Regression (owner, 2026-12-11): the Knight tile faces right, so walking right does not mirror it', () => {
+    expect(KNIGHT_ART.facesRight).toBe(true);
   });
 });
 

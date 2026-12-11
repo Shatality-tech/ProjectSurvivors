@@ -21,11 +21,11 @@ export interface SpriteArt {
   readonly tint?: number;
 }
 
-/** Player art (wizard). */
-export const PLAYER_ART: SpriteArt = { frame: 84, size: 32, facesRight: false };
+/** Player art (wizard); it looks right (owner, 2026-12-11). */
+export const PLAYER_ART: SpriteArt = { frame: 84, size: 32, facesRight: true };
 
-/** Player art (knight): the armoured knight tile. */
-export const KNIGHT_ART: SpriteArt = { frame: 96, size: 32, facesRight: false };
+/** Player art (knight): the armoured knight tile; it looks right (owner, 2026-12-11). */
+export const KNIGHT_ART: SpriteArt = { frame: 96, size: 32, facesRight: true };
 
 /** Enemy art per type (slime, ghost, cyclops, demon). */
 export const ENEMY_ART: Readonly<Record<EnemyId, SpriteArt>> = {
