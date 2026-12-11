@@ -10,6 +10,8 @@ import { EnemyFusion } from './EnemyFusion';
 import { EnemyMotion } from './EnemyMotion';
 import type { Player } from '../player/Player';
 import { faceFlipX } from '../player/rules/facing';
+import { BreakBar } from './rules/breakBar';
+import { BREAK_BAR } from '../data/breakBar';
 import { BossBrain, cancelSkill, isArmoured, resetBrain, runningSkill } from './rules/bossMachine';
 import { isBeyondRadius, pointOnRing } from './rules/enemyMotion';
 import type { Vec2 } from '../shared/vec2';
@@ -75,6 +77,7 @@ export class EnemySystem {
     for (let i = 0; i < members.length; i++) members[i]!.release();
     this.bossSlot = members[poolSize]!;
     this.bossSlot.brain = new BossBrain();
+    this.bossSlot.breakBar = new BreakBar(BREAK_BAR);
     this.bossSlotIndex = members.indexOf(this.bossSlot);
     this.eliteSlot = members[poolSize + 1]!;
     this.eliteSlotIndex = members.indexOf(this.eliteSlot);

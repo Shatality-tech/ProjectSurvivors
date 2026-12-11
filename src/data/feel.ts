@@ -48,6 +48,13 @@ export const BOSS_LOOK = {
   /** Glow image size around the boss, px. */
   glowSizePx: 160,
   glowPulsePeriodMs: 200,
+  /** "Break!" text over the boss when its break bar fills. */
+  breakText: 'Break!',
+  breakTextShownMs: 1000,
+  breakTextFontPx: 22,
+  breakTextColor: '#ffd34d',
+  breakTextOffsetY: 8,
+  breakTextDepth: 6,
 } as const;
 
 /** Temporary look of the Fire Wall: three flame pillars along the wall that flicker (art replaces it in phase 40). */

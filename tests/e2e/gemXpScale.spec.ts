@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
+import { expect, test } from './helpers/test';
 import { totalXpToReach } from '../../src/progression/rules/xpCurve';
 import { dropGem, setMove, setPickup, setSkills, step } from './helpers/runHooks';
 import { openWave, setSpawning, setStage, state } from './helpers/waves';

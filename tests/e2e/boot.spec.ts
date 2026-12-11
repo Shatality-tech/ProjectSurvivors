@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './helpers/test';
 
 test('boot: the page shows the Phaser canvas with no console errors', async ({ page }) => {
   const errors: string[] = [];

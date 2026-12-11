@@ -1173,3 +1173,29 @@ export const MAGIC_SKILL_IDS: ReadonlySet<string> = new Set(
     .filter((skill) => skill.tags.damageType === 'magic')
     .map((skill) => skill.id),
 );
+
+/**
+ * True when `skill` can apply a status or push at some level: a status on hit, a knockback, a
+ * launch, a finisher push, a pull, a taunt or a status pulse.
+ */
+export function appliesStatus(skill: SkillDef): boolean {
+  return (
+    skill.statusOnHit !== null ||
+    skill.knockbackPx > 0 ||
+    skill.launch !== null ||
+    (skill.finisher !== null && skill.finisher.pushPx > 0) ||
+    skill.pullToPx !== null ||
+    skill.taunt !== null ||
+    (skill.selfBuff !== null && skill.selfBuff.pulse !== null)
+  );
+}
+
+/**
+ * Ids of the Punish skills, built once at load: skills that hit and can apply no status at any
+ * level. A broken boss takes extra damage from them.
+ */
+export const PUNISH_SKILL_IDS: ReadonlySet<string> = new Set(
+  Object.values(SKILLS)
+    .filter((skill) => skill.kind !== 'buff' && !appliesStatus(skill))
+    .map((skill) => skill.id),
+);

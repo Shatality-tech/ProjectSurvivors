@@ -81,6 +81,27 @@ export async function stepUntilState(
   throw new Error(`condition not reached within ${maxFrames} frames`);
 }
 
+/**
+ * Steps in 250 ms chunks until the player's HP is at most `hp`, then returns that state; the fast
+ * way to wear the player down before a frame-by-frame phase (stepUntilState sends one round trip
+ * per frame). Safe only while one chunk cannot kill: the player's hit window (500 ms or more) lets
+ * at most one contact hit land per chunk, so with `hp` above the biggest hit the player is still
+ * alive on return. Throws after `maxMs` of run time.
+ */
+export async function stepUntilHpAtMost(
+  page: Page,
+  hp: number,
+  maxMs = 60_000,
+): Promise<UnionState> {
+  const chunkMs = 250;
+  for (let steppedMs = 0; steppedMs < maxMs; steppedMs += chunkMs) {
+    const state = await unionState(page);
+    if (state.player!.hp <= hp) return state;
+    await step(page, chunkMs);
+  }
+  throw new Error(`player HP not at most ${hp} within ${maxMs} ms`);
+}
+
 /** Steps (in one call) to `targetMs` of run time, never backwards. */
 export async function stepToMs(page: Page, targetMs: number): Promise<UnionState> {
   const now = (await unionState(page)).elapsedMs;

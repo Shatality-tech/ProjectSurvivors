@@ -8,6 +8,7 @@ import {
   STRIKE_CHOP_START_RISE_PX,
   STRIKE_FLASH_MS,
   isSkillId,
+  PUNISH_SKILL_IDS,
   MAX_PROJECTILE_COUNT,
   STARTING_SKILL,
   SKILLS,
@@ -266,5 +267,25 @@ describe('AC-4: Bash chop look data (slice 42b2)', () => {
     expect(STRIKE_CHOP_MS).toBe(100);
     expect(STRIKE_CHOP_START_RISE_PX).toBe(40);
     expect(STRIKE_CHOP_END_RISE_PX).toBe(8);
+  });
+});
+
+describe('AC-1: Punish skills (slice 16c)', () => {
+  it('AC-1: PUNISH_SKILL_IDS equals exactly the 7 skills that can apply no status', () => {
+    expect([...PUNISH_SKILL_IDS].sort()).toEqual(
+      [
+        'counterAttack',
+        'deathBound',
+        'fireBolt',
+        'hundredSpears',
+        'pierce',
+        'sight',
+        'spearBoomerang',
+      ].sort(),
+    );
+  });
+
+  it('AC-1: Bash is not a Punish skill (its stun from level 5 makes it a status skill)', () => {
+    expect(PUNISH_SKILL_IDS.has('bash')).toBe(false);
   });
 });

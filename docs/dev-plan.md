@@ -113,7 +113,7 @@ The main technical risk. Proven in Phase 0b before gameplay is built on it.
 | `verify:fast` | typecheck + lint + test + `check:assets` (target: under 15 s) | Stop hook, pre-commit |
 | `test:e2e` | `playwright test` on `tests/e2e` (builds and serves the app, uses `__test` hooks) | inside `verify` |
 | `verify` | `verify:fast` + `build` + `test:e2e` | end of every slice, CI |
-| `test:soak` | `playwright test` on `tests/soak` (full 5:00 run) | end of each phase from Phase 5 on, CI on main |
+| `test:soak` | `playwright test` on `tests/soak` (full 5:00 runs and the 2:30 balance check) | end of each phase from Phase 5 on, CI on main |
 | `bench` | opens `?test=1&bench=1`, runs the fixed benchmark, prints p50/p95 step time | end of Phases 2, 5, 6; result goes in `docs/perf.md` |
 
 ### 4.2 What to test, and what not to

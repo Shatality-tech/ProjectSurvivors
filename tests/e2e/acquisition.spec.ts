@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './helpers/test';
 import { grantXp, open, pickUpgrade, setUpgradePool, step } from './helpers/runHooks';
 import { errorNameOf, loadoutState } from './helpers/loadout';
 

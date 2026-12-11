@@ -31,7 +31,7 @@ RO names are used as they are (fan project, ro-migration.md §1). Bosses fight o
   6. The biggest skills (Meteor Storm, Hell's Judgement, Earthquake) also show a short countdown.
   7. One tell vocabulary for every boss: red ground = leave it, ring around the boss = get out, line = step sideways.
   8. A broken boss (break bar below) never lands a hit; its current telegraph is cancelled.
-- **Break bar:** statuses applied to the boss fill it, including the ones it is immune to; a full bar breaks the boss for 3 s (stunned, +30 % damage taken, Punish skills ×2). The bar is shown under the boss HP bar. Rules: [classes/README.md](classes/README.md) §5. Idea from Midgard Survivors' Poise ([genre-research.md](genre-research.md) P1).
+- **Break bar:** statuses applied to the boss fill it, including the ones it is immune to; a full bar breaks the boss for 3 s (stunned, +30 % damage taken, Punish skills ×2). The bar is shown under the boss HP bar in the top-centre boss HUD bar (slice 16c; numbers in design-numbers §31). Rules: [classes/README.md](classes/README.md) §5. Idea from Midgard Survivors' Poise ([genre-research.md](genre-research.md) P1).
 - **Companions vs bosses:** companion and summon damage +50 % against bosses (first guess), or companion routes fall off in boss fights.
 - **Status resistance:** see classes/README.md §5 (bosses are immune to freeze, root and blind, and take shorter stun and slow).
 - **Player statuses** (new, bosses only, because regular enemies stay simple): `slow` (−40 % speed), `stun` (at most 0.5 s), `burn` (damage over time), `curse` (−30 % damage dealt). Each has a visible icon above the player.

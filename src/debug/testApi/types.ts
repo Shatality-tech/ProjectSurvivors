@@ -292,7 +292,7 @@ export interface TestState {
     type: string | null;
     /** Skill machine state: 'chase' for a boss without skills. */
     state: 'chase' | 'telegraph' | 'act' | 'recover';
-    /** Id of the running skill, or null in chase. */
+    /** Id of the skill in telegraph or act, else null. */
     skill: string | null;
     /** True while the Golden Shell is up. */
     shell: boolean;
@@ -306,6 +306,10 @@ export interface TestState {
     actStartedAtMs: number;
     /** Run ms each skill is ready again, by skill id; empty for a boss without skills. */
     readyAtMs: Record<string, number>;
+    /** The "Break!" text is visible now. */
+    breakText: boolean;
+    /** Break bar of the boss slot: fill now, size of the next break, breaks so far, end of the current break (0 = never). */
+    breakBar: { value: number; size: number; breaks: number; brokenUntilMs: number };
   } | null;
   /** The ground telegraphs shown now (boss skill warnings); empty before ready. */
   telegraphs: {

@@ -39,6 +39,8 @@ export class EnemyStatuses {
   private freezeHitsLeft = 0;
   private nextPoisonTickMs = Infinity;
   private nextBurnTickMs = Infinity;
+  /** End of the break hold (not a status: `clear()` leaves it, only `resetBreak()` frees it). */
+  private brokenUntilMs = 0;
 
   constructor(private readonly tuning: StatusTuning) {}
 
@@ -92,16 +94,32 @@ export class EnemyStatuses {
     return this.isActiveSlot(KNOCKBACK, nowMs);
   }
 
-  /** Frozen, stunned or asleep: no contact damage. */
+  /** Holds the enemy still and harmless until `untilMs` (a boss break). */
+  holdBroken(untilMs: number): void {
+    this.brokenUntilMs = untilMs;
+  }
+
+  /** True while a break hold is running. */
+  isBroken(nowMs: number): boolean {
+    return nowMs < this.brokenUntilMs;
+  }
+
+  /** Ends the break hold (a boss spawns). Separate from `clear()`, which a boss recycle also calls. */
+  resetBreak(): void {
+    this.brokenUntilMs = 0;
+  }
+
+  /** Frozen, stunned, asleep or broken: no contact damage. */
   blocksContact(nowMs: number): boolean {
     return (
+      this.isBroken(nowMs) ||
       this.isActiveSlot(FREEZE, nowMs) ||
       this.isActiveSlot(STUN, nowMs) ||
       this.isActiveSlot(SLEEP, nowMs)
     );
   }
 
-  /** Frozen, stunned, asleep or rooted: cannot move by itself. */
+  /** Frozen, stunned, asleep, broken or rooted: cannot move by itself. */
   holdsPlace(nowMs: number): boolean {
     return this.blocksContact(nowMs) || this.isActiveSlot(ROOT, nowMs);
   }

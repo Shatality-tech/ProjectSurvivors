@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
+import { expect, test } from './helpers/test';
 import { pickUpgrade, step } from './helpers/runHooks';
 import { spawnWithHp } from './helpers/bash';
 import {
@@ -10,6 +11,7 @@ import {
   openNextLevelUp,
   procCount,
   spawnRootedAt,
+  stepUntilHpAtMost,
   stepUntilState,
   takeToLevel5,
   unionState,
@@ -136,6 +138,8 @@ test.describe('AC-3: block-fired bursts', () => {
     test.setTimeout(120_000);
     await openIgnition(page, true);
     await spawnChasers(page, 'brute');
+    // Wear the player down in chunks (fast), then go frame by frame so the death frame is exact.
+    await stepUntilHpAtMost(page, 20);
     const dead = await stepUntilState(page, (s) => s.gameOver !== null, 2500);
     const bursts = blockBurstsOf(dead);
     await step(page, 3000);

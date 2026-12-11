@@ -214,6 +214,7 @@ export function buildState(game: Phaser.Game, ready: boolean, seed: number): Tes
           passives: [...run.hud.shown.passives],
           activeSlots: { ...run.hud.shown.activeSlots },
           passiveSlots: { ...run.hud.shown.passiveSlots },
+          bossBar: { ...run.hud.shown.bossBar },
         }
       : null,
     feel: run ? feelState(run) : null,

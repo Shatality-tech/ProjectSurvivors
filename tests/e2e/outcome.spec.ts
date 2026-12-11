@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './helpers/test';
 import { collectErrors, setInvincible, spawn, step } from './helpers/runHooks';
 import { openWave, quietRun, state } from './helpers/waves';
 

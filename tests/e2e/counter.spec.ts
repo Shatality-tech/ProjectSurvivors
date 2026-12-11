@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
+import { expect, test } from './helpers/test';
 import { openClass } from './helpers/bash';
 import { applyStatus } from './helpers/statuses';
 import { setInvincible, step } from './helpers/runHooks';

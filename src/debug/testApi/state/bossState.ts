@@ -1,5 +1,5 @@
 import { ENEMIES } from '../../../data/enemies';
-import { bossSpeedFactor, runningSkill } from '../../../enemies/rules/bossMachine';
+import { bossSpeedFactor, isArmoured, runningSkill } from '../../../enemies/rules/bossMachine';
 import type { GameScene } from '../../../run/GameScene';
 import type { TestState } from '../types';
 
@@ -12,6 +12,7 @@ export function buildBossSkillFields(
 > {
   const boss = run.enemies.boss;
   const brain = boss.brain!;
+  const breakBar = boss.breakBar!;
   const alive = run.enemies.bossAlive();
   const readyAtMs: Record<string, number> = {};
   if (brain.def !== null) {
@@ -22,13 +23,21 @@ export function buildBossSkillFields(
   return {
     type: alive ? boss.def.id : null,
     state: brain.state,
-    skill: runningSkill(brain)?.id ?? null,
+    // Only a skill in telegraph or act counts as running: a cancelled one is over at once.
+    skill: isArmoured(brain) ? (runningSkill(brain)?.id ?? null) : null,
     shell: alive && run.clock.elapsedMs < brain.shellEndMs,
     phase: brain.phase,
     speed: alive ? ENEMIES[boss.def.id].speed * bossSpeedFactor(brain) : 0,
     startedAtMs: brain.startedAtMs,
     actStartedAtMs: brain.actStartedAtMs,
     readyAtMs,
+    breakText: run.bossLooks.isBreakTextVisible,
+    breakBar: {
+      value: breakBar.valueAt(run.clock.elapsedMs),
+      size: breakBar.size,
+      breaks: breakBar.breaks,
+      brokenUntilMs: breakBar.brokenUntilMs,
+    },
   };
 }
 

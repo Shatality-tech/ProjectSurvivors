@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './helpers/test';
 import { collectErrors, grantXp, pickUpgrade, step } from './helpers/runHooks';
 import { levelUpOnce, openClass } from './helpers/bash';
 import { setSkillOn } from './helpers/loadout';

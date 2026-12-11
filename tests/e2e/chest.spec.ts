@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
+import { expect, test } from './helpers/test';
 import { grantXp, pickUpgrade, setMove, setUpgradePool, step } from './helpers/runHooks';
 import { setStage, stepFrames } from './helpers/waves';
 import { dropPickup, openQuiet, read, type PickupsState } from './helpers/pickups';

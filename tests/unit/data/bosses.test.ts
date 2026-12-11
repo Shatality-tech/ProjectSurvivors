@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOSSES, BOSS_VIEW } from '../../../src/data/bosses';
+import { BOSSES, BOSS_NAMES, BOSS_VIEW } from '../../../src/data/bosses';
 import { ENEMIES } from '../../../src/data/enemies';
 import { MAGIC_SKILL_IDS, SKILLS } from '../../../src/data/skills';
 import { STAGES } from '../../../src/data/stages';
@@ -183,5 +183,17 @@ describe('AC-3: magic skill ids (shell check)', () => {
     expect([...MAGIC_SKILL_IDS].sort()).toEqual(expected);
     expect(MAGIC_SKILL_IDS.has('fireBolt')).toBe(true);
     expect(MAGIC_SKILL_IDS.has('bash')).toBe(false);
+  });
+});
+
+describe('AC-5: boss names (slice 16c)', () => {
+  it('AC-5: every stage bossId has a non-empty name in BOSS_NAMES', () => {
+    for (const stage of STAGES) {
+      expect(BOSS_NAMES[stage.bossId]?.length ?? 0, stage.id).toBeGreaterThan(0);
+    }
+  });
+
+  it('AC-5: the Golden Thief Bug is named "Golden Thief Bug"', () => {
+    expect(BOSS_NAMES['goldenThiefBug']).toBe('Golden Thief Bug');
   });
 });

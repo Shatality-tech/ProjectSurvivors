@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
+import { expect, test } from './helpers/test';
 
 /** Waits (real time, background loading) until all music tracks are cached, so state().audio matches across pages. */
 const waitMusicLoaded = (p: Page) =>

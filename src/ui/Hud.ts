@@ -9,13 +9,31 @@ import {
   pickupTimersText,
   type LoadoutEntry,
 } from './rules/hudText';
+import { BossBar, type BossBarInput, type BossBarSnapshot } from './BossBar';
 import { formatRunTime } from '../run/rules/runSummary';
 
-const XP_BAR_WIDTH = 300;
-const BAR_HEIGHT = 12;
-const BAR_TOP = 10;
-const HP_BAR_WIDTH = 160;
 const EDGE = 16;
+const HP_BAR_WIDTH = 160;
+const HP_BAR_HEIGHT = 12;
+const HP_BAR_TOP = 10;
+const XP_BAR_HEIGHT = 8;
+const XP_BAR_TOP = 48;
+/** Position and size shared by each bar and its background. */
+const HP_BAR = { x: EDGE, top: HP_BAR_TOP, width: HP_BAR_WIDTH, height: HP_BAR_HEIGHT };
+const XP_BAR = { x: EDGE, top: XP_BAR_TOP, width: HP_BAR_WIDTH, height: XP_BAR_HEIGHT };
+/** Left edge of "Lv N", right of the XP bar. */
+const LEVEL_TEXT_LEFT = 184;
+/** Where and how one HUD bar rectangle is drawn. */
+interface BarSpec {
+  x: number;
+  top: number;
+  width: number;
+  height: number;
+  color: number;
+  alpha: number;
+  depth: number;
+}
+
 /** Slots used out of the cap. */
 export interface SlotCount {
   readonly used: number;
@@ -56,6 +74,8 @@ export interface HudValues {
   awakeningSeconds: number;
   /** Whole seconds left on the Battle Manual (0 = off). */
   battleManualSeconds: number;
+  /** What the boss bar draws; `visible` while a stage boss is alive. */
+  boss: BossBarInput;
 }
 
 /** What the HUD currently shows; read by `state().hud`. */
@@ -73,10 +93,12 @@ export interface HudSnapshot {
   passives: string[];
   activeSlots: SlotCount;
   passiveSlots: SlotCount;
+  /** The boss bar at the top centre. */
+  bossBar: BossBarSnapshot;
 }
 
 /**
- * HUD: HP bar and text (top-left), XP bar and "Lv N" (top-centre), timer, kills and stage name (top-right),
+ * HUD: HP bar and text, XP bar and "Lv N" under them (top-left), the boss bar (top-centre), timer, kills and stage name (top-right),
  * the skills and passives list (bottom-left). A plain class owned by GameScene (not a scene); its objects
  * live in the Game scene and are rebuilt on every restart. Texts are rewritten only when their
  * input changed, so most frames build no strings.
@@ -94,6 +116,7 @@ export class Hud {
     passives: [],
     activeSlots: { used: 0, cap: 0 },
     passiveSlots: { used: 0, cap: 0 },
+    bossBar: { visible: false, name: '', hpFraction: 0, breakFraction: 0 },
   };
 
   private readonly hpFill: Phaser.GameObjects.Rectangle;
@@ -106,6 +129,7 @@ export class Hud {
   private readonly pickupTimersLine: Phaser.GameObjects.Text;
   private readonly skillsText: Phaser.GameObjects.Text;
   private readonly passivesText: Phaser.GameObjects.Text;
+  private readonly bossBar: BossBar;
   // Remembered inputs; sentinels differ from every real value so the first update writes all.
   private shownSecond = -1;
   private shownHpCeil = Number.NaN;
@@ -118,19 +142,12 @@ export class Hud {
   private shownBattleManualSeconds = -1;
 
   constructor(scene: Phaser.Scene) {
-    const xpLeft = (scene.scale.width - XP_BAR_WIDTH) / 2;
-    const bar = (
-      x: number,
-      width: number,
-      color: number,
-      alpha: number,
-      depth: number,
-    ): Phaser.GameObjects.Rectangle =>
+    const bar = (spec: BarSpec): Phaser.GameObjects.Rectangle =>
       scene.add
-        .rectangle(x, BAR_TOP, width, BAR_HEIGHT, color, alpha)
+        .rectangle(spec.x, spec.top, spec.width, spec.height, spec.color, spec.alpha)
         .setOrigin(0)
         .setScrollFactor(0)
-        .setDepth(depth);
+        .setDepth(spec.depth);
     const text = (x: number, y: number, originX: number): Phaser.GameObjects.Text =>
       scene.add
         .text(x, y, '', {
@@ -155,12 +172,16 @@ export class Hud {
       return column.setText('');
     };
 
-    bar(EDGE, HP_BAR_WIDTH, UI_COLORS.barBack, 0.5, 100);
-    this.hpFill = bar(EDGE, HP_BAR_WIDTH, UI_COLORS.hpFill, 1, 101);
+    bar({ ...HP_BAR, color: UI_COLORS.barBack, alpha: 0.5, depth: 100 });
+    this.hpFill = bar({ ...HP_BAR, color: UI_COLORS.hpFill, alpha: 1, depth: 101 });
     this.hpText = text(EDGE, 26, 0);
-    bar(xpLeft, XP_BAR_WIDTH, UI_COLORS.barBack, 0.5, 100);
-    this.xpFill = bar(xpLeft, XP_BAR_WIDTH, UI_COLORS.xpFill, 1, 101);
-    this.levelText = text(xpLeft - 10, BAR_TOP - 2, 1);
+    bar({ ...XP_BAR, color: UI_COLORS.barBack, alpha: 0.5, depth: 100 });
+    this.xpFill = bar({ ...XP_BAR, color: UI_COLORS.xpFill, alpha: 1, depth: 101 });
+    // Vertically centred on the XP bar.
+    this.levelText = text(LEVEL_TEXT_LEFT, XP_BAR_TOP + XP_BAR_HEIGHT / 2, 0).setOrigin(0, 0.5);
+    this.bossBar = new BossBar(scene);
+    // The bar mutates this one object, so the snapshot stays current with no per-frame copy.
+    this.shown.bossBar = this.bossBar.snapshot();
     this.timeText = text(scene.scale.width - EDGE, 8, 1);
     this.killsText = text(scene.scale.width - EDGE, 28, 1);
     this.stageText = text(scene.scale.width - EDGE, 48, 1);
@@ -219,6 +240,7 @@ export class Hud {
       this.shown.kills = formatKills(values.kills);
       this.killsText.setText(this.shown.kills);
     }
+    this.bossBar.update(values.boss);
   }
 
   /**

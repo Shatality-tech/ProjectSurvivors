@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './helpers/test';
 import { openSpearRun } from './helpers/spear';
 import { skillOf } from './helpers/knightPool';
 

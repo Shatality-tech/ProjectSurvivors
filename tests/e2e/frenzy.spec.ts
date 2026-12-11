@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
+import { expect, test } from './helpers/test';
 import { setInvincible, step } from './helpers/runHooks';
 import { setSkillOn } from './helpers/loadout';
 import {
@@ -8,6 +9,7 @@ import {
   spawnRootedAt,
   statusesAtX,
   stepToMs,
+  stepUntilHpAtMost,
   stepUntilState,
   unionState,
 } from './helpers/union';
@@ -290,6 +292,8 @@ test.describe('AC-5: the run ending stops the pulses', () => {
     // A brute (contact 15) standing on the player kills the Knight (140 HP) well inside 15 s.
     await spawnRootedAt(page, [{ type: 'brute', x: 0, y: 0 }]);
     await setInvincible(page, false);
+    // Wear the player down in chunks (fast), then go frame by frame so the death frame is exact.
+    await stepUntilHpAtMost(page, 20);
     const dead = await stepUntilState(page, (state) => state.gameOver !== null, 1500);
     const pulsesAtDeath = dead.buffs?.find((buff) => buff.skill === 'frenzy')?.pulses;
     await step(page, 20000);

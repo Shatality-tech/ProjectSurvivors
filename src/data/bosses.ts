@@ -100,3 +100,9 @@ export const BOSSES: Partial<Record<EnemyId, BossDef>> = {
     ],
   },
 };
+
+/** Display name of each boss enemy, shown under the boss HUD bar. */
+export const BOSS_NAMES: Readonly<Record<string, string>> = {
+  goldenThiefBug: 'Golden Thief Bug',
+  boss: 'Stage 2 Boss',
+};

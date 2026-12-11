@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './helpers/test';
 import { open, setPickup, setSkills, spawn, state, step } from './helpers/runHooks';
 import {
   angleAround,

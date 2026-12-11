@@ -1,8 +1,9 @@
-import { expect, test } from '@playwright/test';
-import { runScriptedPattern } from './helpers/balanceRun';
-import { collectErrors } from './helpers/runHooks';
+import { expect, test } from '../e2e/helpers/test';
+import { runScriptedPattern } from '../e2e/helpers/balanceRun';
+import { collectErrors } from '../e2e/helpers/runHooks';
 
 // Slice 09 AC-3: seeded scripted run to 2:30 (clockwise 8-direction loop, card 0 on every level-up).
+// In the soak project (test:soak, phase ends and CI), not in verify (owner, 2026-12-10: faster verify).
 
 const RUN_UNTIL_MS = 150000;
 // 47 s since slice 44b (owner, 2026-12-09): wave events moved the seeded draws and one gap reads 46.1 s.

@@ -1,13 +1,13 @@
 import type Phaser from 'phaser';
 import { CRIT } from '../data/stats';
-import { TICK_ELEMENTS } from '../data/statuses';
-import { MAGIC_SKILL_IDS } from '../data/skills';
+import { STATUS_TUNING, TICK_ELEMENTS } from '../data/statuses';
+import { MAGIC_SKILL_IDS, PUNISH_SKILL_IDS } from '../data/skills';
 import { gameRng } from '../shared/rng';
 import type { Element } from '../skills/rules/skillTypes';
 import { getAudio } from '../audio/AudioDirector';
 import type { Enemy } from '../enemies/Enemy';
 import type { EnemySystem } from '../enemies/EnemySystem';
-import { bossDamageTakenFactor, isDashing } from '../enemies/rules/bossMachine';
+import { bossDamageTakenFactor, cancelSkill, isDashing } from '../enemies/rules/bossMachine';
 import type {
   StatusApplication,
   StatusId,
@@ -226,6 +226,8 @@ export class CombatSystem {
     // The Golden Shell cuts magic skills only: a tick is keyed by its status id, never a skill id.
     if (enemy.brain !== null) {
       amount *= bossDamageTakenFactor(enemy.brain, nowMs, MAGIC_SKILL_IDS.has(tallyKey));
+      // Ticks are keyed by status id, so they never count as Punish hits.
+      amount *= enemy.breakBar!.damageTakenFactor(nowMs, PUNISH_SKILL_IDS.has(tallyKey));
     }
     const isCrit = this.rollCrit(crit);
     if (isCrit) {
@@ -318,7 +320,17 @@ export class CombatSystem {
     target.playerY = player.y;
     target.isBoss = enemy === enemies.boss;
     target.lifeId = enemy.lifeId;
-    return enemy.statuses.apply(status, application, target, clock.elapsedMs);
+    const nowMs = clock.elapsedMs;
+    // Before the status itself: an immune status still fills the bar.
+    if (
+      enemy.breakBar !== null &&
+      enemy.breakBar.fill(STATUS_TUNING.defs[status].breakPower, nowMs)
+    ) {
+      enemy.statuses.holdBroken(enemy.breakBar.brokenUntilMs);
+      // Unconditional: a dash would otherwise move the boss one more frame; no-op outside telegraph / act.
+      cancelSkill(enemy.brain!, nowMs);
+    }
+    return enemy.statuses.apply(status, application, target, nowMs);
   }
 
   /**

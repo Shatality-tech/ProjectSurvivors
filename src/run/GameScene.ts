@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { getAudio } from '../audio/AudioDirector';
 import { RunAudioCues } from '../audio/RunAudioCues';
+import { BOSS_NAMES } from '../data/bosses';
 import { CHARACTERS } from '../data/characters';
 import { STAGES } from '../data/stages';
 import { WORLD } from '../data/world';
@@ -126,6 +127,7 @@ export class GameScene extends Phaser.Scene {
     stageName: '',
     awakeningSeconds: 0,
     battleManualSeconds: 0,
+    boss: { visible: false, name: '', hpFraction: 0, breakFraction: 0, broken: false },
   };
   /** The first update() runs in the same step as create(); it is skipped so frame 1 is a full frame. */
   private skipNextUpdate = true;
@@ -708,6 +710,16 @@ export class GameScene extends Phaser.Scene {
     values.stageName = this.stages.def.name;
     values.awakeningSeconds = secondsLeft(this.pickupEffects.awakeningMs);
     values.battleManualSeconds = secondsLeft(this.pickupEffects.battleManualMs);
+    const boss = this.enemies.boss;
+    values.boss.visible = this.enemies.bossAlive();
+    if (values.boss.visible) {
+      const breakBar = boss.breakBar!;
+      const nowMs = this.clock.elapsedMs;
+      values.boss.name = BOSS_NAMES[boss.def.id] ?? '';
+      values.boss.hpFraction = boss.hp / boss.maxHp;
+      values.boss.breakFraction = breakBar.fractionAt(nowMs);
+      values.boss.broken = breakBar.isBroken(nowMs);
+    }
     this.hud.update(values);
   }
 }

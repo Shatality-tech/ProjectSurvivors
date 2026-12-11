@@ -209,7 +209,7 @@ Values live in `src/data/statuses.ts`. First guesses (owner approved as such); s
 | weakened | contact damage × (1 − s) | 3000 ms, 0.3 | (0, 1] | half effect | 10 |
 | sleep | can't move or hit; ends on the first skill hit | 3000 ms | – | immune | 25 |
 
-Break bar size, drain and the break itself come in phase 16; `breakPower` is counted per application, immune ones included.
+`breakPower` is counted per application, immune ones included; bar size, drain and the break: §31.
 
 ## 13. Element palette and status looks (slice 15, 2026-11-30)
 
@@ -512,6 +512,23 @@ Values live in `src/data/playerStatuses.ts` and `src/data/bosses.ts` (`fireWall`
 Reapply (slow, burn, curse): later end, larger strength, burn keeps its tick schedule. Icons: 10 px, 14 px apart, bottom edge 6 px above the sprite, order slow, stun, burn, curse; burn tints the player fire `main`.
 
 **Fire Wall** (GTB phase 2, priority after Golden Shell): telegraph 900 ms (red line = the wall), act 0 ms, recover 300 ms, cooldown 10 000 ms (7 000 in phase 2), wall 200 × 24 px centred 120 px ahead of the player's last move direction (boss → player if it never moved), lasts 3 000 ms; each frame the player's body touches it: burn 3 000 ms, 4 per tick. Pool 2 walls, 6 pillar images.
+
+## 31. Break bar and Punish (slice 16c, 2026-12-10)
+
+Values live in `src/data/breakBar.ts` (rules: `enemies/rules/breakBar.ts`). First guesses (owner approved). Every stage boss has a bar; regular enemies and the elite do not.
+
+| Value | Number |
+|---|---|
+| First bar size | 100 |
+| Size after each break | × 1.5 (100, 150, 225, …) |
+| Drain | 4 per second, from 2 000 ms after the last fill; floor 0 |
+| Break | 3 000 ms: held (pushes still move it), no contact, no new skill, a skill in telegraph / act cancelled at the break (cooldown kept) |
+| Damage taken while broken | × 1.3 (hits and ticks; after curse, vulnerable and the shell, before the crit) |
+| Punish | × 2 on top (2.6 in all), hits keyed by a Punish skill only; ticks never |
+
+- Fill: each status application on the boss adds the status's `breakPower` (§12), counted before the boss's resistance, so immune statuses fill too. Fills while broken are ignored.
+- Punish skills (`PUNISH_SKILL_IDS`, derived): skills that hit (buffs excluded) and whose definition can apply no status at any level (no `statusOnHit`, `knockbackPx` 0, no launch, no finisher push, no `pullToPx`, no taunt, no buff pulse). Knight: Pierce, Spear Boomerang, Counter Attack, Hundred Spears, Death Bound; Wizard: Fire Bolt, Sight.
+- HUD: XP bar 160 × 8 at top 48 under the HP text, "Lv N" right of it; boss bar at the top centre while a stage boss is alive: HP bar 300 × 12 (top 10, red), break bar 300 × 5 (top 24, yellow; white and draining over the 3 s while broken), name under them (`BOSS_NAMES`). "Break!" text above the boss for 1 000 ms and stun stars while broken.
 
 ## Resolved questions
 

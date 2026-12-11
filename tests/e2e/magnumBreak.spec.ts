@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './helpers/test';
 import { open, setPickup, spawn, state, step } from './helpers/runHooks';
 import {
   enemiesOfType,

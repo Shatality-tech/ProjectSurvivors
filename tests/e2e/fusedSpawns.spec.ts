@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
+import { expect, test } from './helpers/test';
 import { open, setInvincible, setMove, setPickup, setSkills } from './helpers/runHooks';
 import { setSpawning, setStage, stepFrames } from './helpers/waves';
 import { spawnEnemy } from './helpers/pickups';

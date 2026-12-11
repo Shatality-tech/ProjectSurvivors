@@ -4,6 +4,8 @@ import type { StatusId } from '../../enemies/rules/statusTypes';
 /** The part of EnemyStatuses the looks read (EnemyStatuses satisfies it structurally). */
 export interface StatusQuery {
   isActive(status: StatusId, nowMs: number): boolean;
+  /** True while a boss break hold runs. */
+  isBroken(nowMs: number): boolean;
 }
 
 /** The icon drawn over an enemy's head. */
@@ -20,9 +22,9 @@ export interface StatusTintColors {
 /** No status tint: the sprite is drawn untinted. */
 export const NO_STATUS_TINT = -1;
 
-/** The one head icon to show, by priority stun > sleep > vulnerable; null when none applies. */
+/** The one head icon to show, by priority broken (stun stars) > stun > sleep > vulnerable; null when none applies. */
 export function headIconFor(statuses: StatusQuery, nowMs: number): HeadIcon | null {
-  if (statuses.isActive('stun', nowMs)) return 'stunStars';
+  if (statuses.isBroken(nowMs) || statuses.isActive('stun', nowMs)) return 'stunStars';
   if (statuses.isActive('sleep', nowMs)) return 'sleepZ';
   if (statuses.isActive('vulnerable', nowMs)) return 'provokeMark';
   return null;

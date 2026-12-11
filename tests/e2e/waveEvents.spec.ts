@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
+import { expect, test } from './helpers/test';
 import { setMove } from './helpers/runHooks';
 import { setSpawning, setStage, stepFrames } from './helpers/waves';
 import { applyStatus } from './helpers/statuses';

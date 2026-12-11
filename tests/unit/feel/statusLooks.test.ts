@@ -15,7 +15,7 @@ import type { StatusId } from '../../../src/enemies/rules/statusTypes';
 /** A fake StatusQuery: exactly the listed statuses are active. */
 function having(...active: StatusId[]): StatusQuery {
   const set = new Set<StatusId>(active);
-  return { isActive: (status: StatusId) => set.has(status) };
+  return { isActive: (status: StatusId) => set.has(status), isBroken: () => false };
 }
 
 const COLORS: StatusTintColors = {
@@ -79,6 +79,7 @@ describe('statusTintFor', () => {
         seen.push(nowMs);
         return false;
       },
+      isBroken: () => false,
     };
     statusTintFor(query, 1234, COLORS);
     expect(seen.length).toBeGreaterThan(0);

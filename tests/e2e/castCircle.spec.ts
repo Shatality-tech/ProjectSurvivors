@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
+import { expect, test } from './helpers/test';
 import { setMove, setUpgradePool, step } from './helpers/runHooks';
 import { openClass, rootAll } from './helpers/bash';
 import { takeUpgrade } from './helpers/loadout';

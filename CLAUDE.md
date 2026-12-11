@@ -40,7 +40,7 @@ npm run build
 npm run verify:fast   # typecheck + lint + unit tests + asset check (Stop hook, pre-commit)
 npm run verify        # verify:fast + build + all e2e. Must be green before a slice is done; at most twice per slice (heavy). Low CPU priority, 2 e2e workers (PW_WORKERS=N), 4 Vitest workers (VITEST_WORKERS=N)
 npm run verify:related -- <spec files>   # verify:fast + build + only the named e2e specs: use this while iterating and in fix rounds
-npm run test:soak     # full 5:00 soak run; at the end of each phase from Phase 5, and CI
+npm run test:soak     # full 5:00 soak runs + the 2:30 balance check; at the end of each phase from Phase 5, and CI
 npm run bench         # perf benchmark in headed Chromium (300 enemies; standard, statuses, knight, knightCrit scenarios; both separations); log result in docs/perf.md
 npm run balance -- <circle|roam|kite|idle> <seed> [smart|first] [inv] [--chunk ms] [--class id] [--stats str,vit,...]   # bot plays one seeded run on dist/, prints a JSON balance summary (one run at a time: fixed port 4175)
 npm run format        # Prettier write (lint runs prettier --check)
@@ -74,7 +74,7 @@ Full rules: `docs/code-rules.md` (it wins over this summary).
 ## Testing rules
 
 - Every acceptance criterion gets a test named after its id (`AC-2: ...`), or is marked "manual / QA" in the spec.
-- Unit tests (Vitest) for `rules/`, `data/` and `shared/`, in `tests/unit/<feature>/`. E2E tests (Playwright) use `?test=1`, a fixed seed and `__test.step(ms)`. Assert on `__test.state()`, never on pixels, never with real-time waits.
+- Unit tests (Vitest) for `rules/`, `data/` and `shared/`, in `tests/unit/<feature>/`. E2E tests (Playwright) use `?test=1`, a fixed seed and `__test.step(ms)`. Assert on `__test.state()`, never on pixels, never with real-time waits. Specs import `test`/`expect` from `tests/e2e/helpers/test.ts` (silent music stub; only audio specs use `@playwright/test`); wear the player down with `stepUntilHpAtMost`, not per-frame steps.
 - **Never weaken, skip or delete a test to make it pass.** If a test looks wrong, explain why and ask.
 - Bug fix = a failing test that reproduces it, then the fix.
 

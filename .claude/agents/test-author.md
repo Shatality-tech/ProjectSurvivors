@@ -15,7 +15,10 @@ Rules:
 - Every AC gets at least one test whose name starts with its id: `AC-2: level-up offers 3 unique choices`.
 - Pure rules in src/<feature>/rules/ and src/data → Vitest in tests/unit/. Behaviour needing the running
   game → Playwright in tests/e2e/ using `?test=1` and `window.__test` (seed, step, spawn,
-  grantXp, pickUpgrade, state). Assert on state(), never on pixels.
+  grantXp, pickUpgrade, state). Assert on state(), never on pixels. Import `test`/`expect` from
+  `./helpers/test` (music stubbed out, faster loads), not `@playwright/test`, unless the spec checks audio.
+  Don't step frame by frame over long stretches (one round trip per frame): step in chunks and go
+  frame by frame only where the exact frame matters (e.g. `stepUntilHpAtMost`, then `stepUntilState`).
 - Always seed RNG. No real-time waits. Use step(ms). Tests must be deterministic.
 - Add edge cases the spec implies (boundaries, max level, zero/empty, simultaneous events).
 - Only create/edit files under tests/. If an interface you need doesn't exist, write the

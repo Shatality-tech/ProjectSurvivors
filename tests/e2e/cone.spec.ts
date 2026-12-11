@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './helpers/test';
 import { step } from './helpers/runHooks';
 import { openSpearRun, spawnRooted } from './helpers/spear';
 import { FRAME_MS, HUGE_HP, moveFor, poolState, skillOf } from './helpers/knightPool';

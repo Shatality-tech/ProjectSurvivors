@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
+import { expect, test } from './helpers/test';
 import { grantXp, pickUpgrade, setUpgradePool, step } from './helpers/runHooks';
 import { takeUpgradeTimes } from './helpers/loadout';
 import { openEvolved, spawnRootedAt } from './helpers/union';

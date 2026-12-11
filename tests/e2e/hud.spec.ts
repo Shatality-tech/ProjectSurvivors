@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
+import { expect, test } from './helpers/test';
 import { takeUpgrade, loadoutState } from './helpers/loadout';
 import { open, setInvincible, setPickup, setSkills, spawn, state, step } from './helpers/runHooks';
 
@@ -15,6 +16,7 @@ interface HudState {
   activeSlots: { used: number; cap: number };
   passiveSlots: { used: number; cap: number };
   stage: string;
+  bossBar: { visible: boolean; name: string; hpFraction: number; breakFraction: number };
 }
 
 const hudOf = (page: Page): Promise<HudState | null> =>
@@ -31,6 +33,7 @@ const FRESH_HUD: HudState = {
   activeSlots: { used: 0, cap: 4 },
   passiveSlots: { used: 0, cap: 4 },
   stage: 'Prontera Culvert',
+  bossBar: { visible: false, name: '', hpFraction: 0, breakFraction: 0 },
 };
 
 test('AC-2: a fresh run shows the full HUD before any step', async ({ page }) => {

@@ -6,6 +6,7 @@ import { STATUS_TUNING } from '../data/statuses';
 import { applyDamage } from '../skills/rules/skillMath';
 import { ENEMY_TEXTURE_KEYS } from '../shared/textureKeys';
 import { BossBrain } from './rules/bossMachine';
+import type { BreakBar } from './rules/breakBar';
 import { ChargeState } from './rules/chargeBehaviour';
 import { EnemyStatuses } from './rules/EnemyStatuses';
 
@@ -69,6 +70,9 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   /** Skill machine state; only the boss slot has one (set by EnemySystem), every other enemy has null. */
   brain: BossBrain | null = null;
 
+  /** Break bar; only the boss slot has one (set by EnemySystem), every other enemy has null. */
+  breakBar: BreakBar | null = null;
+
   /** Status timers of this pool slot; cleared on every spawn. */
   readonly statuses = new EnemyStatuses(STATUS_TUNING);
 
@@ -90,6 +94,8 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.passesThrough = false;
     this.enrageFactor = 1;
     this.statuses.clear();
+    this.statuses.resetBreak();
+    this.breakBar?.reset();
     this.charge.reset();
     this.maxHp = hp;
     this.fuses = 0;

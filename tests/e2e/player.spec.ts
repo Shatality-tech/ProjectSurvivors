@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
+import { expect, test } from './helpers/test';
 
 // Local shapes (the spec's TestState additions), so this file does not depend on
 // debug/testApi/types.ts typing for the new fields.

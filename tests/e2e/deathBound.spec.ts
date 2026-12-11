@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
+import { expect, test } from './helpers/test';
 import { setInvincible, step } from './helpers/runHooks';
 import {
   FRAME_MS,
@@ -9,6 +10,7 @@ import {
   reflectWindowOpen,
   spawnRootedAt,
   stepToMs,
+  stepUntilHpAtMost,
   stepUntilState,
   unionState,
 } from './helpers/union';
@@ -207,6 +209,7 @@ test.describe('AC-5: interactions', () => {
     await stepToMs(page, open0 + WINDOW_OPEN_MS + 500);
     await spawnRootedAt(page, [{ type: 'brute', x: 0, y: 0 }]);
     // Brute hits are 11.25 since Knight DEF (slice 42), so wearing the Knight down takes longer.
+    await stepUntilHpAtMost(page, 20);
     await stepUntilState(page, (s) => s.player!.hp <= 15, 1800);
     await setInvincible(page, true);
     const reopened = await stepUntilState(page, (s) => reflectWindowOpen(s), 1200);
@@ -238,6 +241,8 @@ test.describe('AC-5: interactions', () => {
     test.setTimeout(120_000);
     await openBound(page, true);
     await spawnRootedAt(page, [{ type: 'brute', x: 0, y: 0 }]);
+    // Wear the player down in chunks (fast), then go frame by frame so the death frame is exact.
+    await stepUntilHpAtMost(page, 20);
     const dead = await stepUntilState(page, (s) => s.gameOver !== null, 1500);
     const reflects = procCount(dead, 'reflects');
     // Past the next opening at 10 s.
