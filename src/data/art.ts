@@ -123,11 +123,21 @@ export const GROUND_ART = {
 /** The grounds a stage can use; one texture each. */
 export type GroundId = 'culvert' | 'forest';
 
-/** RGB swaps applied to each ground at boot. The culvert keeps the pack's own brown-grey floor. */
+/**
+ * Exact RGB swaps of the culvert ground (owner, 2026-12-11): the pack's red-brown floor, rock outline
+ * and rock highlight become a cool sewer-stone grey, closer to RO's Prontera Culvert.
+ */
+const CULVERT_RECOLOR: readonly { readonly from: number; readonly to: number }[] = [
+  { from: 0x763b36, to: 0x6b6e70 },
+  { from: 0x3f2631, to: 0x2e3034 },
+  { from: 0xbd6c4a, to: 0x8c9094 },
+];
+
+/** RGB swaps applied to each ground at boot. */
 export const GROUND_RECOLORS: Readonly<
   Record<GroundId, readonly { readonly from: number; readonly to: number }[]>
 > = {
-  culvert: [],
+  culvert: CULVERT_RECOLOR,
   forest: GROUND_ART.recolor,
 };
 

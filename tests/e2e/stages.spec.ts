@@ -30,7 +30,8 @@ const CLEAR_FRAMES = 120;
 const NAME_FRAMES = 90;
 const BOSS_FRAMES = 14400; // 240000 ms
 const ENRAGE_FRAMES = 18000; // 300000 ms
-const CULVERT_GROUND = 0x763b36;
+/** Culvert floor after the grey recolour (owner request 2026-12-11; was the pack red-brown 0x763b36). */
+const CULVERT_GROUND = 0x6b6e70;
 const FOREST_GROUND = 0x2c4a34;
 const STAGE_1_IDS = ['tarou', 'thiefBug', 'thiefBugMale'];
 const STAGE_2_IDS = ['spore', 'wolf', 'bigfoot'];

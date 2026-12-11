@@ -156,8 +156,15 @@ describe('AC-7: recoloured ground and gem', () => {
 });
 
 describe('AC-1: per-ground recolours (slice 15)', () => {
-  it('AC-1: the culvert keeps the pack floor (no swaps) and the forest uses the green swaps', () => {
-    expect(GROUND_RECOLORS.culvert).toEqual([]);
+  it('AC-1: the forest uses the green swaps', () => {
     expect(GROUND_RECOLORS.forest).toEqual(GROUND_ART.recolor);
+  });
+
+  it('owner request 2026-12-11: the culvert floor is cool stone grey, not the pack red-brown', () => {
+    expect(GROUND_RECOLORS.culvert).toEqual([
+      { from: 0x763b36, to: 0x6b6e70 },
+      { from: 0x3f2631, to: 0x2e3034 },
+      { from: 0xbd6c4a, to: 0x8c9094 },
+    ]);
   });
 });

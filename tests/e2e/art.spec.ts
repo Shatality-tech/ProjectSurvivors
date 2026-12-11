@@ -357,11 +357,11 @@ test.describe('AC-5: facing', () => {
 });
 
 test.describe('AC-7: recoloured ground', () => {
-  test('AC-7: the stage 1 ground texture is the culvert floor (pack colour)', async ({ page }) => {
+  test('AC-7: the stage 1 ground texture is the culvert floor (stone grey)', async ({ page }) => {
     await setup(page);
     const art = await readArt(page);
-    // Slice 15: stage 1 is the culvert, whose floor keeps the pack's own colour (GROUND_RECOLORS.culvert is empty).
-    expect(art.groundSample).toBe(0x763b36);
+    // Owner request 2026-12-11: the culvert floor is recoloured grey (was the pack's red-brown 0x763b36).
+    expect(art.groundSample).toBe(0x6b6e70);
   });
 });
 

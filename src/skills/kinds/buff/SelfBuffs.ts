@@ -137,8 +137,9 @@ export class SelfBuffs implements SkillKindBehaviour {
             pulseScale(sinceStartMs, BUFF_AURA.pulseMs, BUFF_AURA.minScale, BUFF_AURA.maxScale),
           )
           .setVisible(true);
-        const spriteTop = this.player.y - this.player.displayHeight / 2;
-        icon.setPosition(this.player.x, spriteTop - BUFF_AURA.iconGapPx).setVisible(true);
+        // From the body, like the aura: the sprite's x / y lag a frame (written back on POST_UPDATE).
+        const spriteTop = center.y - this.player.displayHeight / 2;
+        icon.setPosition(center.x, spriteTop - BUFF_AURA.iconGapPx).setVisible(true);
       } else {
         aura.setVisible(false);
         icon.setVisible(false);

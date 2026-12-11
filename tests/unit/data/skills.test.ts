@@ -259,8 +259,8 @@ describe('AC-1: skill call-out flag (slice 42b2, replaces the slice-18 rule)', (
 });
 
 describe('AC-4: Bash chop look data (slice 42b2)', () => {
-  it('AC-4: Bash uses the chop look', () => {
-    expect(SKILLS.bash.look).toBe('chop');
+  it('owner request 2026-12-11: Bash swings the sword again (plain look, no chop)', () => {
+    expect(SKILLS.bash.look).toBe('plain');
   });
 
   it('AC-4: chop constants: 100 ms, starts 40 px and ends 8 px above the target', () => {

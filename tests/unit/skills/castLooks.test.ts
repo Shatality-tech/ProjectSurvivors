@@ -112,8 +112,8 @@ describe('AC-2: call-out formulas', () => {
 });
 
 describe('AC-3: call-out pacing gate', () => {
-  it('AC-3: CAST_LOOK minimum gap is 5000 ms', () => {
-    expect(CAST_LOOK.callOutMinGapMs).toBe(5000);
+  it('owner request 2026-12-11: no per-skill gate, only 100 ms between any two skill call-outs', () => {
+    expect(CAST_LOOK.callOutMinGapMs).toBe(100);
   });
 
   it('AC-3: a skill never called before (NaN) is due at any time, including 0', () => {
@@ -127,7 +127,7 @@ describe('AC-3: call-out pacing gate', () => {
     expect(callOutDue(0, 6000, 5000)).toBe(true);
   });
 
-  it('AC-3: Magnum Break at a 2000 ms cooldown calls on casts 1, 4, 7 (0, 6000, 12000 ms)', () => {
+  it('owner request 2026-12-11: Magnum Break at a 2000 ms cooldown calls on every cast', () => {
     let last = Number.NaN;
     const called: number[] = [];
     for (let cast = 0; cast < 8; cast++) {
@@ -137,7 +137,7 @@ describe('AC-3: call-out pacing gate', () => {
         last = now;
       }
     }
-    expect(called).toEqual([0, 6000, 12000]);
+    expect(called).toEqual([0, 2000, 4000, 6000, 8000, 10000, 12000, 14000]);
   });
 
   it('AC-3: a time of 0 as the last call is a real call, not "never"', () => {

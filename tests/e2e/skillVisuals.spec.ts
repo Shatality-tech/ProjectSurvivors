@@ -31,9 +31,6 @@ const ANGLE_TOLERANCE_DEG = 5;
 const PROVOKE_RING_LOOK = 'filledRing';
 const PLAYER_SPRITE_HALF_HEIGHT = 16;
 const ICON_GAP_PX = 6;
-const CHOP_MS = 100;
-const CHOP_START_RISE_PX = 40;
-const CHOP_END_RISE_PX = 8;
 
 // Local shapes of the slice 17b state additions (section 5 of the spec).
 interface StrikeLooks {
@@ -144,8 +141,8 @@ async function strikeAt(page: Page, at: { x: number; y: number }): Promise<Looks
   return s;
 }
 
-/** Bash L1 against a rooted brute at `at`; returns the state of the strike frame (slice 42b2 AC-4). */
-async function chopStrikeAt(page: Page, at: { x: number; y: number }): Promise<LooksState> {
+/** Bash L1 against a rooted brute at `at`; returns the state of the strike frame. */
+async function bashStrikeAt(page: Page, at: { x: number; y: number }): Promise<LooksState> {
   await openKit(page, { bashOn: true });
   await spawnTough(page, 'brute', at);
   await rootAll(page);
@@ -821,85 +818,27 @@ test.describe('AC-4: Endure reads', () => {
 });
 
 // ---------------------------------------------------------------------------------------------
-// Slice 42b2 AC-4: Bash overhead chop; AC-6: blunt Bowling Bash trail
+// Slice 42b2 AC-6: blunt Bowling Bash trail. Bash's overhead chop (slice 42b2 AC-4) was reverted
+// to the sideways swing (owner request 2026-12-11).
 // ---------------------------------------------------------------------------------------------
 
-/** Spec rule: rise above the target centre, linear 40 -> 8 over 100 ms, clamped. */
-function expectedChopRise(elapsedMs: number): number {
-  const fraction = Math.min(1, Math.max(0, elapsedMs / CHOP_MS));
-  return CHOP_START_RISE_PX + (CHOP_END_RISE_PX - CHOP_START_RISE_PX) * fraction;
-}
-
-test.describe('AC-4: Bash chop', () => {
-  test('AC-4: before any strike the chop sword is hidden', async ({ page }) => {
-    await openKit(page, { bashOn: true });
-    expect((await look(page)).strikes!.chopVisible).toBe(false);
-  });
-
-  test('AC-4: on the strike frame the chop sword is above the target pointing down, there is no swing at the player, and the flash and slash still show', async ({
+test.describe('owner request 2026-12-11: Bash swings the sword', () => {
+  test('Bash shows the sideways swing at the player on the strike frame, not a chop', async ({
     page,
   }) => {
-    const target = { x: 50, y: 20 };
-    const s = await chopStrikeAt(page, target);
-    expect(s.strikes!.chopVisible).toBe(true);
-    expect(s.strikes!.swingVisible).toBe(false);
-    expect(Math.abs(s.strikes!.chopX - target.x)).toBeLessThanOrEqual(1);
-    expect(Math.abs(angleGap(s.strikes!.chopAngle, 180))).toBeLessThanOrEqual(0.5);
-    const rise = target.y - s.strikes!.chopY;
-    expect(rise).toBeGreaterThanOrEqual(CHOP_END_RISE_PX - 0.5);
-    expect(rise).toBeLessThanOrEqual(CHOP_START_RISE_PX + 0.5);
+    const s = await bashStrikeAt(page, { x: 50, y: 0 });
+    expect(s.strikes!.swingVisible).toBe(true);
+    expect(s.strikes!.chopVisible).toBe(false);
+    expectSwingNear(s.strikes!.swingAngle, 0, 0, s.elapsedMs);
     expect(s.strikes!.slashVisible).toBe(true);
     expect(s.strikes!.flashVisible).toBeGreaterThanOrEqual(1);
   });
 
-  test('AC-4: the chop sword falls 40 -> 8 px above the target over 100 ms and is hidden from 100 ms on', async ({
-    page,
-  }) => {
-    const target = { x: 50, y: 20 };
-    const first = await chopStrikeAt(page, target);
-    const frameClock = first.elapsedMs;
-    let sawLanding = false;
-    let previousRise = Infinity;
-    for (let frame = 0; frame < 10; frame++) {
-      const s = await look(page);
-      const since = s.elapsedMs - frameClock;
-      if (since - FRAME_MS >= CHOP_MS) {
-        expect(s.strikes!.chopVisible, `hidden at +${since} ms`).toBe(false);
-        sawLanding = true;
-        break;
-      }
-      if (s.strikes!.chopVisible) {
-        const rise = target.y - s.strikes!.chopY;
-        expect(rise).toBeLessThanOrEqual(expectedChopRise(since) + 0.5);
-        expect(rise).toBeGreaterThanOrEqual(expectedChopRise(since + FRAME_MS) - 0.5);
-        expect(rise).toBeLessThanOrEqual(previousRise + 1e-6);
-        previousRise = rise;
-        expect(Math.abs(s.strikes!.chopX - target.x)).toBeLessThanOrEqual(1);
-        expect(Math.abs(angleGap(s.strikes!.chopAngle, 180))).toBeLessThanOrEqual(0.5);
-      } else {
-        expect(since + FRAME_MS, 'hidden no earlier than 100 ms').toBeGreaterThanOrEqual(CHOP_MS);
-      }
-      await step(page, FRAME_MS);
-    }
-    expect(sawLanding).toBe(true);
-    // After 100 ms the slash still shows (250 ms) while the chop sword is gone.
-    const later = await look(page);
-    expect(later.strikes!.chopVisible).toBe(false);
-  });
-
-  test('AC-4: the chop follows the target position of each strike (target at the left)', async ({
-    page,
-  }) => {
-    const s = await chopStrikeAt(page, { x: -50, y: 0 });
-    expect(Math.abs(s.strikes!.chopX + 50)).toBeLessThanOrEqual(1);
-    expect(Math.abs(angleGap(s.strikes!.chopAngle, 180))).toBeLessThanOrEqual(0.5);
-    expect(s.strikes!.chopY).toBeLessThan(-CHOP_END_RISE_PX + 0.5);
-  });
-
-  test('AC-4: Bowling Bash does not chop (swing shows, chop hidden)', async ({ page }) => {
-    const s = await strikeAt(page, { x: 50, y: 0 });
+  test('the Bash swing follows the target (target at the left)', async ({ page }) => {
+    const s = await bashStrikeAt(page, { x: -50, y: 0 });
     expect(s.strikes!.swingVisible).toBe(true);
     expect(s.strikes!.chopVisible).toBe(false);
+    expectSwingNear(s.strikes!.swingAngle, 180, 0, s.elapsedMs);
   });
 });
 

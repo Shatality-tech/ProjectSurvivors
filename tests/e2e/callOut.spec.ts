@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './helpers/test';
-import { setInvincible, setUpgradePool, step } from './helpers/runHooks';
+import { setInvincible, setMove, setUpgradePool, step } from './helpers/runHooks';
 import { openClass, rootAll, spawnWithHp } from './helpers/bash';
 import { openSpearRun, spawnRooted } from './helpers/spear';
 import { openEvolved, spawnRootedAt } from './helpers/union';
@@ -18,6 +18,7 @@ import {
 import {
   CALL_OUT_GAP_PX,
   CALL_OUT_MS,
+  CALL_OUT_RISE_PX,
   EPS,
   callOutAlphaAt,
   callOutRiseAt,
@@ -35,6 +36,8 @@ import {
 // first seen, so formula checks accept either age.
 
 const MAGNUM_BREAK_TEXT = 'Magnum Break!!';
+/** Half the Knight sprite's height (32 px art, origin at the centre). */
+const PLAYER_SPRITE_HALF_HEIGHT = 16;
 
 /** Knight with Magnum Break L1 taken and a brute parked in its range. */
 async function openWithMagnumBreak(page: Page, options: { mortal?: boolean } = {}): Promise<void> {
@@ -164,7 +167,7 @@ test('AC-2 (amendment): Endure call-out sits above the shield icon', async ({ pa
   expect(s.callOut!.bottomY).toBeLessThan(s.callOut!.playerTop - CALL_OUT_GAP_PX - 2);
 });
 
-test('AC-2: Bash calls out "Bash!!" on strikes 1, 6 and 11 (about 0, 5000 and 10000 ms); shownCount is 3 after 10.5 s', async ({
+test('owner request 2026-12-11: Bash calls out "Bash!!" on every strike (about 1000 ms apart) over 10.5 s', async ({
   page,
 }) => {
   await openKit(page, { bashOn: true });
@@ -199,16 +202,14 @@ test('AC-2: Bash calls out "Bash!!" on strikes 1, 6 and 11 (about 0, 5000 and 10
     },
     { frameMs: FRAME_MS, totalMs: 10500 },
   );
-  expect(result.finalCount).toBe(3);
-  expect(result.shown.map((entry) => entry.strike)).toEqual([1, 6, 11]);
+  expect(result.finalCount).toBe(11);
+  expect(result.shown.map((entry) => entry.strike)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
   for (const entry of result.shown) expect(entry.text).toBe('Bash!!');
   expect(result.shown[0]!.elapsedMs).toBeLessThan(500);
-  expect(
-    Math.abs(result.shown[1]!.elapsedMs - result.shown[0]!.elapsedMs - 5000),
-  ).toBeLessThanOrEqual(2 * FRAME_MS);
-  expect(
-    Math.abs(result.shown[2]!.elapsedMs - result.shown[1]!.elapsedMs - 5000),
-  ).toBeLessThanOrEqual(2 * FRAME_MS);
+  for (let index = 1; index < result.shown.length; index++) {
+    const gap = result.shown[index]!.elapsedMs - result.shown[index - 1]!.elapsedMs;
+    expect(Math.abs(gap - 1000)).toBeLessThanOrEqual(2 * FRAME_MS);
+  }
 });
 
 test('AC-2: Fire Bolt shows "Fire Bolt!!" on its first bolt', async ({ page }) => {
@@ -231,7 +232,7 @@ interface ProcCallOutRun {
 /**
  * Steps frame by frame until `procs.blocks` first becomes 1, then `laterMs` more. Records the highest
  * shownCount seen while rolls happened with no block, the call-out on the first block frame, and
- * what happened afterwards (all inside the 5 s per-skill gate).
+ * what happened afterwards.
  */
 function runProcCallOuts(page: Page, laterMs: number): Promise<ProcCallOutRun> {
   return page.evaluate(
@@ -274,7 +275,7 @@ function runProcCallOuts(page: Page, laterMs: number): Promise<ProcCallOutRun> {
   );
 }
 
-test('AC-3: Counter Attack L5 calls out "Counter Attack!!" on its first block only, not on rolls without a block', async ({
+test('AC-3: Counter Attack L5 calls out "Counter Attack!!" on every block, not on rolls without a block', async ({
   page,
 }) => {
   test.setTimeout(60_000);
@@ -287,15 +288,12 @@ test('AC-3: Counter Attack L5 calls out "Counter Attack!!" on its first block on
   expect(run.atFirstBlock!.text).toBe('Counter Attack!!');
   expect(run.atFirstBlock!.shownCount).toBe(1);
   expect(run.atFirstBlock!.visible).toBe(true);
-  // A later block inside the 5 s gate adds no call-out.
-  expect(
-    run.laterBlocks,
-    'at least one more block inside the gate (seed 1)',
-  ).toBeGreaterThanOrEqual(1);
-  expect(run.laterMaxShown).toBe(1);
+  // Owner request 2026-12-11: every later block calls out too (no per-skill gap).
+  expect(run.laterBlocks, 'at least one more block (seed 1)').toBeGreaterThanOrEqual(1);
+  expect(run.laterMaxShown).toBe(1 + run.laterBlocks);
 });
 
-test('AC-3: Death Bound calls out "Death Bound!!" on its first block only, not on rolls without a block', async ({
+test('AC-3: Death Bound calls out "Death Bound!!" on every block, not on rolls without a block', async ({
   page,
 }) => {
   test.setTimeout(60_000);
@@ -311,14 +309,11 @@ test('AC-3: Death Bound calls out "Death Bound!!" on its first block only, not o
   expect(run.atFirstBlock!.text).toBe('Death Bound!!');
   expect(run.atFirstBlock!.shownCount).toBe(1);
   expect(run.atFirstBlock!.visible).toBe(true);
-  expect(
-    run.laterBlocks,
-    'at least one more block inside the gate (seed 1)',
-  ).toBeGreaterThanOrEqual(1);
-  expect(run.laterMaxShown).toBe(1);
+  expect(run.laterBlocks, 'at least one more block (seed 1)').toBeGreaterThanOrEqual(1);
+  expect(run.laterMaxShown).toBe(1 + run.laterBlocks);
 });
 
-test('AC-3: Magnum Break (2000 ms cooldown) calls out on casts 1, 4, 7: at 0, 6000 and 12000 ms', async ({
+test('owner request 2026-12-11: Magnum Break (2000 ms cooldown) calls out on every cast, 2000 ms apart', async ({
   page,
 }) => {
   await openKit(page);
@@ -353,10 +348,11 @@ test('AC-3: Magnum Break (2000 ms cooldown) calls out on casts 1, 4, 7: at 0, 60
     },
     { frameMs: FRAME_MS, totalMs: 13000 },
   );
-  expect(calls).toHaveLength(3);
+  expect(calls).toHaveLength(7);
   expect(calls[0]!).toBeLessThan(500);
-  expect(Math.abs(calls[1]! - calls[0]! - 6000)).toBeLessThanOrEqual(2 * FRAME_MS);
-  expect(Math.abs(calls[2]! - calls[1]! - 6000)).toBeLessThanOrEqual(2 * FRAME_MS);
+  for (let index = 1; index < calls.length; index++) {
+    expect(Math.abs(calls[index]! - calls[index - 1]! - 2000)).toBeLessThanOrEqual(2 * FRAME_MS);
+  }
 });
 
 test('AC-3: a call-out from another skill replaces the visible one (newest wins, one at a time)', async ({
@@ -364,6 +360,8 @@ test('AC-3: a call-out from another skill replaces the visible one (newest wins,
 }) => {
   await openWithMagnumBreak(page);
   await stepUntilLooks(page, (state) => state.callOut!.shownCount >= 1, 30);
+  // Owner request 2026-12-11: skill call-outs are at least 100 ms apart, so Provoke comes after that.
+  await step(page, 100);
   await takeUpgrade(page, 'provoke');
   await setUpgradePool(page, null);
   const s = await stepUntilLooks(page, (state) => state.callOut!.shownCount >= 2, 40);
@@ -372,13 +370,9 @@ test('AC-3: a call-out from another skill replaces the visible one (newest wins,
   // The replacement restarts the timing: back near full alpha and the bottom of its rise.
   expect(s.callOut!.alpha).toBeCloseTo(1, 2);
   expect(s.callOut!.playerTop - CALL_OUT_GAP_PX - s.callOut!.bottomY).toBeLessThan(2);
-  // Magnum Break is inside its 5000 ms gap: it does not take the text back.
-  for (let frame = 0; frame < 30; frame++) {
-    await step(page, FRAME_MS);
-    const later = await looks(page);
-    expect(later.callOut!.text).not.toBe(MAGNUM_BREAK_TEXT);
-    expect(later.callOut!.shownCount).toBe(2);
-  }
+  // Owner request 2026-12-11 (no per-skill gap): Magnum Break's next cast takes the text back.
+  const back = await stepUntilLooks(page, (state) => state.callOut!.shownCount >= 3, 150);
+  expect(back.callOut!.text).toBe(MAGNUM_BREAK_TEXT);
 });
 
 test('AC-3: the call-out freezes while paused', async ({ page }) => {
@@ -491,4 +485,62 @@ test('Regression (slice 42b2 review): a proc block that kills the boss ends the 
   expect(result.blocks).toBeGreaterThanOrEqual(1);
   expect(result.shownAfter).toBe(result.shownBefore);
   expect(result.visible).toBe(false);
+});
+
+// Owner request 2026-12-11: the call-out no longer smears while the player moves (it follows the
+// player's current position in whole pixels), and two skill call-outs are at least 100 ms apart.
+
+test('owner request 2026-12-11: a call-out follows the moving player on whole pixels, the same frame', async ({
+  page,
+}) => {
+  await openWithMagnumBreak(page);
+  await stepUntilLooks(page, (state) => state.callOut!.shownCount >= 1, 30);
+  await setMove(page, 1, 1);
+  for (let frame = 0; frame < 20; frame++) {
+    await step(page, FRAME_MS);
+    const s = await looks(page);
+    if (!s.callOut!.visible) continue;
+    const spriteTop = s.player!.y - PLAYER_SPRITE_HALF_HEIGHT;
+    expect(Number.isInteger(s.callOut!.x), `x ${s.callOut!.x}`).toBe(true);
+    expect(Number.isInteger(s.callOut!.bottomY), `y ${s.callOut!.bottomY}`).toBe(true);
+    expect(Math.abs(s.callOut!.x - s.player!.x)).toBeLessThanOrEqual(0.5);
+    const rise = spriteTop - CALL_OUT_GAP_PX - s.callOut!.bottomY;
+    expect(rise).toBeGreaterThanOrEqual(-0.5);
+    expect(rise).toBeLessThanOrEqual(CALL_OUT_RISE_PX + 0.5);
+  }
+});
+
+test('owner request 2026-12-11: two skill call-outs are at least 100 ms apart (Bash and Magnum Break)', async ({
+  page,
+}) => {
+  await openKit(page, { bashOn: true });
+  await takeUpgrade(page, 'magnumBreak');
+  await setUpgradePool(page, null);
+  await spawnTough(page, 'brute', { x: 50, y: 0 });
+  await rootAll(page);
+  const calls = await page.evaluate(
+    ({ frameMs, totalMs }) => {
+      const api = window.__test as unknown as {
+        step(ms: number): void;
+        state(): { elapsedMs: number; callOut: { shownCount: number } };
+      };
+      const started: { elapsedMs: number; added: number }[] = [];
+      let lastCount = api.state().callOut.shownCount;
+      for (let elapsed = 0; elapsed < totalMs; elapsed += frameMs) {
+        api.step(frameMs);
+        const after = api.state();
+        if (after.callOut.shownCount > lastCount) {
+          started.push({ elapsedMs: after.elapsedMs, added: after.callOut.shownCount - lastCount });
+          lastCount = after.callOut.shownCount;
+        }
+      }
+      return started;
+    },
+    { frameMs: FRAME_MS, totalMs: 3000 },
+  );
+  expect(calls.length).toBeGreaterThanOrEqual(2);
+  for (const call of calls) expect(call.added).toBe(1);
+  for (let index = 1; index < calls.length; index++) {
+    expect(calls[index]!.elapsedMs - calls[index - 1]!.elapsedMs).toBeGreaterThanOrEqual(100);
+  }
 });

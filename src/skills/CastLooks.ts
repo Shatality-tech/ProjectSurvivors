@@ -19,9 +19,10 @@ import {
 /**
  * Two looks that react to a skill firing, both drawn from one preallocated object: a brief
  * element-coloured ring under the player's feet for magic skills, and the skill name over the
- * player's head for skills flagged `callOut` (at most once per `callOutMinGapMs` per skill, the
- * newest call-out replaces the visible one; it sits above a buff icon when one shows). Looks only: no physics, no RNG. Ages count in
- * run-clock ms from the `nowMs` a cast reported, so a pause freezes both.
+ * player's head for skills flagged `callOut` (on every cast, but at least `callOutMinGapMs` after the
+ * last skill call-out; the newest call-out replaces the visible one; it sits above a buff icon when
+ * one shows). Looks only: no physics, no RNG. Ages count in run-clock ms from the `nowMs` a cast
+ * reported, so a pause freezes both.
  */
 export class CastLooks {
   private readonly circle: Phaser.GameObjects.Image;
@@ -30,8 +31,8 @@ export class CastLooks {
   private circleStartMs = Number.NaN;
   /** Run-clock time the call-out was shown; NaN = none yet. */
   private callOutStartMs = Number.NaN;
-  /** Run-clock time of each skill's last call-out (NaN = never). Keys are added in `onSkillAdded`. */
-  private readonly lastCallMs = new Map<SkillId, number>();
+  /** Run-clock time of the last skill call-out (NaN = none yet). */
+  private lastCallMs = Number.NaN;
   /** Each skill's call-out text, built once in `onSkillAdded` so `onCast` allocates no string. */
   private readonly callOutTexts = new Map<SkillId, string>();
   /** While the run clock is before this, a stat call-out holds the text and skill call-outs skip. */
@@ -78,9 +79,8 @@ export class CastLooks {
     });
   }
 
-  /** Gives a skill its call-out gate entry (never called yet), so `onCast` never adds map keys. */
+  /** Builds a skill's call-out text once, so `onCast` never allocates a string or adds map keys. */
   onSkillAdded(def: SkillDef): void {
-    this.lastCallMs.set(def.id, Number.NaN);
     this.callOutTexts.set(def.id, callOutText(def.name));
   }
 
@@ -95,11 +95,10 @@ export class CastLooks {
       this.circlesShown++;
     }
     if (!def.callOut || nowMs < this.statCallOutUntilMs) return;
-    const lastMs = this.lastCallMs.get(def.id) ?? Number.NaN;
-    if (!callOutDue(lastMs, nowMs, CAST_LOOK.callOutMinGapMs)) return;
+    if (!callOutDue(this.lastCallMs, nowMs, CAST_LOOK.callOutMinGapMs)) return;
     this.callOut.setText(this.callOutTexts.get(def.id) ?? '');
     this.callOutStartMs = nowMs;
-    this.lastCallMs.set(def.id, nowMs);
+    this.lastCallMs = nowMs;
     this.callOutsShown++;
   }
 
@@ -134,6 +133,7 @@ export class CastLooks {
   hideEffects(): void {
     this.circleStartMs = Number.NaN;
     this.callOutStartMs = Number.NaN;
+    this.lastCallMs = Number.NaN;
     this.statCallOutUntilMs = 0;
     this.circle.setVisible(false);
     this.callOut.setVisible(false);
@@ -221,13 +221,18 @@ export class CastLooks {
     const iconTopY = this.visibleIconTopY();
     const anchorY = Number.isNaN(iconTopY) ? this.playerTop() : iconTopY;
     const bottomY = anchorY - CAST_LOOK.callOutGapPx - callOutRise(ageMs, CAST_LOOK);
+    // Whole pixels and this frame's body position: the sprite's x / y are written back only on
+    // POST_UPDATE, after this runs, so they lag a frame behind the camera and the text would smear.
+    const body = this.player.body as Phaser.Physics.Arcade.Body;
     this.callOut
-      .setPosition(this.player.x, bottomY)
+      .setPosition(Math.round(body.center.x), Math.round(bottomY))
       .setAlpha(callOutAlpha(ageMs, CAST_LOOK))
       .setVisible(true);
   }
 
+  /** Top of the player sprite this frame, from the body (centred on the sprite), not the lagging sprite y. */
   private playerTop(): number {
-    return this.player.y - this.player.displayHeight * this.player.originY;
+    const body = this.player.body as Phaser.Physics.Arcade.Body;
+    return body.center.y - this.player.displayHeight * this.player.originY;
   }
 }

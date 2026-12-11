@@ -47,7 +47,7 @@ export type SkillId =
 
 /**
  * How a skill's effect is drawn: `plain` is the shape of its kind, `flameBurst` and `filledRing`
- * are nova rings, `chop` Bash's overhead chop, `windSpin` a nova ring with two turning crescents, `wave` a blade wave, `drill`, `flurry` and `phantom` the spear evolutions' looks.
+ * are nova rings, `chop` an overhead chop onto the target (unused since Bash swings again, owner 2026-12-11), `windSpin` a nova ring with two turning crescents, `wave` a blade wave, `drill`, `flurry` and `phantom` the spear evolutions' looks.
  */
 export type SkillLook =
   | 'plain'
@@ -177,7 +177,7 @@ export const SKILLS: Readonly<Record<SkillId, SkillDef>> = {
     knockbackPx: 0,
     selfBuff: null,
     timedBonus: null,
-    look: 'chop',
+    look: 'plain',
     requires: [],
     callOut: true,
     hitsBySize: null,
@@ -1076,8 +1076,8 @@ export const CAST_LOOK = {
   callOutFadeStartMs: 600,
   callOutRisePx: 12,
   callOutGapPx: 4,
-  /** A skill calls out at most this often. */
-  callOutMinGapMs: 5000,
+  /** Least run-clock ms between two skill call-outs, any skills (owner, 2026-12-11: every cast calls out). */
+  callOutMinGapMs: 100,
   /** Above the damage numbers (5). */
   callOutDepth: 6,
   callOutFontPx: 14,
